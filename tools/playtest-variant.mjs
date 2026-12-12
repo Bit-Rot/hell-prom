@@ -1,6 +1,6 @@
 import {normalizeProgression, progressionOptions} from '../progression.mjs';
 
-export const variant = 'ember-lite';
+export const variant = 'hell-prom';
 export const statsOptions = progressionOptions;
 
 export function startingStats(settings) {

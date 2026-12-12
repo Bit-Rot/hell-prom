@@ -9,7 +9,7 @@ import {enemyIntentKinds, intentDetails,enemyPowers,obstructions,playerPowers} f
 import {autoBattle, autoTurn} from './combat-ai.mjs';
 import {progressionOptions,stepProgression} from './progression.mjs';
 import {normalizeUnlockIds, pairUnlocks, partySize, playableCharacters, playableIds, unlockCardIds} from './roster.mjs';
-import {PROFILE_KEY,RUN_KEY,decodeProfile,decodeRun,encodeProfile,encodeRun,isActiveRun} from './run-storage.mjs';
+import {PROFILE_KEY,RUN_KEY,decodeProfile,decodeRun,encodeProfile,encodeRun,isActiveRun,migrateLegacyStorage} from './run-storage.mjs';
 
 const seed = new URLSearchParams(location.search).get('seed');
 const newGame = selection => {
@@ -1151,6 +1151,7 @@ galleryClose.innerHTML = icon('close');
 
 document.querySelector('.brand-mark').innerHTML = icon('flame');
 try {
+  migrateLegacyStorage(localStorage);
   progression = decodeProfile(localStorage.getItem(PROFILE_KEY));
   loadRun(localStorage.getItem(RUN_KEY));
 } catch {

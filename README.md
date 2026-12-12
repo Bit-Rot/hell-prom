@@ -1,6 +1,6 @@
-# Ember Lite
+# Hell-Prom
 
-A three-act dice deckbuilding roguelike. [Play on GitHub Pages](https://bit-rot.github.io/ember-lite/).
+A three-act dice deckbuilding roguelike. [Play on GitHub Pages](https://bit-rot.github.io/hell-prom/).
 
 ## Run locally
 
@@ -8,7 +8,7 @@ Serve this directory with any static HTTP server. For example, use
 `python -m http.server 8080` and open `http://localhost:8080`. Add
 `?seed=ember` to the URL for a repeatable run.
 
-The game opens on the **Main Menu**. Select **New Game** to choose your five characters or **Continue** to resume the active run. Saves are stored in this browser and survive reloading. Return to the main menu from the in-run menu or combat rewards. **Abandon Run** clears the active run after confirmation. **Achievements** is currently empty.
+The game opens on the **Main Menu**. Select **New Game** to choose your five characters or **Continue** to resume the active run. Saves are stored in this browser and survive reloading. Hell-Prom copies compatible Ember Lite saves and progression settings on first launch, then saves its own progress independently. Return to the main menu from the in-run menu or combat rewards. **Abandon Run** clears the active run after confirmation. **Achievements** is currently empty.
 
 ## Campaign
 
@@ -119,8 +119,8 @@ node tools/build-enemies.mjs --mirror /path/to/ember-odds
 
 The [direct playtesting CLI](docs/playtest.md) supports interactive campaigns,
 single-fight fixtures, telemetry, and replay through Chromium. Agents choose
-each action. Balance evaluation defaults to Ember Lite with all permanent
-progression settings at zero.
+each action. Hell-Prom balance evaluation defaults to zero permanent bonuses
+and card unlocks off.
 
 Run `node --test test/*.test.mjs` for rules, encounters, relics, and the CLI.
 The browser check in `test/browser.mjs` uses Node 18 or newer, `playwright-core@1.56.1`,

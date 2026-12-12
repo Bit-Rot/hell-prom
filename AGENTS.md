@@ -1,8 +1,7 @@
 # Agent instructions
 
-- Balance testing uses Ember Lite at zero permanent progression by default.
-  Use Ember Odds or a different progression preset only when the task needs
-  that comparison. Record the settings and source revision.
+- Hell-Prom balance testing defaults to zero permanent progression and card
+  unlocks off. Record the settings and source revision.
 - Agents play through `node tools/playtest.mjs play` and choose individual
   actions from player-visible CLI responses. Auto Battle, Auto Turn, and
   Win Fight are human controls. Never use them for agent play, balance

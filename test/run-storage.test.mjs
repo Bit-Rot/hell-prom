@@ -3,7 +3,7 @@ import test from 'node:test';
 import {encounterPools,legacyEncounterPools} from '../encounters.mjs';
 import {Game, seededRandom} from '../game.mjs';
 import {normalizeProgression, progressionOptions, stepProgression} from '../progression.mjs';
-import {decodeProfile, decodeRun, encodeProfile, encodeRun, isActiveRun} from '../run-storage.mjs';
+import {PROFILE_KEY, RUN_KEY, decodeProfile, decodeRun, encodeProfile, encodeRun, isActiveRun, migrateLegacyStorage} from '../run-storage.mjs';
 
 const run = (stats = {}) => new Game(seededRandom('save-test'),'knight',stats);
 const parsedRun = game => JSON.parse(encodeRun(game));
@@ -18,6 +18,26 @@ function win(game) {
   game.battle.enemies.forEach(enemy => { enemy.hp = 0; });
   assert.ok(game.clearBattleIfDone());
 }
+
+test('Hell-Prom copies old saves once and leaves Ember Lite storage available to its own site', () => {
+  const legacyRun = encodeRun(run());
+  const legacyProfile = '{"version":1,"settings":{"growth":20}}';
+  const entries = new Map([['ember-lite.run',legacyRun],['ember-lite.progression',legacyProfile]]);
+  const storage = {
+    getItem:key => entries.get(key) ?? null,
+    setItem:(key,value) => entries.set(key,value),
+  };
+  migrateLegacyStorage(storage);
+  assert.equal(storage.getItem(RUN_KEY),legacyRun);
+  assert.equal(decodeProfile(storage.getItem(PROFILE_KEY)).growth,20);
+  entries.delete(RUN_KEY);
+  entries.set(PROFILE_KEY,encodeProfile({growth:40,unlockIds:['flex']}));
+  migrateLegacyStorage(storage);
+  assert.equal(storage.getItem(RUN_KEY),null);
+  assert.deepEqual(decodeProfile(storage.getItem(PROFILE_KEY)).unlockIds,['flex']);
+  assert.equal(storage.getItem('ember-lite.run'),legacyRun);
+  assert.equal(storage.getItem('ember-lite.progression'),legacyProfile);
+});
 
 test('turn bonuses survive saved combat and older saves default safely', () => {
   const game = run();

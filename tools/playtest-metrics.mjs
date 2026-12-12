@@ -1,5 +1,5 @@
 import {BOSS_TURNS} from '../campaign-map.mjs';
-import {variant} from './playtest-variant.mjs';
+import {variant as currentVariant} from './playtest-variant.mjs';
 
 export const metricsSchema = 2;
 export const metricsDriver = 'direct-cli';
@@ -183,7 +183,7 @@ export function metricsRecord({spec, revision, pool, result, detail}) {
     .map(([rarity, keys]) => [rarity, keys.length]));
   const phase = result.outcome;
   const outcome = phase === 'error' || ['victory', 'defeat', 'escaped'].includes(phase) ? phase : 'stopped';
-  return {schema:metricsSchema, driver:metricsDriver, variant, kind:fixture ? 'fixture' : 'campaign', seed, revision,
+  return {schema:metricsSchema, driver:metricsDriver, variant:currentVariant, kind:fixture ? 'fixture' : 'campaign', seed, revision,
     ...(characterIds ? {characterIds,unlockIds} : {character}), stats, poolSizes, fixture, outcome, endPhase:phase, mapTurn:result.mapTurn,
     hp:result.hp, level:result.level, failure:result.failure, fights:result.fights,
     offers:detail?.offers ?? [], firstPlays:detail?.firstPlays ?? [], cardEffects:detail?.cardEffects ?? []};
@@ -253,7 +253,7 @@ export function summarizeMetrics(text) {
     if (run?.schema !== metricsSchema || run.driver !== metricsDriver) {
       throw new Error('Only current direct CLI metrics are supported at line ' + (index + 1));
     }
-    if (!['ember-lite', 'ember-odds'].includes(run.variant) ||
+    if (![currentVariant, 'ember-lite', 'ember-odds'].includes(run.variant) ||
         !['campaign', 'fixture'].includes(run.kind) || !Array.isArray(run.fights) || !Array.isArray(run.offers)) {
       throw new Error('Invalid or unsupported metrics record at line ' + (index + 1));
     }

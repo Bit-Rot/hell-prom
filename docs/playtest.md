@@ -1,6 +1,6 @@
 # Direct agent playtesting
 
-Use Node 22 from the repo root. Balance evaluation defaults to **Ember Lite,
+Use Node 22 from the repo root. Balance evaluation defaults to **Hell-Prom,
 all five characters, zero permanent bonuses, and card unlocks off**. Omit `--stats`
 and `--unlocks` for that setup, and record the seed and revision. Playing and advancing the run can still earn experience, draft
 cards, and unlock run rewards.
@@ -33,7 +33,7 @@ faces, and the interface hides upcoming draws and unexplored room details.
 | `{"op":"quit"}` | Save the trace and metrics and exit. Closing stdin also saves. |
 
 Record the pilot identity, final phase, and the alternatives behind any
-finding. Do not count partial campaigns as losses. Ember Lite exposes
+finding. Do not count partial campaigns as losses. Hell-Prom exposes
 `--stats` for specific progression-UI tests. Pass comma-separated card IDs such
 as `--unlocks brace,sidewall` to enable selected solo and pair unlocks. Traces and
 metrics record the roster and unlock IDs. Keep runs with changed settings out of

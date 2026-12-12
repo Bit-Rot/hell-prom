@@ -28,7 +28,7 @@ export function checkTrace(trace) {
   if (trace?.schema !== schema || trace.driver !== playDriver) {
     throw new Error('Only current direct CLI traces are supported. Legacy traces may contain human-assist input.');
   }
-  if (trace.variant !== variant || !Array.isArray(trace.steps)) {
+  if (![variant,'ember-lite'].includes(trace.variant) || !Array.isArray(trace.steps)) {
     throw new Error('Unsupported trace format or game variant');
   }
 }

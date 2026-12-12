@@ -5,8 +5,9 @@ import {Game, randomFromState} from './game.mjs';
 import {normalizeProgression} from './progression.mjs';
 import {buildRunContent, normalizeUnlockIds} from './roster.mjs';
 
-export const RUN_KEY = 'ember-lite.run';
-export const PROFILE_KEY = 'ember-lite.progression';
+export const RUN_KEY = 'hell-prom.run';
+export const PROFILE_KEY = 'hell-prom.progression';
+const STORAGE_MIGRATION_KEY = 'hell-prom.storage-migrated';
 const PROFILE_VERSION = 1;
 const LEGACY_RUN_VERSION = 1;
 const PARTY_RUN_VERSION = 2;
@@ -32,6 +33,19 @@ export function decodeProfile(json) {
   } catch {
     return profileSettings();
   }
+}
+
+export function migrateLegacyStorage(storage) {
+  if (storage.getItem(STORAGE_MIGRATION_KEY)) return;
+  if (storage.getItem(PROFILE_KEY) === null) {
+    const profile = storage.getItem('ember-lite.progression');
+    if (profile !== null) storage.setItem(PROFILE_KEY,encodeProfile(decodeProfile(profile)));
+  }
+  if (storage.getItem(RUN_KEY) === null) {
+    const run = storage.getItem('ember-lite.run');
+    if (decodeRun(run)) storage.setItem(RUN_KEY,run);
+  }
+  storage.setItem(STORAGE_MIGRATION_KEY,'1');
 }
 
 function encodeCollections(key, value) {
