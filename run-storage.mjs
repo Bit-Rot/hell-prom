@@ -1,4 +1,4 @@
-import {cards, characters, events} from './content.mjs';
+import {cards, events} from './content.mjs';
 import {actAt} from './campaign-map.mjs';
 import {encounterPools, encounters, foes, legacyEncounterPools} from './encounters.mjs';
 import {Game, randomFromState} from './game.mjs';
@@ -35,15 +35,11 @@ export function decodeProfile(json) {
   }
 }
 
-export function migrateLegacyStorage(storage) {
+export function migrateLegacyProfile(storage) {
   if (storage.getItem(STORAGE_MIGRATION_KEY)) return;
   if (storage.getItem(PROFILE_KEY) === null) {
     const profile = storage.getItem('ember-lite.progression');
     if (profile !== null) storage.setItem(PROFILE_KEY,encodeProfile(decodeProfile(profile)));
-  }
-  if (storage.getItem(RUN_KEY) === null) {
-    const run = storage.getItem('ember-lite.run');
-    if (decodeRun(run)) storage.setItem(RUN_KEY,run);
   }
   storage.setItem(STORAGE_MIGRATION_KEY,'1');
 }
@@ -123,12 +119,10 @@ function restoreCardReferences(game) {
 export function decodeRun(json) {
   try {
     const saved = JSON.parse(json,decodeCollections);
-    if (!saved || ![LEGACY_RUN_VERSION,PARTY_RUN_VERSION].includes(saved.version)) return null;
+    if (saved?.version !== PARTY_RUN_VERSION) return null;
     const {state, rngs, combat} = saved;
-    const party = saved.version === PARTY_RUN_VERSION;
     if (!isActiveRun(state) ||
-        (party ? !Array.isArray(state.characterIds) || !Array.isArray(state.unlockIds) :
-          !Object.hasOwn(characters,state.character)) ||
+        !Array.isArray(state.characterIds) || !Array.isArray(state.unlockIds) ||
         !Array.isArray(state.deck) || !state.deck.every(card => Object.hasOwn(cards,card.key)) ||
         !Array.isArray(state.map?.tiles) || !(state.bannedCards instanceof Set) ||
         !Array.isArray(state.levelUpRewards) || !state.stats ||
@@ -147,7 +141,7 @@ export function decodeRun(json) {
       const strengthOnReroll = foes[enemy.key].powers?.strengthOnReroll;
       if (strengthOnReroll) enemy.powers.strengthOnReroll = strengthOnReroll;
     }
-    const {starters, ...content} = buildRunContent(party ? state.characterIds : state.character,state.unlockIds);
+    const {starters, ...content} = buildRunContent(state.characterIds,state.unlockIds);
     const game = Object.assign(Object.create(Game.prototype),state,random,content,{
       stats:{...state.stats, infiniteSkips:state.stats.infiniteSkips === true},
       battle,

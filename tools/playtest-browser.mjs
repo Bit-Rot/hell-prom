@@ -4,8 +4,7 @@ import {isDeepStrictEqual} from 'node:util';
 import {action, activate, die, openHarness} from './browser-harness.mjs';
 import {checkTrace} from './playtest-results.mjs';
 import {statsOptions} from './playtest-variant.mjs';
-import {Game, seededRandom} from '../game.mjs';
-import {RUN_KEY, encodeRun} from '../run-storage.mjs';
+import {RUN_KEY} from '../run-storage.mjs';
 
 const viewports = {desktop:{width:1280, height:720}, mobile:{width:390, height:844}};
 const gameplayInputs = new Set([
@@ -44,16 +43,9 @@ function readCheckpoint(page) {
   });
 }
 
-async function startCampaign(page, base, {seed, character, characterIds, stats, unlockIds = []}) {
+async function startCampaign(page, base, {seed, characterIds, stats, unlockIds = []}) {
   await page.goto(base + '?seed=' + encodeURIComponent(seed), {waitUntil:'load'});
   const click = (key, value) => activate(page, action(page, key, value));
-  if (!characterIds) {
-    const save = encodeRun(new Game(seededRandom(seed),character,stats));
-    await page.evaluate(([key,value]) => localStorage.setItem(key,value),[RUN_KEY,save]);
-    await page.reload();
-    await click('continue-run');
-    return;
-  }
   if (Object.values(stats).some(Boolean) || unlockIds.length) {
     await click('progression');
     for (const [key, value] of Object.entries(stats)) {
@@ -104,6 +96,7 @@ async function replayInput(page, [key, value]) {
 export async function replayBrowser(trace, {viewport, evidence}) {
   checkTrace(trace);
   if (trace.spec.fixture) throw new Error('Browser replay requires a campaign trace');
+  if (!trace.spec.characterIds) throw new Error('Browser replay requires a Hell-Prom party trace. Use engine replay for older solo traces.');
   if (!Object.hasOwn(viewports, viewport)) throw new Error('Use desktop or mobile for --viewport');
   const {browser, server, base} = await openHarness();
   const errors = [];

@@ -66,9 +66,10 @@ node tools/playtest.mjs replay out/playtest/agent.json --browser --viewport mobi
 node tools/playtest.mjs metrics out/playtest/agent.jsonl
 ```
 
-The engine can replay campaign and fixture traces. Chromium replay supports
-campaign traces and uses `CHROME_BIN` and `PLAYWRIGHT_CORE` as in the browser
-tests. It checks the recorded actions against the visible game state.
+The engine can replay campaign and fixture traces, including older solo runs.
+Chromium replay supports Hell-Prom party campaigns and uses `CHROME_BIN` and
+`PLAYWRIGHT_CORE` as in the browser tests. It checks the recorded actions
+against the visible game state.
 Keep the trace and metrics together with the source revision and pilot’s
 decision notes. Current traces and metrics use schema 2 and the
 `direct-cli` driver. The driver identifies the interface. The pilot notes

@@ -1,4 +1,4 @@
-import {cards, characters, rarityPool} from './content.mjs';
+import {cards, rarityPool} from './content.mjs';
 import {encounters, foes} from './encounters.mjs';
 import {relics} from './relics.mjs';
 import {statuses} from './statuses.mjs';
@@ -9,7 +9,7 @@ import {enemyIntentKinds, intentDetails,enemyPowers,obstructions,playerPowers} f
 import {autoBattle, autoTurn} from './combat-ai.mjs';
 import {progressionOptions,stepProgression} from './progression.mjs';
 import {normalizeUnlockIds, pairUnlocks, partySize, playableCharacters, playableIds, unlockCardIds} from './roster.mjs';
-import {PROFILE_KEY,RUN_KEY,decodeProfile,decodeRun,encodeProfile,encodeRun,isActiveRun,migrateLegacyStorage} from './run-storage.mjs';
+import {PROFILE_KEY,RUN_KEY,decodeProfile,decodeRun,encodeProfile,encodeRun,isActiveRun,migrateLegacyProfile} from './run-storage.mjs';
 
 const seed = new URLSearchParams(location.search).get('seed');
 const newGame = selection => {
@@ -19,7 +19,6 @@ const newGame = selection => {
 let game = null;
 let menuScreen = 'main-menu';
 const selectedCharacters = new Set();
-const galleryCharacters = {...playableCharacters,...characters};
 const pairName = pair => pair.ids.map(key => playableCharacters[key].name).join(' + ');
 let activeRun = null;
 let progression = decodeProfile(null);
@@ -48,6 +47,7 @@ const rewardTitle = document.querySelector('#reward-cards-title');
 const levelUpActions = document.querySelector('#level-up-actions');
 const abandonDialog = document.querySelector('#abandon-run');
 const inspect = document.querySelector('#inspect');
+const savedRunNotice = 'This save could not be continued. Start a new Hell-Prom run.';
 const gallery = document.querySelector('#card-gallery');
 const galleryClose = document.querySelector('#gallery-close');
 const galleryCharacter = document.querySelector('#gallery-character');
@@ -75,7 +75,7 @@ function saveProgression() {
 function loadRun(json) {
   observedRun = json;
   activeRun = decodeRun(json);
-  if (json && !activeRun) showStorageMessage('The saved run could not be loaded.');
+  if (json && !activeRun) showStorageMessage(savedRunNotice);
 }
 
 function writeActiveRun() {
@@ -95,7 +95,7 @@ function writeActiveRun() {
       localStorage.removeItem(RUN_KEY);
       observedRun = null;
     }
-    if (storageNotice.textContent === 'The saved run could not be loaded.') showStorageMessage('');
+    if (storageNotice.textContent === savedRunNotice) showStorageMessage('');
   } catch {
     showStorageMessage('The run could not be saved to this browser.');
   }
@@ -394,14 +394,12 @@ const archetypePowers = {
 
 function playerUnit(animate) {
   const battle = game.battle;
-  const party = game.characterIds;
-  const sprite = party ? '<span class="sprite party-formation" role="group" aria-label="Party">' +
-    party.map((key,depth) => '<span class="party-member" style="--depth:' + depth + '"><img src="./assets/party/' +
-      key + '.webp" alt="' + playableCharacters[key].name + '" draggable="false"></span>').join('') +
-    '</span>' : '<span class="sprite">' + portrait(game.character) + '</span>';
-  return '<div class="unit player' + (party ? ' party' : '') + (animate && battle.lost ? ' hit' : '') +
-    '"><span class="intent"></span>' + sprite +
-    '<span class="unit-name">' + (party ? 'Party' : characters[game.character].name) + '</span>' + healthBar(game.hp,game.maxHp,'Player') +
+  const sprites = game.characterIds.map((key,depth) =>
+    '<span class="party-member" style="--depth:' + depth + '"><img src="./assets/party/' +
+    key + '.webp" alt="' + playableCharacters[key].name + '" draggable="false"></span>').join('');
+  return '<div class="unit player party' + (animate && battle.lost ? ' hit' : '') +
+    '"><span class="intent"></span><span class="sprite party-formation" role="group" aria-label="Party">' +
+    sprites + '</span><span class="unit-name">Party</span>' + healthBar(game.hp,game.maxHp,'Player') +
     '<span class="unit-stats">' + (battle.block ? stat('Block',battle.block,'shield','ward') : '') +
     (battle.strength + battle.tempStrength ? stat('Strength',battle.strength + battle.tempStrength,'fist','buff',battle.tempStrength ? 'Strength ' + battle.strength + ' and ' + battle.tempStrength + ' this turn' : 'Strength') : '') +
     (battle.dexterity + battle.tempDexterity ? stat('Dexterity',battle.dexterity + battle.tempDexterity,'wind','buff') : '') +
@@ -744,15 +742,14 @@ function inspectRun(kind) {
 
 function renderGallery() {
   const key = galleryCharacter.querySelector(':checked').value;
-  const character = galleryCharacters[key];
+  const character = playableCharacters[key];
   const run = game ?? activeRun;
-  const unlocks = run ? run.unlockIds ?? [] : progression.unlockIds;
+  const unlocks = run ? run.unlockIds : progression.unlockIds;
   const seen = new Set();
-  const starters = character.starters ?? [character.starter];
-  const groups = [['Starter',starters]];
-  const pool = character.pool ?? rarityPool(character.base);
+  const groups = [['Starter',[character.starter]]];
+  const pool = rarityPool(character.base);
   for (const [rarity,keys] of Object.entries(pool)) groups.push([rarity[0].toUpperCase() + rarity.slice(1),keys]);
-  if (character.unlocks) groups.push(['Solo unlocks',character.unlocks,true]);
+  groups.push(['Solo unlocks',character.unlocks,true]);
   for (const pair of pairUnlocks.filter(pair => pair.ids.includes(key))) groups.push([pairName(pair),pair.cards,true]);
   galleryCards.innerHTML = groups.map(([label,keys,unlockable]) => {
     const unique = [...new Set(keys)].filter(key => !seen.has(key));
@@ -772,7 +769,7 @@ function renderGallery() {
 function openGallery() {
   runMenu.open = false;
   const run = game ?? activeRun;
-  const key = run?.character ?? run?.characterIds?.[0] ?? playableIds[0];
+  const key = run?.characterIds[0] ?? playableIds[0];
   const option = galleryCharacter.querySelector('input[value="' + key + '"]');
   option.checked = true;
   galleryUpgrades.checked = false;
@@ -1130,7 +1127,7 @@ document.addEventListener('keydown', event => {
   }
 });
 
-galleryCharacter.innerHTML = Object.entries(galleryCharacters).map(([key,character]) =>
+galleryCharacter.innerHTML = Object.entries(playableCharacters).map(([key,character]) =>
   '<label><input class="sr-only" type="radio" name="gallery-character" value="' + key + '">' +
   '<span class="button">' + character.name + '</span></label>').join('');
 galleryCharacter.addEventListener('change',() => {
@@ -1152,7 +1149,7 @@ galleryClose.innerHTML = icon('close');
 
 document.querySelector('.brand-mark').innerHTML = icon('flame');
 try {
-  migrateLegacyStorage(localStorage);
+  migrateLegacyProfile(localStorage);
   progression = decodeProfile(localStorage.getItem(PROFILE_KEY));
   loadRun(localStorage.getItem(RUN_KEY));
 } catch {

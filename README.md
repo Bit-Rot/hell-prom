@@ -8,12 +8,12 @@ Serve this directory with any static HTTP server. For example, use
 `python -m http.server 8080` and open `http://localhost:8080`. Add
 `?seed=ember` to the URL for a repeatable run.
 
-The game opens on the **Main Menu**. Select **New Game** to choose your five characters or **Continue** to resume the active run. Saves are stored in this browser and survive reloading. Hell-Prom copies compatible Ember Lite saves and progression settings on first launch, then saves its own progress independently. Return to the main menu from the in-run menu or combat rewards. **Abandon Run** clears the active run after confirmation. **Achievements** is currently empty.
+The game opens on the **Main Menu**. Select **New Game** to choose your five characters or **Continue** to resume the active run. Saves are stored in this browser and survive reloading. On first launch, Hell-Prom can copy Ember Lite progression settings. Campaign saves are separate, and existing Hell-Prom party runs can continue. Return to the main menu from the in-run menu or combat rewards. **Abandon Run** clears the active run after confirmation. **Achievements** is currently empty.
 
 ## Campaign
 
 - Choose Brock (Block), Candice (Countdown), Max (Strength), Felix (Sixes), and Riley (Rerolls) to start. They share one deck, health bar, and set of dice. The opening deck has three Strikes, three Defends, and one starter from each character.
-- Rewards and shops use the party's combined card pool. The original Warrior and Ember Knight saves still resume with their own decks and offer pools.
+- Rewards and shops use the party's combined card pool.
 - Strike deals damage and Defend grants Block equal to the die spent. Each upgrade adds 2 to that effect.
 - The party has 48 base HP. Explore any unvisited passable hex bordering explored territory. One radius-six board holds 64 normal fights, 28 events, 12 elites, 10 campfires, six shops, and six impassable mountains. Fight and event types appear as you reach them. Services, elites, mountains, and treasure are visible from afar.
 - Treasure appears on turns 5, 21, and 37, three to five traversable steps from explored territory. Each wave offers a common relic 80%, 70%, or 60% of the time, respectively. The other rolls favor uncommon relics, with another rarity available when a tier is exhausted.

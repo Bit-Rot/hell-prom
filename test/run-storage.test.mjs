@@ -3,9 +3,9 @@ import test from 'node:test';
 import {encounterPools,legacyEncounterPools} from '../encounters.mjs';
 import {Game, seededRandom} from '../game.mjs';
 import {normalizeProgression, progressionOptions, stepProgression} from '../progression.mjs';
-import {PROFILE_KEY, RUN_KEY, decodeProfile, decodeRun, encodeProfile, encodeRun, isActiveRun, migrateLegacyStorage} from '../run-storage.mjs';
+import {PROFILE_KEY, RUN_KEY, decodeProfile, decodeRun, encodeProfile, encodeRun, isActiveRun, migrateLegacyProfile} from '../run-storage.mjs';
 
-const run = (stats = {}) => new Game(seededRandom('save-test'),'knight',stats);
+const run = (stats = {}) => new Game(seededRandom('save-test'),undefined,stats);
 const parsedRun = game => JSON.parse(encodeRun(game));
 function restored(game) {
   const copy = decodeRun(encodeRun(game));
@@ -19,20 +19,19 @@ function win(game) {
   assert.ok(game.clearBattleIfDone());
 }
 
-test('Hell-Prom copies old saves once and leaves Ember Lite storage available to its own site', () => {
-  const legacyRun = encodeRun(run());
+test('Hell-Prom imports progression once and leaves Ember Lite campaign saves untouched', () => {
+  const legacyRun = encodeRun(new Game(seededRandom('old-save'),'knight'));
   const legacyProfile = '{"version":1,"settings":{"growth":20}}';
   const entries = new Map([['ember-lite.run',legacyRun],['ember-lite.progression',legacyProfile]]);
   const storage = {
     getItem:key => entries.get(key) ?? null,
     setItem:(key,value) => entries.set(key,value),
   };
-  migrateLegacyStorage(storage);
-  assert.equal(storage.getItem(RUN_KEY),legacyRun);
+  migrateLegacyProfile(storage);
+  assert.equal(storage.getItem(RUN_KEY),null);
   assert.equal(decodeProfile(storage.getItem(PROFILE_KEY)).growth,20);
-  entries.delete(RUN_KEY);
   entries.set(PROFILE_KEY,encodeProfile({growth:40,unlockIds:['flex']}));
-  migrateLegacyStorage(storage);
+  migrateLegacyProfile(storage);
   assert.equal(storage.getItem(RUN_KEY),null);
   assert.deepEqual(decodeProfile(storage.getItem(PROFILE_KEY)).unlockIds,['flex']);
   assert.equal(storage.getItem('ember-lite.run'),legacyRun);
@@ -69,7 +68,7 @@ test('turn bonuses survive saved combat and older saves default safely', () => {
 });
 
 test('a saved Bump upgrade can finish a previously committed six', () => {
-  const game = new Game(seededRandom('saved-bump'),'warrior');
+  const game = new Game(seededRandom('saved-bump'));
   game.deck = [game.makeCard('bump',true)];
   game.startBattle('sludge');
   const hand = game.battle.hand[0];

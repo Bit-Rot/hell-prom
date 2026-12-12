@@ -270,7 +270,7 @@ test('Do Over returns the committed die, grants a reroll and Exerts; Bump retain
   }
 });
 
-test('party saves snapshot unlocks and version-one runs keep their original pools', () => {
+test('party saves snapshot unlocks and solo saves are retired', () => {
   assert.deepEqual(decodeProfile('{"version":1,"settings":{"skips":2}}').unlockIds,[]);
   const profile = decodeProfile(encodeProfile({unlockIds:['sidewall','brace','unknown','brace']}));
   assert.deepEqual(profile.unlockIds,['brace','sidewall']);
@@ -284,17 +284,9 @@ test('party saves snapshot unlocks and version-one runs keep their original pool
   invalid.state.characterIds[0] = 'warrior';
   assert.equal(decodeRun(JSON.stringify(invalid)),null);
 
-  for (const [id,size] of [['warrior',80],['knight',19]]) {
-    const original = gameFor('legacy-save',id);
-    original.startBattle(encounterPools[0].easy[0]);
-    const save = encodeRun(original);
+  for (const id of ['knight','warrior']) {
+    const save = encodeRun(gameFor('legacy-save',id));
     assert.equal(JSON.parse(save).version,1);
-    const legacy = decodeRun(save);
-    assert.equal(encodeRun(legacy),save);
-    assert.deepEqual(legacy.deck.map(card => card.key),characters[id].starters);
-    assert.equal(listed(legacy.pool).length,size);
-    assert.equal(listed(legacy.pool).includes('flex'),false);
-    assert.deepEqual(legacy.pool,characters[id].pool);
-    assert.deepEqual(legacy.relicPool,ordinaryRelics);
+    assert.equal(decodeRun(save),null);
   }
 });

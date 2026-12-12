@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {accepts, countdownTarget, enemyIntent, Game, seededRandom, slotRules} from '../game.mjs';
 import {cards, characters} from '../content.mjs';
 import {foes} from '../encounters.mjs';
+import {playableIds} from '../roster.mjs';
 
 function run(seed = 'test') { return new Game(seededRandom(seed)); }
 
@@ -21,7 +22,8 @@ test('every playable card has a distinct WebP illustration', () => {
 
 test('every enemy, alternate form and playable character has a distinct WebP portrait', () => {
   const hashes = new Set();
-  for (const key of [...Object.keys(foes),...Object.keys(characters)]) {
+  const spriteKeys = [...Object.keys(foes), ...playableIds.map(key => 'party/' + key)];
+  for (const key of spriteKeys) {
     const portrait = readFileSync(new URL('../assets/' + key + '.webp',import.meta.url));
     assert.equal(portrait.toString('ascii',8,12),'WEBP',key);
     const hash = createHash('sha256').update(portrait).digest('hex');

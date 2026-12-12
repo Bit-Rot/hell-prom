@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {frontier} from '../campaign-map.mjs';
-import {cards,characters} from '../content.mjs';
+import {cards,rarityPool} from '../content.mjs';
 import {Game,enemyIntent,seededRandom} from '../game.mjs';
 import {encodeRun, RUN_KEY} from '../run-storage.mjs';
-import {playableCharacters, playableIds} from '../roster.mjs';
+import {pairUnlocks, playableCharacters, playableIds} from '../roster.mjs';
 
 import {action, activate, die, openHarness, phase} from '../tools/browser-harness.mjs';
 
@@ -38,10 +38,16 @@ async function chooseParty(page,selection = playableIds) {
   await activate(page,action(page,'start-run'));
 }
 
-async function open(seed,width,height,character = 'knight',openingEncounter) {
+function openingParty(seed,unlocks = [],extraCard) {
+  const game = new Game(seededRandom(seed),playableIds,{},unlocks);
+  if (extraCard) game.deck.push(game.makeCard(extraCard));
+  return game;
+}
+
+async function open(seed,width,height,{picker = false, openingEncounter, unlocks = [], extraCard} = {}) {
   const page = await openMenu(seed,width,height,openingEncounter);
-  if (character) {
-    const game = new Game(seededRandom(seed),character);
+  if (!picker) {
+    const game = openingParty(seed,unlocks,extraCard);
     await page.evaluate(([key,value]) => localStorage.setItem(key,value),[RUN_KEY,encodeRun(game)]);
     await page.reload();
     await activate(page,action(page,'continue-run'));
@@ -65,12 +71,12 @@ async function buyCard(page,opening,shop,key) {
   await activate(page,action(page,'leave-shop'));
 }
 
-function warriorShopFight(key, matches, preferredSeed) {
+function partyShopFight(key, matches, openingEncounter) {
   function reachableTiles(game, kind) {
     const reach = frontier(game.map);
     return game.map.tiles.filter(tile => reach.has(tile.id) && tile.kind === kind);
   }
-  const start = seed => new Game(seededRandom(seed),'warrior');
+  const start = seed => new Game(seededRandom(seed),playableIds,{},[key]);
   function visit(seed,event,shop) {
     const game = start(seed);
     if (!game.explore(event) || !game.takeEvent('leave')) return;
@@ -80,8 +86,7 @@ function warriorShopFight(key, matches, preferredSeed) {
     }
     return game;
   }
-  const seeds = Array.from({length:4000},(_,i) => 'browser-warrior-shop-' + i);
-  if (preferredSeed) seeds.unshift(preferredSeed);
+  const seeds = Array.from({length:4000},(_,i) => 'browser-party-shop-' + i);
   for (const seed of seeds) {
     for (const event of reachableTiles(start(seed),'event')) {
       const beforeShop = visit(seed,event.id);
@@ -91,9 +96,10 @@ function warriorShopFight(key, matches, preferredSeed) {
         if (!beforeFight) continue;
         for (const fight of reachableTiles(beforeFight,'normal')) {
           const game = visit(seed,event.id,shop.id);
+          if (openingEncounter) game.encounterStreams[0].easy.bag = [openingEncounter];
           if (!game.explore(fight.id) || game.phase !== 'battle') continue;
           const index = game.battle.hand.findIndex(card => card?.key === key);
-          if (index >= 0 && matches(game,index)) return {seed,event:event.id,shop:shop.id,fight:fight.id,key};
+          if (matches(game,index)) return {seed,event:event.id,shop:shop.id,fight:fight.id,key};
         }
       }
     }
@@ -101,18 +107,27 @@ function warriorShopFight(key, matches, preferredSeed) {
   throw new Error('No browser shop fight for ' + key);
 }
 
-const warriorAnvilFight = () => warriorShopFight('anvil-drop',(game,index) => {
-  const die = game.battle.dice.find(item => item.value === 6);
-  if (!die || !game.placeDie(die.id,index,0)) return false;
-  game.endTurn();
-  return game.phase === 'battle' && game.battle.hand[index]?.sockets[0].some(item => item.id === die.id) &&
-    game.battle.dice.some(item => item.value === 6);
-},'browser-warrior-shop-21704');
+function lockedDiceFight(key) {
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const seed = 'browser-locked-dice-' + attempt;
+    const game = openingParty(seed,[],key);
+    const reachable = frontier(game.map);
+    const fight = game.map.tiles.find(tile => tile.kind === 'normal' && reachable.has(tile.id));
+    game.explore(fight.id);
+    const index = game.battle.hand.findIndex(card => card?.key === key);
+    const die = game.battle.dice.find(item => item.value === 6);
+    if (index < 0 || !die || !game.placeDie(die.id,index,0)) continue;
+    game.endTurn();
+    if (game.phase === 'battle' && game.battle.hand[index]?.sockets[0].some(item => item.id === die.id) &&
+        game.battle.dice.some(item => item.value === 6)) return {seed,key,fight:fight.id};
+  }
+  throw new Error('No browser locked dice fixture for ' + key);
+}
 
 function fightFixture(label, matches, openingEncounter) {
   for (let i = 0; i < 200; i++) {
     const seed = 'browser-fight-' + i;
-    const game = new Game(seededRandom(seed),'knight');
+    const game = new Game(seededRandom(seed));
     const reach = frontier(game.map);
     const tile = game.map.tiles.find(tile => reach.has(tile.id) && tile.kind === 'normal');
     if (openingEncounter) game.encounterStreams[0].easy.bag = [openingEncounter];
@@ -130,7 +145,7 @@ function fightFixture(label, matches, openingEncounter) {
 function shopFixture() {
   for (let i = 0; i < 200; i++) {
     const seed = 'browser-shop-' + i;
-    const game = new Game(seededRandom(seed),'knight');
+    const game = new Game(seededRandom(seed));
     const reachable = frontier(game.map);
     const opening = game.map.tiles.find(tile => reachable.has(tile.id) && tile.kind === 'event');
     game.explore(opening.id);
@@ -166,8 +181,12 @@ async function drag(page,from,to,during = async () => {}) {
 }
 
 async function checkGalleryPool(dialog,character) {
-  const {starters,pool} = characters[character];
-  const groups = [['Starter',starters],['Common',pool.common],['Uncommon',pool.uncommon],['Rare',pool.rare]];
+  const {starter,base,unlocks} = playableCharacters[character];
+  const groups = [['Starter',[starter]], ...Object.entries(rarityPool(base)).filter(([,keys]) => keys.length)
+    .map(([rarity,keys]) => [rarity[0].toUpperCase() + rarity.slice(1),keys]), ['Solo unlocks',unlocks]];
+  for (const pair of pairUnlocks.filter(pair => pair.ids.includes(character))) {
+    groups.push([pair.ids.map(key => playableCharacters[key].name).join(' + '),pair.cards]);
+  }
   const cardKeys = scope => scope.locator('[data-card-key]').evaluateAll(nodes => nodes.map(node => node.dataset.cardKey));
   assert.deepEqual(await dialog.getByRole('heading',{level:3}).allTextContents(),groups.map(([label]) => label));
   for (const [index,[,keys]] of groups.entries()) {
@@ -176,20 +195,17 @@ async function checkGalleryPool(dialog,character) {
     assert.deepEqual(await cardKeys(group),expected);
   }
   const all = await cardKeys(dialog);
-  assert.equal(all.length,new Set([...starters,...Object.values(pool).flat()]).size);
-  assert.equal(await dialog.locator('[data-card-key="strike"]').count(),1);
-  assert.equal(await dialog.locator('[data-card-key="defend"]').count(),1);
+  assert.equal(all.length,new Set(groups.flatMap(([,keys]) => keys)).size);
 }
 
 async function checkGallery(width,height) {
   const seed = 'browser-gallery';
-  const startingCharacter = width === 320 ? 'warrior' : width === 390 ? null : 'knight';
-  const page = await open(seed,width,height,startingCharacter);
+  const page = await open(seed,width,height,{picker:width === 390});
   const menu = page.locator('#run-menu summary');
   const openButton = page.getByRole('button',{name:'Card Gallery',exact:true});
   const desktop = width >= 600;
   if (desktop) {
-    const model = new Game(seededRandom(seed),'knight');
+    const model = new Game(seededRandom(seed));
     const reach = frontier(model.map);
     const tile = model.map.tiles.find(entry => reach.has(entry.id) && entry.kind === 'normal');
     await action(page,'explore',tile.id).click();
@@ -209,64 +225,48 @@ async function checkGallery(width,height) {
   await (desktop ? openButton.press('Enter') : openButton.tap());
   const dialog = page.getByRole('dialog',{name:'Card Gallery'});
   const character = dialog.getByRole('radiogroup',{name:'Character'});
-  const name = key => (playableCharacters[key] ?? characters[key]).name;
+  const name = key => playableCharacters[key].name;
   const radio = key => character.getByRole('radio',{name:name(key)});
   const characterButton = key => character.getByText(name(key),{exact:true});
   const toggle = dialog.getByRole('checkbox',{name:'Show upgrades'});
   const close = dialog.getByRole('button',{name:'Close'});
   const scroller = dialog.getByRole('region',{name:'Cards'});
   await dialog.waitFor();
-  const activeCharacter = startingCharacter ?? 'brock';
+  const activeCharacter = 'brock';
+  const options = character.getByRole('radio');
+  assert.deepEqual(await options.evaluateAll(radios => radios.map(radio => radio.value)),playableIds);
   assert.equal(await character.getByRole('radio',{checked:true}).count(),1);
   assert.equal(await radio(activeCharacter).isChecked(),true);
   assert.equal(await toggle.isChecked(),false);
   assert.equal(await radio(activeCharacter).evaluate(node => node === document.activeElement),true);
-  if (startingCharacter) await checkGalleryPool(dialog,activeCharacter);
-  else {
-    assert.equal(await scroller.locator('[data-card-key="square-up"]').count(),1);
-    assert.equal(await scroller.locator('[data-card-key="brace"] .unlock-status').innerText(),'Locked');
-    assert.equal(await scroller.locator('[data-card-key="sidewall"] .unlock-status').innerText(),'Locked');
-  }
+  await checkGalleryPool(dialog,activeCharacter);
+  assert.equal(await scroller.locator('[data-card-key="brace"] .unlock-status').innerText(),'Locked');
+  assert.equal(await scroller.locator('[data-card-key="sidewall"] .unlock-status').innerText(),'Locked');
+
   if (desktop) await page.keyboard.press('ArrowRight');
-  else if (activeCharacter !== 'warrior') await characterButton('warrior').tap();
-  assert.equal(await radio('warrior').isChecked(),true);
-  assert.equal(await radio('knight').isChecked(),false);
-  await checkGalleryPool(dialog,'warrior');
+  else await characterButton('candice').tap();
+  assert.equal(await radio('candice').isChecked(),true);
+  assert.equal(await radio('brock').isChecked(),false);
+  await checkGalleryPool(dialog,'candice');
+  const piston = scroller.locator('[data-card-key="piston-engine"]');
+  assert.match(await piston.locator('.card-text').innerText(),/1 reroll and 1 Strength this turn/);
+
+  await activate(page,characterButton('felix'));
+  await checkGalleryPool(dialog,'felix');
   const galleryImageSizes = await scroller.locator('img').evaluateAll(images =>
     Promise.all(images.map(async image => {
       await image.decode();
       return image.naturalWidth > 0 && image.naturalHeight > 0;
     })));
-  assert.equal(galleryImageSizes.length,84);
-  assert.ok(galleryImageSizes.every(Boolean));
-  const bellows = scroller.locator('[data-card-key="bellows-guard"]');
-  assert.match(await bellows.locator('.card-text').innerText(),/Gain 3 Block and 1 Strength this turn/);
-  const piston = scroller.locator('[data-card-key="piston-engine"]');
-  assert.match(await piston.locator('.card-text').innerText(),/1 reroll and 1 Strength this turn/);
-
-  const strike = dialog.locator('[data-card-key="strike"]');
-  const starter = key => dialog.locator('.gallery-group').first().locator('[data-card-key="' + key + '"]');
-  const bump = starter('bump');
-  const sundering = starter('sundering-strike');
-  for (const retired of ['battering-ram','kite-shield','sine-wave','small-shield','spiked-shield']) {
-    assert.equal(await dialog.locator('[data-card-key="' + retired + '"]').count(),0);
-  }
+  assert.ok(galleryImageSizes.length && galleryImageSizes.every(Boolean));
+  const bump = dialog.locator('[data-card-key="bump"]');
   const whirlwind = dialog.locator('[data-card-key="whirlwind"]');
-  const shieldbreaker = dialog.locator('[data-card-key="shieldbreaker"]');
-  for (const key of ['quick','dash']) {
-    assert.deepEqual(await dialog.locator('[data-card-key="' + key + '"] .preview-slots .sr-only').allTextContents(),['4 or higher']);
-  }
-  assert.match(await strike.locator('.card-text').innerText(),/equal to the die’s value\./);
-  assert.match(await whirlwind.locator('.card-text').innerText(),/Deal 6 damage X times to ALL enemies.*committed sixes/s);
-  assert.match(await shieldbreaker.locator('.card-text').innerText(),/die’s value plus 2/);
   assert.deepEqual(await bump.locator('.preview-slots .sr-only').allTextContents(),['5 or lower']);
   assert.match(await bump.locator('.card-text').innerText(),/Increase the die by 1/);
-  assert.match(await sundering.locator('.card-text').innerText(),/1 Vulnerable/);
-  for (const card of [bump,sundering]) {
-    assert.equal(await card.locator('img').evaluate(node => node.decode().then(() => node.naturalWidth > 0)),true);
-  }
+  assert.match(await whirlwind.locator('.card-text').innerText(),/Deal 6 damage X times to ALL enemies.*committed sixes/s);
 
   if (desktop) {
+    await radio('felix').focus();
     await page.keyboard.press('Tab');
     assert.equal(await scroller.evaluate(node => node === document.activeElement),true);
     await page.keyboard.press('Tab');
@@ -276,23 +276,15 @@ async function checkGallery(width,height) {
     await toggle.tap();
   }
   assert.equal(await toggle.isChecked(),true);
-  assert.match(await bellows.locator('.card-text').innerText(),/Gain 5 Block and 1 Strength this turn/);
-  assert.match(await piston.locator('.card-text').innerText(),/1 reroll and 2 Strength this turn/);
-  assert.match(await strike.locator('.card-text').innerText(),/plus 2/);
   assert.match(await whirlwind.locator('.card-text').innerText(),/Deal 7 damage X times to ALL enemies.*committed sixes/s);
-  assert.match(await shieldbreaker.locator('.card-text').innerText(),/die’s value plus 4/);
   assert.deepEqual(await bump.locator('.preview-slots .sr-only').allTextContents(),['5 or lower']);
   assert.equal(await bump.getByText('Reusable 1',{exact:true}).count(),1);
   assert.match(await bump.locator('.card-text').innerText(),/Increase the die by 2/);
-  assert.match(await sundering.locator('.card-text').innerText(),/2 Vulnerable/);
-  assert.equal(await dialog.locator('[data-card-key="battle-axe"] sup').count(),0);
-  await activate(page,characterButton('knight'));
+  await activate(page,characterButton('candice'));
   assert.equal(await toggle.isChecked(),true);
-  await checkGalleryPool(dialog,'knight');
+  assert.match(await piston.locator('.card-text').innerText(),/1 reroll and 2 Strength this turn/);
   assert.equal(await bump.count(),0);
-  assert.equal(await sundering.count(),0);
-  assert.match(await strike.locator('.card-text').innerText(),/plus 2/);
-  await activate(page,characterButton('warrior'));
+  await activate(page,characterButton('felix'));
   await capture(page,'card-gallery-' + width);
 
   await noHorizontalOverflow(page);
@@ -452,10 +444,10 @@ async function checkPartySetup(width,height) {
 
 async function openSpoils(kind) {
   const seed = 'claim-' + kind + '-spoils';
-  const model = new Game(seededRandom(seed),'warrior');
+  const model = new Game(seededRandom(seed));
   const reachable = frontier(model.map);
   const tile = model.map.tiles.find(entry => entry.kind === 'normal' && reachable.has(entry.id));
-  const page = await open(seed,390,844,'warrior');
+  const page = await open(seed,390,844);
   await page.evaluate(async rewardKind => {
     // Set up a completed fight so this check only exercises the reward controls.
     const {Game} = await import(new URL('game.mjs',location.href).href);
@@ -475,7 +467,7 @@ async function openSpoils(kind) {
 
 try {
   {
-    const page = await open('deck-preview-upgrades',390,844,'warrior');
+    const page = await open('deck-preview-upgrades',390,844);
     const showDeck = action(page,'inspect','deck');
     await activate(page,showDeck);
     const preview = page.locator('#inspect');
@@ -517,7 +509,7 @@ try {
     await activate(page,reward);
     await activate(page,page.locator('#card-reward [data-action="reward"]').first());
     assert.equal(await reward.count(),0);
-    assert.equal(await page.locator('#hud-stats [data-value="deck"] b').innerText(),'11');
+    assert.equal(await page.locator('#hud-stats [data-value="deck"] b').innerText(),'12');
     await page.close();
   }
 
@@ -525,20 +517,35 @@ try {
     for (const [width,height] of [[1280,720],[320,568]]) await checkPartySetup(width,height);
   }
   {
-    const page = await openMenu('legacy-knight-save',1280,720);
-    for (const [id,size] of [['knight',9],['warrior',10]]) {
+    const page = await openMenu('retired-solo-saves',1280,720);
+    for (const id of ['knight','warrior']) {
       const snapshot = encodeRun(new Game(seededRandom('legacy-save'),id));
+      await page.evaluate(([key,value]) => {
+        localStorage.setItem('ember-lite.run',value);
+        localStorage.removeItem('hell-prom.storage-migrated');
+        localStorage.removeItem(key);
+      },[RUN_KEY,snapshot]);
+      await page.reload();
+      assert.ok(await action(page,'new-game').isVisible());
+      assert.equal(await page.evaluate(key => localStorage.getItem(key),RUN_KEY),null);
+
       await page.evaluate(([key,value]) => localStorage.setItem(key,value),[RUN_KEY,snapshot]);
       await page.reload();
-      await activate(page,action(page,'continue-run'));
-      assert.equal(await phase(page),'map');
-      assert.equal(await page.getByRole('button',{name:'Deck, ' + size + ' cards'}).count(),1);
+      assert.equal(await action(page,'continue-run').count(),0);
+      assert.ok(await action(page,'new-game').isVisible());
+      assert.match(await page.locator('#storage-notice').innerText(),/Start a new Hell-Prom run/);
+      assert.equal(await page.evaluate(key => localStorage.getItem(key),RUN_KEY),snapshot);
+      assert.equal(await page.evaluate(() => localStorage.getItem('ember-lite.run')),snapshot);
     }
+    await activate(page,action(page,'new-game'));
+    await chooseParty(page);
+    assert.equal(await phase(page),'map');
+    assert.ok(await page.locator('#storage-notice').isHidden());
     await page.close();
   }
   for (const [width,height] of [[1280,720],[320,568]]) {
     const seed = 'battle-controls';
-    const model = new Game(seededRandom(seed),'knight');
+    const model = new Game(seededRandom(seed));
     const reachable = frontier(model.map);
     const tile = model.map.tiles.find(entry => entry.kind === 'normal' && reachable.has(entry.id));
     const page = await open(seed,width,height);
@@ -614,7 +621,7 @@ try {
     assert.ok(await action(page,'progression').isDisabled());
     await go('continue-run');
     assert.equal(await phase(page),'map');
-    const model = new Game(seededRandom('permanent-stats'),'warrior');
+    const model = new Game(seededRandom('permanent-stats'));
     const reachable = frontier(model.map);
     const tile = model.map.tiles.find(tile => reachable.has(tile.id) && tile.kind === 'normal');
     await go('explore',tile.id);
@@ -639,7 +646,7 @@ try {
 
   {
     const page = await openMenu('infinite-skip-reward',390,844);
-    const game = new Game(seededRandom('infinite-skip-reward'),'warrior',{infiniteSkips:true});
+    const game = new Game(seededRandom('infinite-skip-reward'),playableIds,{infiniteSkips:true});
     game.startBattle('parish-candlewater');
     game.battle.enemies[0].hp = 0;
     assert.ok(game.clearBattleIfDone());
@@ -651,7 +658,7 @@ try {
     await activate(page,skip);
     assert.ok(await skip.isVisible());
     await activate(page,skip);
-    assert.equal(await page.locator('#hud-stats [data-value="deck"] b').innerText(),'10');
+    assert.equal(await page.locator('#hud-stats [data-value="deck"] b').innerText(),'11');
     await page.close();
   }
 
@@ -676,7 +683,7 @@ try {
     const opening = 'parish-plumb-line';
     const {seed,tile} = fightFixture('Brine Pendulum reroll',
       (enemy,move) => enemy.key === 'parish-brinependulum' && move.damage === 4,opening);
-    const page = await open(seed,390,844,'warrior',opening);
+    const page = await open(seed,390,844,{openingEncounter:opening});
     await action(page,'explore',tile.id).tap();
     const enemy = page.getByRole('button',{name:'Target Brine Pendulum'});
     const intent = enemy.locator('.intent');
@@ -700,7 +707,7 @@ try {
     const {seed,tile,wait} = fightFixture('Gutter Kite Frozen',
       (enemy,move) => enemy.key === 'parish-gutterkite' && move.status?.id === 'frozen');
     for (const [width,height] of [[1280,720],[320,568]]) {
-      const page = await open(seed,width,height,null);
+      const page = await open(seed,width,height,{picker:true});
       await chooseParty(page);
       await activate(page,action(page,'explore',tile.id));
       for (let turn = 0; turn < wait; turn++) await activate(page,action(page,'end-turn'));
@@ -804,9 +811,15 @@ try {
   }
 
   for (const [width,height] of [[1280,720],[390,844]]) {
-    const page = await open('browser-blind-27',width,height,'knight','parish-blind-wading');
-    await buyCard(page,'-1,0','-2,1','boulder');
-    await activate(page,action(page,'explore','1,0'));
+    const openingEncounter = 'parish-blind-wading';
+    const {seed,event,shop,fight,key} = partyShopFight('boulder',game => {
+      game.endTurn();
+      return game.phase === 'battle' && game.battle.hand.some(card => card?.key === 'boulder') &&
+        game.battle.dice.some(die => die.statuses.includes('blind'));
+    },openingEncounter);
+    const page = await open(seed,width,height,{openingEncounter,unlocks:[key]});
+    await buyCard(page,event,shop,key);
+    await activate(page,action(page,'explore',fight));
     const diceStatus = page.locator('[data-intent="dice-status"]').first();
     assert.equal(await diceStatus.innerText(),'');
     assert.equal(await diceStatus.getAttribute('title'),'Blind on 1 die next turn');
@@ -882,7 +895,7 @@ try {
   {
     const opening = 'parish-seal-and-sluice';
     const {seed,game,tile,wait} = fightFixture('Stunned',(enemy,move) => move.status?.id === 'stunned',opening);
-    const phone = await open(seed,390,844,'knight',opening);
+    const phone = await open(seed,390,844,{openingEncounter:opening});
     await action(phone,'explore',tile.id).tap();
     for (let turn = 0; turn < wait; turn++) await action(phone,'end-turn').tap();
     assert.equal(await phone.locator('[data-intent="card-status"]').first().getAttribute('title'),'Stunned on 1 card next turn');
@@ -905,7 +918,7 @@ try {
 
   // Reach an early camp, then play both starter cards in the next battle.
   for (const [up,width,height] of [[false,1280,720],[true,390,844]]) {
-    const page = await open('starter-check-4865',width,height,'warrior');
+    const page = await open('starter-camp-party-3055',width,height);
     const click = (key,value) => activate(page,action(page,key,value));
     const card = name => page.locator('[data-hand]').filter({has:page.locator('.card-name').getByText(name,{exact:false})});
     const loose = value => page.locator('.dice-tray').getByRole('button',{name:'Die ' + value,exact:true}).first();
@@ -942,36 +955,38 @@ try {
     await activate(page,loose(4));
     await click('slot',bumpIndex + ',0');
     await click('play',bumpIndex);
-    const faces = await page.locator('.dice-tray .die').evaluateAll(dice => dice.map(die => die.querySelectorAll('i').length));
-    assert.deepEqual(faces,up ? [6,5,6] : [6,5,5]);
+    const faces = await page.locator('.dice-tray .die').evaluateAll(dice =>
+      dice.map(die => die.querySelectorAll('i').length).sort());
+    assert.deepEqual(faces,up ? [1,6,6] : [1,5,6]);
     if (up) {
       assert.equal(await bump.getByText('Reusable 1',{exact:true}).count(),1);
-      await activate(page,loose(5));
+      await activate(page,page.locator('.dice-tray').getByRole('button',{name:/^Die [1-5]$/}).first());
       await click('slot',bumpIndex + ',0');
       await click('play',bumpIndex);
       assert.equal(await bump.count(),0);
     }
     assert.equal(await action(page,'reroll').innerText(),rerolls);
 
-    const strikeIndex = await card('Sundering Strike').getAttribute('data-hand');
-    await activate(page,loose(6));
-    await click('slot',strikeIndex + ',0');
-    await click('play',strikeIndex);
-    assert.equal(await page.locator('[aria-label="Vulnerable 1"]').count(),1);
+    const squareUp = await card('Square Up').getAttribute('data-hand');
+    await activate(page,page.locator('.dice-tray .die').first());
+    await click('slot',squareUp + ',0');
+    await click('play',squareUp);
+    assert.equal(await page.locator('.player [aria-label="Block 3"]').count(),1);
     await page.close();
   }
 
   {
-    const {seed,event,shop,fight,key} = warriorShopFight('hot-rivet',game =>
-      game.battle.dice.some(die => die.value === 5) &&
-      game.battle.hand.some(card => card?.key === 'sundering-strike'));
-    const page = await open(seed,390,844,'warrior');
+    const {seed,event,shop,fight,key} = partyShopFight('hot-rivet',(game,index) =>
+      index >= 0 && game.battle.dice.some(die => die.value === 5) &&
+      game.battle.hand.some(card => card?.key === 'strike'));
+    const page = await open(seed,390,844,{unlocks:[key]});
     await buyCard(page,event,shop,key);
     await activate(page,action(page,'explore',fight));
     const index = name => page.locator('[data-hand]').filter({has:page.getByText(name,{exact:true})})
       .getAttribute('data-hand');
     const rivet = await index('Hot Rivet');
-    const strike = await index('Sundering Strike');
+    const strike = await page.locator('[data-hand]').filter({has:page.getByText('Strike',{exact:true})})
+      .first().getAttribute('data-hand');
     const five = page.locator('.dice-tray').getByRole('button',{name:'Die 5',exact:true}).first();
     const id = await five.getAttribute('data-die');
     const click = (key,value) => activate(page,action(page,key,value));
@@ -983,14 +998,14 @@ try {
     await activate(page,die(page,id));
     await click('slot',strike + ',0');
     await click('play',strike);
-    assert.equal(await page.locator('[aria-label="Vulnerable 1"]').count(),1);
+    assert.equal(await die(page,id).count(),0);
     await page.close();
   }
 
   {
-    const {seed,event,shop,fight,key} = warriorShopFight('riposte',game =>
-      game.battle.dice.some(die => die.value % 2 === 0));
-    const page = await open(seed,1280,720,'warrior');
+    const {seed,event,shop,fight,key} = partyShopFight('riposte',(game,index) =>
+      index >= 0 && game.battle.dice.some(die => die.value % 2 === 0));
+    const page = await open(seed,1280,720);
     await buyCard(page,event,shop,key);
     await activate(page,action(page,'explore',fight));
     const card = page.locator('[data-hand]').filter({has:page.getByText('Riposte',{exact:true})});
@@ -1005,9 +1020,9 @@ try {
   }
 
   for (const [skip,width,height] of [[false,1280,720],[true,390,844]]) {
-    const {seed,event,shop,fight,key} = warriorShopFight('workbench',game =>
-      game.battle.dice.some(die => die.value <= 2));
-    const page = await open(seed,width,height,'warrior');
+    const {seed,event,shop,fight,key} = partyShopFight('workbench',(game,index) =>
+      index >= 0 && game.battle.dice.some(die => die.value <= 2));
+    const page = await open(seed,width,height);
     await buyCard(page,event,shop,key);
     await activate(page,action(page,'explore',fight));
     const card = page.locator('[data-hand]').filter({has:page.getByText('Workbench',{exact:true})});
@@ -1032,12 +1047,11 @@ try {
   }
 
   for (const config of [
-    {seed:'browser-whirlwind-152',character:'knight',key:'whirlwind',event:'1,0',shop:'2,-1',fight:'3,-1',width:1280,height:720},
-    {...warriorAnvilFight(),character:'warrior',width:390,height:844},
+    {...lockedDiceFight('whirlwind'),width:1280,height:720},
+    {...lockedDiceFight('anvil-drop'),width:390,height:844},
   ]) {
-    const {seed,character,key,event,shop,fight,width,height} = config;
-    const page = await open(seed,width,height,character);
-    await buyCard(page,event,shop,key);
+    const {seed,key,fight,width,height} = config;
+    const page = await open(seed,width,height,{extraCard:key});
     await activate(page,action(page,'explore',fight));
     const card = page.locator('[data-hand]').filter({has:page.getByText(cards[key].name,{exact:true})});
     const index = await card.getAttribute('data-hand');
