@@ -607,7 +607,7 @@ try {
     assert.deepEqual(await tagPresence('visited-opening'),[false,false]);
     assert.deepEqual(await tagPresence('opened-expedition'),[true,true]);
     const newSnapshot = JSON.parse(await stored(RUN_KEY));
-    assert.deepEqual(newSnapshot.state.runTags,[]);
+    assert.deepEqual(newSnapshot.state.runTags,['hearty','composed','resourceful','analytical','empathetic']);
     assert.equal(Object.hasOwn(newSnapshot.state.stats,'permanentTags'),false);
     await context.close();
   }

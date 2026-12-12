@@ -40,6 +40,7 @@ test('Hell-Prom imports progression once and leaves Ember Lite campaign saves un
 
 test('run tag queries combine scopes and keep each grant and removal independent', () => {
   const {tags} = run();
+  const initialTags = tags.runEntries();
   assert.equal(tags.hasRunTag('saw-signal'),false);
   assert.equal(tags.addRunTag('saw-signal'),true);
   assert.equal(tags.addRunTag('saw-signal'),false);
@@ -60,16 +61,17 @@ test('run tag queries combine scopes and keep each grant and removal independent
     assert.equal(tags.grantPermanentTag(invalid),false);
     assert.equal(tags.hasRunTag(invalid),false);
   }
-  assert.deepEqual(tags.runEntries(),['saw-signal.after-dark']);
+  assert.deepEqual(tags.runEntries(),[...initialTags,'saw-signal.after-dark']);
   assert.equal(run().tags.hasRunTag('saw-signal'),false);
 });
 
 test('profile and run tag saves stay separate and tolerate older or malformed tag fields', () => {
   const game = run();
+  const initialTags = game.tags.runEntries();
   game.tags.addRunTag('met-felix');
   game.tags.grantPermanentTag('survived-expedition');
   const snapshot = parsedRun(game);
-  assert.deepEqual(snapshot.state.runTags,['met-felix']);
+  assert.deepEqual(snapshot.state.runTags,[...initialTags,'met-felix']);
   assert.doesNotMatch(JSON.stringify(snapshot),/survived-expedition/);
   assert.equal(decodeRun(JSON.stringify(snapshot)).tags.hasRunTag('survived-expedition'),false);
 
@@ -79,7 +81,7 @@ test('profile and run tag saves stay separate and tolerate older or malformed ta
   snapshot.state.runTags.push('met-felix',false,' ',{collection:'Set',entries:2});
   const permanentTags = new Set(['answered-signal']);
   const restored = decodeRun(JSON.stringify(snapshot),{permanentTags});
-  assert.deepEqual(restored.tags.runEntries(),['met-felix']);
+  assert.deepEqual(restored.tags.runEntries(),[...initialTags,'met-felix']);
   assert.equal(restored.tags.hasRunTag('answered-signal'),true);
   assert.equal(restored.tags.hasPermanentTag('met-felix'),false);
   permanentTags.add('learned-after-save');
@@ -95,7 +97,7 @@ test('profile and run tag saves stay separate and tolerate older or malformed ta
   assert.deepEqual(decodeProfile('{"version":1,"settings":{"permanentTags":"answered-signal"}}').permanentTags,[]);
 
   const next = new Game(seededRandom('next-run'),undefined,{},[],{permanentTags});
-  assert.deepEqual(next.tags.runEntries(),[]);
+  assert.deepEqual(next.tags.runEntries(),initialTags);
   assert.equal(next.tags.hasRunTag('learned-after-save'),true);
   assert.equal(next.tags.hasRunTag('met-felix'),false);
 });

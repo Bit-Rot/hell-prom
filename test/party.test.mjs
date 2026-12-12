@@ -4,8 +4,9 @@ import {BOSS_TURNS, frontier} from '../campaign-map.mjs';
 import {cards, characters, events} from '../content.mjs';
 import {encounterPools} from '../encounters.mjs';
 import {Game, seededRandom} from '../game.mjs';
+import {GameplayTags} from '../gameplay-tags.mjs';
 import {ordinaryRelics} from '../relics.mjs';
-import {buildRunContent, pairUnlocks, playableCharacters, playableIds, unlockCardIds} from '../roster.mjs';
+import {buildRunContent, characterTraitTags, pairUnlocks, partyTraitTags, playableCharacters, playableIds, unlockCardIds} from '../roster.mjs';
 import {decodeProfile, decodeRun, encodeProfile, encodeRun} from '../run-storage.mjs';
 
 const listed = pool => Object.values(pool).flat();
@@ -59,11 +60,29 @@ const futureRoster = {
   ...playableCharacters,
   brock:{...playableCharacters.brock,relics:['iron','heart','heart']},
   candice:{...playableCharacters.candice,relics:['chemical']},
-  nova:{starter:'increment',base:['guarded-cut','lucky'],unlocks:[],relics:['heart']},
+  nova:{starter:'increment',base:['guarded-cut','lucky'],unlocks:[],relics:['heart'],traitTag:'hearty'},
 };
 const futureSelection = ['brock','max','felix','riley','nova'];
 const futureUnlocks = ['brace','sidewall','boulder','chisel-burst'];
 const futureOptions = {roster:futureRoster,sharedRelics:['iron','iron']};
+
+test('selected character traits start in the run scope and shared traits are stored once', () => {
+  const game = gameFor('party-traits');
+  const traits = ['hearty','composed','resourceful','analytical','empathetic'];
+  assert.deepEqual(playableIds.map(id => playableCharacters[id].traitTag),traits);
+  assert.ok(traits.every(tag => characterTraitTags.includes(tag)));
+  assert.deepEqual(game.tags.runEntries(),traits);
+  assert.ok(traits.every(tag => game.tags.hasRunTag(tag) && !game.tags.hasPermanentTag(tag)));
+  assert.equal(game.tags.hasRunTag('strong'),false);
+
+  game.tags.removeRunTag('hearty');
+  assert.equal(decodeRun(encodeRun(game)).tags.hasRunTag('hearty'),false);
+  assert.equal(gameFor('next-party').tags.hasRunTag('hearty'),true);
+
+  const expanded = new GameplayTags({runTags:partyTraitTags(futureSelection,futureRoster)});
+  assert.deepEqual(expanded.runEntries(),['hearty','resourceful','analytical','empathetic']);
+  assert.equal(expanded.hasRunTag('composed'),false);
+});
 
 function futureGame(seed) {
   const game = gameFor(seed);

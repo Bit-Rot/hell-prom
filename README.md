@@ -54,7 +54,9 @@ Gameplay code reads and writes tags through `game.tags`. Use
 `grantPermanentTag(tag)` records progression across runs. A run query
 (`hasRunTag(tag)`) checks both scopes, while `hasPermanentTag(tag)` checks
 only the progression profile. Tags match the entire case-sensitive string.
-Browser saves persist tags after the gameplay action that granted them.
+Browser saves persist tags after the gameplay action that granted them. Each selected
+character contributes their [trait](docs/characters/README.md) as a run tag when
+a new run starts.
 
 ## Card Gallery
 

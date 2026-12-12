@@ -2,13 +2,15 @@
 
 Five members of Helmsley High’s class of ’27. They know each other through overlapping school circles, and each knows a version of someone the rest of the group rarely sees.
 
-| Character | What they do first when the group is stuck |
-| --- | --- |
-| [Brock](brock.md) | Checks who needs help and puts himself on the job. |
-| [Candice](candice.md) | Finds out what was promised and asks the group to make a decision it can explain. |
-| [Max](max.md) | Looks for the thing that can fail and checks whether it will hold. |
-| [Felix](felix.md) | Asks what the group actually observed and what it can verify. |
-| [Riley](riley.md) | Notices who can’t get a word in and makes an opening. |
+| Character | Trait tag | What they do first when the group is stuck |
+| --- | --- | --- |
+| [Brock](brock.md) | `hearty` | Checks who needs help and puts himself on the job. |
+| [Candice](candice.md) | `composed` | Finds out what was promised and asks the group to make a decision it can explain. |
+| [Max](max.md) | `resourceful` | Looks for the thing that can fail and checks whether it will hold. |
+| [Felix](felix.md) | `analytical` | Asks what the group actually observed and what it can verify. |
+| [Riley](riley.md) | `empathetic` | Notices who can’t get a word in and makes an opening. |
+
+The shared pool is `strong`, `quick`, `small`, `hearty`, `sharp-eyed`, `dextrous`, `analytical`, `curious`, `composed`, `empathetic`, and `resourceful`. Each selected character contributes one tag when a new run starts. If two characters share a trait, the run holds it once.
 
 ## Writing scenes
 

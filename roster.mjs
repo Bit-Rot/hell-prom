@@ -4,30 +4,35 @@ import {ordinaryRelics} from './relics.mjs';
 export const partySize = 5;
 const sharedStarters = ['strike','strike','strike','defend','defend','defend'];
 
+export const characterTraitTags = Object.freeze([
+  'strong','quick','small','hearty','sharp-eyed','dextrous',
+  'analytical','curious','composed','empathetic','resourceful',
+]);
+
 export const playableCharacters = {
   brock: {
-    name:'Brock', archetype:'Block', icon:'shield', starter:'square-up', relics:[],
+    name:'Brock', archetype:'Block', traitTag:'hearty', icon:'shield', starter:'square-up', relics:[],
     base:['close-the-gap','shield-hook','guarded-cut','shieldbreaker','return-spring','workbench',
       'forge-tongs','set-stance','guardbreak-forge','riposte','copper-shield'],
     unlocks:['brace','quench-plate','shield-bash','shields'],
   },
   candice: {
-    name:'Candice', archetype:'Countdown', icon:'split', starter:'wind-up', relics:[],
+    name:'Candice', archetype:'Countdown', traitTag:'composed', icon:'split', starter:'wind-up', relics:[],
     base:['fuse-strike','buckler','weight-shift','forged-mantle','pressure-bell','spillover','last-stand'],
     unlocks:['signal-hammer','siege-engine','boulder','echo-gear'],
   },
   max: {
-    name:'Max', archetype:'Strength', icon:'fist', starter:'warm-up', relics:[],
+    name:'Max', archetype:'Strength', traitTag:'resourceful', icon:'fist', starter:'warm-up', relics:[],
     base:['bellows-guard','wide-arc','battle-axe','true-edge','hilt-check','sledge-barrage','crystal-sword','jab','uppercut'],
     unlocks:['raking-cut','rapid','flex','angry'],
   },
   felix: {
-    name:'Felix', archetype:'Sixes', icon:'die', starter:'bump', relics:[],
+    name:'Felix', archetype:'Sixes', traitTag:'analytical', icon:'die', starter:'bump', relics:[],
     base:['furnace-guard','hammer','half-moon-charm','whirlwind','layered-plate'],
     unlocks:['follow-through','tempered-edge','scissors','anvil-drop'],
   },
   riley: {
-    name:'Riley', archetype:'Rerolls', icon:'reroll', starter:'do-over', relics:[],
+    name:'Riley', archetype:'Rerolls', traitTag:'empathetic', icon:'reroll', starter:'do-over', relics:[],
     base:['slingshot','quick','dash','backstep','catch-tray'],
     unlocks:['safe-roll','second-spark','juggling-ball','flint-wheel'],
   },
@@ -49,6 +54,10 @@ export const pairUnlocks = [
 export const playableIds = Object.keys(playableCharacters);
 export const unlockCardIds = [...Object.values(playableCharacters).flatMap(character => character.unlocks),
   ...pairUnlocks.flatMap(pair => pair.cards)];
+
+export function partyTraitTags(characterIds = [], roster = playableCharacters) {
+  return characterIds.map(id => roster[id]?.traitTag).filter(tag => characterTraitTags.includes(tag));
+}
 
 export function normalizeUnlockIds(ids) {
   return Array.isArray(ids) ? unlockCardIds.filter(key => ids.includes(key)) : [];
