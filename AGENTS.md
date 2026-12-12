@@ -1,5 +1,7 @@
 # Agent instructions
 
+- Push completed Hell-Prom changes to `Bit-Rot/hell-prom` on `main` and verify
+  the deployment at <https://bit-rot.github.io/hell-prom/>.
 - Hell-Prom balance testing defaults to zero permanent progression and card
   unlocks off. Record the settings and source revision.
 - Agents play through `node tools/playtest.mjs play` and choose individual
