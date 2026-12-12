@@ -2,6 +2,7 @@ import {cards, events} from './content.mjs';
 import {actAt, BOSS_TURNS, bossDue, createCampaign, frontier, nextBoss, revealTreasureWave} from './campaign-map.mjs';
 import {encounterPools, encounters, enemyHealth, foes} from './encounters.mjs';
 import {eldritchFoes} from './eldritch-catalogue.mjs';
+import {GameplayTags} from './gameplay-tags.mjs';
 import {relics} from './relics.mjs';
 import {buildRunContent, playableIds} from './roster.mjs';
 import {statuses} from './statuses.mjs';
@@ -124,8 +125,9 @@ export function canUpgrade(card) {
 }
 
 export class Game {
-  constructor(rng = Math.random, selection = playableIds, startingStats = {}, unlocks = []) {
+  constructor(rng = Math.random, selection = playableIds, startingStats = {}, unlocks = [], {permanentTags} = {}) {
     const {starters, ...content} = buildRunContent(selection,unlocks);
+    this.tags = new GameplayTags({permanentTags});
     Object.assign(this,content);
     if (typeof selection === 'string') this.character = selection;
     this.rng = rng;

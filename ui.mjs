@@ -7,21 +7,26 @@ import {icon} from './icons.mjs';
 import {showCampaignMap} from './map-view.mjs';
 import {enemyIntentKinds, intentDetails,enemyPowers,obstructions,playerPowers} from './enemy-rules.mjs';
 import {autoBattle, autoTurn} from './combat-ai.mjs';
-import {progressionOptions,stepProgression} from './progression.mjs';
+import {normalizeProgression,progressionOptions,stepProgression} from './progression.mjs';
 import {normalizeUnlockIds, pairUnlocks, partySize, playableCharacters, playableIds, unlockCardIds} from './roster.mjs';
 import {PROFILE_KEY,RUN_KEY,decodeProfile,decodeRun,encodeProfile,encodeRun,isActiveRun,migrateLegacyProfile} from './run-storage.mjs';
 
 const seed = new URLSearchParams(location.search).get('seed');
-const newGame = selection => {
-  const {unlockIds,...stats} = progression;
-  return new Game(seededRandom(seed ?? crypto.getRandomValues(new Uint32Array(1))[0]),selection,stats,unlockIds);
-};
+const newGame = selection => new Game(
+  seededRandom(seed ?? crypto.getRandomValues(new Uint32Array(1))[0]),
+  selection,normalizeProgression(progression),progression.unlockIds,{permanentTags:profileTags},
+);
 let game = null;
 let menuScreen = 'main-menu';
 const selectedCharacters = new Set();
 const pairName = pair => pair.ids.map(key => playableCharacters[key].name).join(' + ');
 let activeRun = null;
 let progression = decodeProfile(null);
+const pendingPermanentTags = new Set();
+const profileTags = {
+  has:tag => pendingPermanentTags.has(tag) || progression.permanentTags.includes(tag),
+  add:tag => pendingPermanentTags.add(tag),
+};
 let observedRun = null;
 let selectedDie = null;
 let drag = null;
@@ -48,6 +53,7 @@ const levelUpActions = document.querySelector('#level-up-actions');
 const abandonDialog = document.querySelector('#abandon-run');
 const inspect = document.querySelector('#inspect');
 const savedRunNotice = 'This save could not be continued. Start a new Hell-Prom run.';
+const profileSaveNotice = 'Progression could not be saved to this browser.';
 const gallery = document.querySelector('#card-gallery');
 const galleryClose = document.querySelector('#gallery-close');
 const galleryCharacter = document.querySelector('#gallery-character');
@@ -64,17 +70,26 @@ function showStorageMessage(message) {
   if (message) say(message);
 }
 
-function saveProgression() {
+function saveProgression({tagsOnly = false} = {}) {
   try {
-    localStorage.setItem(PROFILE_KEY,encodeProfile(progression));
+    const stored = decodeProfile(localStorage.getItem(PROFILE_KEY));
+    const permanentTags = [...new Set([...stored.permanentTags,...pendingPermanentTags])];
+    const settings = {...(tagsOnly ? stored : progression), permanentTags};
+    localStorage.setItem(PROFILE_KEY,encodeProfile(settings));
+    progression = settings;
+    pendingPermanentTags.clear();
+    if (storageNotice.textContent === profileSaveNotice) showStorageMessage('');
+    return true;
   } catch {
-    showStorageMessage('Progression could not be saved to this browser.');
+    showStorageMessage(profileSaveNotice);
+    return false;
   }
 }
 
 function loadRun(json) {
   observedRun = json;
-  activeRun = decodeRun(json);
+  pendingPermanentTags.clear();
+  activeRun = decodeRun(json,{permanentTags:profileTags});
   if (json && !activeRun) showStorageMessage(savedRunNotice);
 }
 
@@ -87,6 +102,9 @@ function writeActiveRun() {
       goToMainMenu();
       return false;
     }
+    // Keep the current game playable, but retry the profile write before saving an active snapshot.
+    const profileSaved = !pendingPermanentTags.size || saveProgression({tagsOnly:true});
+    if (activeRun && !profileSaved) return true;
     if (activeRun) {
       const snapshot = encodeRun(activeRun);
       localStorage.setItem(RUN_KEY,snapshot);

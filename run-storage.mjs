@@ -2,6 +2,7 @@ import {cards, events} from './content.mjs';
 import {actAt} from './campaign-map.mjs';
 import {encounterPools, encounters, foes, legacyEncounterPools} from './encounters.mjs';
 import {Game, randomFromState} from './game.mjs';
+import {GameplayTags, normalizeTags} from './gameplay-tags.mjs';
 import {normalizeProgression} from './progression.mjs';
 import {buildRunContent, normalizeUnlockIds} from './roster.mjs';
 
@@ -19,7 +20,11 @@ export function isActiveRun(game) {
 }
 
 function profileSettings(settings) {
-  return {...normalizeProgression(settings), unlockIds:normalizeUnlockIds(settings?.unlockIds)};
+  return {
+    ...normalizeProgression(settings),
+    unlockIds:normalizeUnlockIds(settings?.unlockIds),
+    permanentTags:normalizeTags(settings?.permanentTags),
+  };
 }
 
 export function encodeProfile(settings) {
@@ -39,7 +44,9 @@ export function migrateLegacyProfile(storage) {
   if (storage.getItem(STORAGE_MIGRATION_KEY)) return;
   if (storage.getItem(PROFILE_KEY) === null) {
     const profile = storage.getItem('ember-lite.progression');
-    if (profile !== null) storage.setItem(PROFILE_KEY,encodeProfile(decodeProfile(profile)));
+    if (profile !== null) {
+      storage.setItem(PROFILE_KEY,encodeProfile({...decodeProfile(profile), permanentTags:[]}));
+    }
   }
   storage.setItem(STORAGE_MIGRATION_KEY,'1');
 }
@@ -51,8 +58,9 @@ function encodeCollections(key, value) {
 }
 
 function decodeCollections(key, value) {
-  if (value?.collection === 'Map') return new Map(value.entries);
-  if (value?.collection === 'Set') return new Set(value.entries);
+  if (!Array.isArray(value?.entries)) return value;
+  if (value.collection === 'Map' && value.entries.every(entry => Array.isArray(entry))) return new Map(value.entries);
+  if (value.collection === 'Set') return new Set(value.entries);
   return value;
 }
 
@@ -83,7 +91,8 @@ function decodeEncounterStream(saved, items, legacyItems) {
 const eventIndex = event => event === undefined ? undefined : events.indexOf(event);
 
 export function encodeRun(game) {
-  const {pool, relicPool, battle, encounterStreams, eventStream, event, ...state} = game;
+  const {pool, relicPool, battle, encounterStreams, eventStream, event, tags, ...state} = game;
+  state.runTags = tags.runEntries();
   const rngs = Object.fromEntries(RNG_KEYS.map(key => {
     const random = state[key];
     delete state[key];
@@ -116,11 +125,11 @@ function restoreCardReferences(game) {
   }
 }
 
-export function decodeRun(json) {
+export function decodeRun(json, {permanentTags} = {}) {
   try {
     const saved = JSON.parse(json,decodeCollections);
     if (saved?.version !== PARTY_RUN_VERSION) return null;
-    const {state, rngs, combat} = saved;
+    const {state:{runTags,...state}, rngs, combat} = saved;
     if (!isActiveRun(state) ||
         !Array.isArray(state.characterIds) || !Array.isArray(state.unlockIds) ||
         !Array.isArray(state.deck) || !state.deck.every(card => Object.hasOwn(cards,card.key)) ||
@@ -143,6 +152,7 @@ export function decodeRun(json) {
     }
     const {starters, ...content} = buildRunContent(state.characterIds,state.unlockIds);
     const game = Object.assign(Object.create(Game.prototype),state,random,content,{
+      tags:new GameplayTags({runTags,permanentTags}),
       stats:{...state.stats, infiniteSkips:state.stats.infiniteSkips === true},
       battle,
       event,

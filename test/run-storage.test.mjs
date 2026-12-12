@@ -38,6 +38,68 @@ test('Hell-Prom imports progression once and leaves Ember Lite campaign saves un
   assert.equal(storage.getItem('ember-lite.progression'),legacyProfile);
 });
 
+test('run tag queries combine scopes and keep each grant and removal independent', () => {
+  const {tags} = run();
+  assert.equal(tags.hasRunTag('saw-signal'),false);
+  assert.equal(tags.addRunTag('saw-signal'),true);
+  assert.equal(tags.addRunTag('saw-signal'),false);
+  assert.equal(tags.hasPermanentTag('saw-signal'),false);
+  assert.equal(tags.hasRunTag('Saw-signal'),false);
+  assert.equal(tags.addRunTag('saw-signal.after-dark'),true);
+  assert.equal(tags.hasRunTag('saw'),false);
+
+  assert.equal(tags.grantPermanentTag('saw-signal'),true);
+  assert.equal(tags.grantPermanentTag('saw-signal'),false);
+  assert.equal(tags.removeRunTag('saw-signal'),true);
+  assert.equal(tags.removeRunTag('saw-signal'),false);
+  assert.equal(tags.hasPermanentTag('saw-signal'),true);
+  assert.equal(tags.hasRunTag('saw-signal'),true);
+
+  for (const invalid of [null, 2, {}, '', '  ']) {
+    assert.equal(tags.addRunTag(invalid),false);
+    assert.equal(tags.grantPermanentTag(invalid),false);
+    assert.equal(tags.hasRunTag(invalid),false);
+  }
+  assert.deepEqual(tags.runEntries(),['saw-signal.after-dark']);
+  assert.equal(run().tags.hasRunTag('saw-signal'),false);
+});
+
+test('profile and run tag saves stay separate and tolerate older or malformed tag fields', () => {
+  const game = run();
+  game.tags.addRunTag('met-felix');
+  game.tags.grantPermanentTag('survived-expedition');
+  const snapshot = parsedRun(game);
+  assert.deepEqual(snapshot.state.runTags,['met-felix']);
+  assert.doesNotMatch(JSON.stringify(snapshot),/survived-expedition/);
+  assert.equal(decodeRun(JSON.stringify(snapshot)).tags.hasRunTag('survived-expedition'),false);
+
+  const older = structuredClone(snapshot);
+  delete older.state.runTags;
+  assert.deepEqual(decodeRun(JSON.stringify(older)).tags.runEntries(),[]);
+  snapshot.state.runTags.push('met-felix',false,' ',{collection:'Set',entries:2});
+  const permanentTags = new Set(['answered-signal']);
+  const restored = decodeRun(JSON.stringify(snapshot),{permanentTags});
+  assert.deepEqual(restored.tags.runEntries(),['met-felix']);
+  assert.equal(restored.tags.hasRunTag('answered-signal'),true);
+  assert.equal(restored.tags.hasPermanentTag('met-felix'),false);
+  permanentTags.add('learned-after-save');
+  assert.equal(restored.tags.hasRunTag('learned-after-save'),true);
+
+  const profile = decodeProfile(encodeProfile({
+    skips:2, unlockIds:['flex'], permanentTags:['answered-signal', 3, 'answered-signal', ''],
+  }));
+  assert.deepEqual(profile.permanentTags,['answered-signal']);
+  assert.deepEqual(profile.unlockIds,['flex']);
+  assert.equal(profile.skips,2);
+  assert.deepEqual(decodeProfile('{"version":1,"settings":{"growth":20}}').permanentTags,[]);
+  assert.deepEqual(decodeProfile('{"version":1,"settings":{"permanentTags":"answered-signal"}}').permanentTags,[]);
+
+  const next = new Game(seededRandom('next-run'),undefined,{},[],{permanentTags});
+  assert.deepEqual(next.tags.runEntries(),[]);
+  assert.equal(next.tags.hasRunTag('learned-after-save'),true);
+  assert.equal(next.tags.hasRunTag('met-felix'),false);
+});
+
 test('turn bonuses survive saved combat and older saves default safely', () => {
   const game = run();
   game.startBattle('sludge');
@@ -114,7 +176,7 @@ test('profile settings default to zero, step through every rank, and survive rel
     }
   }
   assert.equal(stepProgression(settings,'luck',1),false);
-  assert.deepEqual(decodeProfile('invalid'),{...normalizeProgression(),unlockIds:[]});
+  assert.deepEqual(decodeProfile('invalid'),{...normalizeProgression(),unlockIds:[],permanentTags:[]});
   assert.equal(normalizeProgression({growth:23,skips:8}).growth,0);
   assert.equal(normalizeProgression({growth:23,skips:8}).skips,8);
 });

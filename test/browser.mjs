@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {frontier} from '../campaign-map.mjs';
 import {cards,rarityPool} from '../content.mjs';
 import {Game,enemyIntent,seededRandom} from '../game.mjs';
-import {encodeRun, RUN_KEY} from '../run-storage.mjs';
+import {decodeProfile, encodeProfile, encodeRun, PROFILE_KEY, RUN_KEY} from '../run-storage.mjs';
 import {pairUnlocks, playableCharacters, playableIds} from '../roster.mjs';
 
 import {action, activate, die, openHarness, phase} from '../tools/browser-harness.mjs';
@@ -516,6 +516,102 @@ try {
   {
     for (const [width,height] of [[1280,720],[320,568]]) await checkPartySetup(width,height);
   }
+  {
+    const seed = 'gameplay-tags';
+    const context = await browser.newContext({viewport:{width:1280,height:720}, reducedMotion:'reduce'});
+    const page = await context.newPage();
+    page.on('pageerror',error => errors.push(error.message));
+    await page.goto(base + '?seed=' + seed);
+    const go = (key,value) => activate(page,action(page,key,value));
+    const model = new Game(seededRandom(seed));
+    const reachable = frontier(model.map);
+    const tile = model.map.tiles.find(entry => entry.kind === 'normal' && reachable.has(entry.id));
+    assert.ok(tile);
+    const oldRun = JSON.parse(encodeRun(model));
+    delete oldRun.state.runTags;
+    await page.evaluate(entries => {
+      for (const [key,value] of entries) localStorage.setItem(key,value);
+    },[[RUN_KEY,JSON.stringify(oldRun)],[PROFILE_KEY,encodeProfile({permanentTags:['already-known']})]]);
+
+    await page.route('**/ui.mjs',async route => {
+      const response = await route.fetch();
+      assert.ok(response.ok());
+      await route.fulfill({contentType:'text/javascript',body:await response.text() + `
+        const exploreForTagTest = Game.prototype.explore;
+        Game.prototype.explore = function (...args) {
+          if (!exploreForTagTest.apply(this,args)) return false;
+          this.tags.addRunTag('visited-opening');
+          this.tags.grantPermanentTag('opened-expedition');
+          return true;
+        };
+        window.tagPresence = tag => [game.tags.hasRunTag(tag),game.tags.hasPermanentTag(tag)];
+      `});
+    });
+    const tagPresence = tag => page.evaluate(value => window.tagPresence(value),tag);
+    const stored = key => page.evaluate(value => localStorage.getItem(value),key);
+    await page.reload();
+    await go('continue-run');
+    assert.deepEqual(await tagPresence('already-known'),[true,true]);
+    assert.deepEqual(await tagPresence('visited-opening'),[false,false]);
+
+    const otherTab = await context.newPage();
+    await otherTab.goto(base);
+    await otherTab.evaluate(([key,value]) => localStorage.setItem(key,value),[
+      PROFILE_KEY,encodeProfile({maxHpBonus:5,permanentTags:['already-known','granted-in-another-tab']}),
+    ]);
+    await page.waitForFunction(() => window.tagPresence('granted-in-another-tab')[0]);
+    await otherTab.close();
+
+    await page.evaluate(key => {
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (entry,value) {
+        if (entry === key) {
+          Storage.prototype.setItem = original;
+          throw new Error('Temporary profile write failure');
+        }
+        return original.call(this,entry,value);
+      };
+    },PROFILE_KEY);
+    await go('explore',tile.id);
+    assert.equal(await phase(page),'battle');
+    assert.match(await page.locator('#storage-notice').innerText(),/Progression could not be saved/);
+    assert.equal(await stored(RUN_KEY),JSON.stringify(oldRun));
+    assert.deepEqual(await tagPresence('visited-opening'),[true,false]);
+    assert.deepEqual(await tagPresence('opened-expedition'),[true,true]);
+
+    await go('end-turn');
+    assert.ok(await page.locator('#storage-notice').isHidden());
+    const savedProfile = decodeProfile(await stored(PROFILE_KEY));
+    assert.deepEqual(savedProfile.permanentTags,['already-known','granted-in-another-tab','opened-expedition']);
+    assert.equal(savedProfile.maxHpBonus,5);
+    assert.deepEqual(JSON.parse(await stored(RUN_KEY)).state.runTags,['visited-opening']);
+    assert.doesNotMatch(await stored(RUN_KEY),/opened-expedition/);
+    await page.reload();
+    await go('continue-run');
+    assert.deepEqual(await tagPresence('visited-opening'),[true,false]);
+    assert.deepEqual(await tagPresence('opened-expedition'),[true,true]);
+
+    await activate(page,page.locator('#run-menu summary'));
+    await go('main-menu','run');
+    await go('abandon-run');
+    await go('confirm-abandon');
+    assert.equal(await stored(RUN_KEY),null);
+    await go('progression');
+    await go('increase-stat','growth');
+    const editedProfile = decodeProfile(await stored(PROFILE_KEY));
+    assert.deepEqual(editedProfile.permanentTags,savedProfile.permanentTags);
+    assert.equal(editedProfile.growth,20);
+    await go('main-menu','back');
+    await go('new-game');
+    await chooseParty(page);
+    assert.deepEqual(await tagPresence('visited-opening'),[false,false]);
+    assert.deepEqual(await tagPresence('opened-expedition'),[true,true]);
+    const newSnapshot = JSON.parse(await stored(RUN_KEY));
+    assert.deepEqual(newSnapshot.state.runTags,[]);
+    assert.equal(Object.hasOwn(newSnapshot.state.stats,'permanentTags'),false);
+    await context.close();
+  }
+
   {
     const page = await openMenu('retired-solo-saves',1280,720);
     for (const id of ['knight','warrior']) {

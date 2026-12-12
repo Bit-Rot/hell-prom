@@ -47,6 +47,15 @@ Growth increases combat XP. Skip spends one charge for 20% of the current bar's 
 
 Additional Max HP raises both starting and maximum HP. Combat starts with four hand slots. Each Additional Hand Slots rank adds one, up to six total. Victory healing caps at max HP. Gold Gain scales combat spoils, including Tally Bead, and leaves the starting 99 gold unchanged.
 
+## Gameplay tags
+
+Gameplay code reads and writes tags through `game.tags`. Use
+`addRunTag(tag)` and `removeRunTag(tag)` for state that lasts one run.
+`grantPermanentTag(tag)` records progression across runs. A run query
+(`hasRunTag(tag)`) checks both scopes, while `hasPermanentTag(tag)` checks
+only the progression profile. Tags match the entire case-sensitive string.
+Browser saves persist tags after the gameplay action that granted them.
+
 ## Card Gallery
 
 Open **Card Gallery** from the game menu to browse a character's starter, base cards,
