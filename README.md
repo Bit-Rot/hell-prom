@@ -2,6 +2,8 @@
 
 A three-act dice deckbuilding roguelike. [Play on GitHub Pages](https://bit-rot.github.io/hell-prom/).
 
+[Character personas](docs/characters/README.md)
+
 ## Run locally
 
 Serve this directory with any static HTTP server. For example, use
