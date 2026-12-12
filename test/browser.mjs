@@ -417,7 +417,22 @@ async function checkPartySetup(width,height) {
   const tile = model.map.tiles.find(entry => reachable.has(entry.id) && entry.kind === 'normal');
   await go('explore',tile.id);
   const party = page.getByRole('group',{name:'Party',exact:true});
-  for (const key of playableIds) assert.equal(await party.getByRole('img',{name:playableCharacters[key].name}).count(),1);
+  const sprites = party.getByRole('img');
+  assert.deepEqual(await sprites.evaluateAll(images => images.map(image => image.alt)),
+    playableIds.map(key => playableCharacters[key].name));
+  const layers = await sprites.evaluateAll(async images => {
+    await Promise.all(images.map(image => image.decode()));
+    return images.map(image => {
+      const layer = image.parentElement;
+      const {left,bottom,height} = layer.getBoundingClientRect();
+      return {left,bottom,height,z:Number(getComputedStyle(layer).zIndex)};
+    });
+  });
+  for (let index = 1; index < layers.length; index++) {
+    const front = layers[index - 1], back = layers[index];
+    assert.ok(back.left > front.left && back.bottom < front.bottom && back.z < front.z);
+    assert.ok(back.height < front.height);
+  }
   assert.equal(await page.getByRole('meter',{name:'Player health'}).count(),1);
   await noHorizontalOverflow(page);
   await capture(page,'party-combat-' + width);

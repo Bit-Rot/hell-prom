@@ -394,12 +394,13 @@ const archetypePowers = {
 
 function playerUnit(animate) {
   const battle = game.battle;
-  const party = game.characterIds?.map(key => playableCharacters[key]);
-  const sprite = party ? '<span class="party-icons" role="group" aria-label="Party">' + party.map(character =>
-    '<span class="party-icon" role="img" aria-label="' + character.name + '" title="' + character.name + '">' +
-    icon(character.icon) + '</span>').join('') + '</span>' : portrait(game.character);
-  return '<div class="unit player' + (animate && battle.lost ? ' hit' : '') +
-    '"><span class="intent"></span><span class="sprite">' + sprite + '</span>' +
+  const party = game.characterIds;
+  const sprite = party ? '<span class="sprite party-formation" role="group" aria-label="Party">' +
+    party.map((key,depth) => '<span class="party-member" style="--depth:' + depth + '"><img src="./assets/party/' +
+      key + '.webp" alt="' + playableCharacters[key].name + '" draggable="false"></span>').join('') +
+    '</span>' : '<span class="sprite">' + portrait(game.character) + '</span>';
+  return '<div class="unit player' + (party ? ' party' : '') + (animate && battle.lost ? ' hit' : '') +
+    '"><span class="intent"></span>' + sprite +
     '<span class="unit-name">' + (party ? 'Party' : characters[game.character].name) + '</span>' + healthBar(game.hp,game.maxHp,'Player') +
     '<span class="unit-stats">' + (battle.block ? stat('Block',battle.block,'shield','ward') : '') +
     (battle.strength + battle.tempStrength ? stat('Strength',battle.strength + battle.tempStrength,'fist','buff',battle.tempStrength ? 'Strength ' + battle.strength + ' and ' + battle.tempStrength + ' this turn' : 'Strength') : '') +
