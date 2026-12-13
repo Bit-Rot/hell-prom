@@ -121,7 +121,7 @@ test('split preserves positive pip totals and only loose dice can be rerolled', 
   assert.deepEqual(game.battle.dice.map(die => die.value),[1,2,3]);
   assert.equal(game.battle.rerolls,2);
   game.placeDie(one.id,1,0);
-  game.battle.powers.calculus = 1;
+  game.battle.cardEffects.calculus = 1;
   assert.equal(game.reroll(one.id),false);
   assert.equal(game.battle.rerolls,2);
   assert.ok(game.reroll(game.battle.dice[0].id));
@@ -265,7 +265,7 @@ test('all kept Warrior cards and upgrades resolve a gameplay effect', () => {
       const state = () => [
         game.hp, enemy.hp, enemy.poison, battle.block, battle.dice.length,
         battle.fury, battle.reduce, battle.survive, battle.rodCharge.get(hand.id),
-        battle.rerolls,battle.plating,...Object.values(battle.powers),
+        battle.rerolls,battle.plating,...Object.values(battle.cardEffects),
       ];
       const before = state();
       cast(game,0,...faces);
@@ -300,7 +300,7 @@ test('both Bump versions accept 5 or less and return one die without rerolling',
       const {game,battle,enemy} = warriorBattle(['bump',up]);
       const [wrong] = dice(game,6);
       assert.equal(game.placeDie(wrong.id,0,0),false);
-      battle.powers.flint = 3;
+      battle.cardEffects.flint = 3;
       cast(game,0,input);
       assert.deepEqual(battle.dice.map(die => die.value),[Math.min(6,input + (up ? 2 : 1))]);
       assert.equal(battle.rerolls,1);
@@ -613,7 +613,7 @@ test('Anvil Drop uses sixes committed on different turns and Whirlwind hits each
     assert.equal(enemy.hp,up ? 60 : 68);
     assert.equal(battle.block,6);
     battle.strength = 2;
-    other.powers.capHit = 5;
+    other.effects.capHit = 5;
     other.block = 4;
     assert.equal(game.whirlwindHits(battle.hand[wave]),3);
     assert.ok(game.play(wave));
@@ -711,7 +711,7 @@ test('Block payoffs debit exact Block, capture the block removed by a hit and ke
   battle.block = 7;
   assert.equal(game.play(index('iron-charge')),false);
   assert.ok(game.placeDie(game.addDie(3).id,index('iron-charge'),0));
-  battle.powers.watchtower = 4;
+  battle.cardEffects.watchtower = 4;
   assert.ok(game.play(index('iron-charge')));
   assert.equal(enemy.hp,85);
   assert.equal(battle.block,6);
@@ -725,7 +725,7 @@ test('Block payoffs debit exact Block, capture the block removed by a hit and ke
   assert.equal(battle.block,12);
   assert.ok(battle.waiting.has(cut));
   assert.equal(game.play(cut),false);
-  enemy.powers.skittish = 3;
+  enemy.effects.skittish = 3;
   enemy.attacked = false;
   enemy.block = 5;
   cast(game,index('shieldbreaker'),1);

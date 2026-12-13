@@ -193,13 +193,13 @@ function forecastDamage(game) {
     if (enemy.fuse && !enemy.fuseWait) damage += enemy.fuse;
     if (enemy.hp <= 0) continue;
     // Poison resolves before the enemy's attack. These foes can cap that damage or transform.
-    if (enemy.poison >= enemy.hp && !enemy.powers.intangible && !enemy.powers.hardened &&
-        !enemy.powers.capHit && !enemy.powers.slippery && !enemy.powers.stock && !foes[enemy.key].phase) continue;
+    if (enemy.poison >= enemy.hp && !enemy.effects.intangible && !enemy.effects.hardened &&
+        !enemy.effects.capHit && !enemy.effects.slippery && !enemy.effects.stock && !foes[enemy.key].phase) continue;
     const intent = enemyIntent(enemy,battle);
     damage += (intent.damage ?? 0) * (intent.times ?? 1);
-    if (battle.powers.riposte && !battle.riposteTriggered && !retaliation &&
+    if (battle.cardEffects.riposte && !battle.riposteTriggered && !retaliation &&
         intent.damage > 0 && damage <= battle.block) {
-      retaliation = Math.min(battle.powers.riposte,enemy.hp);
+      retaliation = Math.min(battle.cardEffects.riposte,enemy.hp);
     }
   }
   return {taken:Math.max(0,damage - battle.block) + piercing, blockLeft:Math.max(0,battle.block - damage),retaliation};
@@ -234,8 +234,8 @@ function score(game, {healthWeight,offenseWeight,focusWeight}) {
   for (const enemy of battle.enemies) {
     // Count future forms as remaining work so triggering a transformation is not punished.
     const next = enemy.form ?? (enemy.hp > 0 || enemy.revive ? foes[enemy.key].phase : null);
-    const revive = enemy.revive ? Math.min(enemy.powers.reattach ?? enemy.maxHp,enemy.maxHp) : 0;
-    const stock = (enemy.powers.stock ?? 0) * fullHealth[enemy.key];
+    const revive = enemy.revive ? Math.min(enemy.effects.reattach ?? enemy.maxHp,enemy.maxHp) : 0;
+    const stock = (enemy.effects.stock ?? 0) * fullHealth[enemy.key];
     const remaining = enemy.hp + followingHealth(next) + revive + stock;
     result -= offenseWeight * remaining + (remaining > 0 ? 5 : 0);
     result -= focusWeight * Math.sqrt(remaining);
@@ -243,19 +243,19 @@ function score(game, {healthWeight,offenseWeight,focusWeight}) {
     if (enemy.hp > 0) result += Math.min(3,enemy.vulnerable) * .55;
   }
   result += battle.strength * 2 + battle.dexterity * 2 + battle.plating * 2.6 + battle.casts * .4;
-  const {angry,calculus,echo,flint,loaded,shields,spillover,watchtower} = battle.powers;
+  const {angry,calculus,echo,flint,loaded,shields,spillover,watchtower} = battle.cardEffects;
   result += angry * 3.5 + calculus * 2.6 + echo * 2.5 + flint * 3.5 +
     loaded * 3 + spillover * 3.5 + watchtower * 2.5 + battle.fury * 2.1;
   if (shields) result += 2 + Math.min(25,blockLeft) * .45;
-  if (battle.powers.pressureBell) result += 3.5;
-  if (battle.powers.catchTray) result += 4.5;
-  if (battle.powers.furnaceRelay) result += 3;
-  if ((battle.powers.calibrationPress || battle.powers.pistonEngine) &&
+  if (battle.cardEffects.pressureBell) result += 3.5;
+  if (battle.cardEffects.catchTray) result += 4.5;
+  if (battle.cardEffects.furnaceRelay) result += 3;
+  if ((battle.cardEffects.calibrationPress || battle.cardEffects.pistonEngine) &&
       game.deck.some(card => slotRules(card).some(countdownCost))) {
-    result += (battle.powers.calibrationPress ?? 0) * 1.2 + (battle.powers.pistonEngine ?? 0) * 1.8;
+    result += (battle.cardEffects.calibrationPress ?? 0) * 1.2 + (battle.cardEffects.pistonEngine ?? 0) * 1.8;
   }
   if (battle.rerolls && battle.rerollStrength) result += battle.rerollStrength * .65;
-  if (battle.powers.riposte) result += 3.5 + retaliation * offenseWeight;
+  if (battle.cardEffects.riposte) result += 3.5 + retaliation * offenseWeight;
   if (battle.rerolls && battle.rerollFloor) result += (battle.rerollFloor - 1) * .65;
   if (battle.survive && damage < game.hp) result += 1.8;
   if (battle.pending) result += .5;
@@ -283,8 +283,8 @@ function uncertaintyCost(game, action, value, weights) {
 export function planCombatAction(game) {
   if (!game.battle.hand.some(hand => hand && !hand.obstruction)) return null;
   const living = game.battle.enemies.filter(enemy => enemy.hp > 0);
-  const deadline = Math.min(Infinity,...living.filter(enemy => enemy.powers.sandpit)
-    .map(enemy => enemy.powers.sandpit));
+  const deadline = Math.min(Infinity,...living.filter(enemy => enemy.effects.sandpit)
+    .map(enemy => enemy.effects.sandpit));
   // Saving health matters less when a countdown will end the fight outright.
   const missingHp = 1 - game.hp / game.maxHp;
   const healthWeight = (living.length === 1 ? 1.05 + missingHp * .85 : .92 + missingHp * .4) *

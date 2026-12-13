@@ -96,7 +96,7 @@ test('Artifact spends a charge per blocked debuff and Frail reduces only card Bl
   const game = start('masonry-golem');
   const {battle} = game;
   const [golem] = battle.enemies;
-  assert.equal(golem.powers.artifact,1);
+  assert.equal(golem.effects.artifact,1);
   game.debuffEnemy(golem,'poison',3);
   assert.equal(golem.poison,0);
   game.debuffEnemy(golem,'poison',2);
@@ -137,7 +137,7 @@ test('the Chain reconnects while another segment lives and the Giant’s death b
   const giant = start('spillway-giant');
   const [foe] = giant.battle.enemies;
   giant.endTurn();
-  assert.ok(foe.powers.steam > 0);
+  assert.ok(foe.effects.steam > 0);
   giant.loseEnemyHp(foe,foe.hp);
   assert.equal(giant.clearBattleIfDone(),false);
   const hp = giant.hp;
@@ -179,15 +179,15 @@ test('the Crucible revives before it attacks and adds a hit to each intermediate
   assert.equal(game.clearBattleIfDone(),false);
   game.endTurn();
   assert.equal(enemy.key,'tempered-crucible');
-  assert.equal(enemy.powers.woundOnHit,1);
+  assert.equal(enemy.effects.woundOnHit,1);
   assert.equal(enemyIntent(enemy).times,3);
   game.endTurn();
   assert.equal(enemyIntent(enemy).times,4);
   game.loseEnemyHp(enemy,enemy.hp);
   game.endTurn();
   assert.equal(enemy.key,'shattered-crucible');
-  assert.equal(enemy.powers.woundOnHit,undefined);
-  assert.equal(enemy.powers.nemesis,1);
+  assert.equal(enemy.effects.woundOnHit,undefined);
+  assert.equal(enemy.effects.nemesis,1);
   assert.equal(enemyIntent(enemy).id,'PHASE3_LACERATE');
 });
 
@@ -248,16 +248,16 @@ test('rerolls stack Strength and matching loss through the enemy turn', () => {
   assert.equal(enemy.strength,3);
   assert.ok(game.reroll(battle.dice[0].id));
   assert.equal(enemy.strength,5);
-  assert.equal(enemy.powers.loseStrength,2);
+  assert.equal(enemy.effects.loseStrength,2);
   assert.ok(game.reroll(battle.dice[0].id));
   assert.equal(enemy.strength,7);
-  assert.equal(enemy.powers.loseStrength,4);
+  assert.equal(enemy.effects.loseStrength,4);
   assert.equal(enemyIntent(enemy,battle).damage,11);
   const hp = game.hp;
   game.endTurn();
   assert.equal(hp - game.hp,11);
   assert.equal(enemy.strength,3);
-  assert.equal(enemy.powers.loseStrength,undefined);
+  assert.equal(enemy.effects.loseStrength,undefined);
   assert.equal(enemyIntent(enemy,battle).damage,9);
 
   game.endTurn();
@@ -266,5 +266,5 @@ test('rerolls stack Strength and matching loss through the enemy turn', () => {
   game.endTurn();
   assert.equal(enemy.block,3);
   assert.equal(enemy.strength,3);
-  assert.equal(enemy.powers.loseStrength,undefined);
+  assert.equal(enemy.effects.loseStrength,undefined);
 });

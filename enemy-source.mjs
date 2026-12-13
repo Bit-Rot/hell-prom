@@ -1,7 +1,7 @@
 import {encounters as retiredEncounters, foes as retiredFoes} from './legacy-encounters.mjs';
 
 export const tiers = ['easy','hard','elite','boss'];
-export const startingPowers = ['capHit','curl','imbalance','minion','plating','ritual','skittish','soar','strengthOnReroll','thorns'];
+export const startingBuffs = ['capHit','curl','imbalance','minion','plating','ritual','skittish','soar','strengthOnReroll','thorns'];
 export const moveEffects = ['allyBlock','allyStrength','clearSoar','frail','heal','taint','vulnerable'];
 
 function requireAt(ok,path,message) {
@@ -78,7 +78,7 @@ function compileMove(move,path,statuses) {
 }
 
 function compileEnemy(enemy,path,statuses) {
-  object(enemy,['id','name','portrait','retired','hp','powers','phase','leader','moves','notes'],path);
+  object(enemy,['id','name','portrait','retired','hp','buffs','powers','phase','leader','moves','notes'],path);
   requireAt(!Object.hasOwn(retiredFoes,enemy.id),path,'ID is reserved by a retired enemy');
   string(enemy.name,path + '.name');
   if ('portrait' in enemy) requireAt(typeof enemy.portrait === 'string' &&
@@ -88,14 +88,16 @@ function compileEnemy(enemy,path,statuses) {
   array(enemy.hp,2,2,path + '.hp');
   enemy.hp.forEach((value,index) => integer(value,1,path + '.hp[' + index + ']'));
   requireAt(enemy.hp[0] <= enemy.hp[1],path + '.hp','minimum HP exceeds maximum HP');
-  if (Object.hasOwn(enemy,'powers')) {
-    object(enemy.powers,startingPowers,path + '.powers');
-    for (const [power,value] of Object.entries(enemy.powers)) integer(value,1,path + '.powers.' + power);
+  const {id:enemyId,notes,moves,buffs:authoredBuffs,powers:legacyBuffs,...runtime} = enemy;
+  requireAt(!Object.hasOwn(enemy,'buffs') || !Object.hasOwn(enemy,'powers'),path,'use buffs for starting buffs');
+  const buffs = Object.hasOwn(enemy,'buffs') ? authoredBuffs : legacyBuffs;
+  if (buffs !== undefined) {
+    object(buffs,startingBuffs,path + '.buffs');
+    for (const [buff,value] of Object.entries(buffs)) integer(value,1,path + '.buffs.' + buff);
   }
   for (const field of ['phase','leader']) if (Object.hasOwn(enemy,field)) id(enemy[field],path + '.' + field);
   if (Object.hasOwn(enemy,'notes')) string(enemy.notes,path + '.notes');
-  const {id:enemyId, notes, moves, ...runtime} = enemy;
-  return {...runtime,moves:Object.values(records(moves,path + '.moves',(move,label) => compileMove(move,label,statuses)))};
+  return {...runtime,...(buffs ? {effects:buffs} : {}),moves:Object.values(records(moves,path + '.moves',(move,label) => compileMove(move,label,statuses)))};
 }
 
 function compileEncounter(encounter,path) {

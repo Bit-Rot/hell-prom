@@ -863,7 +863,7 @@ dialog::backdrop { background: #080708c4; backdrop-filter: blur(3px); }
 .status-guide { display: grid; gap: 12px; }
 .status-guide dt { color: var(--effect); font-weight: 700; }
 .status-guide dd { margin: 2px 0 0; color: #f0dec1; }
-.power-guide { --effect: var(--gold); }
+.fight-effect-guide { --effect: var(--gold); }
 .unit-name { max-width: 100%; overflow-wrap: anywhere; }
 .roll-zone, .dice-tray { min-width: 0; flex-wrap: wrap; }
 @media (max-width: 560px) {

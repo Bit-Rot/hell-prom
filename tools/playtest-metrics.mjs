@@ -98,7 +98,7 @@ export class OfferMetrics {
   }
 
   retaliation(game,attacker,step) {
-    this.cardEffects.push({key:'riposte',trigger:true,attacker,baseDamage:game.battle.powers.riposte,
+    this.cardEffects.push({key:'riposte',trigger:true,attacker,baseDamage:game.battle.cardEffects.riposte,
       blockLeft:game.battle.block,step,
       act:game.act,mapTurn:game.map.turn,encounter:game.battle.encounter,battleTurn:game.battle.turn});
   }

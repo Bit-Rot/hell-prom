@@ -1,9 +1,11 @@
 # Hell-Prom Game Data Studio
 
 Open [Game Data Studio](https://bit-rot.github.io/hell-prom/dialogue-editor.html).
-Search the library by name or ID. Encounter forms link to their enemies, events,
-scripted scenes, and combat remarks. Character forms link to biographies and
-pair unlocks. Image pickers list artwork committed under `assets/`.
+Search the library by name or ID. Encounters and combat remarks are grouped by
+act, then by Normal, Hard, Elite, Boss, and Event. Encounter forms link to their
+enemies, events, scripted scenes, and combat remarks. Character forms link to biographies and
+pair unlocks. Image pickers list artwork committed under `assets/`. The enemy editor shows
+what each starting buff does while you choose it.
 
 ## Drafts and records
 

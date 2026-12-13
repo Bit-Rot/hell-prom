@@ -110,7 +110,7 @@ encounter, or a move. An enemy’s portrait lives at `assets/<enemy-id>.webp`.
 | `moves` | The enemy cycles through these in order. `damage` is per hit, `times` defaults to one, and `block` is self Block. |
 | `status` | Applies a card or die status on the next player turn. For example, `{"id":"frozen","count":1}`. |
 | `effects` | Ordered effects, such as `[["allyBlock",5],["heal",3]]`. Options are `allyBlock`, `allyStrength`, `clearSoar`, `frail`, `heal`, `taint`, and `vulnerable`. Use `["taint",1,"draw"]` for Debris. |
-| `powers` | Starting powers such as `{"strengthOnReroll":2}`. Other options are `capHit`, `curl`, `imbalance`, `minion`, `plating`, `ritual`, `skittish`, `soar`, and `thorns`. |
+| `buffs` | Starting buffs such as `{"strengthOnReroll":2}`. Other options are `capHit`, `curl`, `imbalance`, `minion`, `plating`, `ritual`, `skittish`, `soar`, and `thorns`. |
 | `phase`, `leader`, `summon` | Reference enemy IDs for the replacement form, a minion’s leader, or the list of enemies a move can summon. |
 | `notes` | Optional text for the person editing the file. |
 

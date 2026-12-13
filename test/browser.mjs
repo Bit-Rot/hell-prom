@@ -1045,7 +1045,7 @@ try {
     await noHorizontalOverflow(page);
     await capture(page,'blind-countdown-' + width);
     await activate(page,action(page,'inspect','statuses'));
-    assert.equal(await page.locator('.status-guide:not(.power-guide) dt').count(),7);
+    assert.equal(await page.locator('.status-guide:not(.fight-effect-guide) dt').count(),7);
     assert.match(await page.locator('.status-guide .effect-blind').innerText(),/Pips are hidden/);
     await activate(page,action(page,'close-inspect'));
     assert.equal(await committed.count(),1);

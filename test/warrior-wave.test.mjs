@@ -104,7 +104,7 @@ test('Set Stance counts earlier Block card plays through spending and resets eac
   assert.equal(game.battle.block,0);
   cast(game,'set-stance',1);
   assert.equal(game.battle.block,10);
-  game.battle.powers.shields = true;
+  game.battle.cardEffects.shields = true;
   game.startTurn();
   assert.equal(game.battle.block,10);
   assert.equal(game.battle.cardBlockGained,false);
@@ -158,7 +158,7 @@ test('Clockwork Clamp advances the leftmost shortest Countdown without triggerin
   game.advanceCountdown(siege,0,6);
   game.advanceCountdown(siege,1,6);
   game.advanceCountdown(fuse,0,2);
-  Object.assign(game.battle.powers,{watchtower:3,echo:1,spillover:1});
+  Object.assign(game.battle.cardEffects,{watchtower:3,echo:1,spillover:1});
   assert.ok(game.reroll(game.battle.dice[0].id));
   cast(game,'clockwork-clamp',1);
   assert.deepEqual(siege.progress,[8,6]);
@@ -353,7 +353,7 @@ test('Riposte requires every hit to be blocked and retaliates once per round acr
   assert.ok(canUpgrade({key:'riposte'}));
   cast(game,'riposte',2);
   cast(game,'riposte',4);
-  assert.equal(battle.powers.riposte,8);
+  assert.equal(battle.cardEffects.riposte,8);
   assert.deepEqual(battle.exhaust.map(card => card.key),['riposte','riposte']);
   const [gremlin,other] = battle.enemies;
   const multiHit = foes[gremlin.key].moves.findIndex(move => move.times > 1);

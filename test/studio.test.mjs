@@ -7,7 +7,7 @@ import {currentDialogue, dialogueAction} from '../dialogue.mjs';
 import {publishStudio, studioIsLive} from '../dialogue-github.mjs';
 import {eldritchEncounters, enemyMoveIds} from '../eldritch-catalogue.mjs';
 import {gameData} from '../game-data.mjs';
-import {enemyIntent, slotRules} from '../game.mjs';
+import {enemyIntent, Game, seededRandom, slotRules} from '../game.mjs';
 import {decodeRun, encodeRun} from '../run-storage.mjs';
 import {bundleEdits, currentEdits, putRecord} from '../studio-draft.mjs';
 import {formatJSON, validateStudio} from '../studio-source.mjs';
@@ -54,6 +54,27 @@ test('a single draft validates cross-references and publishes sources with their
   const retry = await publishStudio(token,edits(draft),{request});
   assert.equal(retry.alreadyPublished,true);
   assert.equal(pushes.length,1);
+});
+
+test('old Studio drafts migrate authored buffs and descriptive records during publish', async () => {
+  const original = enemyData.enemies.find(enemy => enemy.buffs?.thorns);
+  const {buffs,...oldEnemy} = original;
+  oldEnemy.powers = buffs;
+  const next = {...oldEnemy,powers:{...buffs,thorns:buffs.thorns + 1}};
+  const thorns = gameData.enemyEffects.thorns;
+  const frail = gameData.playerDebuffs.frail;
+  const pending = {version:2,scenes:[],combat:[],records:[
+    {section:'enemies',id:original.id,before:oldEnemy,after:next},
+    {section:'enemyPowers',id:'thorns',before:thorns,after:[thorns[0],'Returns damage when hit.']},
+    {section:'playerPowers',id:'frail',before:frail,after:[frail[0],'Reduces Block from cards.']},
+  ]};
+  const {request} = await dialogueGitHubFixture();
+  const {snapshot} = await publishStudio(token,pending,{request});
+  const published = snapshot.enemyData.enemies.find(enemy => enemy.id === original.id);
+  assert.equal(published.buffs.thorns,next.powers.thorns);
+  assert.equal(Object.hasOwn(published,'powers'),false);
+  assert.equal(snapshot.gameData.enemyEffects.thorns[1],'Returns damage when hit.');
+  assert.equal(snapshot.gameData.playerDebuffs.frail[1],'Reduces Block from cards.');
 });
 
 test('retirement blocks live references and preserves retired records and IDs', () => {
@@ -136,6 +157,19 @@ test('pre-Studio saves resume during an event, combat, campsite and victory dial
   assert.equal(currentDialogue(victory).text,'We made it.');
   assert.ok(dialogueAction(victory,'dialogue-advance'));
   assert.equal(victory.dialogue,null);
+});
+
+test('v3 combat saves with the original effect fields retain enemy and card effects', () => {
+  const game = new Game(seededRandom('studio-effects'));
+  game.startBattle('parish-plumb-line');
+  const saved = JSON.parse(encodeRun(game));
+  const {cardEffects,...legacy} = saved.combat;
+  legacy.powers = {...cardEffects,riposte:6};
+  legacy.enemies = legacy.enemies.map(({effects,...enemy}) => ({...enemy,powers:{...effects,thorns:3}}));
+  const restored = decodeRun(JSON.stringify({...saved,combat:legacy}));
+  assert.equal(restored.battle.cardEffects.riposte,6);
+  assert.ok(restored.battle.enemies.every(enemy => enemy.effects.thorns === 3));
+  assert.ok(restored.endTurn());
 });
 
 test('saved combat maps a reordered move, filters stale bags and retains committed socket rules', async () => {

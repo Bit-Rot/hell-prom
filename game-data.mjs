@@ -2080,7 +2080,7 @@ export const gameData = {
       "text": "Committing this die to a card gives it Exhaust for this combat, even through a reshuffle."
     }
   },
-  "enemyPowers": {
+  "enemyEffects": {
     "artifact": [
       "Ward",
       "Negates an incoming debuff per stack."
@@ -2275,7 +2275,7 @@ export const gameData = {
       "The next decay attack affects more dice."
     ]
   },
-  "playerPowers": {
+  "playerDebuffs": {
     "frail": [
       "Frail",
       "Cards grant 25% less Block."

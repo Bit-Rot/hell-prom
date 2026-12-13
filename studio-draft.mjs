@@ -2,8 +2,8 @@ import {plain, validId} from './game-data-source.mjs';
 
 export const recordSections = {
   enemies:'Enemies', encounters:'Encounters', characters:'Characters', pairs:'Pair unlocks', party:'Shared party',
-  cards:'Cards', relics:'Relics', statuses:'Card and die statuses', enemyPowers:'Enemy powers',
-  playerPowers:'Player powers', obstructions:'Obstructions', events:'Events', balance:'Balance',
+  cards:'Cards', relics:'Relics', statuses:'Card and die statuses', enemyEffects:'Enemy effects',
+  playerDebuffs:'Player debuffs', obstructions:'Obstructions', events:'Events', balance:'Balance',
 };
 
 const enemySections = ['enemies','encounters'];
@@ -54,7 +54,7 @@ const listFields = {
 
 function recordShape(section,id,value) {
   if (value === null) return true;
-  if (['enemyPowers','playerPowers','obstructions'].includes(section)) return Array.isArray(value);
+  if (['enemyEffects','playerDebuffs','obstructions'].includes(section)) return Array.isArray(value);
   if (!plain(value) || !(listFields[section] ?? []).every(key => Array.isArray(value[key]))) return false;
   if (enemySections.includes(section) || section === 'scenes') {
     if (value.id !== id) return false;
@@ -69,13 +69,26 @@ function recordShape(section,id,value) {
   return true;
 }
 
+function migrateRecordChange(change) {
+  const {section,id,before,after} = change ?? {};
+  if (section === 'enemyPowers') return {section:'enemyEffects',id,before,after};
+  if (section === 'playerPowers') return {section:'playerDebuffs',id,before,after};
+  if (section !== 'enemies') return change;
+  const migrateBuffs = record => {
+    if (!plain(record) || !Object.hasOwn(record,'powers') || Object.hasOwn(record,'buffs')) return record;
+    const {powers,...enemy} = record;
+    return {...enemy,buffs:powers};
+  };
+  return {section,id,before:migrateBuffs(before),after:migrateBuffs(after)};
+}
+
 export function changesIn(edits) {
   if (![1,2].includes(edits?.version) || !Array.isArray(edits.scenes) || !Array.isArray(edits.combat) ||
       edits.version === 2 && !Array.isArray(edits.records)) {
     throw new Error('Choose a Game Data Studio or Dialogue Studio draft export.');
   }
   const changes = [
-    ...(edits.version === 2 ? edits.records : []),
+    ...(edits.version === 2 ? edits.records.map(migrateRecordChange) : []),
     ...edits.scenes.map(change => ({...change,section:'scenes',id:change?.after?.id})),
     ...edits.combat.map(change => ({...change,section:'combat',id:change?.encounter,before:change?.before ?? null})),
   ];

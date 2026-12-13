@@ -76,7 +76,7 @@ export const eldritchFoes = {
   "parish-brinependulum": {
     name: "Brine Pendulum",
     hp: [30, 33],
-    powers: {"strengthOnReroll": 2},
+    effects: {"strengthOnReroll": 2},
     moves: [
       {"label": "Mark the Floor", "damage": 4},
       {"label": "Trace the Arc", "damage": 6},
@@ -86,7 +86,7 @@ export const eldritchFoes = {
   "parish-awningray": {
     name: "Awning Ray",
     hp: [28, 31],
-    powers: {"soar": 1},
+    effects: {"soar": 1},
     moves: [
       {"label": "Fold the Ribs", "damage": 2, "effects": [["clearSoar", 1]]},
       {"label": "Slam the Tassel", "damage": 7},
@@ -96,7 +96,7 @@ export const eldritchFoes = {
   "parish-pearlwen": {
     name: "Pearl Wen",
     hp: [28, 30],
-    powers: {"capHit": 5},
+    effects: {"capHit": 5},
     moves: [
       {"label": "Tap with a Stalk", "damage": 3},
       {"label": "Close a Pearl Seam", "effects": [["heal", 2]]},
@@ -106,7 +106,7 @@ export const eldritchFoes = {
   "parish-limeadder": {
     name: "Lime Adder",
     hp: [28, 32],
-    powers: {"curl": 5},
+    effects: {"curl": 5},
     moves: [
       {"label": "Prick Through Lime", "damage": 3},
       {"label": "Strike from the Coil", "damage": 7},
@@ -188,7 +188,7 @@ export const eldritchFoes = {
   "parish-grudgegudgeon": {
     name: "Grudge Gudgeon",
     hp: [29, 32],
-    powers: {"imbalance": 1},
+    effects: {"imbalance": 1},
     moves: [
       {"label": "Prod from the Tail", "damage": 4},
       {"label": "Pitch the Whole Weight", "damage": 9},
@@ -198,7 +198,7 @@ export const eldritchFoes = {
   "parish-gropingbollard": {
     name: "Groping Bollard",
     hp: [34, 37],
-    powers: {"thorns": 1},
+    effects: {"thorns": 1},
     moves: [
       {"label": "Draw the Hooks In", "block": 4},
       {"label": "Snap the Rope Arm", "damage": 8},
@@ -227,7 +227,7 @@ export const eldritchFoes = {
   "parish-mildewwheel": {
     name: "Mildew Wheel",
     hp: [47, 52],
-    powers: {"ritual": 1},
+    effects: {"ritual": 1},
     moves: [
       {"label": "Turn the Prime Handle", "damage": 2},
       {"label": "Press a Loaded Vane", "damage": 5},
@@ -268,7 +268,7 @@ export const eldritchFoes = {
   "parish-offertoryanvil": {
     name: "Offertory Anvil",
     hp: [49, 54],
-    powers: {"plating": 5},
+    effects: {"plating": 5},
     moves: [
       {"label": "Set the Offering Plates", "block": 4},
       {"label": "Drop the Basin", "damage": 10},
@@ -290,7 +290,7 @@ export const eldritchFoes = {
   "parish-vestryclapper": {
     name: "Vestry Clapper",
     hp: [37, 40],
-    powers: {"imbalance": 1},
+    effects: {"imbalance": 1},
     moves: [
       {"label": "Catch on the Beam", "damage": 4},
       {"label": "Toll with Both Weights", "damage": 7, "times": 2},
@@ -413,7 +413,7 @@ export const eldritchFoes = {
   "archive-brass-recusant": {
     name: "Brass Recusant",
     hp: [31, 34],
-    powers: {"skittish": 3},
+    effects: {"skittish": 3},
     moves: [
       {"label": "Turn the Collar", "damage": 4},
       {"label": "Lock the Collar", "block": 4},
@@ -459,7 +459,7 @@ export const eldritchFoes = {
   "archive-cross-indexer": {
     name: "Cross-Indexer",
     hp: [43, 47],
-    powers: {"strengthOnReroll": 2},
+    effects: {"strengthOnReroll": 2},
     moves: [
       {"label": "Charge for a Return", "damage": 3},
       {"label": "Close the Drawers", "block": 5},
@@ -488,7 +488,7 @@ export const eldritchFoes = {
   "archive-erratum-boar": {
     name: "Erratum Boar",
     hp: [41, 44],
-    powers: {"curl": 6},
+    effects: {"curl": 6},
     moves: [
       {"label": "Clip the Heels", "damage": 5},
       {"label": "Roll into the Line", "block": 4},
@@ -508,8 +508,8 @@ export const eldritchFoes = {
   "archive-cleft-pen": {
     name: "Cleft Pen",
     hp: [19, 21],
-    powers: {"minion": 1},
     leader: "archive-borrowed-neck",
+    effects: {"minion": 1},
     moves: [
       {"label": "Dot Twice", "damage": 2, "times": 2},
       {"label": "Score Both Lines", "damage": 3, "times": 2},
@@ -519,7 +519,7 @@ export const eldritchFoes = {
   "archive-nines-press": {
     name: "Nines Press",
     hp: [45, 48],
-    powers: {"capHit": 8},
+    effects: {"capHit": 8},
     moves: [
       {"label": "Lower the Plate", "block": 5},
       {"label": "Print the Nines", "damage": 10},
@@ -547,7 +547,7 @@ export const eldritchFoes = {
   "archive-redaction-screen": {
     name: "Redaction Screen",
     hp: [33, 36],
-    powers: {"soar": 1},
+    effects: {"soar": 1},
     moves: [
       {"label": "Land the Screen", "effects": [["clearSoar", 1]]},
       {"label": "Strike the Baseline", "damage": 8},
@@ -585,7 +585,7 @@ export const eldritchFoes = {
   "archive-sum-abacus": {
     name: "Sum Abacus",
     hp: [46, 50],
-    powers: {"imbalance": 1},
+    effects: {"imbalance": 1},
     moves: [
       {"label": "Drop Two Columns", "damage": 4, "times": 2},
       {"label": "Gather the Carry", "strength": 1},
@@ -645,7 +645,7 @@ export const eldritchFoes = {
   "archive-three-ply-auditor": {
     name: "Three-Ply Auditor",
     hp: [49, 54],
-    powers: {"capHit": 7},
+    effects: {"capHit": 7},
     moves: [
       {"label": "Set the First Rib", "block": 6},
       {"label": "Strike All Ribs", "damage": 3, "times": 3},
@@ -698,8 +698,8 @@ export const eldritchFoes = {
   "archive-no-date-witness": {
     name: "No-Date Witness",
     hp: [45, 49],
-    powers: {"strengthOnReroll": 2},
     phase: "archive-future-deposition",
+    effects: {"strengthOnReroll": 2},
     moves: [
       {"label": "Count the Date", "damage": 5},
       {"label": "Amend the Margin", "effects": [["heal", 5]]},
@@ -720,7 +720,7 @@ export const eldritchFoes = {
   "archive-oath-kiln": {
     name: "Oath Kiln",
     hp: [36, 40],
-    powers: {"thorns": 2},
+    effects: {"thorns": 2},
     moves: [
       {"label": "Close the Kiln", "block": 6},
       {"label": "Fire the Oath", "damage": 9},
@@ -841,7 +841,7 @@ export const eldritchFoes = {
   "moon-tide-compass": {
     name: "Tide Compass",
     hp: [55, 61],
-    powers: {"strengthOnReroll": 2},
+    effects: {"strengthOnReroll": 2},
     moves: [
       {"label": "Point Offshore", "damage": 7},
       {"label": "Cast the Shadow", "damage": 4, "status": {"id": "blind", "count": 1}},
@@ -852,7 +852,7 @@ export const eldritchFoes = {
   "moon-pearl-grinder": {
     name: "Pearl Grinder",
     hp: [37, 41],
-    powers: {"capHit": 8},
+    effects: {"capHit": 8},
     moves: [
       {"label": "Seat the Rollers", "block": 4},
       {"label": "Crush in Triplicate", "damage": 3, "times": 3},
@@ -862,7 +862,7 @@ export const eldritchFoes = {
   "moon-wind-mantle": {
     name: "Wind Mantle",
     hp: [38, 42],
-    powers: {"soar": 1},
+    effects: {"soar": 1},
     moves: [
       {"label": "Strain the Tether", "damage": 4},
       {"label": "Drop the Weight", "effects": [["clearSoar", 1]]},
@@ -893,7 +893,7 @@ export const eldritchFoes = {
   "moon-nacre-spindle": {
     name: "Nacre Spindle",
     hp: [36, 41],
-    powers: {"skittish": 4},
+    effects: {"skittish": 4},
     moves: [
       {"label": "Whip the Thread", "damage": 7},
       {"label": "Tick the Disc", "damage": 4},
@@ -913,7 +913,7 @@ export const eldritchFoes = {
   "moon-mica-sundial": {
     name: "Mica Sundial",
     hp: [56, 62],
-    powers: {"imbalance": 1},
+    effects: {"imbalance": 1},
     moves: [
       {"label": "Cast the Short Hand", "damage": 5},
       {"label": "Cast the Long Hand", "damage": 6},
@@ -935,7 +935,7 @@ export const eldritchFoes = {
   "moon-razor-crown": {
     name: "Razor Crown",
     hp: [39, 43],
-    powers: {"thorns": 2},
+    effects: {"thorns": 2},
     moves: [
       {"label": "Roll Rim First", "damage": 5},
       {"label": "Run the Serration", "damage": 9},
@@ -966,8 +966,8 @@ export const eldritchFoes = {
   "moon-needle-fry": {
     name: "Needle Fry",
     hp: [15, 18],
-    powers: {"minion": 1},
     leader: "moon-hollow-pilot",
+    effects: {"minion": 1},
     moves: [
       {"label": "Prick the Surface", "damage": 6},
       {"label": "Brush the Ember", "damage": 3, "status": {"id": "dieBurn", "count": 1}},
@@ -977,7 +977,7 @@ export const eldritchFoes = {
   "moon-basalt-winder": {
     name: "Basalt Winder",
     hp: [78, 86],
-    powers: {"plating": 8, "ritual": 1},
+    effects: {"plating": 8, "ritual": 1},
     moves: [
       {"label": "Take Up the Slack", "damage": 5},
       {"label": "Whip Both Ends", "damage": 4, "times": 2},
@@ -999,8 +999,8 @@ export const eldritchFoes = {
   "moon-bell-anchor": {
     name: "Bell Anchor",
     hp: [23, 27],
-    powers: {"minion": 1},
     leader: "moon-foam-cantor",
+    effects: {"minion": 1},
     moves: [
       {"label": "Set the Flukes", "block": 6},
       {"label": "Swing Both Hooks", "damage": 4, "times": 2},
@@ -1063,7 +1063,7 @@ export const eldritchFoes = {
   "moon-hinge-unpinned": {
     name: "Hinge Unpinned",
     hp: [61, 69],
-    powers: {"imbalance": 1},
+    effects: {"imbalance": 1},
     moves: [
       {"label": "Test the Footing", "damage": 6},
       {"label": "Drop the Breakwater", "damage": 19},
@@ -1074,8 +1074,8 @@ export const eldritchFoes = {
   "moon-tide-loom": {
     name: "Tide Loom",
     hp: [55, 62],
-    powers: {"strengthOnReroll": 2},
     phase: "moon-loom-unspooled",
+    effects: {"strengthOnReroll": 2},
     moves: [
       {"label": "Shade One Face", "damage": 5, "status": {"id": "blind", "count": 1}},
       {"label": "Count the Turn", "damage": 12},
@@ -1106,8 +1106,8 @@ export const eldritchFoes = {
   "moon-rim-pilgrim": {
     name: "Rim Pilgrim",
     hp: [24, 27],
-    powers: {"minion": 1},
     leader: "moon-nightmark-bulkhead",
+    effects: {"minion": 1},
     moves: [
       {"label": "Offer the Wedge", "effects": [["allyStrength", 1]]},
       {"label": "Seal the Face", "effects": [["allyBlock", 6]]},

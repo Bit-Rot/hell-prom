@@ -165,7 +165,7 @@ export function applyMove(game, [name, value, cardId, socket]) {
 const deckCard = ({id, key, up}) => ({id, key, up});
 const visibleDie = ({id, value, statuses}) => ({id, face:statuses.includes('blind') ? null : value, statuses});
 
-function battleObservation(game) {
+function battleObservation(game,legacyTrace) {
   const {battle} = game;
   const {encounter, kind, turn, target, block, rerolls, pending} = battle;
   return {
@@ -177,14 +177,14 @@ function battleObservation(game) {
     player:{strength:battle.strength + battle.tempStrength, tempStrength:battle.tempStrength || undefined,
       dexterity:battle.dexterity + battle.tempDexterity,
       weak:battle.weak, thorns:battle.thorns, plating:battle.plating, fury:battle.fury,
-      reduce:battle.reduce, survive:battle.survive, powers:battle.powers, afflictions:battle.afflictions},
+      reduce:battle.reduce, survive:battle.survive, [legacyTrace ? 'powers' : 'cardEffects']:battle.cardEffects, afflictions:battle.afflictions},
     loose:battle.dice.map(visibleDie), drawCount:battle.draw.length, discardCount:battle.discard.length,
     exhaustCount:battle.exhaust.length, notice:battle.notice,
     enemies:visibleEnemies(battle).map(enemy => {
       const move = enemyIntent(enemy, battle);
       return {
         id:enemy.id, key:enemy.key, hp:enemy.hp, maxHp:enemy.maxHp, block:enemy.block, strength:enemy.strength,
-        weak:enemy.weak, vulnerable:enemy.vulnerable, poison:enemy.poison, powers:enemy.powers,
+        weak:enemy.weak, vulnerable:enemy.vulnerable, poison:enemy.poison, [legacyTrace ? 'powers' : 'effects']:enemy.effects,
         intent:{damage:move.damage, hits:move.times, kinds:[...enemyIntentKinds(move)], wait:move.wait,
           ...(move.label ? {label:move.label, block:move.block, status:move.status, details:intentDetails(move)} : {})},
       };
@@ -216,7 +216,7 @@ function dialogueCheckpoint(game) {
     choices:view.choices.map(({id, text}) => [id, text])};
 }
 
-export function observe(game) {
+export function observe(game, {legacyTrace = false} = {}) {
   const {phase, hp, maxHp, gold, act, bossDeadline, level, xp} = game;
   const state = {phase, hp, maxHp, gold, act, mapTurn:game.map.turn, bossDeadline, level, xp,
     nextLevelXp:game.nextLevelXp, deck:game.deck.map(deckCard), relics:[...game.relics]};
@@ -224,7 +224,7 @@ export function observe(game) {
     state.characterIds = [...game.characterIds];
     state.unlockIds = [...game.unlockIds];
   }
-  if (combatPhase(game)) state.battle = battleObservation(game);
+  if (combatPhase(game)) state.battle = battleObservation(game,legacyTrace);
   switch (phase) {
     case 'map': {
       const reachable = frontier(game.map);
@@ -336,7 +336,7 @@ class RecordedGame extends Game {
     }
     if (!piston && battle.pistonTriggered) {
       run?.offerMetrics?.expansionTrigger(this,'piston-engine',run.serial + 1,{
-        project:hand.key,tempStrengthGranted:battle.powers.pistonEngine,rerollsGranted:1,
+        project:hand.key,tempStrengthGranted:battle.cardEffects.pistonEngine,rerollsGranted:1,
       });
     }
   }
@@ -347,14 +347,14 @@ class RecordedGame extends Game {
     if (!battle || !run?.offerMetrics) return super.reroll(id);
     const face = battle.dice.find(die => die.id === id)?.value;
     const tempStrengthGranted = battle.rerollStrength;
-    const project = battle.powers.calibrationPress && !battle.pressTriggered && this.closestCountdown();
+    const project = battle.cardEffects.calibrationPress && !battle.pressTriggered && this.closestCountdown();
     const replacement = super.reroll(id);
     if (replacement && tempStrengthGranted) {
       run.offerMetrics.expansionTrigger(this,'calibrated-grip',run.serial + 1,{tempStrengthGranted});
     }
     if (replacement && project && replacement.value !== face) {
       run.offerMetrics.expansionTrigger(this,'calibration-press',run.serial + 1,{
-        project:project.card.key,countdownPips:Math.min(project.remaining,battle.powers.calibrationPress),
+        project:project.card.key,countdownPips:Math.min(project.remaining,battle.cardEffects.calibrationPress),
       });
     }
     return replacement;
@@ -437,7 +437,8 @@ function setFixture(game, fixture) {
   game.startBattle(encounter);
 }
 
-const digest = game => createHash('sha256').update(JSON.stringify(observe(game))).digest('hex');
+// Schema 2 digests use the original field names so recorded runs continue to replay.
+const digest = game => createHash('sha256').update(JSON.stringify(observe(game,{legacyTrace:true}))).digest('hex');
 
 export class PlaySession {
   constructor(spec, revision, collectMetrics = false) {

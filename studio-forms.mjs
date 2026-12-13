@@ -1,4 +1,4 @@
-import {tiers, startingPowers, moveEffects} from './enemy-source.mjs';
+import {tiers, startingBuffs, moveEffects} from './enemy-source.mjs';
 import {acts, cardTypes, rarities} from './game-data-source.mjs';
 import {eventActions} from './game.mjs';
 import {iconIds} from './icons.mjs';
@@ -7,7 +7,7 @@ import {recordsIn, recordSections} from './studio-draft.mjs';
 
 export const sectionGroups = {
   enemies:['enemies'], encounters:['encounters'], characters:['characters','pairs','party'],
-  cards:['cards','relics','statuses','enemyPowers','playerPowers','obstructions'],
+  cards:['cards','relics','statuses','enemyEffects','playerDebuffs','obstructions'],
   events:['events','balance'],
 };
 
@@ -32,8 +32,23 @@ function displayName(snapshot, section, id, record) {
 export function studioEntries(snapshot, group) {
   return sectionGroups[group].flatMap(section => Object.entries(recordsIn(snapshot,section)).map(([id,record]) => ({
     id,section,name:displayName(snapshot,section,id,record),category:recordSections[section],
-    note:record.retired ? 'Retired · ' + id : section === 'encounters' ? 'Act ' + record.act + ' · ' + labelOf(record.tier) + ' · ' + id : id,
+    note:record.retired ? 'Retired · ' + id : id,
   })));
+}
+
+const encounterTiers = [...tiers,'event'];
+export const encounterTierLabel = tier => tier === 'easy' ? 'Normal' : labelOf(tier);
+
+export function encounterEntries(snapshot, showRemarks) {
+  const enemies = recordsIn(snapshot,'enemies');
+  return snapshot.enemyData.encounters.map(fight => ({
+    id:fight.id, section:showRemarks ? undefined : 'encounters', name:fight.name,
+    category:'Act ' + fight.act, tier:encounterTierLabel(fight.tier),
+    order:encounterTiers.length * (fight.act - 1) + encounterTiers.indexOf(fight.tier),
+    note:fight.retired ? 'Retired · ' + fight.id : showRemarks ?
+      snapshot.combatDialogue[fight.id] ? fight.enemies.map(id => enemies[id]?.name ?? id).join(', ') :
+        'Remarks off' : fight.id,
+  })).sort((a,b) => a.order - b.order || a.name.localeCompare(b.name));
 }
 
 export function makeStudioForms({
@@ -103,16 +118,32 @@ export function makeStudioForms({
         else delete enemy.portrait;
       })),image,number(enemy.hp,0,'Minimum HP'),number(enemy.hp,1,'Maximum HP'),
       enemyRef('leader','Leader'),enemyRef('phase','Next phase')),optionalText(enemy,'notes')));
-    const powers = Object.entries(enemy.powers ?? {});
-    const available = startingPowers.filter(key => !Object.hasOwn(enemy.powers ?? {},key));
-    const addPower = pickValue('Power to add',available[0],choices(available),() => {});
-    root.append(block('Starting powers',...powers.map(([key]) => group('reference-row',
-      number(enemy.powers,key,snapshot().gameData.enemyPowers[key]?.[0] ?? labelOf(key)),
-      add('Remove',() => {
-        delete enemy.powers[key];
-        if (!Object.keys(enemy.powers).length) delete enemy.powers;
-      }))),...(available.length ? [group('reference-row',addPower,
-      add('Add power',() => { (enemy.powers ??= {})[addPower.querySelector('select').value] = 1; }))] : [])));
+    const enemyEffects = snapshot().gameData.enemyEffects;
+    const buffName = key => enemyEffects[key]?.[0] ?? labelOf(key);
+    const buffDescription = key => enemyEffects[key]?.[1] ?? '';
+    const buffEntries = Object.entries(enemy.buffs ?? {});
+    const available = startingBuffs.filter(key => !Object.hasOwn(enemy.buffs ?? {},key));
+    const buffRows = buffEntries.map(([key]) => group('option-row',
+      group('reference-row',number(enemy.buffs,key,buffName(key)),
+        button('Remove',() => structure(() => {
+          delete enemy.buffs[key];
+          if (!Object.keys(enemy.buffs).length) delete enemy.buffs;
+        }),'Remove ' + buffName(key))),
+      hint(buffDescription(key))));
+    if (available.length) {
+      const description = hint(buffDescription(available[0]));
+      description.id = 'selected-buff-description';
+      const addBuff = pickValue('Buff to add',available[0],available.map(key => [key,buffName(key)]),key => {
+        description.textContent = buffDescription(key);
+      });
+      const picker = addBuff.querySelector('select');
+      picker.setAttribute('aria-describedby',description.id);
+      const controls = group('reference-row',addBuff,add('Add buff',() => {
+        (enemy.buffs ??= {})[picker.value] = 1;
+      }));
+      buffRows.push(group('option-row',controls,description));
+    }
+    root.append(block('Starting buffs',...buffRows));
     root.append(block('Moves',...enemy.moves.map((move,index) => {
       const status = pickValue('Status',move.status?.id,[...empty('None'),...pick('statuses')],id => structure(() => {
         if (id) move.status = {id,count:move.status?.count ?? 1};
@@ -147,8 +178,8 @@ export function makeStudioForms({
 
   function encounter(fight,root) {
     root.append(block('Encounter',group('fields',string(fight,'name'),
-      pickValue('Act',fight.act,choices(acts),value => { fight.act = Number(value); }),
-      option(fight,'tier',choices([...tiers,'event']))),optionalText(fight,'notes')),
+      pickValue('Act',fight.act,choices(acts),value => structure(() => { fight.act = Number(value); })),
+      pickValue('Tier',fight.tier,encounterTiers.map(tier => [tier,encounterTierLabel(tier)]),tier => structure(() => { fight.tier = tier; }))),optionalText(fight,'notes')),
       references('Formation slots',fight.enemies,'enemies'));
     const events = Object.entries(table('events')).filter(([,event]) =>
       event.options.some(option => option[2] === 'fight:' + fight.id));

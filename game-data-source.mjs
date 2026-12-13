@@ -149,7 +149,7 @@ function checkBalance(balance) {
 }
 
 export function validateGameData(data, encounters, assets) {
-  fields(data,'game data',['schemaVersion','cards','relics','statuses','enemyPowers','playerPowers','obstructions',
+  fields(data,'game data',['schemaVersion','cards','relics','statuses','enemyEffects','playerDebuffs','obstructions',
     'characters','pairs','party','legacyCharacters','events','balance']);
   need(data.schemaVersion === 1,'game data','expected version 1');
   const {cards,relics,statuses,characters,party,events} = data;
@@ -168,7 +168,7 @@ export function validateGameData(data, encounters, assets) {
     need(text(status.name) && text(status.mark) && text(status.text),path,'invalid display fields');
     need(status.target === (['cursed','cardBurn','stunned'].includes(id) ? 'card' : 'die'),path,'the status target is fixed by the engine');
   },Object.keys(published.statuses));
-  for (const group of ['enemyPowers','playerPowers','obstructions']) {
+  for (const group of ['enemyEffects','playerDebuffs','obstructions']) {
     records(data[group],group,(description,path) => need(Array.isArray(description) &&
       (description.length === 2 || description.length === 3 && ['hex','ward','buff','harm','poison'].includes(description[2])) &&
       text(description[0]) && text(description[1]),path,'expected a name, description, and optional icon'),Object.keys(published[group]));

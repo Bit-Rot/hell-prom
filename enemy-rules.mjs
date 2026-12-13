@@ -2,7 +2,7 @@ import {statuses} from './statuses.mjs';
 
 import {gameData} from './game-data.mjs';
 
-export const {enemyPowers, obstructions, playerPowers} = gameData;
+export const {enemyEffects, obstructions, playerDebuffs} = gameData;
 
 const effectIntentKinds = {
   allyBlock:'block',
@@ -47,7 +47,7 @@ export function enemyIntentKinds(move) {
   if (move.status) kinds.add(statuses[move.status.id].target === 'card' ? 'card-status' : 'dice-status');
   for (const [id,amount,detail] of move.effects ?? []) {
     const kind = Object.hasOwn(effectIntentKinds,id) ? effectIntentKinds[id] :
-      Object.hasOwn(playerPowers,id) ? 'debuff' : 'buff';
+      Object.hasOwn(playerDebuffs,id) ? 'debuff' : 'buff';
     if (kind) kinds.add(kind);
     if (id === 'clearSoar' && move.label) kinds.add('buff');
     if ((id === 'intensify' && amount) || (id === 'sandpit' && detail !== 'substituted')) {
@@ -67,7 +67,7 @@ function checkCondition(game,enemy,condition) {
     case 'ally': return game.battle.enemies.some(foe => foe !== enemy && foe.hp > 0 && (!key || foe.key === key));
     case 'underHalf': return 2 * enemy.hp < enemy.maxHp && !enemy.history.includes(key);
     case 'usedLess': return enemy.history.filter(move => move === key).length < 3;
-    case 'awake': return !enemy.powers.asleep && !enemy.powers.slumber;
+    case 'awake': return !enemy.effects.asleep && !enemy.effects.slumber;
     case 'canSummon': return !enemy.summoned && !enemy.parent && game.battle.enemies.filter(foe => foe.hp > 0).length < 4;
     default: throw new Error('Unrecognized enemy condition ' + condition);
   }

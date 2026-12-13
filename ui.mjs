@@ -9,7 +9,7 @@ import {gameData} from './game-data.mjs';
 import {Game, canUpgrade, countdownCost, enemyIntent, reuseCount, seededRandom, slotRules, stackableFace} from './game.mjs';
 import {icon} from './icons.mjs';
 import {showCampaignMap} from './map-view.mjs';
-import {enemyIntentKinds, intentDetails,enemyPowers,obstructions,playerPowers} from './enemy-rules.mjs';
+import {enemyIntentKinds, intentDetails,enemyEffects,obstructions,playerDebuffs} from './enemy-rules.mjs';
 import {autoBattle, autoTurn} from './combat-ai.mjs';
 import {normalizeProgression,progressionOptions,stepProgression} from './progression.mjs';
 import {normalizeUnlockIds, pairUnlocks, partySize, playableCharacters, playableIds, unlockCardIds} from './roster.mjs';
@@ -338,8 +338,8 @@ function stat(label, value, glyph, color = '', description = label) {
     '">' + icon(glyph) + '<b>' + escapeHtml(String(value)) + '</b></span>';
 }
 
-function powerStats(powers,guide,color) {
-  return Object.entries(powers).filter(([key,amount]) => amount && guide[key]).map(([key,amount]) => {
+function effectStats(effects,guide,color) {
+  return Object.entries(effects).filter(([key,amount]) => amount && guide[key]).map(([key,amount]) => {
     const [label,description,badgeColor = color] = guide[key];
     return stat(label,label + (amount === 1 ? '' : ' ' + amount),'spark',badgeColor,label + '. ' + description);
   }).join('');
@@ -409,11 +409,11 @@ function enemyUnit(enemy, animate) {
     (enemy.strength ? stat('Strength',enemy.strength,'fist','buff') : '') +
     (enemy.weak ? stat('Weak',enemy.weak,'brokenSword','hex') : '') +
     (enemy.vulnerable ? stat('Vulnerable',enemy.vulnerable,'sap','hex') : '') +
-    (enemy.poison ? stat('Poison',enemy.poison,'sap','poison') : '') + powerStats(enemy.powers,enemyPowers,'buff') +
+    (enemy.poison ? stat('Poison',enemy.poison,'sap','poison') : '') + effectStats(enemy.effects,enemyEffects,'buff') +
     '</span></button>';
 }
 
-const archetypePowers = {
+const cardEffectDisplay = {
   pistonEngine:['Piston Engine','After the first Countdown completion each turn, gain a reroll and Strength this turn.'],
   calibrationPress:['Calibration Press','Your first reroll each turn advances the closest Countdown if the face changes.'],
   furnaceRelay:['Furnace Relay','After your first cast each turn that spends a six, gain 2 Block and 1 Strength this turn.'],
@@ -445,10 +445,10 @@ function playerUnit(animate) {
     (battle.fury ? stat('Fury',battle.fury,'fist','buff') : '') +
     (battle.reduce ? stat('Reduce',battle.reduce,'shield','ward') : '') +
     (battle.survive ? stat('Last Stand',1,'heart','buff') : '') +
-    (battle.powers.angry ? stat('So Angry',battle.powers.angry,'flame','buff') : '') +
-    (battle.powers.shields ? stat('Shields Up','', 'shield','buff') : '') +
-    (battle.powers.calculus ? stat('Calculus',battle.powers.calculus,'die','buff') : '') +
-    powerStats(battle.powers,archetypePowers,'buff') + powerStats(battle.afflictions,playerPowers,'hex') + '</span></div>';
+    (battle.cardEffects.angry ? stat('So Angry',battle.cardEffects.angry,'flame','buff') : '') +
+    (battle.cardEffects.shields ? stat('Shields Up','', 'shield','buff') : '') +
+    (battle.cardEffects.calculus ? stat('Calculus',battle.cardEffects.calculus,'die','buff') : '') +
+    effectStats(battle.cardEffects,cardEffectDisplay,'buff') + effectStats(battle.afflictions,playerDebuffs,'hex') + '</span></div>';
 }
 
 function combatView(animate) {
@@ -729,30 +729,30 @@ function render({animate = false, focus = null, restoreDialogue = false} = {}) {
   dialogue.update(game,{restore:restoreDialogue});
 }
 
-function showStatuses(ids = Object.keys(statuses),includePowers = false) {
+function showStatuses(ids = Object.keys(statuses),includeEffects = false) {
   const active = new Map();
-  if (includePowers) {
+  if (includeEffects) {
     const {battle} = game;
     for (const enemy of battle.enemies.filter(foe => foe.hp > 0)) {
-      for (const [key,amount] of Object.entries(enemy.powers)) {
-        if (amount && enemyPowers[key]) active.set(key,enemyPowers[key]);
+      for (const [key,amount] of Object.entries(enemy.effects)) {
+        if (amount && enemyEffects[key]) active.set(key,enemyEffects[key]);
       }
     }
-    for (const [key,amount] of Object.entries(battle.powers)) {
-      if (amount && archetypePowers[key]) active.set(key,archetypePowers[key]);
+    for (const [key,amount] of Object.entries(battle.cardEffects)) {
+      if (amount && cardEffectDisplay[key]) active.set(key,cardEffectDisplay[key]);
     }
     for (const [key,amount] of Object.entries(battle.afflictions)) {
-      if (amount && playerPowers[key]) active.set(key,playerPowers[key]);
+      if (amount && playerDebuffs[key]) active.set(key,playerDebuffs[key]);
     }
   }
-  const powers = [...active.values()].map(([name,description]) =>
+  const effects = [...active.values()].map(([name,description]) =>
     '<div><dt>' + escapeHtml(name) + '</dt><dd>' + escapeHtml(description) + '</dd></div>').join('');
   inspect.innerHTML = '<div class="dialog-heading"><h2>Combat statuses</h2>' +
     button('', 'close-inspect','','icon-button',false,'close','Close') + '</div>' +
-    (includePowers ? '<p>Committed dice stay in their card across turns. Reroll loose dice. Stackable sockets take any number of eligible dice.</p>' : '') +
+    (includeEffects ? '<p>Committed dice stay in their card across turns. Reroll loose dice. Stackable sockets take any number of eligible dice.</p>' : '') +
     '<dl class="status-guide">' + ids.map(id => '<div class="effect-' + id + '"><dt>' + escapeHtml(statuses[id].mark) + ' ' + escapeHtml(statuses[id].name) +
       '</dt><dd>' + escapeHtml(statuses[id].text) + '</dd></div>').join('') + '</dl>' +
-    (powers ? '<h2>Fight effects</h2><dl class="status-guide power-guide">' + powers + '</dl>' : '');
+    (effects ? '<h2>Fight effects</h2><dl class="status-guide fight-effect-guide">' + effects + '</dl>' : '');
   inspect.showModal();
 }
 

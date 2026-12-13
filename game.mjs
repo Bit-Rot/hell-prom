@@ -8,7 +8,7 @@ import {GameplayTags} from './gameplay-tags.mjs';
 import {relics} from './relics.mjs';
 import {buildRunContent, partyTraitTags, playableIds} from './roster.mjs';
 import {statuses} from './statuses.mjs';
-import {advanceMove, initializeMove, playerPowers} from './enemy-rules.mjs';
+import {advanceMove, initializeMove, playerDebuffs} from './enemy-rules.mjs';
 import {cardRarityWeights, combatGold, fightXp, normalizeProgression, progressionOptions, xpToNextLevel} from './progression.mjs';
 
 const {campaign, rewards, shop:shopBalance, progression} = gameData.balance;
@@ -102,11 +102,11 @@ export function enemyIntent(enemy,battle) {
   const {summon, ...intent} = move;
   const available = summon && (move.repeatSummon || !enemy.summoned && !enemy.spawned) &&
     (!battle || battle.enemies.filter(foe => foe.hp > 0 || foe.revive || foe.fuse).length < 4);
-  const bonus = (enemy.powers?.vigor ?? 0) + (move.steamDamage ? enemy.powers.steam ?? 0 : 0) +
+  const bonus = (enemy.effects?.vigor ?? 0) + (move.steamDamage ? enemy.effects.steam ?? 0 : 0) +
     (move.speedDamage ? enemy.stolenDexterity ?? 0 : 0);
-  const intensity = enemy.powers?.intensity ?? 0;
+  const intensity = enemy.effects?.intensity ?? 0;
   const vulnerable = battle?.afflictions.vulnerable ? 1.5 : 1;
-  const flank = enemy.powers?.flank && battle && battle.target !== enemy.id ? 1.5 : 1;
+  const flank = enemy.effects?.flank && battle && battle.target !== enemy.id ? 1.5 : 1;
   const previousDamage = Math.round((move.damage ?? 0) * ENEMY_ATTACK_SCALE);
   const baseDamage = Object.hasOwn(eldritchFoes,enemy.key) ? move.damage ?? 0 :
     Math.round(previousDamage * ENEMY_ATTACK_BOOST);
@@ -336,7 +336,7 @@ export class Game {
     const rolledHp = spec.hp[0] + Math.floor(this.rng() * (spec.hp[1] - spec.hp[0] + 1));
     const hp = enemyHealth(key,rolledHp);
     return {id,key,hp,maxHp:hp,next:offset % spec.moves.length,slot:offset,block:0,strength:0,
-      weak:0,vulnerable:0,poison:0,powers:{...spec.powers},history:[],hpLost:0,attacked:false};
+      weak:0,vulnerable:0,poison:0,effects:{...spec.effects},history:[],hpLost:0,attacked:false};
   }
 
   startBattle(key, fromEvent) {
@@ -363,14 +363,14 @@ export class Game {
       dexterity:Number(this.has('leather')) + Number(this.has('footing')),
       thorns:3 * Number(this.has('thorns')) + 2 * Number(this.has('bramble')),
       plating:2 * Number(this.has('scales')), attacks:0, statusQueue:[], carried:[], notice:'',
-      powers:{angry:0,calculus:0,shields:false,flint:0,loaded:0,echo:0,watchtower:0,spillover:0}, pending:null, line:'', hit:[], lost:0,
+      cardEffects:{angry:0,calculus:0,shields:false,flint:0,loaded:0,echo:0,watchtower:0,spillover:0}, pending:null, line:'', hit:[], lost:0,
     };
     for (const enemy of enemies) {
       initializeMove(this,enemy,foes[enemy.key]);
       const leader = foes[enemy.key].leader;
       if (leader) {
         enemy.parent = enemies.find(ally => ally.key === leader)?.id;
-        if (enemy.key === 'iron-cocoon' && enemy.parent !== undefined) enemy.powers.minion = 1;
+        if (enemy.key === 'iron-cocoon' && enemy.parent !== undefined) enemy.effects.minion = 1;
       }
     }
     for (const index of this.battle.hand.keys()) this.fill(index);
@@ -396,7 +396,7 @@ export class Game {
       battle.discard = [];
     }
     const instance = battle.draw.pop();
-    const dampened = instance?.up && battle.enemies.some(foe => foe.hp > 0 && foe.powers.dampen);
+    const dampened = instance?.up && battle.enemies.some(foe => foe.hp > 0 && foe.effects.dampen);
     const card = instance ? {...instance,dampened,statuses:[]} : null;
     if (card) this.clearSockets(card);
     battle.hand[index] = card;
@@ -415,7 +415,7 @@ export class Game {
   temper(hand) {
     if (hand.obstruction) return;
     hand.up = true;
-    hand.dampened = this.battle.enemies.some(foe => foe.hp > 0 && foe.powers.dampen);
+    hand.dampened = this.battle.enemies.some(foe => foe.hp > 0 && foe.effects.dampen);
     this.clearSockets(hand);
   }
 
@@ -450,9 +450,9 @@ export class Game {
     for (const enemy of battle.enemies) {
       enemy.hpLost = 0;
       enemy.attacked = false;
-      if (enemy.hp > 0 && enemy.powers.rampart) {
+      if (enemy.hp > 0 && enemy.effects.rampart) {
         const partner = battle.enemies.find(ally => ally.key === 'rivet-sniper' && ally.hp > 0);
-        if (partner) partner.block += enemy.powers.rampart;
+        if (partner) partner.block += enemy.effects.rampart;
       }
     }
     battle.discard.push(...battle.exerted);
@@ -460,8 +460,8 @@ export class Game {
     const waiting = [...battle.waiting];
     battle.waiting.clear();
     for (const index of waiting) this.fill(index);
-    if (!battle.powers.shields) battle.block = 0;
-    battle.strength += battle.powers.angry;
+    if (!battle.cardEffects.shields) battle.block = 0;
+    battle.strength += battle.cardEffects.angry;
     battle.tempStrength = 0;
     const opening = battle.turn === 1;
     const third = battle.turn % 3 === 0;
@@ -609,13 +609,13 @@ export class Game {
     if (amount < remaining) return;
     const battle = this.battle;
     battle.countdownsCompleted = (battle.countdownsCompleted ?? 0) + 1;
-    if (battle.powers.watchtower) this.block(battle.powers.watchtower);
-    if (battle.powers.pistonEngine && !battle.pistonTriggered) {
+    if (battle.cardEffects.watchtower) this.block(battle.cardEffects.watchtower);
+    if (battle.cardEffects.pistonEngine && !battle.pistonTriggered) {
       battle.pistonTriggered = true;
       battle.rerolls++;
-      battle.tempStrength += battle.powers.pistonEngine;
+      battle.tempStrength += battle.cardEffects.pistonEngine;
     }
-    if (battle.powers.pressureBell && !battle.bellTriggered) {
+    if (battle.cardEffects.pressureBell && !battle.bellTriggered) {
       const target = battle.enemies.find(enemy => enemy.id === battle.target && enemy.hp > 0);
       if (target) {
         battle.bellTriggered = true;
@@ -649,10 +649,10 @@ export class Game {
     const charge = this.chargeOf(die);
     const overflow = charge - this.remaining(hand,index);
     this.advanceCountdown(hand,index,charge);
-    if (overflow > 0 && battle.powers.spillover) {
-      for (const enemy of battle.enemies) this.damageEnemy(enemy,overflow*battle.powers.spillover);
+    if (overflow > 0 && battle.cardEffects.spillover) {
+      for (const enemy of battle.enemies) this.damageEnemy(enemy,overflow*battle.cardEffects.spillover);
     }
-    for (let i = 0; i < battle.powers.echo; i++) {
+    for (let i = 0; i < battle.cardEffects.echo; i++) {
       const unfinished = battle.hand.flatMap(card => !card || card.obstruction ? [] :
         slotRules(card).flatMap((rule,socket) => countdownCost(rule) && this.remaining(card,socket) > 0 &&
           (card !== hand || socket !== index) ? [{card,socket}] : []));
@@ -675,22 +675,22 @@ export class Game {
     battle.rerolls--;
     battle.rerollsUsed = (battle.rerollsUsed ?? 0) + 1;
     for (const enemy of battle.enemies) {
-      const {strengthOnReroll,loseStrength = 0} = enemy.powers;
+      const {strengthOnReroll,loseStrength = 0} = enemy.effects;
       if (enemy.hp <= 0 || !strengthOnReroll) continue;
       enemy.strength += strengthOnReroll;
-      enemy.powers.loseStrength = loseStrength + strengthOnReroll;
+      enemy.effects.loseStrength = loseStrength + strengthOnReroll;
     }
-    battle.tempStrength += battle.powers.calculus;
+    battle.tempStrength += battle.cardEffects.calculus;
     const replacement = this.addDie(Math.max(d6(this.rng),battle.rerollFloor ?? 0),
       die.statuses.filter(id => id !== 'frozen'));
     battle.rerollFloor = 0;
     battle.tempStrength += battle.rerollStrength ?? 0;
     battle.rerollStrength = 0;
-    if (battle.powers.calibrationPress && !battle.pressTriggered) {
+    if (battle.cardEffects.calibrationPress && !battle.pressTriggered) {
       battle.pressTriggered = true;
-      if (replacement.value !== die.value) this.advanceClosestCountdown(battle.powers.calibrationPress);
+      if (replacement.value !== die.value) this.advanceClosestCountdown(battle.cardEffects.calibrationPress);
     }
-    if (battle.powers.catchTray && !battle.trayTriggered) {
+    if (battle.cardEffects.catchTray && !battle.trayTriggered) {
       battle.trayTriggered = true;
       this.addDie(1);
     }
@@ -699,9 +699,9 @@ export class Game {
       const card = battle.hand.find(hand => hand?.id === copy.id) ?? copy;
       battle.ratchetCharge.set(copy.id,this.ratchetBlock(card) + (upgraded(card) ? 2 : 1));
     }
-    if (battle.powers.flint) {
+    if (battle.cardEffects.flint) {
       const target = battle.enemies.find(enemy => enemy.id === battle.target && enemy.hp > 0);
-      this.damageEnemy(target,battle.powers.flint);
+      this.damageEnemy(target,battle.cardEffects.flint);
     }
     this.clearBattleIfDone();
     return replacement;
@@ -736,19 +736,19 @@ export class Game {
 
   debuffEnemy(enemy,key,amount) {
     if (enemy.hp <= 0 || !amount) return;
-    if (enemy.powers.artifact) enemy.powers.artifact--;
+    if (enemy.effects.artifact) enemy.effects.artifact--;
     else enemy[key] += amount;
   }
 
   loseEnemyHp(enemy, amount) {
     const {battle} = this;
-    const powers = enemy.powers;
+    const effects = enemy.effects;
     if (enemy.hp <= 0 || amount <= 0) return 0;
-    if (powers.intangible) amount = Math.min(1,amount);
-    if (powers.capHit) amount = Math.min(powers.capHit,amount);
-    if (powers.hardened) amount = Math.min(Math.max(0,powers.hardened - enemy.hpLost),amount);
-    if (powers.slippery && amount > 0) {
-      powers.slippery--;
+    if (effects.intangible) amount = Math.min(1,amount);
+    if (effects.capHit) amount = Math.min(effects.capHit,amount);
+    if (effects.hardened) amount = Math.min(Math.max(0,effects.hardened - enemy.hpLost),amount);
+    if (effects.slippery && amount > 0) {
+      effects.slippery--;
       amount = Math.min(amount,1);
     }
     const lost = Math.min(enemy.hp,amount);
@@ -760,41 +760,41 @@ export class Game {
       this.defeatEnemy(enemy);
       return lost;
     }
-    if (powers.curl) {
-      enemy.block += powers.curl;
-      powers.curl = 0;
+    if (effects.curl) {
+      enemy.block += effects.curl;
+      effects.curl = 0;
     }
-    if (powers.asleep) powers.asleep = 0;
-    if (powers.slumber) powers.slumber--;
-    if (enemy.hp * 2 <= enemy.maxHp && (powers.plow || powers.shriek)) {
-      if (powers.plow) enemy.strength = 0;
-      powers.plow = powers.shriek = 0;
+    if (effects.asleep) effects.asleep = 0;
+    if (effects.slumber) effects.slumber--;
+    if (enemy.hp * 2 <= enemy.maxHp && (effects.plow || effects.shriek)) {
+      if (effects.plow) enemy.strength = 0;
+      effects.plow = effects.shriek = 0;
       const interrupt = foes[enemy.key].moves.findIndex(move => move.id === 'STUN');
       if (interrupt >= 0) enemy.next = interrupt;
       else enemy.stun = true;
     }
-    if (foes[enemy.key].wake && !powers.asleep && !powers.slumber) this.wakeEnemy(enemy);
+    if (foes[enemy.key].wake && !effects.asleep && !effects.slumber) this.wakeEnemy(enemy);
     return lost;
   }
 
   defeatEnemy(enemy) {
     const {battle} = this;
-    const powers = enemy.powers;
+    const effects = enemy.effects;
     if (enemy.stolenGold) this.gold += enemy.stolenGold;
     if (enemy.stolenCard) battle.discard.push(enemy.stolenCard);
     battle.strength += enemy.stolenStrength ?? 0;
     battle.dexterity += enemy.stolenDexterity ?? 0;
-    if (powers.infestation) this.summonEnemy(enemy,['thread-leech'],false);
-    if (powers.steam) {
-      enemy.fuse = powers.steam;
+    if (effects.infestation) this.summonEnemy(enemy,['thread-leech'],false);
+    if (effects.steam) {
+      enemy.fuse = effects.steam;
       enemy.fuseWait = 1;
     }
-    if (powers.reattach && battle.enemies.some(ally => ally.hp > 0 && ally.powers.reattach)) enemy.revive = 2;
-    if (powers.illusion && battle.enemies.some(ally => ally.hp > 0 && ally.id === enemy.parent)) enemy.revive = 1;
-    if (powers.stock) {
-      const count = powers.stock;
+    if (effects.reattach && battle.enemies.some(ally => ally.hp > 0 && ally.effects.reattach)) enemy.revive = 2;
+    if (effects.illusion && battle.enemies.some(ally => ally.hp > 0 && ally.id === enemy.parent)) enemy.revive = 1;
+    if (effects.stock) {
+      const count = effects.stock;
       this.transformEnemy(enemy,enemy.key);
-      enemy.powers.stock = count - 1;
+      enemy.effects.stock = count - 1;
       return;
     }
     const phase = foes[enemy.key].phase;
@@ -805,13 +805,13 @@ export class Game {
     }
     for (const ally of battle.enemies) {
       if (ally.hp <= 0) continue;
-      if (ally.parent === enemy.id && ally.powers.minion) this.escapeEnemy(ally);
-      else if (ally.powers.ravenous) {
-        ally.strength += ally.powers.ravenous;
+      if (ally.parent === enemy.id && ally.effects.minion) this.escapeEnemy(ally);
+      else if (ally.effects.ravenous) {
+        ally.strength += ally.effects.ravenous;
         ally.stun = true;
-      } else if (ally.powers.crabRage) {
+      } else if (ally.effects.crabRage) {
         ally.strength += 2;
-        ally.block += ally.powers.crabRage;
+        ally.block += ally.effects.crabRage;
       }
     }
     if (enemy.key === 'wick-warden') {
@@ -819,12 +819,12 @@ export class Game {
       const moves = regent && foes[regent.key].moves;
       if (moves?.[regent.next].id === 'BURN_BRIGHT_FOR_ME') regent.next = moves.findIndex(move => move.id === 'OFF_WITH_YOUR_HEAD');
     }
-    if (powers.dampen) this.syncDampening();
+    if (effects.dampen) this.syncDampening();
   }
 
   syncDampening() {
     const {battle} = this;
-    const active = battle.enemies.some(foe => foe.hp > 0 && foe.powers.dampen);
+    const active = battle.enemies.some(foe => foe.hp > 0 && foe.effects.dampen);
     for (const card of battle.hand) {
       if (!card?.up || !!card.dampened === active || hasCommitments(card)) continue;
       card.dampened = active;
@@ -837,7 +837,7 @@ export class Game {
     const current = foes[enemy.key].moves[enemy.next].id;
     if (key && ['SLEEP','SNORE','SLEEP_MOVE_2'].includes(current)) {
       enemy.next = foes[enemy.key].moves.findIndex(move => move.id === key);
-      if (enemy.key === 'loam-beetle') enemy.powers.plating = 0;
+      if (enemy.key === 'loam-beetle') enemy.effects.plating = 0;
     }
   }
 
@@ -854,13 +854,13 @@ export class Game {
   summonEnemy(parent,keys,minion = true) {
     const {battle} = this;
     if (battle.enemies.filter(foe => foe.hp > 0 || foe.revive || foe.fuse).length >= 4) return;
-    if (keys.length === 1 && foes[keys[0]].powers?.illusion &&
+    if (keys.length === 1 && foes[keys[0]].effects?.illusion &&
         battle.enemies.some(foe => foe.key === keys[0] && (foe.hp > 0 || foe.revive))) return;
     const key = keys[Math.floor(battle.aiRng() * keys.length)];
     const spawned = this.makeEnemy(key,battle.enemies.length,battle.enemies.filter(foe => foe.key === key && foe.hp > 0).length);
     spawned.spawned = true;
     spawned.parent = parent.id;
-    if (minion) spawned.powers.minion = 1;
+    if (minion) spawned.effects.minion = 1;
     battle.enemies.push(spawned);
     initializeMove(this,spawned,foes[key]);
     return spawned;
@@ -874,22 +874,22 @@ export class Game {
 
   damageEnemy(enemy, damage, attack = false) {
     if (!enemy || enemy.hp <= 0) return 0;
-    const powers = enemy.powers;
-    if (attack && (powers.flutter || powers.soar)) damage = Math.max(1,Math.floor(damage / 2));
-    if (powers.capHit) damage = Math.min(damage,powers.capHit);
+    const effects = enemy.effects;
+    if (attack && (effects.flutter || effects.soar)) damage = Math.max(1,Math.floor(damage / 2));
+    if (effects.capHit) damage = Math.min(damage,effects.capHit);
     const block = Math.min(enemy.block, damage);
     enemy.block -= block;
-    if (!enemy.block && powers.burrowed) {
-      powers.burrowed = 0;
+    if (!enemy.block && effects.burrowed) {
+      effects.burrowed = 0;
       const dizzy = foes[enemy.key].moves.findIndex(move => move.id === 'DIZZY');
       if (dizzy >= 0) enemy.next = dizzy;
       else enemy.stun = true;
     }
     if (attack && damage > 0) {
-      if (powers.flutter && --powers.flutter === 0) enemy.stun = true;
-      if (powers.hive) this.addObstructions('hex',powers.hive,'draw');
-      if (powers.thorns) this.damagePlayer(powers.thorns);
-      if (powers.skittish && !enemy.attacked) enemy.block += powers.skittish;
+      if (effects.flutter && --effects.flutter === 0) enemy.stun = true;
+      if (effects.hive) this.addObstructions('hex',effects.hive,'draw');
+      if (effects.thorns) this.damagePlayer(effects.thorns);
+      if (effects.skittish && !enemy.attacked) enemy.block += effects.skittish;
       enemy.attacked = true;
     }
     this.loseEnemyHp(enemy,damage - block);
@@ -899,11 +899,11 @@ export class Game {
   hit(base, times = 1, all = false) {
     const battle = this.battle;
     let blockRemoved = 0;
-    const shrink = battle.enemies.some(enemy => enemy.hp > 0 && enemy.powers.shrinkAura) ? .7 : 1;
+    const shrink = battle.enemies.some(enemy => enemy.hp > 0 && enemy.effects.shrinkAura) ? .7 : 1;
     for (const enemy of battle.enemies) {
       if (!all && enemy.id !== battle.target) continue;
       const damage = Math.floor(scaled(base, battle.strength + battle.tempStrength, battle.weak, enemy.vulnerable) * shrink);
-      const amplified = enemy.powers.slow ? Math.floor(damage * (1 + Math.max(0,battle.casts - 1) * .1)) : damage;
+      const amplified = enemy.effects.slow ? Math.floor(damage * (1 + Math.max(0,battle.casts - 1) * .1)) : damage;
       const history = enemy.history;
       for (let i = 0; i < times && enemy.hp > 0 && this.hp > 0; i++) {
         blockRemoved += this.damageEnemy(enemy,amplified,true);
@@ -975,8 +975,8 @@ export class Game {
       ratchetBlock:this.ratchetBlock(hand),
     };
     const usedSix = hand.sockets.some(socket => socket.some(die => die.value === 6));
-    const rerolls = usedSix ? battle.powers.loaded : 0;
-    const relay = usedSix && battle.powers.furnaceRelay && !battle.relayTriggered;
+    const rerolls = usedSix ? battle.cardEffects.loaded : 0;
+    const relay = usedSix && battle.cardEffects.furnaceRelay && !battle.relayTriggered;
     battle.hit = [];
     battle.lost = 0;
     const spec = cards[hand.key];
@@ -1120,10 +1120,10 @@ export class Game {
           this.debuffEnemy(target,'vulnerable',1);
         }
         break;
-      case 'angry': battle.powers.angry += 2 + up; break;
-      case 'shields': battle.powers.shields = true; break;
+      case 'angry': battle.cardEffects.angry += 2 + up; break;
+      case 'shields': battle.cardEffects.shields = true; break;
       case 'impervious': this.block(30 + 10 * up); break;
-      case 'calculus': battle.powers.calculus += 1 + up; break;
+      case 'calculus': battle.cardEffects.calculus += 1 + up; break;
       default: this.resolveWarriorCard(hand.key,up,activation,repeated);
     }
   }
@@ -1181,7 +1181,7 @@ export class Game {
         if (battle.tempStrength > 0) this.block(3);
         break;
       case 'calibration-press':
-        battle.powers.calibrationPress = Math.max(battle.powers.calibrationPress ?? 0,2 + up);
+        battle.cardEffects.calibrationPress = Math.max(battle.cardEffects.calibrationPress ?? 0,2 + up);
         break;
       case 'guardbreak-forge':
         this.hit(9 + 3 * up + spentBlock);
@@ -1192,7 +1192,7 @@ export class Game {
         if (battle.tempStrength > 0) battle.reduce++;
         break;
       case 'furnace-relay':
-        battle.powers.furnaceRelay = true;
+        battle.cardEffects.furnaceRelay = true;
         break;
       case 'sidewall':
         this.block(4 + 2 * up);
@@ -1247,7 +1247,7 @@ export class Game {
         this.returnInput(secondInput,repeated);
         break;
       case 'piston-engine':
-        battle.powers.pistonEngine = Math.max(battle.powers.pistonEngine ?? 0,1 + up);
+        battle.cardEffects.pistonEngine = Math.max(battle.cardEffects.pistonEngine ?? 0,1 + up);
         break;
       case 'redline':
         this.block(6);
@@ -1274,9 +1274,9 @@ export class Game {
         if (spentBlock) battle.strength++;
         this.block(5 + 2 * up);
         break;
-      case 'pressure-bell': battle.powers.pressureBell = true; break;
-      case 'catch-tray': battle.powers.catchTray = true; break;
-      case 'riposte': battle.powers.riposte = Math.max(battle.powers.riposte ?? 0,6 + 2 * up); break;
+      case 'pressure-bell': battle.cardEffects.pressureBell = true; break;
+      case 'catch-tray': battle.cardEffects.catchTray = true; break;
+      case 'riposte': battle.cardEffects.riposte = Math.max(battle.cardEffects.riposte ?? 0,6 + 2 * up); break;
       case 'hot-rivet':
         this.block(2 + 2 * up);
         input.value = 6;
@@ -1300,13 +1300,13 @@ export class Game {
         break;
       }
       case 'brace': battle.block *= 2; break;
-      case 'echo-gear': battle.powers.echo++; break;
-      case 'flint-wheel': battle.powers.flint += 2 + up; break;
+      case 'echo-gear': battle.cardEffects.echo++; break;
+      case 'flint-wheel': battle.cardEffects.flint += 2 + up; break;
       case 'furnace-guard': this.block(12 + 3 * up); break;
       case 'guarded-cut': this.hit(5 + 2 * up); break;
       case 'iron-charge': this.hit(15); break;
       case 'layered-plate': battle.plating += 6; break;
-      case 'loaded-forge': battle.powers.loaded += 1 + up; break;
+      case 'loaded-forge': battle.cardEffects.loaded += 1 + up; break;
       case 'ratchet-guard': if (ratchetBlock) this.block(ratchetBlock); break;
       case 'shieldbreaker': {
         const removed = this.hit(value + 2 + 2 * up);
@@ -1314,8 +1314,8 @@ export class Game {
         break;
       }
       case 'siege-engine': this.hit(12); this.block(12); break;
-      case 'spillover': battle.powers.spillover++; break;
-      case 'watchtower': battle.powers.watchtower += 3 + up; break;
+      case 'spillover': battle.cardEffects.spillover++; break;
+      case 'watchtower': battle.cardEffects.watchtower += 3 + up; break;
       case 'battering-ram': if (currentBlock) this.hit(2 * currentBlock); break;
       case 'battle-axe': case 'polar-star': this.hit(2 * value); break;
       case 'blight': if (target) target.poison *= 2; break;
@@ -1342,7 +1342,7 @@ export class Game {
       case 'detonator': if (target?.poison) this.hit(target.poison); break;
       case 'fireworks': {
         const stacks = target ? target.block + Math.max(0,target.strength) + target.weak + target.vulnerable + target.poison +
-          Object.values(target.powers).reduce((sum,amount) => sum + Math.max(0,amount),0) : 0;
+          Object.values(target.effects).reduce((sum,amount) => sum + Math.max(0,amount),0) : 0;
         if (stacks > 0) this.hit(stacks * (1 + up));
         break;
       }
@@ -1432,17 +1432,17 @@ export class Game {
     }
     for (const enemy of battle.enemies) {
       if (!enemy.hp) continue;
-      if (type === 'skill' && enemy.powers.enrage) enemy.strength += enemy.powers.enrage;
-      if (type === 'skill' && enemy.powers.vital) {
-        battle.afflictions.tainted = (battle.afflictions.tainted ?? 0) + enemy.powers.vital;
+      if (type === 'skill' && enemy.effects.enrage) enemy.strength += enemy.effects.enrage;
+      if (type === 'skill' && enemy.effects.vital) {
+        battle.afflictions.tainted = (battle.afflictions.tainted ?? 0) + enemy.effects.vital;
       }
-      if (type === 'power' && enemy.powers.galvanic) this.damagePlayer(enemy.powers.galvanic,{piercing:true});
+      if (type === 'power' && enemy.effects.galvanic) this.damagePlayer(enemy.effects.galvanic,{piercing:true});
     }
   }
 
   applyEnemyEffect(enemy,[effect,amount = 1,detail],allyBlocks) {
     const {battle} = this;
-    if (Object.hasOwn(playerPowers,effect)) {
+    if (Object.hasOwn(playerDebuffs,effect)) {
       if (['ringing','smog'].includes(effect)) battle.afflictions[effect] = amount;
       else battle.afflictions[effect] = (battle.afflictions[effect] ?? 0) + amount;
       return;
@@ -1490,26 +1490,26 @@ export class Game {
         battle.dexterity -= amount;
         break;
       case 'shrinkHit': battle.strength -= amount; break;
-      case 'clearSoar': enemy.powers.soar = 0; break;
+      case 'clearSoar': enemy.effects.soar = 0; break;
       case 'taint': this.addObstructions('debris',amount,detail); break;
       case 'damageOverTime': this.addObstructions('cinders',amount,detail); break;
       case 'infection': this.addObstructions('infection',amount,detail); break;
       case 'curse': this.addObstructions('hex',amount,detail); break;
       case 'intensify':
-        enemy.powers.intensity = (enemy.powers.intensity ?? 0) + 1;
+        enemy.effects.intensity = (enemy.effects.intensity ?? 0) + 1;
         if (amount) {
           battle.scorch = (battle.scorch ?? 0) + 1;
           this.addObstructions('cinders',amount,'draw');
         }
         break;
       case 'sandpit':
-        enemy.powers.sandpit = amount;
+        enemy.effects.sandpit = amount;
         if (detail !== 'substituted') this.addObstructions('debris',2,'draw');
         break;
       case 'detonate': this.escapeEnemy(enemy); break;
       case 'dexterity': enemy.dexterity = (enemy.dexterity ?? 0) + amount; break;
-      case 'dampen': enemy.powers.dampen = 1; this.syncDampening(); break;
-      default: enemy.powers[effect] = (enemy.powers[effect] ?? 0) + amount;
+      case 'dampen': enemy.effects.dampen = 1; this.syncDampening(); break;
+      default: enemy.effects[effect] = (enemy.effects[effect] ?? 0) + amount;
     }
   }
 
@@ -1517,7 +1517,7 @@ export class Game {
     const {battle} = this;
     battle.riposteTriggered = true;
     battle.notice = 'Riposte';
-    this.damageEnemy(enemy,battle.powers.riposte);
+    this.damageEnemy(enemy,battle.cardEffects.riposte);
   }
 
   enemyTurn(enemy,allyBlocks) {
@@ -1537,11 +1537,11 @@ export class Game {
     }
     if (enemy.revive) {
       if (--enemy.revive === 0) {
-        if (enemy.powers.reattach && !battle.enemies.some(ally => ally.hp > 0 && ally.powers.reattach)) return;
-        enemy.hp = enemy.powers.reattach ? Math.min(enemy.maxHp,enemy.powers.reattach) : enemy.maxHp;
+        if (enemy.effects.reattach && !battle.enemies.some(ally => ally.hp > 0 && ally.effects.reattach)) return;
+        enemy.hp = enemy.effects.reattach ? Math.min(enemy.maxHp,enemy.effects.reattach) : enemy.maxHp;
         enemy.block = 0;
         enemy.weak = enemy.vulnerable = enemy.poison = 0;
-        if (enemy.powers.reattach) {
+        if (enemy.effects.reattach) {
           enemy.next = foes[enemy.key].moves.findIndex(move => move.id === 'REATTACH');
           advanceMove(this,enemy,foes[enemy.key],foes[enemy.key].moves[enemy.next]);
         }
@@ -1554,9 +1554,9 @@ export class Game {
       if (!enemy.hp || enemy.changed) return;
     }
     const move = enemyIntent(enemy,battle);
-    const powers = enemy.powers;
-    const ritual = powers.ritual ?? 0;
-    if (!powers.burrowed) enemy.block = 0;
+    const effects = enemy.effects;
+    const ritual = effects.ritual ?? 0;
+    if (!effects.burrowed) enemy.block = 0;
     if (enemy.stun) {
       enemy.stun = false;
       enemy.weak = Math.max(0,enemy.weak - 1);
@@ -1564,7 +1564,7 @@ export class Game {
       return;
     }
     const hits = move.times ?? 1;
-    const canRiposte = battle.powers.riposte && !battle.riposteTriggered &&
+    const canRiposte = battle.cardEffects.riposte && !battle.riposteTriggered &&
       move.damage > 0 && hits > 0 && battle.block >= move.damage * hits;
     if (move.damage !== undefined) {
       let connected = false;
@@ -1574,18 +1574,18 @@ export class Game {
         if (this.hp < hp) {
           connected = true;
           if (battle.plating) battle.plating--;
-          if (powers.suck) enemy.strength += powers.suck;
-          if (powers.woundOnHit) this.addObstructions('debris',powers.woundOnHit);
-          if (powers.paperCuts) {
-            this.maxHp = Math.max(1,this.maxHp - powers.paperCuts);
+          if (effects.suck) enemy.strength += effects.suck;
+          if (effects.woundOnHit) this.addObstructions('debris',effects.woundOnHit);
+          if (effects.paperCuts) {
+            this.maxHp = Math.max(1,this.maxHp - effects.paperCuts);
             this.hp = Math.min(this.hp,this.maxHp);
           }
         }
         if (battle.thorns) this.damageEnemy(enemy,battle.thorns);
         if (enemy.changed) break;
       }
-      if (powers.vigor) powers.vigor = 0;
-      if (!connected && powers.imbalance && enemy.hp > 0) enemy.stun = true;
+      if (effects.vigor) effects.vigor = 0;
+      if (!connected && effects.imbalance && enemy.hp > 0) enemy.stun = true;
     }
     if (!enemy.hp || enemy.changed || !this.hp) return;
     if (move.status) battle.statusQueue.push(move.status);
@@ -1601,8 +1601,8 @@ export class Game {
     enemy.strength += move.strength ?? 0;
     battle.strength -= move.sap ?? 0;
     battle.dexterity -= move.sap ?? 0;
-    if (powers.intangible) powers.intangible--;
-    if (powers.sandpit && --powers.sandpit === 0) this.damagePlayer(this.hp,{piercing:true});
+    if (effects.intangible) effects.intangible--;
+    if (effects.sandpit && --effects.sandpit === 0) this.damagePlayer(this.hp,{piercing:true});
     for (const effect of move.effects ?? []) this.applyEnemyEffect(enemy,effect,move.label ? allyBlocks : undefined);
     if (!enemy.hp) return;
     if (canRiposte && this.hp > 0 && !enemy.changed) {
@@ -1610,12 +1610,12 @@ export class Game {
       if (!enemy.hp || enemy.changed) return;
     }
     enemy.strength += ritual;
-    if (powers.plating) enemy.block += powers.plating--;
-    if (powers.countdown) powers.countdown--;
-    if (powers.nemesis && battle.turn % 2 === 0) powers.intangible = 1;
-    if (powers.asleep) powers.asleep--;
-    if (powers.slumber) powers.slumber--;
-    if (foes[enemy.key].wake && ['SLEEP','SLEEP_MOVE_2','SNORE'].includes(move.id) && !powers.asleep && !powers.slumber) this.wakeEnemy(enemy);
+    if (effects.plating) enemy.block += effects.plating--;
+    if (effects.countdown) effects.countdown--;
+    if (effects.nemesis && battle.turn % 2 === 0) effects.intangible = 1;
+    if (effects.asleep) effects.asleep--;
+    if (effects.slumber) effects.slumber--;
+    if (foes[enemy.key].wake && ['SLEEP','SLEEP_MOVE_2','SNORE'].includes(move.id) && !effects.asleep && !effects.slumber) this.wakeEnemy(enemy);
     else advanceMove(this,enemy,foes[enemy.key],move);
     enemy.weak = Math.max(0,enemy.weak - 1);
     enemy.vulnerable = Math.max(0,enemy.vulnerable - 1);
@@ -1640,7 +1640,7 @@ export class Game {
         continue;
       }
       hand.statuses = [];
-      if (battle.enemies.some(enemy => enemy.hp > 0 && enemy.powers.hex)) {
+      if (battle.enemies.some(enemy => enemy.hp > 0 && enemy.effects.hex)) {
         battle.exhaust.push(hand);
         battle.hand[index] = null;
         battle.waiting.add(index);
@@ -1662,9 +1662,9 @@ export class Game {
     for (const enemy of [...battle.enemies]) {
       if (this.hp <= 0) break;
       this.enemyTurn(enemy,allyBlocks);
-      if (enemy.powers.loseStrength) {
-        enemy.strength -= enemy.powers.loseStrength;
-        delete enemy.powers.loseStrength;
+      if (enemy.effects.loseStrength) {
+        enemy.strength -= enemy.effects.loseStrength;
+        delete enemy.effects.loseStrength;
       }
     }
     for (const [enemy,block] of allyBlocks) {

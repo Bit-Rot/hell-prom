@@ -53,6 +53,11 @@ async function exercise(width,height) {
     name:'old-dialogue-export.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(old)),
   });
   await page.getByRole('button',{name:'Combat remarks',exact:true}).click();
+  assert.deepEqual(await page.locator('#library-items :is(h3,h4)').allTextContents(),[
+    'Act 1','Normal','Hard','Elite','Boss','Event',
+    'Act 2','Normal','Hard','Elite','Boss','Event',
+    'Act 3','Normal','Hard','Elite','Boss','Event',
+  ]);
   await page.getByLabel('Search dialogue').fill('Candlewater');
   await page.locator('#library-items').getByRole('button',{name:/^Candlewater/}).click();
   assert.equal(await field('Brock remark 1').inputValue(),'The flooded steps look slippery.');
@@ -64,9 +69,31 @@ async function exercise(width,height) {
   await page.locator('#draft-error').getByText('active record references retired enemy',{exact:false}).waitFor();
   assert.equal(await page.getByRole('button',{name:'Publish live',exact:true}).isDisabled(),true);
   await editor.getByRole('button',{name:'Restore',exact:true}).click();
+  const buffs = editor.locator('.studio-block').filter({has:page.getByRole('heading',{name:'Starting buffs',exact:true})});
+  const buffPicker = buffs.getByRole('combobox',{name:'Buff to add',exact:true});
+  await buffPicker.selectOption('thorns');
+  assert.equal(await buffPicker.getAttribute('aria-describedby'),'selected-buff-description');
+  await buffs.getByText('Deals damage back when hit by an attack.',{exact:true}).waitFor();
+  await buffPicker.selectOption('ritual');
+  await buffs.getByText('Gains Strength at the end of its turn.',{exact:true}).waitFor();
+  await buffPicker.selectOption('thorns');
+  await buffs.getByRole('button',{name:'Add buff',exact:true}).click();
+  assert.equal(await field('Thorns').inputValue(),'1');
+  await buffs.getByRole('button',{name:'Remove Thorns',exact:true}).click();
+  assert.equal(await field('Thorns').count(),0);
   await field('Name').fill('Studio Wicklimpet');
   await field('Minimum HP').fill('21');
   await section('Encounters');
+  const encounterGroups = [
+    'Act 1','Normal','Hard','Elite','Boss','Event',
+    'Act 2','Normal','Hard','Elite','Boss','Event',
+    'Act 3','Normal','Hard','Elite','Boss','Event',
+  ];
+  assert.deepEqual(await page.locator('#library-items :is(h3,h4)').allTextContents(),encounterGroups);
+  await page.getByLabel('Search records').fill('act 1 hard');
+  assert.deepEqual(await page.locator('#library-items :is(h3,h4)').allTextContents(),
+    ['Act 1','Hard']);
+  await page.getByLabel('Search records').clear();
   await page.getByRole('button',{name:'New encounter',exact:true}).click();
   await page.getByLabel('Encounter ID').fill('studio-browser-encounter');
   await page.getByRole('button',{name:'Create',exact:true}).click();

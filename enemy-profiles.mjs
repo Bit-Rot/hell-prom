@@ -9,7 +9,7 @@ export const enemyProfiles = {
     ],
   },
   "gremlin": {
-    "source":"GREMLIN_MERC","open":"GIMME","powers":{"thievery":1},
+    "source":"GREMLIN_MERC","open":"GIMME","effects":{"thievery":1},
     moves:[
       {"id":"GIMME","damage":3,"times":2,"effects":[["stealGold",3]],"next":"DOUBLE_SMASH"},
       {"id":"DOUBLE_SMASH","damage":3,"times":2,"weak":2,"effects":[["stealGold",3]],"next":"HEHE"},
@@ -17,7 +17,7 @@ export const enemyProfiles = {
     ],
   },
   "meridian-furnace": {
-    "source":"AEONGLASS","open":"EBB","powers":{"artifact":3},
+    "source":"AEONGLASS","open":"EBB","effects":{"artifact":3},
     moves:[
       {"id":"EBB","damage":10,"block":11,"next":"EYE_LASERS"},
       {"id":"EYE_LASERS","damage":5,"times":2,"next":"INCREASING_INTENSITY"},
@@ -39,7 +39,7 @@ export const enemyProfiles = {
     ],
   },
   "rivet-ram": {
-    "source":"AXEBOT","open":"BOOT_UP","powers":{"stock":2},
+    "source":"AXEBOT","open":"BOOT_UP","effects":{"stock":2},
     moves:[
       {"id":"BOOT_UP","block":3,"strength":1,"next":"HAMMER_UPPERCUT"},
       {"id":"ONE_TWO","damage":3,"times":2,"next":"HAMMER_UPPERCUT"},
@@ -61,7 +61,7 @@ export const enemyProfiles = {
     ],
   },
   "gravel-mite": {
-    "source":"BOWLBUG_ROCK","open":"HEADBUTT","powers":{"imbalance":1},
+    "source":"BOWLBUG_ROCK","open":"HEADBUTT","effects":{"imbalance":1},
     moves:[
       {"id":"HEADBUTT","damage":5,"status":{"id":"dieBurn","count":1}},
       {"id":"DIZZY","wait":"Prepare","next":"HEADBUTT"},
@@ -82,7 +82,7 @@ export const enemyProfiles = {
     ],
   },
   "hearth-sentinel": {
-    "source":"BYGONE_EFFIGY","open":"SLEEP","powers":{"slow":1},
+    "source":"BYGONE_EFFIGY","open":"SLEEP","effects":{"slow":1},
     moves:[
       {"id":"SLEEP","wait":"Asleep","next":"WAKE"},
       {"id":"WAKE","status":{"id":"stunned","count":3},"next":"SLASHES"},
@@ -91,7 +91,7 @@ export const enemyProfiles = {
     ],
   },
   "crown-vulture": {
-    "source":"BYRDONIS","open":"SWOOP","powers":{"ritual":1},
+    "source":"BYRDONIS","open":"SWOOP","effects":{"ritual":1},
     moves:[
       {"id":"PECK","damage":1,"times":3,"status":{"id":"blind","count":1},"next":"SWOOP"},
       {"id":"SWOOP","damage":7,"next":"PECK"},
@@ -116,14 +116,14 @@ export const enemyProfiles = {
     ],
   },
   "spurjaw": {
-    "source":"CHOMPER","open":["CLAMP","SCREECH"],"powers":{"artifact":2},
+    "source":"CHOMPER","open":["CLAMP","SCREECH"],"effects":{"artifact":2},
     moves:[
       {"id":"CLAMP","damage":4,"times":2,"next":"SCREECH"},
       {"id":"SCREECH","status":{"id":"cardBurn","count":3},"next":"CLAMP"},
     ],
   },
   "tallow-slug": {
-    "source":"CORPSE_SLUG","open":["WHIP_SLAP","GOOP"],"powers":{"ravenous":1},"branches":{"RAND":[["WHIP_SLAP",1,1],["GLOMP",1,1],["GOOP",1,1]]},
+    "source":"CORPSE_SLUG","open":["WHIP_SLAP","GOOP"],"effects":{"ravenous":1},"branches":{"RAND":[["WHIP_SLAP",1,1],["GLOMP",1,1],["GOOP",1,1]]},
     moves:[
       {"id":"WHIP_SLAP","damage":1,"times":2,"next":"RAND"},
       {"id":"GLOMP","damage":3,"next":"RAND"},
@@ -138,7 +138,7 @@ export const enemyProfiles = {
     ],
   },
   "breakwater": {
-    "source":"CRUSHER","open":"THRASH","powers":{"flank":1,"crabRage":1},
+    "source":"CRUSHER","open":"THRASH","effects":{"flank":1,"crabRage":1},
     moves:[
       {"id":"THRASH","damage":8,"next":"ENLARGING_STRIKE"},
       {"id":"ENLARGING_STRIKE","damage":3,"next":"BUG_STING"},
@@ -148,7 +148,7 @@ export const enemyProfiles = {
     ],
   },
   "masonry-golem": {
-    "source":"CUBEX_CONSTRUCT","open":"CHARGE_UP","powers":{"artifact":1},
+    "source":"CUBEX_CONSTRUCT","open":"CHARGE_UP","effects":{"artifact":1},
     moves:[
       {"id":"CHARGE_UP","status":{"id":"stunned","count":3},"next":"REPEATER_BLAST"},
       {"id":"REPEATER_BLAST","damage":4,"strength":1,"next":"REPEATER_BLAST_MOVE_2"},
@@ -171,7 +171,7 @@ export const enemyProfiles = {
     ],
   },
   "lantern-keeper": {
-    "source":"ENTOMANCER","open":"BEES","powers":{"hive":1},
+    "source":"ENTOMANCER","open":"BEES","effects":{"hive":1},
     moves:[
       {"id":"PHEROMONE_SPIT","strength":1,"effects":[["hive",1]],"status":{"id":"cursed","count":3},"next":"BEES"},
       {"id":"BEES","damage":1,"times":7,"next":"SPEAR"},
@@ -179,7 +179,7 @@ export const enemyProfiles = {
     ],
   },
   "hollow-carapace": {
-    "source":"EXOSKELETON","open":["SKITTER","MANDIBLES","ENRAGE","RAND"],"powers":{"capHit":9},"branches":{"RAND":[["SKITTER",1,1],["MANDIBLES",1,1]]},
+    "source":"EXOSKELETON","open":["SKITTER","MANDIBLES","ENRAGE","RAND"],"effects":{"capHit":9},"branches":{"RAND":[["SKITTER",1,1],["MANDIBLES",1,1]]},
     moves:[
       {"id":"SKITTER","damage":1,"times":3,"next":"RAND"},
       {"id":"MANDIBLES","damage":5,"next":"ENRAGE"},
@@ -187,7 +187,7 @@ export const enemyProfiles = {
     ],
   },
   "blinkfang": {
-    "source":"EYE_WITH_TEETH","open":"DISTRACT","powers":{"illusion":1},"leader":"murkmantle",
+    "source":"EYE_WITH_TEETH","open":"DISTRACT","effects":{"illusion":1},"leader":"murkmantle",
     moves:[
       {"id":"DISTRACT","status":{"id":"blind","count":1}},
     ],
@@ -242,7 +242,7 @@ export const enemyProfiles = {
     ],
   },
   "ridge-raptor": {
-    "source":"FOSSIL_STALKER","open":"LATCH","powers":{"suck":1},"branches":{"RAND":[["LATCH",1,2],["TACKLE",1,2],["LASH",1,2]]},
+    "source":"FOSSIL_STALKER","open":"LATCH","effects":{"suck":1},"branches":{"RAND":[["LATCH",1,2],["TACKLE",1,2],["LASH",1,2]]},
     moves:[
       {"id":"TACKLE","damage":4,"status":{"id":"stunned","count":3},"next":"RAND"},
       {"id":"LATCH","damage":5,"next":"RAND"},
@@ -250,7 +250,7 @@ export const enemyProfiles = {
     ],
   },
   "pond-lancer": {
-    "source":"FROG_KNIGHT","open":"TONGUE_LASH","powers":{"plating":4},"branches":{"HALF_HEALTH":{"if":"underHalf:BEETLE_CHARGE","then":"BEETLE_CHARGE","else":"TONGUE_LASH"}},
+    "source":"FROG_KNIGHT","open":"TONGUE_LASH","effects":{"plating":4},"branches":{"HALF_HEALTH":{"if":"underHalf:BEETLE_CHARGE","then":"BEETLE_CHARGE","else":"TONGUE_LASH"}},
     moves:[
       {"id":"FOR_THE_QUEEN","strength":2,"next":"HALF_HEALTH"},
       {"id":"STRIKE_DOWN_EVIL","damage":3,"next":"FOR_THE_QUEEN"},
@@ -267,13 +267,13 @@ export const enemyProfiles = {
     ],
   },
   "pitch-bladder": {
-    "source":"GAS_BOMB","open":"EXPLODE","powers":{"minion":1},"leader":"choked-bellows",
+    "source":"GAS_BOMB","open":"EXPLODE","effects":{"minion":1},"leader":"choked-bellows",
     moves:[
       {"id":"EXPLODE","damage":5,"effects":[["detonate"]],"status":{"id":"dieBurn","count":1}},
     ],
   },
   "glass-diver": {
-    "source":"GLOBE_HEAD","open":"SHOCKING_SLAP","powers":{"galvanic":1},
+    "source":"GLOBE_HEAD","open":"SHOCKING_SLAP","effects":{"galvanic":1},
     moves:[
       {"id":"THUNDER_STRIKE","damage":2,"times":3,"next":"GALVANIC_BURST"},
       {"id":"SHOCKING_SLAP","damage":5,"status":{"id":"blind","count":1},"next":"THUNDER_STRIKE"},
@@ -303,7 +303,7 @@ export const enemyProfiles = {
     ],
   },
   "rime-lantern": {
-    "source":"INFESTED_PRISM","open":"JAB","powers":{"vital":1},
+    "source":"INFESTED_PRISM","open":"JAB","effects":{"vital":1},
     moves:[
       {"id":"JAB","damage":5,"status":{"id":"frozen","count":1},"next":"RADIATE"},
       {"id":"RADIATE","damage":4,"block":4,"next":"WHIRLWIND"},
@@ -312,7 +312,7 @@ export const enemyProfiles = {
     ],
   },
   "blotfish": {
-    "source":"INKLET","open":["WHIRLWIND","INIT_RAND","INIT_RAND"],"powers":{"slippery":1},"branches":{"INIT_RAND":[["JAB",1,2],["WHIRLWIND",1,1]],"RAND":[["PIERCING_GAZE",1,1],["WHIRLWIND",1,1]]},
+    "source":"INKLET","open":["WHIRLWIND","INIT_RAND","INIT_RAND"],"effects":{"slippery":1},"branches":{"INIT_RAND":[["JAB",1,2],["WHIRLWIND",1,1]],"RAND":[["PIERCING_GAZE",1,1],["WHIRLWIND",1,1]]},
     moves:[
       {"id":"JAB","damage":1,"status":{"id":"blind","count":1},"next":"RAND"},
       {"id":"WHIRLWIND","damage":1,"times":3,"next":"JAB"},
@@ -320,7 +320,7 @@ export const enemyProfiles = {
     ],
   },
   "hearth-pilgrim": {
-    "source":"KIN_FOLLOWER","open":"POWER_DANCE","powers":{"minion":1},"leader":"coal-cantor",
+    "source":"KIN_FOLLOWER","open":"POWER_DANCE","effects":{"minion":1},"leader":"coal-cantor",
     moves:[
       {"id":"QUICK_SLASH","damage":3,"next":"BOOMERANG"},
       {"id":"BOOMERANG","damage":1,"times":2,"next":"POWER_DANCE"},
@@ -346,7 +346,7 @@ export const enemyProfiles = {
     ],
   },
   "sleeping-anvil": {
-    "source":"LAGAVULIN_MATRIARCH","open":"SLEEP","powers":{"plating":4,"asleep":3},"wake":"SLASH",
+    "source":"LAGAVULIN_MATRIARCH","open":"SLEEP","effects":{"plating":4,"asleep":3},"wake":"SLASH",
     moves:[
       {"id":"SLEEP","wait":"Asleep"},
       {"id":"SLASH","damage":11,"next":"DISEMBOWEL"},
@@ -378,14 +378,14 @@ export const enemyProfiles = {
     ],
   },
   "banner-husk": {
-    "source":"LIVING_SHIELD","open":"SHIELD_SLAM","powers":{"rampart":7},"branches":{"SHIELD_SLAM_BRANCH":{"if":"ally","then":"SHIELD_SLAM","else":"SMASH"}},
+    "source":"LIVING_SHIELD","open":"SHIELD_SLAM","effects":{"rampart":7},"branches":{"SHIELD_SLAM_BRANCH":{"if":"ally","then":"SHIELD_SLAM","else":"SMASH"}},
     moves:[
       {"id":"SHIELD_SLAM","damage":2,"next":"SHIELD_SLAM_BRANCH"},
       {"id":"SMASH","damage":4,"status":{"id":"frozen","count":1}},
     ],
   },
   "thread-mother": {
-    "source":"LOUSE_PROGENITOR","open":"WEB_CANNON","powers":{"curl":4},
+    "source":"LOUSE_PROGENITOR","open":"WEB_CANNON","effects":{"curl":4},
     moves:[
       {"id":"WEB_CANNON","damage":4,"status":{"id":"stunned","count":3},"next":"CURL_AND_GROW"},
       {"id":"POUNCE","damage":6,"next":"WEB_CANNON"},
@@ -411,7 +411,7 @@ export const enemyProfiles = {
     ],
   },
   "triphammer": {
-    "source":"MECHA_KNIGHT","open":"CHARGE","powers":{"artifact":3},
+    "source":"MECHA_KNIGHT","open":"CHARGE","effects":{"artifact":3},
     moves:[
       {"id":"CHARGE","damage":5,"next":"FLAMETHROWER"},
       {"id":"FLAMETHROWER","damage":2,"status":{"id":"frozen","count":1},"next":"WINDUP"},
@@ -460,13 +460,13 @@ export const enemyProfiles = {
     ],
   },
   "veil-moth": {
-    "source":"PARAFRIGHT","open":"SLAM","powers":{"illusion":1},"leader":"lavender-veil",
+    "source":"PARAFRIGHT","open":"SLAM","effects":{"illusion":1},"leader":"lavender-veil",
     moves:[
       {"id":"SLAM","damage":5,"status":{"id":"ghost","count":1}},
     ],
   },
   "chapel-briar": {
-    "source":"PHANTASMAL_GARDENER","open":["FLAIL","BITE","LASH","ENLARGE"],"powers":{"skittish":2},
+    "source":"PHANTASMAL_GARDENER","open":["FLAIL","BITE","LASH","ENLARGE"],"effects":{"skittish":2},
     moves:[
       {"id":"BITE","damage":3,"next":"LASH"},
       {"id":"LASH","damage":5,"next":"FLAIL"},
@@ -475,14 +475,14 @@ export const enemyProfiles = {
     ],
   },
   "latch-toad": {
-    "source":"PHROG_PARASITE","open":"INFECT","powers":{"infestation":1},
+    "source":"PHROG_PARASITE","open":"INFECT","effects":{"infestation":1},
     moves:[
       {"id":"INFECT","status":{"id":"cursed","count":3},"next":"LASH"},
       {"id":"LASH","damage":1,"times":4,"next":"INFECT"},
     ],
   },
   "bell-ringer": {
-    "source":"PUNCH_CONSTRUCT","open":["READY","FAST_PUNCH"],"powers":{"artifact":1},
+    "source":"PUNCH_CONSTRUCT","open":["READY","FAST_PUNCH"],"effects":{"artifact":1},
     moves:[
       {"id":"READY","block":3,"next":"FAST_PUNCH"},
       {"id":"STRONG_PUNCH","damage":6,"next":"READY"},
@@ -501,7 +501,7 @@ export const enemyProfiles = {
     ],
   },
   "squall-engine": {
-    "source":"ROCKET","open":"TARGETING_RETICLE","powers":{"flank":1,"crabRage":1},
+    "source":"ROCKET","open":"TARGETING_RETICLE","effects":{"flank":1,"crabRage":1},
     moves:[
       {"id":"TARGETING_RETICLE","damage":1,"next":"PRECISION_BEAM"},
       {"id":"PRECISION_BEAM","damage":6,"next":"CHARGE_UP"},
@@ -511,7 +511,7 @@ export const enemyProfiles = {
     ],
   },
   "razor-parchment": {
-    "source":"SCROLL_OF_BITING","open":["CHOMP","CHEW","MORE_TEETH"],"powers":{"paperCuts":1},"branches":{"rand":[["CHOMP",1,1],["CHEW",1,2]]},
+    "source":"SCROLL_OF_BITING","open":["CHOMP","CHEW","MORE_TEETH"],"effects":{"paperCuts":1},"branches":{"rand":[["CHOMP",1,1],["CHEW",1,2]]},
     moves:[
       {"id":"CHOMP","damage":5,"next":"MORE_TEETH"},
       {"id":"CHEW","damage":2,"times":2,"next":"rand"},
@@ -542,7 +542,7 @@ export const enemyProfiles = {
     ],
   },
   "shutter-nest": {
-    "source":"SKULKING_COLONY","open":"ZOOM","powers":{"hardened":10},
+    "source":"SKULKING_COLONY","open":"ZOOM","effects":{"hardened":10},
     moves:[
       {"id":"ZOOM","damage":8,"next":"ZOOM_MOVE_2"},
       {"id":"ZOOM_MOVE_2","damage":8,"next":"INERTIA"},
@@ -568,7 +568,7 @@ export const enemyProfiles = {
     ],
   },
   "loam-beetle": {
-    "source":"SLUMBERING_BEETLE","open":"SNORE","powers":{"plating":4,"slumber":3},"wake":"ROLL_OUT",
+    "source":"SLUMBERING_BEETLE","open":"SNORE","effects":{"plating":4,"slumber":3},"wake":"ROLL_OUT",
     moves:[
       {"id":"SNORE","wait":"Asleep"},
       {"id":"ROLL_OUT","damage":6,"status":{"id":"frozen","count":1}},
@@ -628,7 +628,7 @@ export const enemyProfiles = {
     ],
   },
   "keel-ripper": {
-    "source":"TERROR_EEL","open":"CRASH","powers":{"shriek":1},
+    "source":"TERROR_EEL","open":"CRASH","effects":{"shriek":1},
     moves:[
       {"id":"CRASH","damage":7,"next":"THRASH"},
       {"id":"THRASH","damage":1,"times":3,"effects":[["vigor",2]],"next":"CRASH"},
@@ -637,7 +637,7 @@ export const enemyProfiles = {
     ],
   },
   "broken-crucible": {
-    "source":"TEST_SUBJECT","open":"BITE","powers":{"enrage":1},
+    "source":"TEST_SUBJECT","open":"BITE","effects":{"enrage":1},
     moves:[
       {"id":"BITE","damage":10,"next":"SKULL_BASH"},
       {"id":"SKULL_BASH","damage":7,"status":{"id":"cardBurn","count":3},"next":"BITE"},
@@ -652,7 +652,7 @@ export const enemyProfiles = {
     ],
   },
   "second-temper": {
-    "source":"THE_ADVERSARY_MK_TWO","open":"BASH","powers":{"artifact":1},
+    "source":"THE_ADVERSARY_MK_TWO","open":"BASH","effects":{"artifact":1},
     moves:[
       {"id":"BASH","damage":3,"next":"FLAME_BEAM"},
       {"id":"FLAME_BEAM","damage":4,"next":"BARRAGE"},
@@ -660,7 +660,7 @@ export const enemyProfiles = {
     ],
   },
   "final-temper": {
-    "source":"THE_ADVERSARY_MK_THREE","open":"CRASH","powers":{"artifact":2},
+    "source":"THE_ADVERSARY_MK_THREE","open":"CRASH","effects":{"artifact":2},
     moves:[
       {"id":"CRASH","damage":4,"next":"FLAME_BEAM"},
       {"id":"FLAME_BEAM","damage":4,"next":"BARRAGE"},
@@ -701,7 +701,7 @@ export const enemyProfiles = {
     ],
   },
   "cinder-magpie": {
-    "source":"THIEVING_HOPPER","open":"THIEVERY","powers":{"countdown":5},
+    "source":"THIEVING_HOPPER","open":"THIEVERY","effects":{"countdown":5},
     moves:[
       {"id":"THIEVERY","damage":4,"effects":[["stealCard"]],"next":"FLUTTER"},
       {"id":"NAB","damage":3,"next":"ESCAPE"},
@@ -719,7 +719,7 @@ export const enemyProfiles = {
     ],
   },
   "wick-warden": {
-    "source":"TORCH_HEAD_AMALGAM","open":"STRONG_TACKLE","powers":{"minion":1},"leader":"cinder-regent",
+    "source":"TORCH_HEAD_AMALGAM","open":"STRONG_TACKLE","effects":{"minion":1},"leader":"cinder-regent",
     moves:[
       {"id":"STRONG_TACKLE","damage":9,"status":{"id":"dieBurn","count":1},"next":"TACKLE_2"},
       {"id":"TACKLE_2","damage":9,"next":"BEAM"},
@@ -782,7 +782,7 @@ export const enemyProfiles = {
     ],
   },
   "drowned-advocate": {
-    "source":"VANTOM","open":"INK_BLOT","powers":{"slippery":8},
+    "source":"VANTOM","open":"INK_BLOT","effects":{"slippery":8},
     moves:[
       {"id":"INK_BLOT","damage":2,"next":"INKY_LANCE"},
       {"id":"INKY_LANCE","damage":2,"times":2,"next":"DISMEMBER"},
@@ -820,13 +820,13 @@ export const enemyProfiles = {
     ],
   },
   "arc-washer": {
-    "source":"ZAPBOT","open":"ZAP","powers":{"ritual":1},
+    "source":"ZAPBOT","open":"ZAP","effects":{"ritual":1},
     moves:[
       {"id":"ZAP","damage":3,"status":{"id":"dieBurn","count":1}},
     ],
   },
   "chain-tail": {
-    "source":"DECIMILLIPEDE_SEGMENT_BACK","open":"CONSTRICT","powers":{"reattach":10},"branches":{"RAND":[["WRITHE",1,1],["BULK",1,1],["CONSTRICT",1,1]]},
+    "source":"DECIMILLIPEDE_SEGMENT_BACK","open":"CONSTRICT","effects":{"reattach":10},"branches":{"RAND":[["WRITHE",1,1],["BULK",1,1],["CONSTRICT",1,1]]},
     moves:[
       {"id":"WRITHE","damage":3,"times":2,"next":"CONSTRICT"},
       {"id":"BULK","damage":4,"strength":1,"next":"WRITHE"},
@@ -836,7 +836,7 @@ export const enemyProfiles = {
     ],
   },
   "chain-head": {
-    "source":"DECIMILLIPEDE_SEGMENT_FRONT","open":"WRITHE","powers":{"reattach":10},"branches":{"RAND":[["WRITHE",1,1],["BULK",1,1],["CONSTRICT",1,1]]},
+    "source":"DECIMILLIPEDE_SEGMENT_FRONT","open":"WRITHE","effects":{"reattach":10},"branches":{"RAND":[["WRITHE",1,1],["BULK",1,1],["CONSTRICT",1,1]]},
     moves:[
       {"id":"WRITHE","damage":3,"times":2,"next":"CONSTRICT"},
       {"id":"BULK","damage":4,"strength":1,"next":"WRITHE"},
@@ -846,7 +846,7 @@ export const enemyProfiles = {
     ],
   },
   "chain-link": {
-    "source":"DECIMILLIPEDE_SEGMENT_MIDDLE","open":"BULK","powers":{"reattach":10},"branches":{"RAND":[["WRITHE",1,1],["BULK",1,1],["CONSTRICT",1,1]]},
+    "source":"DECIMILLIPEDE_SEGMENT_MIDDLE","open":"BULK","effects":{"reattach":10},"branches":{"RAND":[["WRITHE",1,1],["BULK",1,1],["CONSTRICT",1,1]]},
     moves:[
       {"id":"WRITHE","damage":3,"times":2,"next":"CONSTRICT"},
       {"id":"BULK","damage":4,"strength":1,"next":"WRITHE"},

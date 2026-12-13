@@ -163,19 +163,21 @@ export function decodeRun(json, {
     const event = decodeEvent(saved.event);
     if (state.phase === 'event' && !event) return null;
     const random = Object.fromEntries(RNG_KEYS.map(key => [key,decodeRandom(rngs[key])]));
-    const {moveIds, handRules, ...battleState} = combat ?? {};
-    const battle = combat ? {...battleState, aiRng:random.enemyRng} : null;
+    const {moveIds, handRules, powers:legacyCardEffects, ...battleState} = combat ?? {};
+    const battle = combat ? {...battleState, cardEffects:battleState.cardEffects ?? legacyCardEffects, aiRng:random.enemyRng} : null;
     if (battle && (!Object.hasOwn(encounters,battle.encounter) ||
         !battle.enemies.every(enemy => Object.hasOwn(foes,enemy.key)) || !(battle.waiting instanceof Set))) return null;
     for (const [index,enemy] of (battle?.enemies ?? []).entries()) {
+      enemy.effects ??= enemy.powers;
+      delete enemy.powers;
       const ids = enemyMoveIds[enemy.key];
       if (ids) {
         const savedMove = original ? legacyMoveIds[enemy.key]?.[enemy.next] : moveIds?.[index];
         const next = ids.indexOf(savedMove);
         enemy.next = next >= 0 ? next : Math.max(0,enemy.next ?? 0) % ids.length;
       }
-      const strengthOnReroll = foes[enemy.key].powers?.strengthOnReroll;
-      if (strengthOnReroll) enemy.powers.strengthOnReroll = strengthOnReroll;
+      const strengthOnReroll = foes[enemy.key].effects?.strengthOnReroll;
+      if (strengthOnReroll) enemy.effects.strengthOnReroll = strengthOnReroll;
     }
     for (const [index,hand] of (battle?.hand ?? []).entries()) {
       if (!hand || hand.obstruction) continue;

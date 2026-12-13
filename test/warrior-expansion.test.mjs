@@ -139,7 +139,7 @@ test('Calibration Press uses the strongest copy and a same-face first roll uses 
   const project = battle.hand[indexOf(game,'half-moon-charm')];
   cast(game,'calibration-press',2,1);
   cast(game,'calibration-press',2,1);
-  assert.equal(battle.powers.calibrationPress,3);
+  assert.equal(battle.cardEffects.calibrationPress,3);
   game.rng = () => 0;
   battle.rerolls = 2;
   assert.equal(game.reroll(game.addDie(1).id).value,1);

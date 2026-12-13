@@ -4,7 +4,7 @@ import {currentDialogue, dialogueAction, dialogueCandidates, dialogueMatches,
 import {applyStudioEdits, bundleEdits, changesIn, combineEdits, currentEdits, putRecord,
   recordsIn, recordSections} from './studio-draft.mjs';
 import {sourceFiles, validateStudio} from './studio-source.mjs';
-import {makeStudioForms, newRecord, sectionGroups, studioEntries} from './studio-forms.mjs';
+import {encounterEntries, encounterTierLabel, makeStudioForms, newRecord, sectionGroups, studioEntries} from './studio-forms.mjs';
 import {newRecordId} from './game-data-source.mjs';
 import {mountDialoguePublisher} from './dialogue-publish-ui.mjs';
 import {encounters as legacyEncounters, foes as legacyFoes} from './legacy-encounters.mjs';
@@ -393,7 +393,7 @@ function renderCombat(id, root) {
   if (!encounter) return;
   const pool = draft.combatDialogue[id];
   root.append(el('h2', encounter.name, 'scene-title'),
-    el('p', 'Act ' + encounter.act + ' · ' + title(encounter.tier) + ' · ' + encounter.enemies.map(nameOf).join(', '), 'meta'),
+    el('p', 'Act ' + encounter.act + ' · ' + encounterTierLabel(encounter.tier) + ' · ' + encounter.enemies.map(nameOf).join(', '), 'meta'),
     group('inline',button('Open encounter',() => navigate('encounters',id)),
       button(pool ? 'Disable remarks' : 'Enable remarks',() => structure(() => {
         if (pool) delete draft.combatDialogue[id];
@@ -467,10 +467,7 @@ function libraryEntries() {
     id:scene.id,name:title(scene.id),category:scene.campPair ? 'Campsite pairs' : triggers[scene.trigger.on],
     note:scene.retired ? 'Retired · ' + scene.id : scene.campPair ? castIds(scene).map(nameOf).join(' & ') : scene.trigger.encounter,
   }));
-  if (library === 'combat') return draft.enemyData.encounters.map(fight => ({
-    id:fight.id,name:fight.name,category:'Act ' + fight.act,
-    note:fight.retired ? 'Retired' : draft.combatDialogue[fight.id] ? fight.enemies.map(nameOf).join(', ') : 'Remarks off',
-  }));
+  if (library === 'encounters' || library === 'combat') return encounterEntries(draft,library === 'combat');
   return studioEntries(draft,library);
 }
 
@@ -478,23 +475,29 @@ function renderLibrary() {
   const query = $('library-search').value.toLowerCase().trim();
   const root = $('library-items');
   root.replaceChildren();
-  const groups = new Map();
-  for (const item of libraryEntries().sort((a,b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name))) {
-    if (!Object.values(item).join(' ').toLowerCase().includes(query)) continue;
-    if (!groups.has(item.category)) groups.set(item.category, []);
-    groups.get(item.category).push(item);
-  }
-  for (const [category, entries] of groups) {
-    root.append(el('h3', category, 'library-label'));
-    for (const {id,name,note,section} of entries) {
-      const control = button(name, () => selectEntry(library,id,section));
-      control.className = 'library-item';
-      control.setAttribute('aria-current', String(id === selected && section === recordSection));
-      if (note) control.append(el('small',note));
-      root.append(control);
+  const encounterList = library === 'encounters' || library === 'combat';
+  const entries = libraryEntries().filter(({id,name,note,category,tier}) =>
+    [id,name,note,category,tier].join(' ').toLowerCase().includes(query));
+  if (!encounterList) entries.sort((a,b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
+  let previousCategory;
+  let previousTier;
+  for (const {id,name,note,section,category,tier} of entries) {
+    if (category !== previousCategory) {
+      root.append(el('h3',category,'library-label'));
+      previousCategory = category;
+      previousTier = undefined;
     }
+    if (tier && tier !== previousTier) {
+      root.append(el('h4',tier,'library-tier'));
+      previousTier = tier;
+    }
+    const control = button(name, () => selectEntry(library,id,section));
+    control.className = 'library-item';
+    control.setAttribute('aria-current', String(id === selected && section === recordSection));
+    if (note) control.append(el('small',note));
+    root.append(control);
   }
-  if (!groups.size) root.append(hint('No records match this search.'));
+  if (!entries.length) root.append(hint('No records match this search.'));
 }
 
 function selectEntry(kind,id,section) {
