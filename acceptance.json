@@ -81,6 +81,16 @@
       "timeout_ms": 120000
     },
     {
+      "id": "dialogue-publish-rules",
+      "script": "test/dialogue-publish.test.mjs",
+      "timeout_ms": 10000
+    },
+    {
+      "id": "dialogue-publish-chromium",
+      "script": "test/dialogue-publish-browser.mjs",
+      "timeout_ms": 120000
+    },
+    {
       "id": "chromium",
       "script": "test/browser.mjs",
       "timeout_ms": 120000

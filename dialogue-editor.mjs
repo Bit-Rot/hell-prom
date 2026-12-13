@@ -2,6 +2,7 @@ import {combatDialogue, dialogueScenes} from './dialogue-scenes.mjs';
 import {currentDialogue, dialogueAction, dialogueCandidates, dialogueMatches,
   dialogueSounds, enterDialogue, expressions, portraitPath} from './dialogue.mjs';
 import {applyDialogueEdits, makeDialogueEdits} from './dialogue-edits.mjs';
+import {mountDialoguePublisher} from './dialogue-publish-ui.mjs';
 import {eventsById} from './content.mjs';
 import {encounters, foes} from './encounters.mjs';
 import {seededRandom} from './game.mjs';
@@ -17,13 +18,24 @@ const nameOf = id => playableCharacters[id]?.name ?? foes[id]?.name ?? id;
 const title = id => id.replace(/^camp-/, '').replaceAll('-', ' ').replace(/^./, char => char.toUpperCase());
 const commaList = value => value.split(',').map(item => item.trim()).filter(Boolean);
 const storageKey = 'hell-prom.dialogue-studio.draft.1';
-const base = {scenes:dialogueScenes, combatDialogue};
+let base = {scenes:dialogueScenes, combatDialogue};
 let draft = structuredClone(base);
 let library = 'scene';
 let selected = 'run-opening';
 let validationTimer;
 let preview;
 let loadProblem = '';
+
+const updatePublisher = mountDialoguePublisher({
+  getEdits:saveDraft,
+  acceptPublished({scenes, combatDialogue:remarks}) {
+    base = {scenes, combatDialogue:remarks};
+    draft = structuredClone(base);
+    loadProblem = '';
+    if (!activeScene() && library === 'scene') selected = base.scenes[0].id;
+    selectEntry(library, selected);
+  },
+});
 try {
   const saved = localStorage.getItem(storageKey);
   if (saved) draft = applyDialogueEdits(base, JSON.parse(saved));
@@ -119,6 +131,7 @@ function saveDraft() {
   try {
     applyDialogueEdits(base, edits);
     $('export-edits').disabled = !count;
+    updatePublisher(edits);
     $('run-preview').disabled = false;
     $('preview-selected').disabled = false;
     showProblem();
@@ -134,6 +147,7 @@ function saveDraft() {
   } catch (error) {
     $('draft-status').textContent = 'Draft needs attention';
     $('export-edits').disabled = true;
+    updatePublisher(null);
     $('run-preview').disabled = true;
     $('preview-selected').disabled = true;
     showProblem(error.message);

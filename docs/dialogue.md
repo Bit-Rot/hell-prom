@@ -6,6 +6,27 @@ to test the current trigger with simulated tags, or **Preview selected scene**
 to read the scene you're editing. In **Scene order**, use the up and down
 buttons to move ranked scenes. The editor saves valid drafts in this browser. A draft file can be imported on another device.
 
+## Publish from the Studio
+
+1. Open **GitHub** in the Studio toolbar and connect your account. Use an
+   expiring fine-grained personal access token for **Bit-Rot/hell-prom** with
+   **Contents · Read and write**. GitHub may require a classic token with
+   public repository access for outside collaborators.
+   [GitHub token setup](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)
+2. Select **Remember this token on this browser** and set a passphrase to
+   keep it for future visits. The browser stores the encrypted token.
+   Unlock it with your passphrase when you reopen the Studio. Use
+   **Disconnect and forget token** to remove it from this browser.
+3. After editing, choose **Publish live** and confirm **Publish to GitHub**.
+   The Studio checks your draft against the latest source and commits the
+   YAML and game catalogue together. A branch change during publishing
+   keeps your draft available for review and retry.
+4. The dialog shows a commit link and checks the deployed dialogue catalogue
+   on GitHub Pages. It reports when that version is live.
+   [GitHub Pages publishing](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+
+## Apply an exported draft from a checkout
+
 Export a draft as JSON to hand it off or apply it in the repository.
 
 ```sh
