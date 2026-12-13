@@ -2,6 +2,7 @@ import {mkdir, mkdtemp, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
 import {action, activate, die, openHarness, revealDialogueLine} from './browser-harness.mjs';
+import {playtestDialogueScenes} from './playtest-game.mjs';
 import {checkTrace} from './playtest-results.mjs';
 import {statsOptions} from './playtest-variant.mjs';
 import {RUN_KEY} from '../run-storage.mjs';
@@ -120,7 +121,7 @@ export async function replayBrowser(trace, {viewport, evidence}) {
   if (!trace.spec.characterIds) throw new Error('Browser replay requires a Hell-Prom party trace. Use engine replay for older solo traces.');
   if (!Object.hasOwn(viewports, viewport)) throw new Error('Use desktop or mobile for --viewport');
   const {dialogue, dialogueFixture, combatDialogue} = trace.spec;
-  const dialogueScenes = dialogue !== true ? [] : dialogueFixture ? [dialogueFixture] : undefined;
+  const dialogueScenes = playtestDialogueScenes(trace.spec);
   const combat = dialogue === true && combatDialogue === true && !dialogueFixture ? undefined : {};
   const {browser, server, base} = await openHarness({dialogueScenes, combatDialogue:combat});
   const errors = [];

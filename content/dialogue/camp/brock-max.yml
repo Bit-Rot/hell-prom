@@ -1,0 +1,83 @@
+pair: [brock, max]
+scenes:
+  - id: camp-pinsetter
+    beats:
+      - id: listen-up
+        type: line
+        speaker: brock
+        segments:
+          - text: "That knock our pot makes when it cools sounds like my aunt's pinsetter. Hers does it while it's running, which I'm pretty sure is worse."
+      - id: which-knock
+        type: line
+        speaker: max
+        segments:
+          - text: "Next time you're there, listen for whether it knocks once a rack or once every time the motor turns. That'll narrow it down."
+      - id: watch-first
+        type: line
+        speaker: brock
+        segments:
+          - text: "She was gonna show me how to service it in July. Most days she just lets me go get the balls kids roll down the gutter."
+      - id: ask-her
+        type: line
+        speaker: max
+        segments:
+          - text: "Ask if you can watch her open it. I spent a semester handing over sockets before anybody let me use one."
+      - id: afterward
+        type: line
+        speaker: brock
+        segments:
+          - text: "You'd get along with her. She counts the sockets when you give them back."
+  - id: camp-bent-stool
+    beats:
+      - id: stall
+        type: line
+        speaker: brock
+        segments:
+          - text: "I sat on that crooked stool in the locker room the whole first year. One day it quits rocking. That you?"
+      - id: initials
+        type: line
+        speaker: max
+        segments:
+          - text: "Coach sent it to shop with my detention slip taped to the seat. I figured he wanted me to do both."
+      - id: notice-it
+        type: line
+        speaker: brock
+        segments:
+          - text: "I thought it was new till I found the gum under the seat. I would've said thanks if I'd known."
+      - id: this-time
+        type: line
+        speaker: max
+        segments:
+          - text: "Tell the people who asked me to carry the stove grate back. They can help me fix the leg on it, or they can wait till I feel like it."
+      - id: tools-out
+        type: line
+        speaker: brock
+        segments:
+          - text: "I'll hold the grate if you show me where. You get to tell them when it's ready."
+  - id: camp-heavy-end
+    beats:
+      - id: one-end
+        type: line
+        speaker: brock
+        segments:
+          - text: "Pass me the second pack. I can get both to the road in one trip."
+      - id: seam
+        type: line
+        speaker: max
+        segments:
+          - text: "Put the first one down. That's your shoulder seam coming apart. I watched you pick the tape off it five minutes ago."
+      - id: own-it
+        type: line
+        speaker: brock
+        segments:
+          - text: "I used to carry the whole team's gear out so nobody had to stay behind with me. Thought I could make it to the road before you saw."
+      - id: set-down
+        type: line
+        speaker: max
+        segments:
+          - text: "You can ask me to carry a pack, Brock. Here, hold the seam together. I'll tie it off with the needle and then we split the load."
+      - id: still-heavy
+        type: line
+        speaker: brock
+        segments:
+          - text: "All right. Want the one that sloshes or the one that pokes?"

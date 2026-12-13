@@ -160,6 +160,8 @@ export function decodeRun(json, {
       combatDialogue,
       dialogueRng:saved.dialogueRng === undefined ? seededRandom(state.map.dropRng + ':dialogue') : decodeRandom(saved.dialogueRng),
       dialogue:state.dialogue ?? null,
+      campConversationsSeen:Array.isArray(state.campConversationsSeen) ?
+        state.campConversationsSeen.filter(id => typeof id === 'string') : undefined,
       tags:new GameplayTags({runTags,permanentTags}),
       stats:{...state.stats, infiniteSkips:state.stats.infiniteSkips === true},
       battle,

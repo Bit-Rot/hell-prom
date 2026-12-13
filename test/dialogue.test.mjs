@@ -8,7 +8,7 @@ import {test} from 'node:test';
 import {frontier} from '../campaign-map.mjs';
 import {combatDialogue, dialogueScenes} from '../dialogue-scenes.mjs';
 import {eldritchEncounters} from '../eldritch-catalogue.mjs';
-import {currentDialogue, dialogueAction} from '../dialogue.mjs';
+import {currentDialogue, dialogueAction, enterDialogue} from '../dialogue.mjs';
 import {Game, seededRandom} from '../game.mjs';
 import {decodeRun, encodeRun} from '../run-storage.mjs';
 import {readScene, validateScene} from '../tools/build-dialogue.mjs';
@@ -16,7 +16,8 @@ import {gameSpec, PlaySession} from '../tools/playtest-game.mjs';
 import {replayEngine} from '../tools/playtest-results.mjs';
 
 const choice = await readScene(new URL('./fixtures/dialogue-choice.yml', import.meta.url));
-const start = (seed = 'lantern-route-30', scenes = dialogueScenes, permanentTags) =>
+const scriptedScenes = dialogueScenes.filter(scene => !scene.campPair);
+const start = (seed = 'lantern-route-30', scenes = scriptedScenes, permanentTags) =>
   new Game(seededRandom(seed), undefined, undefined, undefined, {dialogueScenes:scenes, permanentTags});
 const advance = game => assert.equal(dialogueAction(game, 'dialogue-advance'), true);
 const finish = game => {
@@ -125,7 +126,7 @@ test('camp and Candlewater run on each matching entry and return control to thei
   assert.equal(game.tags.hasRunTag('heard-lantern-rattle'), false);
   advance(game);
   assert.equal(currentDialogue(game).segments[1].sound, 'lantern-rattle');
-  const camp = decodeRun(encodeRun(game), {combatDialogue:{}});
+  const camp = decodeRun(encodeRun(game), {dialogueScenes:scriptedScenes, combatDialogue:{}});
   assert.equal(currentDialogue(camp).beat, 'rattle');
   finish(camp);
   assert.equal(camp.tags.hasRunTag('heard-lantern-rattle'), true);
@@ -164,7 +165,7 @@ test('skipping a camp does not grant the tag and an older save can enter future 
   const saved = JSON.parse(encodeRun(start('lantern-route-30', [])));
   delete saved.state.dialogue;
   delete saved.dialogueRng;
-  const game = decodeRun(JSON.stringify(saved));
+  const game = decodeRun(JSON.stringify(saved), {dialogueScenes:scriptedScenes});
   assert.equal(game.dialogue, null);
   assert.ok(game.explore('-1,0'));
   assert.ok(game.takeEvent('leave'));
@@ -346,4 +347,61 @@ test('new CLI traces record and replay random combat dialogue', () => {
   assert.ok(session.act('dialogue-advance', 0).state.dialogue);
   assert.equal(session.act('dialogue-advance', 1).state.dialogue, undefined);
   assert.equal(replayEngine(session.trace).ok, true);
+});
+
+test('camps rotate through all ten pairs before drawing another conversation from any pair', () => {
+  const game = start('camp-rotation', dialogueScenes);
+  finish(game);
+  game.phase = 'camp';
+  const combatRng = game.rng.getState();
+  const scenes = new Set();
+  for (let round = 0; round < 3; round++) {
+    const pairs = new Set();
+    for (let visit = 0; visit < 10; visit++) {
+      enterDialogue(game, 'camp');
+      const view = currentDialogue(game);
+      assert.ok(view);
+      assert.ok(dialogueScenes.find(scene => scene.id === view.scene).campPair);
+      assert.equal(view.cast.left.length, 1);
+      assert.equal(view.cast.right.length, 1);
+      const pair = [...view.cast.left, ...view.cast.right].sort().join('/');
+      assert.equal(pairs.has(pair), false);
+      assert.equal(scenes.has(view.scene), false);
+      pairs.add(pair);
+      scenes.add(view.scene);
+      finish(game);
+    }
+  }
+  assert.deepEqual(game.campConversationsSeen, [...scenes]);
+  assert.equal(game.rng.getState(), combatRng);
+  enterDialogue(game, 'camp');
+  assert.equal(game.dialogue, null);
+});
+
+test('a campsite save keeps the current conversation and restores the sequence of future pairs', () => {
+  const game = start('lantern-route-646', dialogueScenes);
+  finish(game);
+  assert.ok(game.explore('-1,1'));
+  assert.ok(game.takeEvent('leave'));
+  assert.ok(game.explore('-2,2'));
+  assert.equal(currentDialogue(game).scene, 'camp-lantern-and-tape');
+  assert.equal(game.camp(true), false);
+  advance(game);
+  advance(game);
+  assert.equal(currentDialogue(game).beat, 'rattle');
+  const loaded = decodeRun(encodeRun(game));
+  assert.deepEqual(currentDialogue(loaded), currentDialogue(game));
+  assert.deepEqual(loaded.campConversationsSeen, ['camp-lantern-and-tape']);
+
+  for (const model of [game, loaded]) {
+    finish(model);
+    assert.equal(model.tags.hasRunTag('heard-lantern-rattle'), true);
+    assert.ok(model.camp(true));
+    model.phase = 'camp';
+    enterDialogue(model, 'camp');
+  }
+  const next = currentDialogue(loaded);
+  assert.deepEqual(next, currentDialogue(game));
+  assert.notDeepEqual(next.cast, {left:['max'], right:['riley']});
+  assert.equal(loaded.campConversationsSeen.length, 2);
 });

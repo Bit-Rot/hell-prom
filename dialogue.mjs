@@ -111,11 +111,34 @@ function pickCombatLines(game, encounter, pool) {
   });
 }
 
+function pickCampConversation(game, scenes) {
+  const seen = game.campConversationsSeen ?? [];
+  const pairs = new Map();
+  for (const scene of scenes) {
+    const {left, right} = scene.cast;
+    if (seen.includes(scene.id) || ![...left, ...right].every(id => game.characterIds?.includes(id))) continue;
+    const key = [left[0], right[0]].sort().join('/');
+    if (!pairs.has(key)) pairs.set(key, []);
+    pairs.get(key).push(scene);
+  }
+
+  // Let each pair speak once before selecting a second conversation for any pair.
+  const groups = [...pairs.values()];
+  const mostRemaining = Math.max(0, ...groups.map(group => group.length));
+  const eligible = groups.filter(group => group.length === mostRemaining).flat();
+  if (!eligible.length) return;
+  const scene = eligible[Math.floor(game.dialogueRng() * eligible.length)];
+  game.campConversationsSeen = [...seen, scene.id];
+  return scene;
+}
+
 export function enterDialogue(game, on, encounter) {
   const pool = on === 'battle' ? game.combatDialogue[encounter] : undefined;
-  let scene = game.dialogueScenes.find(({trigger, combatFallback}) =>
+  const candidates = game.dialogueScenes.filter(({trigger, combatFallback}) =>
     trigger.on === on && trigger.encounter === encounter && matches(game, trigger.when) &&
     !(pool && combatFallback));
+  const conversations = candidates.filter(scene => scene.campPair);
+  let scene = conversations.length ? pickCampConversation(game, conversations) : candidates[0];
   let combatLines;
   if (!scene && pool) {
     combatLines = pickCombatLines(game, encounter, pool);

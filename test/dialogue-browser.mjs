@@ -9,7 +9,7 @@ import {encodeRun, RUN_KEY} from '../run-storage.mjs';
 import {action, activate, openHarness, phase, revealDialogueLine} from '../tools/browser-harness.mjs';
 import {readScene} from '../tools/build-dialogue.mjs';
 
-const routeSeed = 'lantern-route-30';
+const routeSeed = 'lantern-route-646';
 const evidence = process.env.DIALOGUE_EVIDENCE;
 const live = process.env.DIALOGUE_URL;
 if (evidence) await mkdir(evidence, {recursive:true});
@@ -90,7 +90,7 @@ async function shipped(browser, base, width, height) {
       }
     }
     assert.equal(await overlay.locator('.dialogue-portrait').first().evaluate(image => getComputedStyle(image).transform), 'none');
-    await action(page, 'explore', '-1,0').evaluate(button => button.click());
+    await action(page, 'explore', '-1,1').evaluate(button => button.click());
     assert.equal((await save()).map.turn, 0);
 
     await next();
@@ -115,19 +115,21 @@ async function shipped(browser, base, width, height) {
     assert.equal(await page.locator('#game').evaluate(element => element.inert), false);
     assert.equal(await phase(page), 'map');
 
-    await press('explore', '-1,0');
+    await press('explore', '-1,1');
     await press('event', 'leave');
-    await press('explore', '-2,0');
-    await beat('campfire-lantern', 'set-it-down');
+    await press('explore', '-2,2');
+    await beat('camp-lantern-and-tape', 'set-it-down');
     const turnedRiley = overlay.locator('.dialogue-cast[data-side="right"] img[data-character="riley"]');
     assert.equal(await turnedRiley.evaluate(image => new DOMMatrix(getComputedStyle(image).transform).a), -1);
     assert.equal(await phase(page), 'camp');
     await action(page, 'camp', 'rest').evaluate(button => button.click());
     assert.equal((await save()).phase, 'camp');
+    await advance();
+    await beat('camp-lantern-and-tape', 'tripod');
     if (!mobile) {
       const snapshot = await page.evaluate(key => localStorage.getItem(key), RUN_KEY);
       await advance();
-      await beat('campfire-lantern', 'rattle');
+      await beat('camp-lantern-and-tape', 'rattle');
       await next();
       await revealed.waitFor();
       const hurriedReaction = overlay.locator('.is-focused[data-character="riley"][data-expression="surprised"]');
@@ -136,10 +138,10 @@ async function shipped(browser, base, width, height) {
       await page.evaluate(([key, value]) => localStorage.setItem(key, value), [RUN_KEY, snapshot]);
       await page.reload();
       await press('continue-run');
-      await beat('campfire-lantern', 'set-it-down');
+      await beat('camp-lantern-and-tape', 'tripod');
     }
     await advance();
-    await beat('campfire-lantern', 'rattle');
+    await beat('camp-lantern-and-tape', 'rattle');
     const reaction = overlay.locator('.is-focused[data-character="riley"][data-expression="surprised"]');
     await reaction.evaluate(image => image.decode());
     await line.filter({hasText:'Something'}).waitFor();
@@ -151,12 +153,14 @@ async function shipped(browser, base, width, height) {
     await page.reload();
     assert.equal(await phase(page), 'main-menu');
     await press('continue-run');
-    await beat('campfire-lantern', 'rattle');
+    await beat('camp-lantern-and-tape', 'rattle');
     await reaction.evaluate(image => image.decode());
     assert.match(await revealed.textContent(), /rattles inside the glass/);
     assert.deepEqual(await audio(), {attempts:0, played:0});
     await next();
-    await beat('campfire-lantern', 'leave-it');
+    await beat('camp-lantern-and-tape', 'leave-it');
+    await advance();
+    await beat('camp-lantern-and-tape', 'sit-here');
     await advance();
     assert.equal(await overlay.isVisible(), false);
     assert.equal(await phase(page), 'camp');

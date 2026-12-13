@@ -221,6 +221,2059 @@ export const dialogueScenes = [
         ]
       }
     ]
+  },
+  {
+    "id": "camp-east-exit",
+    "beats": [
+      {
+        "id": "count-me",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "When we set watch, give me somebody to trade with. Remember the east door at the tournament?"
+          }
+        ]
+      },
+      {
+        "id": "sightline",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "I remember looking up and seeing it open. I had twenty people headed your way and I couldn't see you."
+          }
+        ]
+      },
+      {
+        "id": "two-by-the-curb",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "Those freshmen were by the wrong curb. One kept saying her mom would be mad. I was halfway down the lot by the time I thought to tell you."
+          }
+        ]
+      },
+      {
+        "id": "ask-me",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "I would've sent somebody with them. Next time, ask me before you decide there's nobody else."
+          }
+        ]
+      },
+      {
+        "id": "hold-it",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "Fair. If I'm on the door tonight, tell me who's coming to take it. I'll wait till they've got it."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "brock"
+      ],
+      "right": [
+        "candice"
+      ]
+    }
+  },
+  {
+    "id": "camp-one-lane",
+    "beats": [
+      {
+        "id": "paper",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "Is that a lane diagram on the back of the watch list? I can read “shoes included” from here."
+          }
+        ]
+      },
+      {
+        "id": "practice-night",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "It was for my aunt. One cheap night a month for the kids who don't make a team. I was gonna ask once I'd worked a few shifts."
+          }
+        ]
+      },
+      {
+        "id": "first-question",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "You sat through two board meetings with me. Do you want me to help you price it?"
+          }
+        ]
+      },
+      {
+        "id": "listen-first",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "Can you just be my aunt for a minute? She's gonna ask who's cleaning up before she asks what it costs."
+          }
+        ]
+      },
+      {
+        "id": "right-then",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "All right. It's a school night. The last bus leaves at nine. Who's cleaning up?"
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "brock"
+      ],
+      "right": [
+        "candice"
+      ]
+    }
+  },
+  {
+    "id": "camp-corner-piece",
+    "beats": [
+      {
+        "id": "cake-pan",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "I used to put a napkin over the good corner of the sheet cake after meetings. Figured you'd get there once everyone stopped asking you stuff."
+          }
+        ]
+      },
+      {
+        "id": "chair",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "That was you? I used to sit in the library after meetings because it was the only chair nobody could pull up next to me."
+          }
+        ]
+      },
+      {
+        "id": "leave-some",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "I can leave you some of the crackers and go bother someone else."
+          }
+        ]
+      },
+      {
+        "id": "sit",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "You can stay. If the count's done, I'd like to have a snack without anybody asking me to split it into fifths."
+          }
+        ]
+      },
+      {
+        "id": "two-crackers",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "Pick whichever one has more corners."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "brock"
+      ],
+      "right": [
+        "candice"
+      ]
+    }
+  },
+  {
+    "id": "camp-away-bleachers",
+    "beats": [
+      {
+        "id": "clatter",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "At that away game with the aluminum bleachers, you picked out the sound of a kid crying through two bands. What did you hear?"
+          }
+        ]
+      },
+      {
+        "id": "laces",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "I saw he had his cleats on the wrong feet. My brother used to do it when he was trying to get dressed too fast. I went over to ask if he needed a minute."
+          }
+        ]
+      },
+      {
+        "id": "counting",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "I was counting empty seats. I remember thinking you could've told me what you saw."
+          }
+        ]
+      },
+      {
+        "id": "wait-a-sec",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "You were on thirty-seven. You said “wait” without looking up."
+          }
+        ]
+      },
+      {
+        "id": "point",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "Next time, point. I'll still have thirty-seven after I look."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "brock"
+      ],
+      "right": [
+        "felix"
+      ]
+    }
+  },
+  {
+    "id": "camp-shoe-sizes",
+    "beats": [
+      {
+        "id": "kid-night",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "I used to think I needed to know how many kids would come to the alley before I could ask my aunt for a lane. What's the smallest thing I could count?"
+          }
+        ]
+      },
+      {
+        "id": "rental-rack",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "What size shoes were all the kids you had in mind? If you have those in stock on a Tuesday, you can invite a few and see."
+          }
+        ]
+      },
+      {
+        "id": "friends",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "Inviting just a few feels like picking a team. Whole reason I wanted a night was for the kids who didn't get picked."
+          }
+        ]
+      },
+      {
+        "id": "walk-in",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "Then ask your aunt how many walk-ins she can fit on a slow night. I'll help you write the sign. Keep that part about who it's for."
+          }
+        ]
+      },
+      {
+        "id": "one-night",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "Good. One lane for one night. I can hear myself asking that."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "brock"
+      ],
+      "right": [
+        "felix"
+      ]
+    }
+  },
+  {
+    "id": "camp-one-real-guess",
+    "beats": [
+      {
+        "id": "underlined",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "Why'd you write “guess” three times next to the way I thought we came in?"
+          }
+        ]
+      },
+      {
+        "id": "one-for-each",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "Two of those are mine. The stones looked the same on the way back. It would help if you told me which one you recognized."
+          }
+        ]
+      },
+      {
+        "id": "past-the-fence",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "One with a white scrape. I put my hand on it to let everybody through. Felt like the spot behind the practice fence where I used to wait for my ride."
+          }
+        ]
+      },
+      {
+        "id": "own-hand",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "I can write that down as something you saw. Can you draw where your hand was?"
+          }
+        ]
+      },
+      {
+        "id": "paper-over",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "Give me the pencil. And leave your guesses on the page. I wanna know what you saw, too."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "brock"
+      ],
+      "right": [
+        "felix"
+      ]
+    }
+  },
+  {
+    "id": "camp-pinsetter",
+    "beats": [
+      {
+        "id": "listen-up",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "That knock our pot makes when it cools sounds like my aunt's pinsetter. Hers does it while it's running, which I'm pretty sure is worse."
+          }
+        ]
+      },
+      {
+        "id": "which-knock",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "Next time you're there, listen for whether it knocks once a rack or once every time the motor turns. That'll narrow it down."
+          }
+        ]
+      },
+      {
+        "id": "watch-first",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "She was gonna show me how to service it in July. Most days she just lets me go get the balls kids roll down the gutter."
+          }
+        ]
+      },
+      {
+        "id": "ask-her",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "Ask if you can watch her open it. I spent a semester handing over sockets before anybody let me use one."
+          }
+        ]
+      },
+      {
+        "id": "afterward",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "You'd get along with her. She counts the sockets when you give them back."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "brock"
+      ],
+      "right": [
+        "max"
+      ]
+    }
+  },
+  {
+    "id": "camp-bent-stool",
+    "beats": [
+      {
+        "id": "stall",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "I sat on that crooked stool in the locker room the whole first year. One day it quits rocking. That you?"
+          }
+        ]
+      },
+      {
+        "id": "initials",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "Coach sent it to shop with my detention slip taped to the seat. I figured he wanted me to do both."
+          }
+        ]
+      },
+      {
+        "id": "notice-it",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "I thought it was new till I found the gum under the seat. I would've said thanks if I'd known."
+          }
+        ]
+      },
+      {
+        "id": "this-time",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "Tell the people who asked me to carry the stove grate back. They can help me fix the leg on it, or they can wait till I feel like it."
+          }
+        ]
+      },
+      {
+        "id": "tools-out",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "I'll hold the grate if you show me where. You get to tell them when it's ready."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "brock"
+      ],
+      "right": [
+        "max"
+      ]
+    }
+  },
+  {
+    "id": "camp-heavy-end",
+    "beats": [
+      {
+        "id": "one-end",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "Pass me the second pack. I can get both to the road in one trip."
+          }
+        ]
+      },
+      {
+        "id": "seam",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "Put the first one down. That's your shoulder seam coming apart. I watched you pick the tape off it five minutes ago."
+          }
+        ]
+      },
+      {
+        "id": "own-it",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "I used to carry the whole team's gear out so nobody had to stay behind with me. Thought I could make it to the road before you saw."
+          }
+        ]
+      },
+      {
+        "id": "set-down",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "You can ask me to carry a pack, Brock. Here, hold the seam together. I'll tie it off with the needle and then we split the load."
+          }
+        ]
+      },
+      {
+        "id": "still-heavy",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "All right. Want the one that sloshes or the one that pokes?"
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "brock"
+      ],
+      "right": [
+        "max"
+      ]
+    }
+  },
+  {
+    "id": "camp-four-bars",
+    "beats": [
+      {
+        "id": "cake-song",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "I found out why you sang along at your own birthday. I tried it at my cousin's party. You're supposed to start before the room does."
+          }
+        ]
+      },
+      {
+        "id": "hands",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "I never know what to do with my hands for those four bars. Figured I'd hold the cake and get on with it."
+          }
+        ]
+      },
+      {
+        "id": "one-year",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "You looked so miserable I started yelling for a speech. Sorry. I thought giving you something to do would help."
+          }
+        ]
+      },
+      {
+        "id": "sit-down",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "You could've just sat with me while everybody finished. Would've liked that."
+          }
+        ]
+      },
+      {
+        "id": "saving-seat",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "I'll do that next one. You can tell me where to sit."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "brock"
+      ],
+      "right": [
+        "riley"
+      ]
+    }
+  },
+  {
+    "id": "camp-parking-lot-lesson",
+    "beats": [
+      {
+        "id": "ground",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "Remember when you asked me to teach you to skate where the team couldn't see? I thought you were going to break my arm you were holding on so hard."
+          }
+        ]
+      },
+      {
+        "id": "feet",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "I remember you leaving your hand there. Most people would tell me I had it and let go first."
+          }
+        ]
+      },
+      {
+        "id": "go-first",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "My sibling used to roll into the parking lot first so I'd see how slow we were going. You can have a turn going first around here if I can borrow your sleeve."
+          }
+        ]
+      },
+      {
+        "id": "take-it",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "You can have the whole sleeve. Tap me if I'm walking too fast."
+          }
+        ]
+      },
+      {
+        "id": "forecast",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "Okay. Same deal as the parking lot. I'll tell you before I let go."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "brock"
+      ],
+      "right": [
+        "riley"
+      ]
+    }
+  },
+  {
+    "id": "camp-cut-list",
+    "beats": [
+      {
+        "id": "one-summer",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "You still gonna finish that skate video with your sibling? The younger kids at my aunt's would watch that while they waited for a lane."
+          }
+        ]
+      },
+      {
+        "id": "after-credits",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "Maybe. I'd cut in the fall where I laugh so hard I stay down. We have one of me landing clean and I told them they could lose it."
+          }
+        ]
+      },
+      {
+        "id": "good-part",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "Let those kids see you try it again. They already know what the ground feels like."
+          }
+        ]
+      },
+      {
+        "id": "ask-first",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "Okay, but somebody has to tell them they can turn the camera off. Would you say it? They'll listen to you."
+          }
+        ]
+      },
+      {
+        "id": "one-try",
+        "type": "line",
+        "speaker": "brock",
+        "segments": [
+          {
+            "text": "I'll say it. You can get me to try it once, if you want a shot with no camera in it."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "brock"
+      ],
+      "right": [
+        "riley"
+      ]
+    }
+  },
+  {
+    "id": "camp-last-stop",
+    "beats": [
+      {
+        "id": "empty-seats",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "I found my copy of your late bus spreadsheet. You crossed out my column for empty seats. I was kinda proud of that column."
+          }
+        ]
+      },
+      {
+        "id": "get-there",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "I wanted them to count the kids who couldn't reach the stop. I was worried that if they saw your numbers first they'd stop there."
+          }
+        ]
+      },
+      {
+        "id": "ask-next-time",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "I could've called those kids. They would've told me as long as I didn't put their names on the sheet."
+          }
+        ]
+      },
+      {
+        "id": "one-more-column",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "I should've asked. The list for tomorrow's walk has a spot for everybody who's coming. Will you find out who wanted to go and couldn't?"
+          }
+        ]
+      },
+      {
+        "id": "space",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "Give me the back of the page. I'd like to ask them why with nobody waiting behind them."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "candice"
+      ],
+      "right": [
+        "felix"
+      ]
+    }
+  },
+  {
+    "id": "camp-minutes",
+    "beats": [
+      {
+        "id": "silence",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "You left a big space after the decision in your notes. Was somebody talking while I was handing out jobs?"
+          }
+        ]
+      },
+      {
+        "id": "same-question",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "No. At math club if the room goes quiet, I usually wait for somebody to ask me what I just said. They almost always do."
+          }
+        ]
+      },
+      {
+        "id": "own-decision",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "Sometimes I keep going because I know what I'll do if somebody says yes. I don't always have an answer ready for no."
+          }
+        ]
+      },
+      {
+        "id": "open-again",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "I'll leave this blank. Do you want me to bring the question back up, or should I hand you the notebook?"
+          }
+        ]
+      },
+      {
+        "id": "hand-it-over",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "Hand it over. Sit with me while I ask again."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "candice"
+      ],
+      "right": [
+        "felix"
+      ]
+    }
+  },
+  {
+    "id": "camp-moth-radio",
+    "beats": [
+      {
+        "id": "sound-first",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "What would I have heard on the moth survey if I were sitting beside you?"
+          }
+        ]
+      },
+      {
+        "id": "late-shift",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "My cousin eating an apple. Then the hum from the lamp we'd hang by the sheet. I thought I'd hear moths land, but I've never waited quietly to find out."
+          }
+        ]
+      },
+      {
+        "id": "first-listen",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "My sister thinks radio means there's a song going all the time. I wanted to play her ordinary sounds and see what she could picture."
+          }
+        ]
+      },
+      {
+        "id": "listen-here",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "Could you give her a little of this fire? There's a log that keeps making a noise like the radiator outside the principal's office."
+          }
+        ]
+      },
+      {
+        "id": "when-im-back",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "Let it go again. If I get to tell her about tonight, I want to have heard it for myself."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "candice"
+      ],
+      "right": [
+        "felix"
+      ]
+    }
+  },
+  {
+    "id": "camp-key-ring",
+    "beats": [
+      {
+        "id": "key",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "I used to have three keys on the student council ring. The storage one stuck so badly I could tell who was trying it from the library."
+          }
+        ]
+      },
+      {
+        "id": "oil",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "Bottom hinge was pulling out. I taped a note over the latch while I had it off. By lunch somebody had crossed out my name and written “maintenance.”"
+          }
+        ]
+      },
+      {
+        "id": "on-call",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "I told people it was fixed. I should've asked who did it. I've been telling people to bring you their broken equipment here too."
+          }
+        ]
+      },
+      {
+        "id": "limits",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "Ask me first. I'll take a look at the jugs because I need one that works. The chairs can wait a day."
+          }
+        ]
+      },
+      {
+        "id": "label",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "I'll put that on the list. Do you want your name on the jug, or do you want people to leave you alone about the jug?"
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "candice"
+      ],
+      "right": [
+        "max"
+      ]
+    }
+  },
+  {
+    "id": "camp-july-clock",
+    "beats": [
+      {
+        "id": "dress-code",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "Were you going to wear the purple vest to your trial shift? I had a shirt picked out for the radio station. My sister said I looked like the manager."
+          }
+        ]
+      },
+      {
+        "id": "shop-floor",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "They said boots. I was going to bring a square I'd made out of scrap so they'd have something to ask me about besides school."
+          }
+        ]
+      },
+      {
+        "id": "first-question",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "What did you want them to ask?"
+          }
+        ]
+      },
+      {
+        "id": "corner",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "How I kept the corner square when I joined the pieces. Took me three tries. You want the answer or are you just warming up?"
+          }
+        ]
+      },
+      {
+        "id": "recording",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "I want the answer. And tell me where you'd start the story if it were up to you."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "candice"
+      ],
+      "right": [
+        "max"
+      ]
+    }
+  },
+  {
+    "id": "camp-the-spare-jug",
+    "beats": [
+      {
+        "id": "gone",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "Where's the blue jug? I told the people coming off watch we'd leave it full for them."
+          }
+        ]
+      },
+      {
+        "id": "under-bench",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "Under my pack. Handle went white when I loaded it. If somebody picks it up before I brace it, they'll get wet shoes and no water."
+          }
+        ]
+      },
+      {
+        "id": "say-when",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "Next time tell me before I send someone to get it. They're going to think I traded away their turn."
+          }
+        ]
+      },
+      {
+        "id": "carry-two",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "I can hand it to them myself once it's fixed. Tell them to bring two cups in the meantime and I'll hold it while they pour."
+          }
+        ]
+      },
+      {
+        "id": "to-their-faces",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "I'll come with you. I made the promise. I can carry the cups."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "candice"
+      ],
+      "right": [
+        "max"
+      ]
+    }
+  },
+  {
+    "id": "camp-from-the-wing",
+    "beats": [
+      {
+        "id": "three-minutes",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "Did you ever get a chance to tell that singer why I spent three minutes ranking raffle baskets?"
+          }
+        ]
+      },
+      {
+        "id": "your-hand",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "She watched from the wing with me. By the time she was ready I was holding one finger up and you were halfway through the jam."
+          }
+        ]
+      },
+      {
+        "id": "keep-talking",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "I thought that meant keep it going for one more. I liked that there were thirty seconds when you could leave the room and I'd have it."
+          }
+        ]
+      },
+      {
+        "id": "my-signal",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "You did have it. I wanted to be able to get you back. If I put my hand flat next time, can you finish your sentence and look over?"
+          }
+        ]
+      },
+      {
+        "id": "one-for-the-road",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "Yeah. For the record, the jam was worth a second sentence."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "candice"
+      ],
+      "right": [
+        "riley"
+      ]
+    }
+  },
+  {
+    "id": "camp-back-row",
+    "beats": [
+      {
+        "id": "one-request",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "If we ever get the speakers going at school, I wanna do a request show. You could sit right in the back and complain about the music."
+          }
+        ]
+      },
+      {
+        "id": "hearing",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "People used to find me in the back and ask where to put the chairs. I'd get through one song if it was short."
+          }
+        ]
+      },
+      {
+        "id": "my-job",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "Write your song on the slip. I'll get the chairs. If anybody asks who's in charge, I can point them toward the stage lights and disappear."
+          }
+        ]
+      },
+      {
+        "id": "ask-for-it",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "I know a song that's six and a half minutes. I used to give the station my sister's name when I called it in."
+          }
+        ]
+      },
+      {
+        "id": "make-a-seat",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "Perfect. She can have a seat right next to you."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "candice"
+      ],
+      "right": [
+        "riley"
+      ]
+    }
+  },
+  {
+    "id": "camp-under-the-table",
+    "beats": [
+      {
+        "id": "board",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "I found my board behind the lost-and-found box after the fundraiser. Did you move it there?"
+          }
+        ]
+      },
+      {
+        "id": "booth",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "I did. You could've asked to set up the demo outside. There was a booth right where you were trying to land."
+          }
+        ]
+      },
+      {
+        "id": "pick-who",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "It was for two kids who'd never been on a board. In the lot I could show them how to fall before anybody saw. Everybody wanted to watch inside."
+          }
+        ]
+      },
+      {
+        "id": "next-try",
+        "type": "line",
+        "speaker": "candice",
+        "segments": [
+          {
+            "text": "I would've said yes to that, if I'd heard it. Can we pick somewhere out of the way when you teach people here? Let them choose when to come out."
+          }
+        ]
+      },
+      {
+        "id": "quick-look",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "Yeah. If you come over, take a turn. I'll start you with the everybody-falls part."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "candice"
+      ],
+      "right": [
+        "riley"
+      ]
+    }
+  },
+  {
+    "id": "camp-page-twelve",
+    "beats": [
+      {
+        "id": "witness",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "When I tried to tell the room how I fell on the courthouse steps, everyone guessed I went down the rail. You were the only person who let me finish."
+          }
+        ]
+      },
+      {
+        "id": "page",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "I do that with books. I mark the page where I guessed, then I keep reading. People are harder because you can stop and ask them."
+          }
+        ]
+      },
+      {
+        "id": "belt-loops",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "It was my belt loop catching on the rail. I think I wanted to say it myself because I spent the whole walk home trying to make it funny."
+          }
+        ]
+      },
+      {
+        "id": "did-it-help",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "Did telling it the way it happened help at all?"
+          }
+        ]
+      },
+      {
+        "id": "the-walk",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "A little. You could've just asked that in the first place, you know."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "felix"
+      ],
+      "right": [
+        "riley"
+      ]
+    }
+  },
+  {
+    "id": "camp-quiet-end",
+    "beats": [
+      {
+        "id": "take-a-turn",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "Do you remember sitting with me at the far end of the parking lot? I asked if you wanted to try my board and you asked what I was afraid of."
+          }
+        ]
+      },
+      {
+        "id": "hands",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "I can hear how that sounded. I was holding your board so hard the grip tape left dots. I meant to ask what you'd been afraid of when you started."
+          }
+        ]
+      },
+      {
+        "id": "why-there",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "I was scared somebody would see me fall and decide that was the whole story. That's why I taught people there. I thought you'd get it."
+          }
+        ]
+      },
+      {
+        "id": "continue",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "Can we pretend I just said yes? Tell me how to stand if the pavement slopes."
+          }
+        ]
+      },
+      {
+        "id": "where-i-am",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "Knees soft. Keep your eyes on me. I'll tell you if anybody comes by."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "felix"
+      ],
+      "right": [
+        "riley"
+      ]
+    }
+  },
+  {
+    "id": "camp-last-shift",
+    "beats": [
+      {
+        "id": "same-hour",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "I picked the late moth shift because I wanted the same hour under the same light. I keep thinking about whether my cousin still goes out there."
+          }
+        ]
+      },
+      {
+        "id": "unfilmed",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "I keep counting the four spots we didn't film. The one behind the gas station was going to be last so we could get slushes."
+          }
+        ]
+      },
+      {
+        "id": "stay-for-it",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "Do you want to tell me what the shot would've looked like?"
+          }
+        ]
+      },
+      {
+        "id": "no-footage",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "Can we just sit here and wait for something to come to the fire for a minute? We can watch it without making it into anything."
+          }
+        ]
+      },
+      {
+        "id": "same-page",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "Sure. I'll put the notebook away."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "felix"
+      ],
+      "right": [
+        "riley"
+      ]
+    }
+  },
+  {
+    "id": "camp-cart-jam",
+    "beats": [
+      {
+        "id": "before-the-judge",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "When you asked the judge to wait at the showcase, I thought you were trying to tell her I'd changed our whole rig."
+          }
+        ]
+      },
+      {
+        "id": "two-runs",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "I knew you got it moving. I wanted one clean run so you could show her how. I should've told you before I opened my mouth."
+          }
+        ]
+      },
+      {
+        "id": "tools-away",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "I'd already put the wrench away. How long did you stand there before you figured out I wasn't coming back?"
+          }
+        ]
+      },
+      {
+        "id": "carry-it-out",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "A minute. Long enough that I had to ask somebody to hold the door so I could carry the whole thing out myself."
+          }
+        ]
+      },
+      {
+        "id": "ask-me-first",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "You can ask me to run it twice. Just ask me where I can hear you before the whole room does."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "max"
+      ],
+      "right": [
+        "felix"
+      ]
+    }
+  },
+  {
+    "id": "camp-tin-marks",
+    "beats": [
+      {
+        "id": "tick",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "Can you look at these ticks on the mug? I've got enough guesses about how much it holds. I want somebody to check the actual marks."
+          }
+        ]
+      },
+      {
+        "id": "start-again",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "I marked where the water hit while I was pouring. Give it a second. We can mark where it settles."
+          }
+        ]
+      },
+      {
+        "id": "tell-me-that",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "Good. At the showcase I wish you'd said something that small. “Wait till the water settles” I can work with."
+          }
+        ]
+      },
+      {
+        "id": "make-the-mark",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "Do you want to draw this one? I'll say when the surface stops moving."
+          }
+        ]
+      },
+      {
+        "id": "hold-level",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "We both look. If it's off, tell me while I've got the chalk in my hand."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "max"
+      ],
+      "right": [
+        "felix"
+      ]
+    }
+  },
+  {
+    "id": "camp-one-landmark",
+    "beats": [
+      {
+        "id": "would-stay",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "If you had to bolt something to the hill so it was still here when we came back, what would you pick?"
+          }
+        ]
+      },
+      {
+        "id": "moth-light",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "A light with a pull chain. I was going to log what came to ours at the same hour. I think I'd recognize that dirty little sound the chain makes before I recognized the hill."
+          }
+        ]
+      },
+      {
+        "id": "build-it",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "I could make you a bell from the bottom of a tin. You'd have something to listen for when the hill goes dark."
+          }
+        ]
+      },
+      {
+        "id": "same-one",
+        "type": "line",
+        "speaker": "felix",
+        "segments": [
+          {
+            "text": "That's good. Could we tie it on where the wind won't strike it? I'd like to be the one making the sound both times."
+          }
+        ]
+      },
+      {
+        "id": "bring-two",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "One for you to take and one to leave here. We can see how far apart you have to get before they sound different."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "max"
+      ],
+      "right": [
+        "felix"
+      ]
+    }
+  },
+  {
+    "id": "camp-lantern-and-tape",
+    "beats": [
+      {
+        "id": "set-it-down",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "Set the lantern down here. I'll check the handle. If you can keep the light right there, I can see what moves when I pull it."
+          }
+        ]
+      },
+      {
+        "id": "tripod",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "I used to prop my sibling's camera on a milk crate while they fixed the tripod. Every time I offered to help, they gave me something to hold."
+          }
+        ]
+      },
+      {
+        "id": "rattle",
+        "type": "narration",
+        "segments": [
+          {
+            "text": "Max slips a finger under the lantern handle."
+          },
+          {
+            "text": " Something rattles inside the glass.",
+            "pause": 280,
+            "sound": "lantern-rattle",
+            "expressions": {
+              "riley": "surprised"
+            },
+            "focus": "riley"
+          }
+        ]
+      },
+      {
+        "id": "leave-it",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "Let's leave it where we can see it. Do you want me to keep the light here, or do you want me to sit with you?"
+          }
+        ]
+      },
+      {
+        "id": "sit-here",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "Sit here. I was going to ask you before the thing in the glass got a vote."
+          }
+        ]
+      },
+      {
+        "id": "remember-rattle",
+        "type": "grant",
+        "tag": "heard-lantern-rattle"
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "max"
+      ],
+      "right": [
+        "riley"
+      ]
+    }
+  },
+  {
+    "id": "camp-purple-stitch",
+    "beats": [
+      {
+        "id": "thread",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "Your elbow's through your jacket. Want it sewn with purple, or that bright stuff you made me buy when the patch started lifting?"
+          }
+        ]
+      },
+      {
+        "id": "from-the-fall",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "The hole's from the best fall we got on camera. I slid out of the frame and my sibling panned down like they'd found roadkill."
+          }
+        ]
+      },
+      {
+        "id": "whole-thing",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "You laughed when you showed me that clip. Took me about a week to work up to asking if I could sew the patch back on."
+          }
+        ]
+      },
+      {
+        "id": "ask-anyway",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "You can ask next time. You can even pick the thread, long as I get to keep telling people I ate it that hard."
+          }
+        ]
+      },
+      {
+        "id": "bright-side",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "Bright it is. Hold the cuff. I'm leaving a bit of the old tear where you can see it."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "max"
+      ],
+      "right": [
+        "riley"
+      ]
+    }
+  },
+  {
+    "id": "camp-floor-mic",
+    "beats": [
+      {
+        "id": "practice",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "At the fundraiser you kept pushing the mic cable under the tape with your boot. Did you do that through my entire set?"
+          }
+        ]
+      },
+      {
+        "id": "knees",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "I was going to ask for tape, but you were talking. Somebody would've tripped. You stepped over my hand in the middle of the raffle bit."
+          }
+        ]
+      },
+      {
+        "id": "add-me",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "I saw it. I almost told the room they could bid on one free repair. Then I remembered you always looked like you wanted to leave when teachers did that."
+          }
+        ]
+      },
+      {
+        "id": "hands-off",
+        "type": "line",
+        "speaker": "max",
+        "segments": [
+          {
+            "text": "Good call. If you want me to fix your board clamp, you can ask. You don't need to get me work first."
+          }
+        ]
+      },
+      {
+        "id": "with-you",
+        "type": "line",
+        "speaker": "riley",
+        "segments": [
+          {
+            "text": "Okay. Do you want company while you fix it? I can sit where nobody has to step over me."
+          }
+        ]
+      }
+    ],
+    "trigger": {
+      "on": "camp"
+    },
+    "skippable": true,
+    "campPair": true,
+    "cast": {
+      "left": [
+        "max"
+      ],
+      "right": [
+        "riley"
+      ]
+    }
   }
 ];
 export const combatDialogue = {

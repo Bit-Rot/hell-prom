@@ -1,0 +1,83 @@
+pair: [brock, riley]
+scenes:
+  - id: camp-four-bars
+    beats:
+      - id: cake-song
+        type: line
+        speaker: riley
+        segments:
+          - text: "I found out why you sang along at your own birthday. I tried it at my cousin's party. You're supposed to start before the room does."
+      - id: hands
+        type: line
+        speaker: brock
+        segments:
+          - text: "I never know what to do with my hands for those four bars. Figured I'd hold the cake and get on with it."
+      - id: one-year
+        type: line
+        speaker: riley
+        segments:
+          - text: "You looked so miserable I started yelling for a speech. Sorry. I thought giving you something to do would help."
+      - id: sit-down
+        type: line
+        speaker: brock
+        segments:
+          - text: "You could've just sat with me while everybody finished. Would've liked that."
+      - id: saving-seat
+        type: line
+        speaker: riley
+        segments:
+          - text: "I'll do that next one. You can tell me where to sit."
+  - id: camp-parking-lot-lesson
+    beats:
+      - id: ground
+        type: line
+        speaker: riley
+        segments:
+          - text: "Remember when you asked me to teach you to skate where the team couldn't see? I thought you were going to break my arm you were holding on so hard."
+      - id: feet
+        type: line
+        speaker: brock
+        segments:
+          - text: "I remember you leaving your hand there. Most people would tell me I had it and let go first."
+      - id: go-first
+        type: line
+        speaker: riley
+        segments:
+          - text: "My sibling used to roll into the parking lot first so I'd see how slow we were going. You can have a turn going first around here if I can borrow your sleeve."
+      - id: take-it
+        type: line
+        speaker: brock
+        segments:
+          - text: "You can have the whole sleeve. Tap me if I'm walking too fast."
+      - id: forecast
+        type: line
+        speaker: riley
+        segments:
+          - text: "Okay. Same deal as the parking lot. I'll tell you before I let go."
+  - id: camp-cut-list
+    beats:
+      - id: one-summer
+        type: line
+        speaker: brock
+        segments:
+          - text: "You still gonna finish that skate video with your sibling? The younger kids at my aunt's would watch that while they waited for a lane."
+      - id: after-credits
+        type: line
+        speaker: riley
+        segments:
+          - text: "Maybe. I'd cut in the fall where I laugh so hard I stay down. We have one of me landing clean and I told them they could lose it."
+      - id: good-part
+        type: line
+        speaker: brock
+        segments:
+          - text: "Let those kids see you try it again. They already know what the ground feels like."
+      - id: ask-first
+        type: line
+        speaker: riley
+        segments:
+          - text: "Okay, but somebody has to tell them they can turn the camera off. Would you say it? They'll listen to you."
+      - id: one-try
+        type: line
+        speaker: brock
+        segments:
+          - text: "I'll say it. You can get me to try it once, if you want a shot with no camera in it."

@@ -44,7 +44,7 @@ export function validateScene(scene, source = 'scene') {
     }
   };
 
-  fields(scene, ['id', 'trigger', 'skippable', 'combatFallback', 'cast', 'beats'], 'scene');
+  fields(scene, ['id', 'trigger', 'skippable', 'combatFallback', 'campPair', 'cast', 'beats'], 'scene');
   identifier(scene.id, 'scene ID');
   fields(scene.trigger, ['on', 'encounter', 'when'], 'trigger');
   const {on, encounter, when} = scene.trigger;
@@ -63,6 +63,13 @@ export function validateScene(scene, source = 'scene') {
   require(cast.length > 0 && new Set(cast).size === cast.length &&
     cast.every(id => typeof id === 'string' && (playableIds.includes(id) || Object.hasOwn(foes, id))), 'invalid cast');
   const beatIds = ids(scene.beats, 'beat');
+  if (scene.campPair !== undefined) {
+    require(scene.campPair === true && on === 'camp' && scene.cast.left?.length === 1 &&
+      scene.cast.right?.length === 1 && cast.every(id => playableIds.includes(id)),
+    'campPair needs one party member on each side of a camp scene');
+    require(cast.every(id => scene.beats.some(beat => beat.type === 'line' && beat.speaker === id)),
+      'both camp partners must speak');
+  }
   const edges = new Map();
   const target = (id, label) => require(beatIds.has(id), label + ' references unknown beat ' + id);
 
@@ -163,14 +170,53 @@ async function readYaml(file) {
   return document.toJS({maxAliasCount:0});
 }
 
-export async function readScene(file) {
-  const scene = validateScene(await readYaml(file), String(file));
-  for (const character of Object.values(scene.cast).flat()) {
+async function checkPortraits(cast) {
+  for (const character of Object.values(cast).flat()) {
     for (const expression of playableIds.includes(character) ? expressions : ['neutral']) {
       await access(new URL(portraitPath(character, expression), root));
     }
   }
+}
+
+export async function readScene(file) {
+  const scene = validateScene(await readYaml(file), String(file));
+  await checkPortraits(scene.cast);
   return scene;
+}
+
+async function readCampConversations() {
+  const directory = new URL('content/dialogue/camp/', root);
+  const files = (await readdir(directory)).filter(file => /\.ya?ml$/.test(file)).sort();
+  const scenes = [];
+  const seenPairs = new Set();
+  for (const file of files) {
+    const data = await readYaml(new URL(file, directory));
+    const pair = data?.pair;
+    if (!Array.isArray(pair) || pair.length !== 2 || pair[0] === pair[1] ||
+        !pair.every(id => playableIds.includes(id))) {
+      throw new Error(file + ': expected two distinct party members');
+    }
+    const key = [...pair].sort().join('/');
+    if (seenPairs.has(key)) throw new Error(file + ': duplicate camp pair ' + key);
+    seenPairs.add(key);
+    if (!Array.isArray(data.scenes) || data.scenes.length !== 3) {
+      throw new Error(file + ': expected three camp conversations');
+    }
+    const cast = {left:[pair[0]], right:[pair[1]]};
+    for (const draft of data.scenes) {
+      const scene = {...draft, trigger:{on:'camp'}, skippable:true, campPair:true, cast};
+      scenes.push(validateScene(scene, file + ': ' + draft?.id));
+    }
+    await checkPortraits(cast);
+  }
+  for (const [index, left] of playableIds.entries()) {
+    for (const right of playableIds.slice(index + 1)) {
+      if (!seenPairs.has([left, right].sort().join('/'))) {
+        throw new Error('Missing camp conversations for ' + left + ' and ' + right);
+      }
+    }
+  }
+  return scenes;
 }
 
 async function readCombatDialogue() {
@@ -211,11 +257,12 @@ async function readCombatDialogue() {
 async function build(check) {
   const directory = new URL('content/dialogue/', root);
   const files = (await readdir(directory)).filter(file => /\.ya?ml$/.test(file)).sort();
-  const scenes = [];
-  for (const file of files) {
-    const scene = await readScene(new URL(file, directory));
-    if (scenes.some(existing => existing.id === scene.id)) throw new Error('Duplicate scene ID ' + scene.id);
-    scenes.push(scene);
+  const scenes = await Promise.all(files.map(file => readScene(new URL(file, directory))));
+  scenes.push(...await readCampConversations());
+  const sceneIds = new Set();
+  for (const {id} of scenes) {
+    if (sceneIds.has(id)) throw new Error('Duplicate scene ID ' + id);
+    sceneIds.add(id);
   }
   for (const sound of Object.values(dialogueSounds)) await access(new URL(sound, root));
   const combatDialogue = await readCombatDialogue();

@@ -14,8 +14,10 @@ The game opens on the **Main Menu**. Select **New Game** to choose your five cha
 
 ## Dialogue
 
-The party talks in the opening, at campfires, and before most battles.
-Up to two randomly chosen party members comment on the enemies they see.
+The party talks in the opening, at campsites, and before most battles.
+Each of the ten character pairs has three campsite conversations. A run
+rotates through the pairs on successive visits. Before a fight, up to two
+randomly chosen party members comment on the enemies they see.
 Bosses always open with two longer remarks. Use **Continue** to finish the
 current line or advance. See the [dialogue authoring guide](docs/dialogue.md).
 

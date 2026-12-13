@@ -25,7 +25,15 @@ export function gameSpec(seed, stats = {}, fixture = null, unlockIds = []) {
     if (!unlockCardIds.includes(id)) throw new Error('Unknown unlock ID ' + JSON.stringify(id));
   }
   return {seed, characterIds:[...playableIds], unlockIds:normalizeUnlockIds(unlockIds), stats:startingStats(stats), fixture,
-    dialogue:true, combatDialogue:true};
+    dialogue:true, combatDialogue:true, campDialogue:true};
+}
+
+export function playtestDialogueScenes(spec) {
+  if (spec.dialogue !== true) return [];
+  if (spec.dialogueFixture) return [spec.dialogueFixture];
+  if (!spec.fixture && spec.campDialogue === true) return dialogueScenes;
+  return dialogueScenes.filter(scene => (spec.campDialogue === true || !scene.campPair) &&
+    (!spec.fixture || scene.trigger.on !== 'opening'));
 }
 
 export function legalMoves(game) {
@@ -435,8 +443,7 @@ export class PlaySession {
   constructor(spec, revision, collectMetrics = false) {
     const selection = spec.characterIds ?? spec.character;
     if (selection === undefined) throw new Error('Playtest specification is missing its character selection');
-    const scenes = spec.dialogue !== true ? [] : spec.dialogueFixture ? [spec.dialogueFixture] :
-      spec.fixture ? dialogueScenes.filter(scene => scene.trigger.on !== 'opening') : dialogueScenes;
+    const scenes = playtestDialogueScenes(spec);
     const combat = spec.dialogue === true && spec.combatDialogue === true && !spec.dialogueFixture ? combatDialogue : {};
     this.game = new RecordedGame(seededRandom(spec.seed), selection, spec.stats, spec.unlockIds,
       {dialogueScenes:scenes, combatDialogue:combat});

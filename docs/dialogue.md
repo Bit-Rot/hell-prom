@@ -1,6 +1,7 @@
 # Author dialogue
 
-Keep one YAML file per scene under [content/dialogue](../content/dialogue/).
+Keep each opening or battle scene in its own YAML file under
+[content/dialogue](../content/dialogue/). Campsite scenes are grouped by pair.
 Keep scene, beat, variant, and choice IDs stable across edits. A save keeps its
 current beat, resolved path, and revealed history by scene and beat ID.
 
@@ -40,9 +41,8 @@ path through the scene.
 | `end` | Ends the scene. |
 
 - Triggers are `opening`, `camp`, or `battle`. A battle trigger also needs
-  an `encounter` ID. If several scenes match an entry, the first matching
-  scene in filename order plays. Camp and battle triggers are checked on
-  each entry.
+  an `encounter` ID. When several opening or battle scenes match, the first
+  in filename order plays. Camp and battle triggers are checked on each entry.
 - A `when` list requires every condition to match. `party` checks a character
   ID. `runTag` checks both GameplayTag scopes, and `permanentTag` checks the
   permanent scope.
@@ -64,6 +64,20 @@ path through the scene.
   bypasses later beats and their grants. The campfire grants the lantern
   tag at its last beat. Hurrying or restoring a saved line applies its
   final portrait cues silently.
+
+## Campsite conversations
+
+Keep one file per pair under [content/dialogue/camp](../content/dialogue/camp/).
+List the two speakers in `pair`, from left to right, and give the pair three
+scenes. Each entry has its own stable `id` and the usual `beats`. The compiler
+sets the camp trigger and uses the two speakers as the cast. Use the
+[character bios](characters/README.md) for their shared history and give
+each scene a different reason for the characters to talk.
+
+Entering a campsite draws a conversation from the eligible pairs with the
+most scenes left to hear. Each pair gets a turn before any pair repeats,
+and scenes stay out of the draw for the rest of the run once selected.
+The selected scene, its progress, and the draw history survive a save.
 
 ## Combat remarks
 

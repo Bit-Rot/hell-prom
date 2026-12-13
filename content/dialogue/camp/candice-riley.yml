@@ -1,0 +1,83 @@
+pair: [candice, riley]
+scenes:
+  - id: camp-from-the-wing
+    beats:
+      - id: three-minutes
+        type: line
+        speaker: riley
+        segments:
+          - text: "Did you ever get a chance to tell that singer why I spent three minutes ranking raffle baskets?"
+      - id: your-hand
+        type: line
+        speaker: candice
+        segments:
+          - text: "She watched from the wing with me. By the time she was ready I was holding one finger up and you were halfway through the jam."
+      - id: keep-talking
+        type: line
+        speaker: riley
+        segments:
+          - text: "I thought that meant keep it going for one more. I liked that there were thirty seconds when you could leave the room and I'd have it."
+      - id: my-signal
+        type: line
+        speaker: candice
+        segments:
+          - text: "You did have it. I wanted to be able to get you back. If I put my hand flat next time, can you finish your sentence and look over?"
+      - id: one-for-the-road
+        type: line
+        speaker: riley
+        segments:
+          - text: "Yeah. For the record, the jam was worth a second sentence."
+  - id: camp-back-row
+    beats:
+      - id: one-request
+        type: line
+        speaker: riley
+        segments:
+          - text: "If we ever get the speakers going at school, I wanna do a request show. You could sit right in the back and complain about the music."
+      - id: hearing
+        type: line
+        speaker: candice
+        segments:
+          - text: "People used to find me in the back and ask where to put the chairs. I'd get through one song if it was short."
+      - id: my-job
+        type: line
+        speaker: riley
+        segments:
+          - text: "Write your song on the slip. I'll get the chairs. If anybody asks who's in charge, I can point them toward the stage lights and disappear."
+      - id: ask-for-it
+        type: line
+        speaker: candice
+        segments:
+          - text: "I know a song that's six and a half minutes. I used to give the station my sister's name when I called it in."
+      - id: make-a-seat
+        type: line
+        speaker: riley
+        segments:
+          - text: "Perfect. She can have a seat right next to you."
+  - id: camp-under-the-table
+    beats:
+      - id: board
+        type: line
+        speaker: riley
+        segments:
+          - text: "I found my board behind the lost-and-found box after the fundraiser. Did you move it there?"
+      - id: booth
+        type: line
+        speaker: candice
+        segments:
+          - text: "I did. You could've asked to set up the demo outside. There was a booth right where you were trying to land."
+      - id: pick-who
+        type: line
+        speaker: riley
+        segments:
+          - text: "It was for two kids who'd never been on a board. In the lot I could show them how to fall before anybody saw. Everybody wanted to watch inside."
+      - id: next-try
+        type: line
+        speaker: candice
+        segments:
+          - text: "I would've said yes to that, if I'd heard it. Can we pick somewhere out of the way when you teach people here? Let them choose when to come out."
+      - id: quick-look
+        type: line
+        speaker: riley
+        segments:
+          - text: "Yeah. If you come over, take a turn. I'll start you with the everybody-falls part."
