@@ -1,0 +1,661 @@
+# Act 2. Each character's three lines are alternate opening remarks.
+
+archive-first-index:
+  brock:
+    - "I've got the end with the red tab. You watch the feet."
+    - "That one's low enough to get behind a heel. Check your buddy."
+    - "My aunt's pinsetter makes that sound right before it drops. Give it room."
+  candice:
+    - "It looks like a dog. I want everyone clear on which end we're calling the mouth."
+    - "Can we get past it without bunching up? There's barely room beside those staples."
+    - "If it goes for the last one in line, call their name so we all know."
+  max:
+    - "Those staples are feet. Watch where the points go."
+    - "See the spine bend? That's where it'll fold."
+    - "That red tab's attached to the jaw. Don't pull it."
+  felix:
+    - "The staples move in pairs. Does the spine bend the same way when it turns?"
+    - "Hold still a second. Is it following our steps or the sound of them?"
+    - "I can't tell if the tab is a tongue. The part behind it definitely has a hinge."
+  riley:
+    - "I think somebody taught the card catalogue to fetch. Can we keep our hands?"
+    - "Hey. I saw you jump. It got me too. That thing walks on staples."
+    - "Red tab means overdue. The dog means they want the book back in person."
+
+archive-hot-cover:
+  brock:
+    - "I've got the lid side. Who's watching the little flame?"
+    - "Give the wax one some space. I can see paper curling from here."
+    - "If the cover comes down between us, go around the hinge side. I'll meet you there."
+  candice:
+    - "The cover and the candle can reach different people. Who's keeping an eye on the candle?"
+    - "Look up from the flame for a second. I need everyone to see where the lid swings."
+    - "If your sleeve catches, say so right away. The rest of us can handle the cover."
+  max:
+    - "That black cover swings on one hinge. Stay out of its travel."
+    - "The candle's got a lit finger over dry paper. Get your cuffs back."
+    - "There's room under the cover now. That gap's going away."
+  felix:
+    - "The wax figure holds its flame right above the strip. Is it writing by burning the letters?"
+    - "The cover can move without putting the candle out. Keep track of both."
+    - "I see scorch marks on the strip. Can anyone see where the next mark would go?"
+  riley:
+    - "Do you think the candle gets paid by the word or by how much of the word survives?"
+    - "That enormous book cover is about to clap. We haven't even done the act."
+    - "Hey, watch your hair around the little one. I can see it catching the light."
+
+archive-dated-stair:
+  brock:
+    - "I'll take the stairs side. Don't let those lead knees catch you below them."
+    - "How's your footing? That walker has the whole next step covered."
+    - "Stay off that strip the candle's holding. I've got room over here."
+  candice:
+    - "Can we get off the stairs before it stamps? I want both feet under us for this."
+    - "If the candle splits us up, use the stair we're on now as the place to meet."
+    - "I can watch the paper that's burning. Will someone tell me when the Walker lifts a knee?"
+  max:
+    - "Those knees are weighted. Give the whole leg room to fall."
+    - "Keep your hand off the page by that candle. Look where the edge is curling."
+    - "The Walker's leg just folds at the crease. Watch what moves above the weight."
+  felix:
+    - "Is the mark on the step from the knee or the foot? Either way, that's a lot of lead."
+    - "The candle's looking at the strip. The Walker's looking past it at us."
+    - "I can hear the Walker over the flame. If the steps stop, check where the legs are."
+  riley:
+    - "This is the worst queue I've ever stood in and I'm including the cafeteria on pizza day."
+    - "Sorry we're late. Can we get a pass from the candle with the little paper?"
+    - "I know the knees are loud. There's still a flame on the other side of them."
+
+archive-one-in-the-ring:
+  brock:
+    - "Leave a gap around that ring. I'd rather nobody put a foot through it."
+    - "I can move if it rolls. Can everybody behind me say the same?"
+    - "That blue bead looks cold enough to stick to a glove. Keep yours."
+  candice:
+    - "If we spread out, no one takes the path between the ring and the wall."
+    - "There's one blue bead. Does everyone see it? Call out if it moves."
+    - "We can give the ring room without giving up the corridor. Let's start there."
+  max:
+    - "That cord's carrying a lot of lead. Watch it when it goes taut."
+    - "Don't grab the blue one. It's the only bead with frost on it."
+    - "See the lead rolling around the string? It can change where the weight sits."
+  felix:
+    - "Were there always gaps on both sides of the blue bead? That's the one I can track."
+    - "That bead can't be the same material as the others. The frost stops exactly at its edges."
+    - "Count the blue one as our starting point. Tell me if it goes all the way around."
+  riley:
+    - "One blue, the rest lead. It looks like a friendship bracelet from somebody who's mad at us."
+    - "If that thing needs a model for the necklace, I have to decline for neck reasons."
+    - "You can let go of my sleeve. Or hang on. Just stay clear of the ring."
+
+archive-collar-hearing:
+  brock:
+    - "It's hiding behind the collar. I'll stay where it can see both my hands."
+    - "Give it a lane past us. I'd rather find out how fast it can turn with nobody right there."
+    - "You see that clasp? Keep your fingers. Let me get closer."
+  candice:
+    - "When the collar closes, give the person beside you a second to move."
+    - "We have time to approach together. Please don't test that clasp with your hand."
+    - "Let's get out of the space directly in front of it. I can see the clasp even from here."
+  max:
+    - "That collar's a spring hinge. The snap is going to be quick."
+    - "Look at where the brass curves under the clasp. It's made to take a hit there."
+    - "The hinge is open right now. Look how little metal has to move to shut it."
+  felix:
+    - "Does the collar turn with the body? I can see the hinge from here."
+    - "It tucked in when we got close. Was that before I lifted my arm?"
+    - "There's a gap at the bottom of the U. I can see the clasp above it."
+  riley:
+    - "That's a lot of collar for somebody who clearly isn't here to see the principal."
+    - "I used to pop my collar like that. Even I had somebody to tell me to stop."
+    - "I think we scared it first. Give it a second and keep your fingers out of the clasp."
+
+archive-wet-margin:
+  brock:
+    - "I'll stand where the knuckles can see me. You mind the drip."
+    - "The fist's coming out sideways. Stay off the ruled edge."
+    - "Step around the ink. I can reach you better from dry ground."
+  candice:
+    - "Can someone track the moth while we get away from the margin? I can't see both."
+    - "Let's leave the stained floor clear. If anyone has to cross it, tell the rest of us first."
+    - "We can move away from the fist without following the moth. There, toward the clean floor."
+  max:
+    - "That fist has room to swing sideways. Get off the line it's folded into."
+    - "Ink's hanging from the moth. Keep your grip dry."
+    - "The margin's like a slot in the wall. Give the knuckles the whole width of it."
+  felix:
+    - "Those wings are blotting paper. How is the drop still getting bigger?"
+    - "The fist's got a paper edge running back from the wrist. Can you see where that edge ends?"
+    - "I'd like to track the moth by its shadow, but that's ink on the floor, isn't it?"
+  riley:
+    - "I love a teacher who gives notes in the margin. Usually the notes have fewer knuckles."
+    - "Was anyone attached to that fist? Wait. Give me a second. I don't want to know."
+    - "Hey, step this way. There's dry floor beside me, and I won't make it a whole thing if you slip."
+
+archive-two-fasteners:
+  brock:
+    - "The clip's reaching through the big one's teeth. I'll keep the teeth busy."
+    - "Don't try to squeeze through that lattice. Who's got room on the clip side?"
+    - "Call it out if those two get their covers together. I'll be watching their hands."
+  candice:
+    - "Let's pick one. I can see the Registrar reaching for the Turnkey already."
+    - "Everyone who can see the teeth, check your distance. The rest of us have the clip."
+    - "Before anyone leans on that gate, tell me who is watching the thing closing it."
+  max:
+    - "There's a head behind those teeth. Wait till the teeth turn and you can see it."
+    - "They've made the whole lock out of keys. The little one's trying to hold them there."
+    - "Clip's got nothing between you and the joint. The lattice has a whole set of teeth."
+  felix:
+    - "The rotations overlap. I only get one clear look at the head per turn."
+    - "The clip keeps reaching toward the lattice. Does it have a seal of its own?"
+    - "One body carries the teeth. The other fastens things from the outside. Can we separate them?"
+  riley:
+    - "The big one is a lock and the little one is the person from the office who won't give you a key."
+    - "Imagine losing one key and having to grow the whole thing back."
+    - "Hey, I know that grate looks like a door. Can we stay on the same side of it?"
+
+archive-return-window:
+  brock:
+    - "Keep clear of the drawers. I used to open one with my hip, and that was a mistake with a normal cabinet."
+    - "That return lever isn't a handle for us. Back up next to me."
+    - "I'll watch the front. Who can see how far the side drawer opens?"
+  candice:
+    - "If we change our approach, let's do it together. The lever moved when we last hesitated."
+    - "I'd like a clear path away from those drawers before we try the lever."
+    - "Can somebody say which drawer we're watching? They open in more than one direction."
+  max:
+    - "See the wear under that brass lever? It pulls down. Keep your hands off it."
+    - "Stand aside from that runner. A loaded drawer will carry on right through you."
+    - "There's space where the corners meet. That's where I'd stand while it opens."
+  felix:
+    - "Does anything happen when we try again, or only when that lever drops? I can check the lever."
+    - "The drawers share a middle. Can opposite ones open at the same time?"
+    - "I saw the drawers shift when we reached for a change. Let's leave one thing alone and see what that does."
+  riley:
+    - "If the sign said all returns were final, I would be having a much better time."
+    - "I can hear the lever over my shoes. Somebody tell me when I'm allowed to hate the sound of brass next."
+    - "Hey. You can stick with your first choice. You don't owe a filing cabinet another try."
+
+archive-carbon-appeal:
+  brock:
+    - "I've got the big lead hand. Can you keep that loose foil away from our ankles?"
+    - "The little one's edges are sharp too. Who can get to it without crossing the Bailiff?"
+    - "Give the tall roll room to turn. If it moves, I'll call where the hand went."
+  candice:
+    - "I want agreement before we go after the foil. The Bailiff still has that hand up."
+    - "Can the people on the wall side move back? I don't want the lead hand between us."
+    - "No one needs to accept a copy from the Bailiff. Get a look at what the foil is doing with that crease."
+  max:
+    - "That's carbon paper. Get off the floor it just wiped."
+    - "The foil keeps pushing the same wrinkle flat. Grab the edge if you have to touch it."
+    - "Tall one's got all its weight at the end of that hand. Watch the shoulder under it."
+  felix:
+    - "The foil's crease gets shallower every time the oval bends. Are we seeing the same pause between bends?"
+    - "Look at the wall. The Bailiff's hand leaves the same shape every time it lands."
+    - "If the foil were ordinary, that wrinkle would still be there. Look now."
+  riley:
+    - "Here comes a tall glass of absolutely do not take that handout."
+    - "Whoever designed that hand has never tried to give a gentle high five."
+    - "The little foil one keeps trying to smooth itself out. I know. Some rooms make me feel that way too."
+
+archive-tusk-in-the-line:
+  brock:
+    - "Single tusk. I'll stay in front until everybody's off the ends of it."
+    - "Stay on your feet. If it clips a heel, grab my sleeve."
+    - "Brock has the boar. Somebody say they've got a way around it."
+  candice:
+    - "There has to be room past those shoulders before we send anyone forward."
+    - "The tusk covers the middle. Can we all agree on one side to clear first?"
+    - "If you can see it lower its shoulders, speak up. You may be the only one who can."
+  max:
+    - "That tusk is lead. All those rolls behind it give it weight."
+    - "The correction strips wind around the whole body. Watch for it to roll onto the tight side."
+    - "See the gap under the shoulder? It'll close up when it curls."
+  felix:
+    - "There are layers of older writing showing through the strips. Does it roll itself around the corrections?"
+    - "The head points forward when it lines up, but the tusk angles right. Watch both."
+    - "I can see a blank strip across the shoulder. Can somebody track how far it turns?"
+  riley:
+    - "It says typo on the little plaque in my head. In my head it was also a lot smaller."
+    - "I would like to retract whatever got this much correction."
+    - "Hey. You're watching the tusk. Good. I'll tell you if there's anything at your other heel."
+
+archive-missing-predicate:
+  brock:
+    - "I'll stay with the pen. Keep that thumb from reaching around me."
+    - "Two points on the nib. No squeezing between them."
+    - "The thumb's up high and the pen's low. Somebody call if I lose sight of either."
+  candice:
+    - "Can we agree which one we're approaching first? The thumb keeps reaching for the pen."
+    - "If the pen crosses the floor, stay where you can see both points. I'll say where the neck is."
+    - "Let's keep the neck and pen on the same side of us. I need a clear place for everyone to come back to."
+  max:
+    - "Split nib. Both sides can catch. Don't step between the tips."
+    - "That thumb's bent like it's going to fit the socket. Give the neck less room to lean."
+    - "I can see ink between the two points. Let it scratch the floor."
+  felix:
+    - "The pen takes steps on its own. Does it start when the thumb leans? That's the bit I want to see."
+    - "There's a socket near the thumb. I don't know what goes in it, but the nib's about that wide."
+    - "Two tips, one movement. If there's a scratch on the floor, look for a second line."
+  riley:
+    - "I was always told to raise my hand before asking what the sentence needs. Now there's just a thumb."
+    - "One of them brought a pen and the other brought its own thumbprint. Somebody did the group project."
+    - "Could you come stand over here? I can watch the pen if you watch that hand."
+
+archive-print-run:
+  brock:
+    - "One heavy plate. I'll cover the front while you get out from under it."
+    - "That thing can stop covering a lot of floor if we get to its side. Come with me."
+    - "Who can still see my feet? If the press goes down, I'm stepping back."
+  candice:
+    - "The plate has one place to land. I want every person out of it before we do anything else."
+    - "Will someone mark how high the plate lifts? I can watch it come down."
+    - "Let's all get around the same side of the press. We've already spent enough time where the print goes."
+  max:
+    - "Lead face, short travel. It'll come down harder than it looks."
+    - "Nine channels across the plate. See if there's a gap at one end."
+    - "Keep your sleeve out from under it. There's ink in the grooves."
+  felix:
+    - "All nine channels line up when the plate is level. Does the outer one lift last?"
+    - "That mark on the floor repeats at exactly the width of the face. I don't want to see it any closer."
+    - "There are nine grooves, but I'm only hearing one clank. It's one solid piece."
+  riley:
+    - "Did it print that many nines to tell us how late the paper is? It could have emailed."
+    - "Back home the copy machine just said jam and waited for me to leave. This one takes initiative."
+    - "I wish I could tell that shaking was the press. We've got a whole side to stand on if you need it."
+
+archive-one-last-copy:
+  brock:
+    - "If that brass loop swings around, step in by me. I'll get you past it."
+    - "No hands in the wax jaws. Use my shoulder if you need something to hold."
+    - "You watch the jaws. I'll count the swings of the eyelet."
+  candice:
+    - "We can get the ribbon away from the jaws if we choose where each of us is looking."
+    - "Clear the space between the jaws first, please. There's another way around the ribbon."
+    - "Can everyone see the brass eyelet? The rest of the ribbon disappears in the light."
+  max:
+    - "The eyelet's solid. The clear part will still whip you if you're right behind it."
+    - "Those jaws meet at the hinge. Look where the wax is squeezed thin."
+    - "The caliper's almost closed. Pull your fingers out of there before you look at the slip."
+  felix:
+    - "The slip is hard to see except right around the eyelet. Mark the solid bit and we can track the rest."
+    - "There are two impressions in the wax already. Do they match the jaws or something the jaws caught?"
+    - "The loop traces a circle every time the ribbon turns. The jaws reach across part of that circle."
+  riley:
+    - "I don't want those wax jaws measuring me for anything. I have clothes in a size I already pretend fits."
+    - "That little ribbon is dressed to be invisible and accessorized with a brass weapon."
+    - "Look at the loop with me. That way you won't have to follow the part you can't see."
+
+archive-filing-altitude:
+  brock:
+    - "Keep your eyes where you're walking. I'll call the screen if it comes down."
+    - "That drawer handle goes right to the floor. I'll get it off your side."
+    - "I've got the spot beneath the screen. Somebody watch the one handing out lead."
+  candice:
+    - "Can we use the time before the screen lands to get clear of the drawer?"
+    - "The screen is taking up everyone's attention. I need a second pair of eyes on the lead handle."
+    - "Put yourselves where you can see the runners touch down. I want room to move when we see it."
+  max:
+    - "Those vellum runners are still in the air. Wait till it sets them down."
+    - "The drawer handle's weighted. Keep out of line with it."
+    - "If that lead gets under a runner it can prop the whole screen. Keep the drawer away."
+  felix:
+    - "The runners flutter without touching the floor. Is the screen descending or just bowing?"
+    - "Does the lead in the Drawer move toward the screen each time the handle swings?"
+    - "There's a shadow under both runners. If one vanishes, tell me which goes first."
+  riley:
+    - "That rectangle looks like somebody blacked out the sky. What'd the sky do?"
+    - "If the drawer's carrying that handle for a friend, they could at least help."
+    - "I hate when all the lights go dark at once. Stay where I can hear you till it lands."
+
+archive-answer-in-one-take:
+  brock:
+    - "Stay clear of the hook. I'll watch the ear while you get behind me."
+    - "If you lose sight of the hanger, stand where you can hear me."
+    - "The ear's right beside it. Don't let it walk you toward the hook."
+  candice:
+    - "One person watches the ear and one watches the hook. Who can see where it joins the lacquer?"
+    - "If you say what you saw, finish the sentence before we decide what it means."
+    - "We can hear each other from here. Let's stay there while the hook's over the rail."
+  max:
+    - "Get your collar out of the way. That's a big hook with a little closed end."
+    - "See the plug in the ear? It sticks out farther than the fold."
+    - "That hanger's curved to swing. The safe part's past the end of the hook."
+  felix:
+    - "Is it the plug I'm seeing through the ear, or a shadow from the fold?"
+    - "I heard the fold flick. The hanger had already moved when it happened."
+    - "Can you track where the hook points after it passes the ear? That's when I lose it."
+  riley:
+    - "I said I'd hang up my own jacket. I didn't ask the jacket hanger to catch me first."
+    - "We've all agreed to give the enormous ear some feedback. Here's mine. Get away from my face."
+    - "You don't have to talk louder on account of the ear. I heard your first answer."
+
+archive-carry-across:
+  brock:
+    - "I'll take a step back when the columns drop. Make sure I've got room behind me."
+    - "Two columns. You take the one by the wall and tell me if it lifts."
+    - "There's only one foot under the whole thing. Let's keep ours out of the way."
+  candice:
+    - "Can both people nearest the columns move clear at the same time? We'll do it on your count."
+    - "I want the floor in front of the frame clear, especially if that one foot slides."
+    - "We have two columns to keep track of. Even if one comes down, wait until you can see the other."
+  max:
+    - "One foot and all that lead in front of it. The frame's already leaning."
+    - "Those columns are weighted separately. You can shift one without moving the other."
+    - "If you put any weight on the foot you'll tilt the whole frame. Keep your shoe back."
+  felix:
+    - "Two columns with the same number of weights. Listen for whether they land together."
+    - "The frame's pitching on one foot. What happens to the columns when it has to straighten up?"
+    - "I can see the change in angle at the top of the frame. It's easier to watch than the beads."
+  riley:
+    - "It's an abacus, which I thought was for people who wanted math and a little percussion."
+    - "Okay, mister calculator. Show your work someplace my toes aren't."
+    - "Don't feel bad if you lose count. I'll tell you when both columns are down."
+
+archive-spent-in-full:
+  brock:
+    - "I'll take the walker. Keep the hot tail from getting around your shoulder."
+    - "Those knees are heavy. Let me spot you if you need to get clear of both at once."
+    - "Nobody go under the Ray to get away from the Walker. Come around my way."
+  candice:
+    - "Can someone watch the Ray's tail? I can see which way the Walker is stepping."
+    - "The Walker can take the floor under us. Let's clear its path without putting anyone under the seal."
+    - "We need to see each other's hands. If the Ray's seal comes between us, let me know."
+  max:
+    - "Hot lead at the far end of that tail. Stand away from the full length of it."
+    - "The Walker's knees fold low. Don't give it your new path while you're looking up."
+    - "That kite's flat enough to turn on edge. Watch for the seal after you lose sight of the rest."
+  felix:
+    - "The seal stays visible when the kite turns edge-on. That's what I'm tracking."
+    - "The Walker has weights at the knees. Does the Ray have anything heavy besides the seal?"
+    - "The Ray's tail crossed the Walker's path without touching it. It can get lower than I thought."
+  riley:
+    - "The ray goes to the stamp desk and that thing is the date stamp with legs. Imagine needing a receipt this badly."
+    - "I think the flying one brought a curling iron to a paperwork fight."
+    - "Hey, check your side. Those steps sound nearer when you're busy watching something in the air."
+
+archive-junior-counter:
+  brock:
+    - "Three of them. I'll keep the flap from splitting us while you find the clip."
+    - "Can somebody see the ear? The cover keeps taking it out of my sight."
+    - "Give me the heavy cover. The two folded ones have more room around the side."
+  candice:
+    - "Three things to report. Let's keep it to where the ear, the flap and the clip are."
+    - "I'm watching the Registrar. Please tell me if the Flap comes down between us."
+    - "Can the person with the clearest view of the ear call its movement? I'll watch the cover."
+  max:
+    - "The clip's thin enough to get under the lid. Don't use the lid to hide from it."
+    - "That black cover swings down, the ear folds sideways. Stay where you can see both edges."
+    - "The clip's hands are out. While it's reaching, you can see underneath them."
+  felix:
+    - "The clip is reaching past the ear toward the cover. Is it always reaching for the largest thing?"
+    - "I can hear the flap hit the floor. I need someone who can still see the ear behind it."
+    - "The ear's fold and the clip's arms are different shapes. If one disappears behind that cover, say which."
+  riley:
+    - "Even that enormous ear is going to have trouble getting a word in over the slamming lid."
+    - "It's the world's angriest front desk and I can't even remember what I came for."
+    - "If you can only watch one of the three, pick one. I'll take the one with the big hinge."
+
+archive-sealed-spare:
+  brock:
+    - "I've got the teeth. Who can go around for the little slip?"
+    - "If the ribbon wraps around the keys, give them both room. I'll call when it comes loose."
+    - "That eyelet swings low. Let me get between it and your shins."
+  candice:
+    - "We can reach the slip without going through the teeth. Can everyone see the side I'm pointing to?"
+    - "Will someone keep their eyes on the clear ribbon? Its brass ring is the part you'll see first."
+    - "If the lattice closes, stay where we can count you. I want to know which side everyone is on."
+  max:
+    - "See the little eyelet? That's the heavy end. Keep it away from the teeth."
+    - "Those teeth are rolling into place. Go around while there's only one thing to go around."
+    - "The slip would wrap around a key easy. It'll be harder to see if it winds round the lead head."
+  felix:
+    - "The ribbon keeps its eyelet outside the lattice. I wonder if there's anything it can't pass through."
+    - "I can see the gaps between the key teeth from here. Tell me if the Slip crosses one."
+    - "The eyelet's brass and the head is lead. Both look solid enough to keep watching."
+  riley:
+    - "A receipt blew out from under the gate. I was going to let it go till I saw the brass ring."
+    - "Hey, the little one is hard to see. Let me call out when the ring gets close."
+    - "The giant lock keeps its papers loose. As a person who keeps everything in one pocket, I feel seen."
+
+archive-thumbprint-account:
+  brock:
+    - "Stay close to the ground when the Ray passes. I'll keep that long thumb back."
+    - "The thumb's reaching for the Ray. Can you give the tail a lane toward me?"
+    - "If the seal comes down where you're standing, tell me. I can see it passing over our heads."
+  candice:
+    - "The tail is hot and the thumb is reaching for it. We can interrupt that from two positions."
+    - "I want everyone clear of the space between them. We can decide who we're taking on first from here."
+    - "Who can keep watching the seal while the Neck bends? I don't want to lose the Ray behind it."
+  max:
+    - "That inked thumb's bent like it can reach the Ray from below. Keep it from getting that far."
+    - "A hot lead tail is going to swing wider if the kite gets more room. Stay inside by me."
+    - "That paper neck hangs way out over its base. Look where the bend starts."
+  felix:
+    - "The ink and the seal are different colors. If they make contact, we'll know where."
+    - "The Ray tilts every time the Neck leans this way. Are they looking at the same thing?"
+    - "The thumb is at the same height as the seal when the Ray dips. Watch if it dips again."
+  riley:
+    - "Look at that inked thumb. Somebody offered it one form to fill and it said hold my hot kite."
+    - "These two are doing a handshake that I am happy to be excluded from."
+    - "Keep breathing. Right here we can see the tail and where the thumb's going without leaning."
+
+archive-issued-verdict:
+  brock:
+    - "Can everybody see the folded knee? Stand where you can move if it buckles."
+    - "That weight's coming down somewhere. I'll get anyone at the front out with me."
+    - "Stay on the floor I can see. I don't want to count heads around that thing after it drops."
+  candice:
+    - "Can we clear the circle under it first? We can have every other discussion over here."
+    - "Please tell me if there's someone on the far side. I want them to hear us before the Weight moves."
+    - "I want one person watching the fold in the knee. Say when you see it start to bend."
+  max:
+    - "That's a cylinder resting on paper. Watch the paper and get out from under the weight."
+    - "One fold in the whole knee. The corner will go first if it creases."
+    - "See how the base hangs off the plinth? There's room for it to drop straight down."
+  felix:
+    - "The knee is holding a cylinder wider than it is tall. I'd like to see where the balance point is from over there."
+    - "I see daylight under the lead. Can somebody check if it's the same gap all the way around?"
+    - "The knee makes a crease when it takes weight. That's the part I can track without standing under it."
+  riley:
+    - "I don't think we should stand under something that judges from directly overhead."
+    - "I'd like to hear the ruling from a comfortable distance. How comfortable? The width of that thing, plus my entire body."
+    - "Might be tempting to stare at the part that's going to fall. Look over here for a second. That's the way out."
+
+archive-overwritten-gallery:
+  brock:
+    - "Keep her where you can see the shears. I'll stop the clip getting to her side."
+    - "That fan can block your view of the blades. Everybody back a step."
+    - "Two blades. Who has room to move when they come out? You can borrow my room."
+  candice:
+    - "There's a clip reaching for the fan. Do we have enough space to keep them apart?"
+    - "Look at the hinge, please. I want everyone to know where the shears are before the fan moves."
+    - "The papers are shifting. Keep talking so I know where you are behind them."
+  max:
+    - "The shears sit at the hinge. A blade will come out past each edge of the fan."
+    - "That clip's trying to hold the layers together. The edge by the hinge is where it can get a grip."
+    - "Don't brush the top sheet away. The metal under it moves with the fold."
+  felix:
+    - "Look at the writing where the sheets overlap. The top line cuts across the line below it."
+    - "I can still see the ends of both shears when the fan is closed. Tell me if they stop lining up."
+    - "The clip fits one layer, maybe two. How much of that fan can it really hold?"
+  riley:
+    - "I had a notebook like that. By finals every sentence started on top of the one I'd just crossed out."
+    - "This is why I don't use scissors where I could use the little tape dispenser."
+    - "If that fan hides us from each other, say something. You can use my name and leave out the joke."
+
+archive-dual-attestation:
+  brock:
+    - "Two faces, one neck. I'll get them looking toward me. Mind the drawer handle."
+    - "Can somebody pull back from the lead handle? I've got room before the mouths."
+    - "If they turn apart, stay together. We don't need to follow one face each."
+  candice:
+    - "I see two mouths and one throat. Tell me if you hear two different answers."
+    - "Can we get the Drawer away from both faces? I need both paths clear of that handle."
+    - "We have room on this side of the throat. Who's on the other side of the lead?"
+  max:
+    - "That lead throat has to carry both heads. See which way it flexes."
+    - "Watch the weighted handle down low. The two faces up there want all your attention."
+    - "The two profiles join at the neck. You can see it from beside the drawer if you keep back from the handle."
+  felix:
+    - "Is the syllable stuck between their mouths, or is it coming out of both at once?"
+    - "The throat stays put when one profile turns. Max, tell me if you can see a joint I can't."
+    - "The lead handle is swinging. Does one voice change when it gets closer, or do both?"
+  riley:
+    - "They look like the two people giving a group presentation while the drawer sits down front with all the index cards."
+    - "I'd love to hear them one at a time. I'd also love to hear them from another room."
+    - "If you're trying to count two voices, I can watch the drawer while you listen."
+
+archive-weft-hearing:
+  brock:
+    - "That shuttle's going to cross the whole loom. Take a side with enough room behind you."
+    - "I can get you past the frame, but don't step over the parchment while it's pulled tight."
+    - "If you get caught in the weave, say which arm. Don't yank on it alone."
+  candice:
+    - "Before anyone approaches the frame, I want us all to see where the shuttle is pointing."
+    - "Who can tell how far the paper reaches? Point it out before anyone goes across."
+    - "The loom takes up the middle. Please pick one side and have your buddy pick the same one."
+  max:
+    - "Look at the track under the shuttle. That's the line to get off."
+    - "Paper strips will cut when they're under tension. Go around the frame."
+    - "The amber shuttle is the only part of that frame built to move fast. Give it the whole track."
+  felix:
+    - "The gaps in the weave close in sequence. The amber shuttle is the easiest place to start watching."
+    - "Does the frame tug before the shuttle goes, or only after it hits the end?"
+    - "The strips go through the same slot in both directions. Can someone see if any of them have joined?"
+  riley:
+    - "I was prepared for jury duty, in theory. I had done nothing to prepare for loom duty."
+    - "I've seen a skate lace get caught in a wheel. Let's give that thread way more room than my lace got."
+    - "Hey. You were trying to say something before the shuttle hit. Go ahead."
+
+archive-three-rib-review:
+  brock:
+    - "The chest has three ribs that can move. Tell me if you lose sight of one behind the slip."
+    - "I'll cover the armor. Somebody watch for that brass ring under my elbow."
+    - "If you can't see the little one, say so. I can turn far enough to look without stepping into the ribs."
+  candice:
+    - "There are three moving ribs and one moving eyelet. Can we appoint somebody to watch the eyelet?"
+    - "I want everyone clear of the chest before we find out how far the ribs open."
+    - "Can you reach the ribbon from this side of the armor? I want us together if the ribs spread."
+  max:
+    - "The ribs nest inside each other. There are seams between the pieces."
+    - "Get the eyelet away from those seams. It can ride right up under the armor."
+    - "The plates overlap in the middle. Get a look at them from the side where you can see the gaps."
+  felix:
+    - "I see three ribs. Does the inner one travel the same distance as the outer one?"
+    - "If the ribbon moves behind the chest, the brass eyelet may be all that comes out first."
+    - "The torsos line up when the ribs are shut. Watch the plum edges for a shift."
+  riley:
+    - "My rib cage has never needed an audit, but I'm starting to think I've been underreporting."
+    - "The ribbon looks like a prize for keeping all your ribs. I'd like my prize before we start."
+    - "Hey, you picked the eyelet to watch. Stick with it. I'll tell you if the big one opens up."
+
+archive-writ-of-two-hands:
+  brock:
+    - "That hand can stamp the floor without bending. Get your feet where I can see them. Candice, if you're counting, start with me right here."
+    - "It wants somebody close enough to put that seal on. I'll hold this end of the floor, but tell me who has the other end first."
+    - "I used to sign the equipment sheet for kids who forgot so they could get home. That hand looks like it could put your name down whether you were there or not. Keep a little room between us and the seal."
+  candice:
+    - "One person with a stamp could call it unanimous. I heard that at enough board meetings. Here, each of you tells me what you're willing to do before anyone goes near that hand."
+    - "We promised to bring back something the people at school can use. I won't bring back an agreement I can't explain to them. Max, please show me where the seal can't reach."
+    - "It has one hand and a seal big enough for all five of our names. I can speak for myself. If it asks the rest of you, I'll wait this time."
+  max:
+    - "Look at the edge of the seal. There's lead all the way through, so don't put anything you need under it. Felix, if you see it turn, tell me before it hits."
+    - "They used to have me initial stools I'd fixed. I wouldn't do it until I'd sat down on each one myself. I'd like to know what this hand tested before it picked up that stamp."
+    - "I could jam the seal if it had a handle I could get at. That hand's the whole handle. Give me a second to see where it actually bends."
+  felix:
+    - "The seal keeps turning its face away. I want to see what's on it, but the distance we'd lose is real. Can somebody help me find an angle from here?"
+    - "When a judge put a mark on my display, I wanted to know which part earned it. That hand could cover the entire project. Watch where it lines up before we let it get any closer."
+    - "I can see wax at the seal's edge. I don't know whether it's sealing a document or itself. Both are a good reason to keep our hands free."
+  riley:
+    - "They used to ask Candice to sign the thank-you cards for everything, even when she put out all the chairs. If that thing asks for her signature, it can ask her. Everybody else can have a minute to think."
+    - "It's holding the stamp out like it wants a volunteer. I know what happens when the whole room stares and one person goes up. If you want to wait, I'll wait with you."
+    - "The hand's huge. I was going to say high five and then I saw what it's holding. Can somebody stand close enough that I don't have to make the next joke?"
+
+archive-aisle-that-closes:
+  brock:
+    - "That coat doesn't have shoulders, but it knows how to take up a doorway. I'll stay at the aisle mouth so we don't lose it behind us. Somebody repeat that back to me."
+    - "Last time I left an exit, I thought I'd be gone ten seconds. This aisle looks like it could close in less. I'm staying where you can see me."
+    - "I can reach the clasps on one sleeve. Before I go near them, look for the person you'd have to turn around to find. Nobody around the back of that coat on their own."
+  candice:
+    - "The coat is empty, and the aisles are full of places we could lose each other. Brock, will you stay at the entrance until the last person is back with you? I'll tell you if that needs to change."
+    - "They offered to let me count the empty seats on the late bus instead of asking who couldn't get to the stop. I can see what the Keeper wants in the aisle. I want each of you to tell me where you want the space to be."
+    - "That coat takes up the aisle even without a person in it. I think we need to get out by the way we came in. Does anybody see a route I'm missing?"
+  max:
+    - "The weight in that coat is all in the sleeves. See the rows of lead? If a sleeve goes past you, don't try to catch it."
+    - "I know what a coat looks like on a hook. I don't see what's holding this one, and I don't want it turning between us and the exit while I check."
+    - "At school I fixed a storage door that locked if you went in without somebody at the handle. I could see the latch there. Brock, do me a favor and stay where I can call you."
+  felix:
+    - "There isn't a body between those sleeves. That leaves the clasps as the only parts I can follow when it turns. Can somebody on the other side call it if the second row moves first?"
+    - "The space down the aisle looks narrower from here than it did from the entrance. Maybe it's the coat. Mark the floor where you are so we can tell if the whole room shifts."
+    - "I wanted one landmark we could find twice. We have the end of the aisle in sight now. Somebody keep a hand on that post while I figure out what the coat is doing."
+  riley:
+    - "The coat reminds me of a teacher waiting for a whole assembly to go quiet. I want to keep hearing you anyway. Say my name if you get behind it."
+    - "That is an empty coat and my first thought was that I should ask it if we could be here. I hate that. Who else wants a second to find the exit?"
+    - "I used to duck between the racks at the thrift store to make my sibling laugh. I could hear them even when I couldn't find them. If that thing gets between us, keep talking."
+
+archive-deposition-tomorrow:
+  brock:
+    - "Those brass dates are going round like a scoreboard I can't read. I can still count us. Everybody give me a hand where I can see it before we move."
+    - "It keeps turning the blank toward us. Somebody might feel like they're meant to step forward and fill it in. You can stay back here with me."
+    - "I had a practice night all planned for kids who never got court time. Never got as far as asking my aunt for the lane. Looking at that empty date, I think I need to ask her the first day I get back."
+  candice:
+    - "I can see a space with no date. If it says that's when we agreed, ask who was there. A blank doesn't get to make five people into a yes."
+    - "At the radio station I wanted to start with the kid who'd lost their ride. This thing looks like it's starting with the date and working back to the person it wants. Riley, if one of us has something to say, give them room."
+    - "My sister is supposed to hear my first recording before anybody else. I can't tell whether the dates on that face mean a thing. I can tell you where I need all five of us to be by the time we're done."
+  max:
+    - "Look how the brass ring sits against the paper. Every date has a notch and there's that clean gap. Felix, can you keep your eye on the gap while I see where it attaches?"
+    - "I kept meaning to make a piece for the shop interview that would hold up if somebody asked how I'd done it. This thing left an empty spot on purpose. I want to see what catches when that spot comes around."
+    - "That ring moves around a paper face. It's tempting to reach for the blank because it looks like the only clean part. Watch where the brass edge goes before you put a hand there."
+  felix:
+    - "There's one clean space in the ring. I want to know what comes before and after it, then we can decide if it's a missing date. Max, tell me right away if getting closer is a bad idea."
+    - "If it tells us when we got here, I'd like to ask for the last thing it saw before that. I know how easy it is to start the story at the part you want somebody to believe. Let's hear each other first."
+    - "I was going to count moths at the same hour all summer because the hour was something I could keep steady. Here I can't even fill in the date. Somebody tell me what the ring just did and I'll start with that."
+  riley:
+    - "Looks like the part on a form where you write the date, then find out the answer was due yesterday. I used to joke that I'd film the rest of our video next weekend. I think I've run out of weekends I want to promise away."
+    - "That face looks like it wants the next person to say when it all happened. You can take a minute if it's asking you. I'll help you remember if you want help."
+    - "If that thing has a date for the day I see my sibling again, I don't want it read out loud. I'd like to get there first. Stay beside me, okay?"
+
+archive-oath-fired:
+  brock:
+    - "Keep your arms clear of those wax points. I'll get in where I can see the lid."
+    - "If that pot rocks, let it find the floor. Nobody catches it."
+    - "We walked up to the kiln ourselves. Let's all be here when we walk away."
+  candice:
+    - "We agreed to face the kiln. We can still choose where we stand when the lid opens."
+    - "It has lead teeth around the opening. Tell me if you can see where the heat is getting out."
+    - "Before anyone steps toward the pot, could you tell the rest of us what you're trying to do?"
+  max:
+    - "Those drips have hardened to points. Give the whole ring clearance."
+    - "Lead teeth on a hot lid. If it shifts, stay out of the way it opens."
+    - "That's a vent near the rim. Keep your face away from it."
+  felix:
+    - "The drips stand out from the pot. Does that mean they're moving with the lid or the body?"
+    - "It has teeth all the way around. I'd expect a handle on a kiln. Does anyone see one?"
+    - "The amber color is brighter at the rim. Can you tell if that's light on it or heat inside?"
+  riley:
+    - "So this is what happens to the clay pot after you forget it in art class over break."
+    - "This would be a terrible place to hold a candlelight ceremony. Every candle takes it as a challenge."
+    - "You can say you changed your mind about the pot. We still need to move out from in front of it."
+
+archive-seat-by-choice:
+  brock:
+    - "Take my spot on the floor. Nothing's asked my feet to fill out a form here yet."
+    - "See the elbows it stands on? I've got the side nearest them. Mind the hot kite."
+    - "Nobody sits till we know how to get back up. I've got your arm if you're that close already."
+  candice:
+    - "We came by choice. Sitting in a chair with a mouth is a separate decision."
+    - "The Ray's heat reaches past the chair. I want two clear steps back for anyone near the seat."
+    - "Who can keep the Ray in sight while I watch the armrests? Nobody agreed to go forward alone."
+  max:
+    - "Those elbows carry the whole chair. If they bend, the seat drops."
+    - "Watch both armrests. They can come in on you from either side."
+    - "The lead seal hangs just above the chair. Don't get caught with the mouth in front and heat behind you."
+  felix:
+    - "The mouth is in the seat itself. I can see the fold better from where no one is being offered a seat."
+    - "Does the Ray get closer when the chair opens its mouth, or am I standing in its regular path?"
+    - "The chair holds itself up on two elbows. That should leave one way the seat is most likely to rock."
+  riley:
+    - "You can leave a gap between you and the chair. Whole assemblies have figured this out when someone says move to the middle."
+    - "I'm happy to give up my seat to somebody with a stronger stomach, or maybe to the somebody whose mouth is the seat."
+    - "I think we can have this whole conversation standing. If somebody needs to sit down, let's find an ordinary floor."

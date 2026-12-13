@@ -1,5 +1,5 @@
 import {dialogueAction} from './dialogue.mjs';
-import {dialogueScenes} from './dialogue-scenes.mjs';
+import {combatDialogue, dialogueScenes} from './dialogue-scenes.mjs';
 import {mountDialogue} from './dialogue-view.mjs';
 import {cards, rarityPool} from './content.mjs';
 import {encounters, foes} from './encounters.mjs';
@@ -17,7 +17,7 @@ import {PROFILE_KEY,RUN_KEY,decodeProfile,decodeRun,encodeProfile,encodeRun,isAc
 const seed = new URLSearchParams(location.search).get('seed');
 const newGame = selection => new Game(
   seededRandom(seed ?? crypto.getRandomValues(new Uint32Array(1))[0]),
-  selection,normalizeProgression(progression),progression.unlockIds,{permanentTags:profileTags, dialogueScenes},
+  selection,normalizeProgression(progression),progression.unlockIds,{permanentTags:profileTags, dialogueScenes, combatDialogue},
 );
 let game = null;
 let menuScreen = 'main-menu';

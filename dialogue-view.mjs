@@ -1,4 +1,4 @@
-import {applyVisualCue, currentDialogue, dialogueSounds, portraitPath} from './dialogue.mjs';
+import {activeDialogueScene, applyVisualCue, currentDialogue, dialogueSounds, portraitPath} from './dialogue.mjs';
 
 export function mountDialogue(overlay, gameSurface, act) {
   const stage = overlay.querySelector('.dialogue-stage');
@@ -122,7 +122,7 @@ export function mountDialogue(overlay, gameSurface, act) {
     revealed = false;
     if (newScene) {
       setCast(view.cast);
-      for (const beat of game.dialogueScenes.find(scene => scene.id === view.scene).beats) {
+      for (const beat of activeDialogueScene(game).beats) {
         for (const segment of beat.segments ?? beat.variants?.flatMap(variant => variant.segments) ?? []) {
           for (const [character, expression] of Object.entries(segment.expressions ?? {})) {
             new Image().src = portraitPath(character, expression);

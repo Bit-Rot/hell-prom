@@ -1,0 +1,661 @@
+# Shore of the Absent Moon
+
+moon-rolled-pitch:
+  brock:
+    - "Leave me room on the uphill side of that hull."
+    - "Anybody standing where that thing could roll? Come stand by me."
+    - "That keel's going to come round like a ball return. Mind your ankles."
+  candice:
+    - "When the pale bit goes flat, I want everybody clear of the hull."
+    - "Which side gives all five of us somewhere to go?"
+    - "Can we agree to leave the black glass exactly where we find it?"
+  max:
+    - "That pale keel folds flush. There goes the only thing holding it steady."
+    - "See the sand banked up on one side? That's where it wants to roll."
+    - "I need a look at the joint before anybody tries to lift the hull."
+  felix:
+    - "Does it pivot on the keel, or does the keel move with it?"
+    - "That scrape curves back toward us. I expected it to keep going."
+    - "I can see through the edge of the hull. There's no one steering."
+  riley:
+    - "It's doing that thing where you rock the canoe to see who screams."
+    - "If you're figuring out how to get past, I can watch the end you can't see."
+    - "Is anyone else upset that the boat can learn a kickflip?"
+
+moon-stoppered-tide:
+  brock:
+    - "That stopper's frosting over. Keep your hands in your sleeves."
+    - "Who's on wet sand? Find somewhere dry to plant your feet."
+    - "My knuckles can feel that thing from here. Can you still bend yours?"
+  candice:
+    - "Step away from the blue plug, please. If you feel that cold through your shoes, say so now."
+    - "I want a count before we let that spray split us up."
+    - "We still have to carry everything home. Keep your fingers warm."
+  max:
+    - "Frost starts at the plug. Something cold's pushing through there."
+    - "See the salt bubbling around the stopper? Give it room."
+    - "Don't touch the blue part. It'll take skin before it comes loose."
+  felix:
+    - "The frost started on the stopper. Did anyone see it spread to the sand?"
+    - "That salt's full of holes. I can't tell which ones are venting."
+    - "The blue part looks like a thumb. Was that just the shape, or did it bend?"
+  riley:
+    - "Great, the slush machine's set to freezer burn."
+    - "You hear that little hiss too? Okay. Come over here with me."
+    - "I would like to withdraw all previous complaints about the gym being cold."
+
+moon-wick-in-the-wake:
+  brock:
+    - "I'll watch the point. Somebody call out if the shell moves."
+    - "That ribbon's headed for the spike. Who can reach the shell first?"
+    - "Keep the spike in front of you. I'll get clear of the ribbon."
+  candice:
+    - "Who's watching the wick while the rest of us watch the point?"
+    - "The shell is paying out a ribbon. Decide where you want to be when it lands."
+    - "Two of them. Say which one you're going for before you move."
+  max:
+    - "That wick's feeding the ribbon straight out of the shell."
+    - "Watch the fins bunch up behind the spike. That's its shove."
+    - "The ribbon's wide enough to wrap the Dart. I'd get to the shell first."
+  felix:
+    - "Three fins, all facing back. Does that mean it can only go point first?"
+    - "That light's inside the shell. The ribbon comes from the same opening."
+    - "Can someone watch the wick? I want to see whether the Dart waits for it."
+  riley:
+    - "I had that exact ribbon on my corsage, minus the open flame."
+    - "If the point's all you can look at, I'll keep an eye on the shell."
+    - "One of them brought streamers. The other one brought a whole fencing grievance."
+
+moon-two-tide-marks:
+  brock:
+    - "Watch the cup while it's crouched. I'll watch the one with shoulders."
+    - "Which one of you has firm ground? Make room for the rest of us there."
+    - "That horseshoe's leaning into us. Stand to the side with me."
+  candice:
+    - "The Stilts just planted three points. Can we turn our attention to the other one?"
+    - "Keep room for the cup to land between us. I'd like everyone to have a way out."
+    - "Who has the Yoke? I want eyes on those legs too."
+  max:
+    - "All three tips went in together. That cup's braced."
+    - "The bow's already flexing between the shoulders. Look at the middle."
+    - "Those tips don't have much travel. Watch the whole cup dip before it jumps."
+  felix:
+    - "The cup rocks forward, then all three legs go still. Did you see the dip first?"
+    - "The Yoke keeps throwing one shoulder before the other. I only need to know which."
+    - "Two sets of tracks here. The little holes turn before the big grooves do."
+  riley:
+    - "I know what a tripod looks like when somebody kicks it. That cup's about to get air."
+    - "If the horseshoe is good luck, I think the luck is for the horseshoe."
+    - "Pick a moving part to watch. I've got the cup, mostly because it looks as scared as I am."
+
+moon-brine-on-loan:
+  brock:
+    - "I'll keep the big shell busy. Who can get to the loop?"
+    - "That clear one almost disappears in the wash. Call it if it gets behind me."
+    - "Count your fingers if that shell shuts near your hand. Better yet, move your hand."
+  candice:
+    - "There's a bead moving around that loop. Somebody tell me where it goes."
+    - "Pick one of them together. I don't want to find we each picked a different half of the same job."
+    - "Watch the gap in the mussel. Tell the rest of us when it closes."
+  max:
+    - "There's a cup on the end of that loop. Keep it off anything you need back."
+    - "The mussel's closing over the bright bit. I can still reach the clear one."
+    - "The cloudy bead's moving. See it slide toward the suction cup?"
+  felix:
+    - "Did the bead get smaller at the head, or did the loop turn sideways?"
+    - "There's a bright opening inside the gap. I think I'm counting the same mouth twice."
+    - "I can track the Leecher by its bead. Can you still see the body once it crosses the foam?"
+  riley:
+    - "I wish the see-through one had picked an easier thing to be, like a window."
+    - "That mussel's about to shut its mouth. Anyone want to go first while it can't interrupt?"
+    - "Tell me if you lose the little one in the wash. I keep losing it too."
+
+moon-note-in-the-tracks:
+  brock:
+    - "The fan's got three spokes out. I'll stand where I can see all of them."
+    - "That bell is stuck sideways. Keep an eye on it even when it goes quiet."
+    - "Give the runners room to cross. We'll stay together on this side."
+  candice:
+    - "If the chime makes it hard to hear, look for my hand before you cross."
+    - "Point out the track before anyone steps into it, please."
+    - "Someone stay on the clapper. The skater isn't our only problem."
+  max:
+    - "The clapper's lodged right on the lip. One knock could free it."
+    - "Three spokes, three separate joints. Keep back from the whole fan."
+    - "Those runners haven't sunk at all. I wouldn't count on the sand slowing it."
+  felix:
+    - "Do those tracks stay parallel when it turns?"
+    - "The clapper's touching clay and I can still hear a note. Where's it coming from?"
+    - "I caught the first spoke and the third. Did the middle one move?"
+  riley:
+    - "I respect the runners. I would like its opinion of my board from at least ten feet away."
+    - "That clapper missed the middle of the bell. Somebody's getting a very weird ringtone."
+    - "If that sound put you off, look at the track with me. See the one that curves?"
+
+moon-fortified-sill:
+  brock:
+    - "That glass beam's up high enough to hit all of us. Spread out a step."
+    - "I can't get my arm around that slab. Point me at the shell."
+    - "If the seam shuts, stand clear of the sill. I'll check the way around."
+  candice:
+    - "The Whelk can reach the gate with that ribbon. Can somebody reach the Whelk first?"
+    - "Look at the gap below the lintel. We can all see it from here, so call it when it starts to close."
+    - "I don't want anybody testing whether the glass can hold us. Find a way around."
+  max:
+    - "The seam's packing itself with gypsum. That's going to set fast."
+    - "I'd deal with the shell while the hinge is still exposed."
+    - "Two slabs holding one lintel. Keep your feet out from under all three."
+  felix:
+    - "Is the seam filling from the bottom or is that ribbon causing it?"
+    - "The lintel lifts before the slabs move. I think that's our warning."
+    - "Can anyone see inside the gate? I lose the gap every time the Whelk shifts."
+  riley:
+    - "We used to put a folding chair under the gym door. I miss problems a chair could solve."
+    - "That shell picked a huge friend. Does anybody need a smaller job? We can watch the wick."
+    - "If anyone sees a sign that says pull, I'm going to laugh very quietly."
+
+moon-false-bearing:
+  brock:
+    - "That shadow's bigger than the needle. Take a step my way if you can't see."
+    - "Pick a spot on the shore. I'll meet you there if that point splits us up."
+    - "Anybody behind me lose sight of the middle? Tell me which way you can see."
+  candice:
+    - "Before we follow any direction that thing gives us, name something on shore we can check."
+    - "If the shadow covers your feet, call where you are."
+    - "Let's settle which way we're going while we can still see each other."
+  max:
+    - "The needle's floating without a pin. I can't tell what's holding its center."
+    - "Watch the point instead of the shadow. The point moves first, I think."
+    - "There's an eye back in the middle. If it looks right at you, move sideways."
+  felix:
+    - "The shadow's a rectangle. The needle can't be the only thing casting it."
+    - "That point turned without moving its eye. Anyone have a fixed spot to measure against?"
+    - "Let's call it a needle until we know whether it points anywhere useful."
+  riley:
+    - "I feel like a compass should have to pass a background check before it tells us where to go."
+    - "Hey, if you can't see, you can hold my arm. Just say which side."
+    - "It has one eye and keeps standing in its own shadow. I've had camera days like that."
+
+moon-millrace:
+  brock:
+    - "I'll face the point. Who's got a clear angle on the mill?"
+    - "If those rollers scatter, watch your ankles. Pick somewhere you can step back."
+    - "That glossy point's already lined up. Is everybody clear behind me?"
+  candice:
+    - "I want somebody watching the Dart while we figure out what the mill is doing."
+    - "The rollers come loose one at a time. Tell us which way they go."
+    - "We have a second to pick where to stand. Which side keeps us clear of the fins?"
+  max:
+    - "Those pearl rollers spin loose. One good shove won't stop all of them."
+    - "Stay out of line with the fin stack. It's got room to get up speed."
+    - "The mill's dragging at the bottom. There's space between the loose roller and the housing."
+  felix:
+    - "Three rollers moved when it settled. Did any move together?"
+    - "The Dart covers ground in a straight line. The mill hasn't moved far enough for me to tell."
+    - "I can count the fins or the rollers. I'd appreciate someone else counting whichever I miss."
+  riley:
+    - "It's a bowling lane where the ball and the lane both hate us."
+    - "There's a lot to watch. Tell me which one you picked and I'll take the other."
+    - "I would like to retract the part where I called those rollers cute."
+
+moon-weight-on-the-wind:
+  brock:
+    - "Keep out from under that weight. If it falls, I want room to grab you."
+    - "I'll stay where I can see the cup. You watch what's coming from above."
+    - "Can everybody still see a clear spot to land if the Stilts jump?"
+  candice:
+    - "Assign somebody to the weight, please. It's the one part we can watch against the sky."
+    - "When the cup takes off, say where you think it'll land."
+    - "Give me a place on the shore we can all reach before that hanging thing comes down."
+  max:
+    - "The weight's dragging one corner down. Watch what happens at the tie."
+    - "The skin's stretched tight over nothing. The weight is the part I'd worry about."
+    - "All three legs on the ground mean the cup can push off. Don't stand over it."
+  felix:
+    - "The diamond moves toward us and the weight lags. Is it swinging or being dragged?"
+    - "If the weight pulls it down, why is the rest of it still up there?"
+    - "The Stilts are steady in this wind. Look at the holes around the feet."
+  riley:
+    - "A kite with its own bowling ball. That's how you get the whole park closed."
+    - "Could someone watch the sky for me? I can't quit looking at the cup."
+    - "That cup has three points of contact and I still don't like its odds of sticking the landing."
+
+moon-lens-squall:
+  brock:
+    - "That foam shoulder can reach us first. Get out of its way before you look through the glass."
+    - "Anybody get spray in their eyes? Grab my sleeve."
+    - "I'll watch the bowed one. Tell me if those panes tip."
+  candice:
+    - "The spray is holding between the panes. Let people know if it starts to drift."
+    - "I want everyone able to see their footing when the foam moves. Step clear of the glass."
+    - "Which way is the Yoke facing? I need an answer before we pick a route."
+  max:
+    - "Three panes and no casing. Back up from the side where they bow."
+    - "That spray should be coming through. Something in the middle is holding it."
+    - "Watch the Yoke's shoulder at the bottom of the glass. If it moves, we'll have less room."
+  felix:
+    - "The bottom pane bends it left. Why is the spray still in the middle?"
+    - "Did the Yoke move, or did I see its reflection move?"
+    - "There are three curves and one dark line. I'd like to see where the line goes without getting in front of it."
+  riley:
+    - "The glass makes the foam look even bigger, which I didn't need help with."
+    - "If you're seeing double through that thing, try looking at my hand."
+    - "Welcome to picture day. Your photographer is three windows full of extremely dirty weather."
+
+moon-dead-clapper:
+  brock:
+    - "The buoy's got its fingers curled. Stay where you can see the whole hand."
+    - "Keep clear of the white stuff coming out of its knuckles."
+    - "If the bell covers my voice, I'm pointing at the side with clean air."
+  candice:
+    - "The haze is coming from the hand. Make room over here for anyone who breathed it in."
+    - "Pick one person to watch the bell. We all heard it, so we can all try to do the same job by accident."
+    - "I want to know if the fingers move when the clapper sounds. Tell me only what you see."
+  max:
+    - "That's clay on the lip, stone in the fingers. They're making two different sounds."
+    - "The float's small. The stone under it is what has reach."
+    - "The bell's caught at the edge. Don't put your face up to it to check."
+  felix:
+    - "The haze sits low over the knuckles. Did it move when the bell sounded?"
+    - "That first knock came from stone. The second sounded like clay."
+    - "Does the buoy lift its whole fist together? One finger keeps moving out of time."
+  riley:
+    - "One bell that can't ring right and one fist punching a smoke machine. It feels like rehearsal."
+    - "Hey, look at me if the clack made you flinch. You good?"
+    - "Somebody put that buoy there to tell boats where not to go. I feel told."
+
+moon-fast-line:
+  brock:
+    - "Mind the line between us and that spool. Who can see its loose end?"
+    - "The shell is watching the middle. I've got room on the other side if you need it."
+    - "Pull your foot back before that thread goes tight."
+  candice:
+    - "The spool keeps turning away. Pick one target we can all reach before we start chasing it."
+    - "Does anyone see where the loose thread ends? Say which foot it's near."
+    - "The mussel will close its gap. Tell us when you see it happen."
+  max:
+    - "The spool tucks behind its own flange. Watch the thin side when it turns."
+    - "If the thread takes tension, leave it alone. I want my fingers at the end of today."
+    - "The shell has one gap. The spool has a whole disc to hide behind. I'd start where I can get a hand in."
+  felix:
+    - "The spool moved before anything touched it. Was it reacting to our footsteps?"
+    - "The two valves shut at once. The spool only shows one side at a time."
+    - "I can track the loose thread until it crosses the dark half of the shell. After that I'm guessing."
+  riley:
+    - "The spool does the same thing I do when a teacher says they need one volunteer."
+    - "The mussel won't meet my eyes either, so I think this is officially awkward."
+    - "Hey, if you lost the thread, I can see it on this side. Let me go first."
+
+moon-salt-in-the-runners:
+  brock:
+    - "See the black trail? Stand clear while I watch the fork."
+    - "I'll face the fan. Tell me if the fork swings toward us."
+    - "Anybody go down on that black sand? I'll come back for you."
+  candice:
+    - "Somebody watch where the Sifter leaves that sand. I want to know whether the fan follows it."
+    - "Keep our route beside the tracks. I want to know who's last before we cross."
+    - "The fan's got three moving spokes. If you can only watch one, say which one."
+  max:
+    - "Black sand's running through the fork straight into the skater's path."
+    - "Those runners can still slide through the grit. Don't count on it stopping them."
+    - "Get around the broad end of the fork. The sockets are spilling behind it."
+  felix:
+    - "Is the skater choosing the dark trail or just crossing it?"
+    - "The grains fall through the fork. The ones behind it move level with the sand."
+    - "I can see the fan change direction. Did the Sifter change first?"
+  riley:
+    - "That's the dirtiest spot I've ever wanted to skate."
+    - "You watch the spokes for a second. I want to see what's coming out of that fork."
+    - "If the black sand gets in your shoes, we can hate that together when we get back."
+
+moon-wrong-high-water:
+  brock:
+    - "I'll stand in front of the wedge. Tell me what its foot does."
+    - "See the round base? Keep clear of whichever way it tips."
+    - "Can you get both feet down? This one looks like it shoves first and asks later."
+  candice:
+    - "Pick a place the shadow hasn't crossed. We can check where it moves from there."
+    - "I need one person to tell me if that foot lifts when we stop it."
+    - "Don't split up over a shadow. If it shows us a way through, we decide together."
+  max:
+    - "Base is round and the wedge is heavy. It's already got a lean."
+    - "If you can stop that wedge dead, the foot will want to go backward."
+    - "Look under it. There's light under half the foot already."
+  felix:
+    - "The shadow's moving faster than the wedge. Did the light move too?"
+    - "The line in the sand marks high water. There's no reason it should be the same line as the hour."
+    - "The foot tips when the wedge meets sand. Would it do the same against something that holds?"
+  riley:
+    - "We know what time it is now. It's get-out-of-the-shadow o'clock."
+    - "You can have a bad angle on a sundial, apparently. Come look from where I am."
+    - "I think the giant shiny clock is about to mark me late personally."
+
+moon-torn-mesh:
+  brock:
+    - "If the mesh catches your sleeve, stop. I'll get you loose."
+    - "That foam's coming shoulder first. I'll keep it away while you watch the net."
+    - "Nobody step in front of the cork. It's dragging too much behind it."
+  candice:
+    - "Check who's closest to the net before we move anywhere."
+    - "If the cork and the foam both close up, I want a path between us already picked."
+    - "Can you see where the torn edge ends? Tell us before anyone backs into it."
+  max:
+    - "That break in the mesh left a long loose thread. That's the one that'll catch."
+    - "Cork jaws, mineral line. Trying to snap it by hand is going to hurt."
+    - "There's a gap at the Yoke's bend. I'd work there while the net's still trailing."
+  felix:
+    - "The net's bigger than the gap it came out of. Does it fold or stretch?"
+    - "One edge of the mesh is ragged and the other isn't. I want to watch the ragged side."
+    - "Is the foam shielding the net or just moving beside it?"
+  riley:
+    - "That net looks like the one somebody cut down from the low hoop. This one wants its revenge."
+    - "If it gets your jacket, let it have the jacket. We'll get you another one."
+    - "I was prepared for a beach full of jellyfish. I don't know how to apologize to the jellyfish now."
+
+moon-edge-and-bead:
+  brock:
+    - "Those edges are out all the way around. Point me at the loop first."
+    - "I'll keep the crown in front of me. Watch the little bead if it gets past my feet."
+    - "How much room do you need to get around that rim?"
+  candice:
+    - "We can all see the points on the crown. Who has a clear line to the body with the bead?"
+    - "If we work around the same edge, say where you'll be standing first."
+    - "The clear one is easy to lose against the water. Keep somebody watching it."
+  max:
+    - "That ring's riding on its teeth. Grab anywhere and you're grabbing a tooth."
+    - "Get the loop clear before you go for the sharp one. It's already pulling that bead toward its head."
+    - "The ring tilts when the wedges hit uneven sand. That's the only flat I'm seeing."
+  felix:
+    - "The pale dot goes round the loop. The ring moves in the same direction without turning."
+    - "Did that tooth bend, or did the ring roll off it?"
+    - "Can you see where the bead stops? I can see the head when it slows down."
+  riley:
+    - "That thing found the only crown I'd be glad to lose at prom."
+    - "If the clear one gets behind the sharp one, give it a second. I can still see its bead."
+    - "Anybody else feel personally judged by the fact it wears the entire crown sideways?"
+
+moon-empty-arc:
+  brock:
+    - "Give the arch room on both sides. I can see the weight from here."
+    - "If the weight passes close, tell me where you felt it."
+    - "I'm taking a step back. You can take one too. That thing's got reach."
+  candice:
+    - "Call out where the swing ends before we pick where to cross."
+    - "I see the outline too. Let's make sure we're looking at the same one."
+    - "Meet out past the arch if it goes between us. Which side can you get to?"
+  max:
+    - "The weight goes wide and the frame stays put. That's a lot of strain on one bend."
+    - "Look where the bob actually stops. There's still something hanging past it."
+    - "No pin I can reach from here. Give me room to get around the back of the arch."
+  felix:
+    - "The outline's there after the bob leaves. Does it last as long on the other side?"
+    - "I want to count from the middle of the swing. The ends keep leaving me with two places to stop."
+    - "There are two outlines for one weight. I can see which one is moving."
+  riley:
+    - "It left a copy of itself where it stopped. That's an upsetting amount of homework."
+    - "Don't look through the arch if it's making you dizzy. You can watch the sand with me."
+    - "A swing set where you have to wait for both the seat and the idea of the seat."
+
+moon-lantern-channel:
+  brock:
+    - "You watch the bell. I'll keep an eye on what comes up to that lantern."
+    - "If that silver thing gets loose, give it room. Tell me which way it goes."
+    - "Keep together on the dry edge. I can hear the glass rattling from here."
+  candice:
+    - "Someone keep watching the lantern when the chime sounds. I want to know which moves first."
+    - "The figure's holding the light over the channel. Can we get everyone back to this bank?"
+    - "There's something loose inside the glass. Say where it goes if it gets out."
+  max:
+    - "There's a needle rattling around in that lantern. Look for the catch before he opens it."
+    - "I can see a seam in the glass. Keep the clay bell in sight while I look."
+    - "The chime's stuck at the lip and the needle's moving freely. I know which one I'd keep away from my face."
+  felix:
+    - "The rattle comes from the glass. The held note is from the clay."
+    - "That's a silver needle inside the lantern. Did it turn by itself?"
+    - "If the figure moves away, watch whether the sound goes with it. I want to know which one we can follow."
+  riley:
+    - "I was fine with being led by a light right up until it had something alive in it."
+    - "If you're hearing two things and can't place either, the low one is the bell. I can watch the light."
+    - "The little thing in the lantern has been trying to leave this party longer than we have."
+
+moon-whitewater-triad:
+  brock:
+    - "I've got the fan. Somebody keep the ribbon off the loop if you can."
+    - "Three of them, five of us. I still want to know who's watching our backs."
+    - "The ribbon and the bead are both headed inward. Anybody still out on that side?"
+  candice:
+    - "I want someone on the shell before it can reach either of the other two."
+    - "Tell me which one you have in sight. We can let the person with the clear angle call it."
+    - "We won't all be able to see through the spray. Say where the skater is each time it turns."
+  max:
+    - "Pull the wick away from the middle. That's where the ribbon can reach everything."
+    - "The ring's almost clear in whitewater. Track the milky bead instead."
+    - "The fan has three joints and the shell has one opening. I'll take the shell."
+  felix:
+    - "Can somebody watch where the ribbon goes? I'll watch where the bead goes."
+    - "The skater passes both of them on the same track. Has it taken a different one yet?"
+    - "I can see two things moving in the spray. The shell is the one I can still place."
+  riley:
+    - "Everybody brought a plus-one, and somehow we still have an odd number."
+    - "That skater's going to be all I can look at for a second. Can somebody take the shell?"
+    - "I'd call this synchronized skating if I thought any one of them had asked the others."
+
+moon-drum-on-the-flats:
+  brock:
+    - "That rope just took up the slack. Tell me where the loose ends are."
+    - "There's stone coming off the drum. Get clear of its feet and I'll watch the line."
+    - "I can carry a lot. If the line catches you, tell me before you try to drag it."
+  candice:
+    - "Who can see both ends of the rope? I want one person calling when it moves."
+    - "The plates are coming off on their own. Tell me where they land so we know where we can stand."
+    - "Leave the rope where it is. We can use it after we know it stays slack."
+  max:
+    - "See that plate lift when the drum turns? They're peeling right off the housing."
+    - "Too much tension for that little base. Get your feet away from the rope."
+    - "The drum's winding line from both sides. I'm looking for where the rope enters."
+  felix:
+    - "I counted two plates on the same side. Did one come off on the far side too?"
+    - "The rope on the left moved farther than the rope on the right. Is one end stuck?"
+    - "The drum just sped up without getting any smaller. That seems bad for the line."
+  riley:
+    - "Nobody volunteer for tug-of-war. I've seen what this class does with a rope."
+    - "The bright line's easy to see till it goes tight. I can point at the end if you want."
+    - "If it's a winch, there should be an off switch. I'm open to impolite guesses."
+
+moon-the-anchored-chorus:
+  brock:
+    - "Both hooks can swing. You stay on this side and I'll watch the far one."
+    - "That wave is standing on a pin of rock. Could use a spotter while I look at its feet."
+    - "Don't duck under the bell. There's as much hook behind it as in front."
+  candice:
+    - "The crest is sounding toward the anchor. Can we get to the hooks while they're still low?"
+    - "If we have to shout, keep it to a name and a direction. The bell can have the rest."
+    - "We've got two things to watch. Tell me whether you can see the crest or the flukes from there."
+  max:
+    - "Two hinges under that bell. Pinning one hook leaves the other free."
+    - "That wave's standing on a pretty small rock. I want a clear look underneath it."
+    - "The anchor's flukes swing apart. There'll be room between them for about half a second."
+  felix:
+    - "Is the sound starting in the crest or in the bell? I can feel both."
+    - "The whole wave sways on that one pin. I think the base is fixed."
+    - "One hook is higher than the other. Did both move on the note?"
+  riley:
+    - "I can tell the top one is the singer because everyone's waiting for it to finish."
+    - "If the bell is too loud, I'll tap your arm as soon as the wave moves."
+    - "That thing got the whole beach to listen to it. I'm glad I'm here with you guys."
+
+moon-the-dry-draw:
+  brock:
+    - "Anybody on loose stones, hold on to me. The wash is taking them backward."
+    - "See that ice at the edge? Pick up your feet while you can still feel them."
+    - "If you get pulled, tell me right away. I don't need you to be sure it's bad."
+  candice:
+    - "The stones are moving toward the cut. Set a meeting place back from its edge."
+    - "I need to know who has dry ground. Tell me before you try to get somebody else there."
+    - "We can wait one breath for people to get their footing. Watch the ice while we do."
+  max:
+    - "The wet part's gone and the stones are still sliding. Get onto something bigger."
+    - "Ice at the lip. Don't lean back on it, even if it looks thick."
+    - "Get off the shiny patch. The whole top layer's moving."
+  felix:
+    - "Those pebbles are going uphill. I checked the waterline twice."
+    - "Which moves first, the little stones or the ice at the edge?"
+    - "Keep an eye on the biggest pebble in reach. If it starts sliding, we picked the wrong ground."
+  riley:
+    - "I was going to say it's like a wave that chickened out. I think we should move now."
+    - "You can tell me if your feet are cold. I'll still take you seriously if they get colder."
+    - "See the rocks rolling backwards? Take my hand before we get to that part."
+
+moon-the-chalk-and-hammer:
+  brock:
+    - "The chalk can reach farther than I thought. I'll take the first step."
+    - "I'll keep the hammer in front of me. Who can still see the chalk?"
+    - "That feeler's drawing where we stand. Pick somewhere else to stand."
+  candice:
+    - "Can somebody tell us what the chalk just marked? Point if you can."
+    - "I want us away from the marks before either head comes down."
+    - "Whichever one we move on, give the person watching the chalk a chance to call it."
+  max:
+    - "The chalk puts a mark down and the gavel's built to land on it."
+    - "Look through the glass axle. You can see the heads aren't the same density."
+    - "There's a long feeler coming out of that shell. Follow it back to the joint."
+  felix:
+    - "The two gavel heads compress differently. Would they make the same mark?"
+    - "The chalk isn't drawing a line. It's stopping at individual spots."
+    - "Can you check which spot the feeler touched first? I want to see whether the hammer agrees."
+  riley:
+    - "He's marking the ground like somebody's about to call where our lockers go."
+    - "I was going to yell objection, but that gavel's got a second head."
+    - "Did it get chalk on you? Let me see. We can brush it off together."
+
+moon-the-spoiled-cut:
+  brock:
+    - "I'll watch those teeth. Take a step back from the stack of wafers."
+    - "If something hot drops, leave it. I'll tell you where it lands."
+    - "The mineral fingers are curling in. Anybody still standing in reach?"
+  candice:
+    - "Call out which wafer it takes. I want us looking at the right hand."
+    - "Let us know if something starts to smoke before you try to use it."
+    - "If the black stack falls, step back until we can see what landed where."
+  max:
+    - "The outside fingers fold over the wafers. Keep clear when that gap shuts."
+    - "The thin edge is smoking. Leave it alone till you can see what's burning."
+    - "Look at the spaces between the teeth. That's where those wafers keep slipping through."
+  felix:
+    - "Is it sorting the wafers by thickness? The dark ones all look scorched."
+    - "It holds the stack still even while the comb moves. That seems deliberate."
+    - "Did it start with the same number in both hands? I lost one when the smoke rose."
+  riley:
+    - "It sorts those burnt wafers with all the care I'd give the good chips."
+    - "The smoke's making it hard to see. I can tell you when the fingers start to close."
+    - "I think I know how the burnt end of a toaster waffle feels about me now."
+
+moon-the-harbor-closes:
+  brock:
+    - "I left a door once because two kids were on the wrong side of it. If this one starts closing, tell me where you need me. I'll tell you before I move."
+    - "That white pin's carrying the whole breakwater. I can take a side, but I need somebody to tell me who's around the other one."
+    - "Five of us came down to the water. Before we take a swing at that hinge, I want to know where all five of us go if it swings back."
+  candice:
+    - "Brock, I can see both slabs from here. Tell me where you want me counting people. We can hand this door off out loud this time."
+    - "If that hinge blocks the way home, we'll get everyone to the same side and decide what to do together. Whoever's at the back gets to speak first."
+    - "We told people we'd come back from the shore. Before we walk up to that pivot, I want to hear where each of you is going if it closes."
+  max:
+    - "I've fixed doors that only worked because everyone knew how to lift the handle. That pivot's carrying two slabs, and it's walking. Let me see what the white part does before anybody puts a hand on it."
+    - "When a hinge pin has this much weight on it, pulling it changes where the weight goes. See that slab on the near side? I want everybody clear of the whole swing before I touch anything."
+    - "Felix, look at the end of that pin with me. Tell me if I missed something while it's still just a guess. Once that slab moves, I won't have time to ask twice."
+  felix:
+    - "I can see the pivot turning. I can't yet tell which slab carries the load. Someone watch the near one while I check the far one, and then we'll decide."
+    - "At the showcase, I stopped Max to ask for another measurement after we'd both seen the problem. This time I only need to see whether that pin moves with the stone. Then we go."
+    - "There are two feet of clear sand at the end of that slab. That's the part I know. I haven't seen it swing all the way, so leave some of that room for being wrong."
+  riley:
+    - "If this door closes, you might hear me make a really great joke about it. That's me being scared. Tell me which side you're on so I can get to you."
+    - "I used to wedge the gym door open with my board so the freshmen could sneak in after practice. I don't have my board. I do have your hand if that thing starts to move."
+    - "Candice, I can keep us talking if the hinge gets loud. Give me the signal if you need the room, okay?"
+
+moon-tide-by-another-clock:
+  brock:
+    - "That bobbin keeps coming back to the same spot. If you cross when it passes, say who you're taking with you. I'll make sure the last person gets the same chance."
+    - "The black ribs make it hard to count heads through that frame. Everybody give me a name when I call. I'd rather ask now while I can still hear you."
+    - "That thing's keeping its own time. We can take one breath here for whoever needs it. Tell me when you're ready to move and I'll go with you."
+  candice:
+    - "At school I ran meetings by the clock because people had buses to catch. I don't think that thing cares who gets left standing. We'll move on a call everybody hears."
+    - "The bobbin crosses before I finish counting. Riley, will you keep an eye on my hand? I'd like somebody to know if I've lost the beat."
+    - "I promised my sister the first listen if I ever made something for the radio. I wish I could play her this sound and ask what she heard. From here it sounds like the same pass getting shorter."
+  max:
+    - "Look how little there is between those ribs and the bobbin. If the frame bends, the shuttle still has somewhere to go. Keep your hands out of the empty part."
+    - "I learned to check a machine by listening before I took the cover off. That one has no cover and I still can't hear what drives it. Give me a second at the end of its pass."
+    - "The ribs move a little every time the bobbin crosses. I want a second pair of eyes on the far edge. Go ahead and tell me if you see something different."
+  felix:
+    - "My cousin used to say the survey only worked if you checked the same light at the same hour. I can check the same place on that frame. I'm less sure the next pass takes the same time."
+    - "I counted the gap between two passes and missed what the bobbin did in the gap. Can somebody watch the black thread? I'll only watch the bobbin this time."
+    - "I was about to say it speeds up when we move. I have two passes and one of them was while I was backing up. Let's use what we can see right now."
+  riley:
+    - "My sibling always left a little space before a take so you could hear me push off. There's no space before that shuttle comes back. If you need a second anyway, ask me for one."
+    - "I want to do the countdown and I want to get it right. Candice, watch the far rib for me. Tell me if it moves while I'm counting."
+    - "That thing's making the sound I kept hearing the first night back at my desk. I can still move. Somebody say my name when it's time."
+
+moon-three-bars-across-the-sea:
+  brock:
+    - "I count three bars and one slot at the bottom. I'm watching low. I need somebody I trust to tell me when to get out from under the rest."
+    - "If one of you gets caught when those bars come down, call for help while we can still see you. Let the rest of us decide how to reach you. I'm trying to remember that part too."
+    - "That wall's high enough I can't see what's behind it. I'll walk up with whoever wants a look, and I'll wait here if we need another plan. Who's got one?"
+  candice:
+    - "Three bars on the wall, one opening at the base. I want a person watching each. Before we go any closer, tell me what job I've left out."
+    - "Somebody cut that slot just big enough to pass something through. If anything comes to it, let us see before you decide what it wants. People at the back get to know too."
+    - "We can name a way back to school from here. I need each of you to know it before we get out of sight of the shore. That thing doesn't get to decide where we meet again."
+  max:
+    - "Those three bars have one feed at the foot. Let's see what goes into the slot before we start yanking on black glass. I learned a lot about breaking somebody else's tools that way."
+    - "The pale pieces sit proud of the face. They're made to move, and a wall that big can hold a lot more weight than my bench. Watch the end of a bar while I get a look low down."
+    - "I can show you what to look for in that slot. If you'd rather keep your eyes on the bars, tell me. I don't want you taking a job just because I shoved the tools at you."
+  felix:
+    - "The three bars look the same from here. The slot looks offset from all of them. Before I guess how they connect, I want someone watching the base while I watch the top."
+    - "I can count three marks. I can't tell whether they land together. If they start lifting while I'm still counting, tell me to move."
+    - "The marks are easier to see than the slot. That's a good way to miss whatever's moving down there. I used to pick my mystery suspect that way."
+  riley:
+    - "There was a big black backdrop at the fundraiser and a slit at the bottom where you could see someone's shoes. Can you watch that slot with me? This feels like waiting for a worse entrance."
+    - "One, two, three bars. If you're stuck looking up at them, pick a spot lower down. I can watch the big stuff while you get your feet back."
+    - "I know everyone looks at the big thing first. I'd like to see who has to get near that little opening. If there's somebody down there, let's see their face before we decide anything."
+
+moon-the-cup-wager:
+  brock:
+    - "Give the cup room to tip. I don't want anybody finding out what that red stuff weighs."
+    - "Anybody downwind of that pool? Come over next to me."
+    - "I'll keep an eye on the spill. Somebody make sure I still have dry ground to step back on."
+  candice:
+    - "We agreed to face the cup. We can still decide how close we stand to it."
+    - "Tell me if the red brine gets across our way back. We can change where we stand."
+    - "The liquid's going back through the cracks. Who can watch the base while we move?"
+  max:
+    - "The cracks run right into the cup's foot. Don't lean on it."
+    - "Watch the rim. The pool rises on the side it wants to throw."
+    - "See the brine running down the outside? Most of it's turning back in at the foot."
+  felix:
+    - "Is the pool leaking, or is it returning through those cracks?"
+    - "The cup tipped and the brine came back to the same line. Did we see where the rest went?"
+    - "I can tell it by the red color until it hits the sand. Tell me if you can still see it after that."
+  riley:
+    - "I was going to call it cherry. The smell changed my mind."
+    - "If the cup spills, you can be more worried about your shoes later. Right now just step toward me."
+    - "I meant wager like a dollar or lunch tomorrow. I would love to live long enough to regret betting lunch."
+
+moon-trial-of-the-ill-knot:
+  brock:
+    - "I've got the hook in sight. Tell me when that cup's about to jump."
+    - "Kelp's loose on that side. Keep your feet out of it till I can see where it ends."
+    - "If you get caught in a loop, say where. I'll come to that side."
+  candice:
+    - "Say which one you can see through the kelp. I want somebody keeping track of the legs."
+    - "We came for this trial together. Let me hear from the person nearest the hook before we move."
+    - "Pick a point the cup can't land on while we work around the Diver."
+  max:
+    - "Glass hook in the middle of the folds. That's what the knots are holding closed."
+    - "There are three tips under that cup and a wide sweep on the hook. Give yourself a place to back out."
+    - "If the Diver trails kelp, let it go slack before you try to get it off you."
+  felix:
+    - "I can see the hook through one loop. Does it stay there when the hood turns?"
+    - "The cup has to dip before all three tips leave the sand. Watch whether the Diver moves on the dip."
+    - "The knots catch on each other even in the water. I can't tell how much loose kelp is behind them."
+  riley:
+    - "I'd ask the hood what's under there if the answer weren't so obviously a hook."
+    - "If you get one of those knots on your shoe, I'll wait up. Nobody here is judging your dismount."
+    - "The cup's got a cleaner stance than I do. Somebody watch the hook while I fix that."

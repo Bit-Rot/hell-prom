@@ -2,7 +2,7 @@ import {cards, events} from './content.mjs';
 import {actAt} from './campaign-map.mjs';
 import {encounterPools, encounters, foes, legacyEncounterPools} from './encounters.mjs';
 import {restoreDialogue} from './dialogue.mjs';
-import {dialogueScenes as publishedScenes} from './dialogue-scenes.mjs';
+import {combatDialogue as publishedCombatDialogue, dialogueScenes as publishedScenes} from './dialogue-scenes.mjs';
 import {Game, randomFromState, seededRandom} from './game.mjs';
 import {GameplayTags, normalizeTags} from './gameplay-tags.mjs';
 import {normalizeProgression} from './progression.mjs';
@@ -93,7 +93,7 @@ function decodeEncounterStream(saved, items, legacyItems) {
 const eventIndex = event => event === undefined ? undefined : events.indexOf(event);
 
 export function encodeRun(game) {
-  const {pool, relicPool, battle, encounterStreams, eventStream, event, tags, dialogueScenes, dialogueRng, ...state} = game;
+  const {pool, relicPool, battle, encounterStreams, eventStream, event, tags, dialogueScenes, combatDialogue, dialogueRng, ...state} = game;
   state.runTags = tags.runEntries();
   const rngs = Object.fromEntries(RNG_KEYS.map(key => {
     const random = state[key];
@@ -127,7 +127,9 @@ function restoreCardReferences(game) {
   }
 }
 
-export function decodeRun(json, {permanentTags, dialogueScenes = publishedScenes} = {}) {
+export function decodeRun(json, {
+  permanentTags, dialogueScenes = publishedScenes, combatDialogue = publishedCombatDialogue,
+} = {}) {
   try {
     const saved = JSON.parse(json,decodeCollections);
     if (saved?.version !== PARTY_RUN_VERSION) return null;
@@ -155,6 +157,7 @@ export function decodeRun(json, {permanentTags, dialogueScenes = publishedScenes
     const {starters, ...content} = buildRunContent(state.characterIds,state.unlockIds);
     const game = Object.assign(Object.create(Game.prototype),state,random,content,{
       dialogueScenes,
+      combatDialogue,
       dialogueRng:saved.dialogueRng === undefined ? seededRandom(state.map.dropRng + ':dialogue') : decodeRandom(saved.dialogueRng),
       dialogue:state.dialogue ?? null,
       tags:new GameplayTags({runTags,permanentTags}),

@@ -6,7 +6,8 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {test} from 'node:test';
 import {frontier} from '../campaign-map.mjs';
-import {dialogueScenes} from '../dialogue-scenes.mjs';
+import {combatDialogue, dialogueScenes} from '../dialogue-scenes.mjs';
+import {eldritchEncounters} from '../eldritch-catalogue.mjs';
 import {currentDialogue, dialogueAction} from '../dialogue.mjs';
 import {Game, seededRandom} from '../game.mjs';
 import {decodeRun, encodeRun} from '../run-storage.mjs';
@@ -51,6 +52,7 @@ test('dialogue validation rejects broken references, cues, cycles and missing fa
   invalid(camp, scene => { scene.beats[1].segments[1].sound = 'missing'; }, /unknown sound/);
   invalid(camp, scene => { scene.beats[1].segments[1].focus = 'brock'; }, /focus must be in the cast/);
   invalid(opening, scene => { scene.beats[2].variants.forEach(v => { v.when = [{party:'riley'}]; }); }, /unconditional variant/);
+  invalid(camp, scene => { scene.combatFallback = true; }, /used on a battle scene/);
   invalid(choice, scene => { scene.skippable = true; }, /skippable scene/);
   invalid(choice, scene => { scene.beats[1].options.pop(); }, /unconditional choice/);
   invalid(choice, scene => { scene.trigger.when = [{party:'missing'}]; }, /unknown party member/);
@@ -120,7 +122,7 @@ test('camp and Candlewater run on each matching entry and return control to thei
   assert.equal(game.tags.hasRunTag('heard-lantern-rattle'), false);
   advance(game);
   assert.equal(currentDialogue(game).segments[1].sound, 'lantern-rattle');
-  const camp = decodeRun(encodeRun(game));
+  const camp = decodeRun(encodeRun(game), {combatDialogue:{}});
   assert.equal(currentDialogue(camp).beat, 'rattle');
   finish(camp);
   assert.equal(camp.tags.hasRunTag('heard-lantern-rattle'), true);
@@ -167,8 +169,10 @@ test('skipping a camp does not grant the tag and an older save can enter future 
   assert.ok(dialogueAction(game, 'dialogue-skip'));
   assert.equal(game.tags.hasRunTag('heard-lantern-rattle'), false);
   assert.ok(game.camp(true));
+  const rolls = [.4, .65, .01];
+  game.dialogueRng = () => rolls.shift();
   assert.ok(game.explore('1,0'));
-  assert.equal(currentDialogue(game).beat, 'first-time');
+  assert.equal(currentDialogue(game).text, combatDialogue['parish-candlewater'].felix[0].text);
 });
 
 test('pending choices persist, filter by party and both tag scopes, and have two outcomes', () => {
@@ -222,5 +226,121 @@ test('campaign traces contain dialogue steps and the CLI exposes eligible choice
   assert.deepEqual(response.state.dialogue.choices, [['take', 'Take it.'], ['leave', 'Leave it here.']]);
   assert.equal(session.act('dialogue-choose:leave', 1).state.dialogue.text, 'Leave a mark so we can find it later.');
   assert.equal(session.trace.steps[1].visible.dialogue.beat, 'empty-handed');
+  assert.equal(replayEngine(session.trace).ok, true);
+});
+
+
+const combatRun = (seed, scenes = []) =>
+  new Game(seededRandom(seed), undefined, undefined, undefined, {dialogueScenes:scenes, combatDialogue});
+
+test('every campaign fight can pick two different speakers commenting on its own opening formation', () => {
+  for (const [id, encounter] of Object.entries(eldritchEncounters)) {
+    const game = combatRun(id);
+    game.dialogueRng = () => .99;
+    assert.ok(game.startBattle(id));
+    const first = currentDialogue(game);
+    assert.equal(first.scene, 'combat-' + id);
+    assert.deepEqual(first.cast.left, ['riley', 'felix']);
+    assert.deepEqual(first.cast.right, [...new Set(encounter.enemies)].slice(0, 2));
+    assert.equal(first.text, combatDialogue[id].riley[2]);
+    assert.equal(game.endTurn(), false);
+    advance(game);
+    assert.equal(currentDialogue(game).text, combatDialogue[id].felix[2]);
+    advance(game);
+    assert.equal(currentDialogue(game), null);
+    assert.equal(game.battle.turn, 1);
+  }
+});
+
+test('ordinary fights can open with zero, one or two speakers and bosses always speak twice', () => {
+  for (const [id, chance, count] of [
+    ['parish-latched-crossing', .19, 0],
+    ['parish-latched-crossing', .2, 1],
+    ['parish-latched-crossing', .6, 2],
+    ['parish-two-tolls', .19, 2],
+  ]) {
+    const game = combatRun(id);
+    let draws = 0;
+    game.dialogueRng = () => {
+      draws++;
+      return chance;
+    };
+    assert.ok(game.startBattle(id));
+    assert.equal(game.dialogue?.combatLines.length ?? 0, count);
+    assert.equal(draws, count * 2 + Number(eldritchEncounters[id].tier !== 'boss'));
+    finish(game);
+    assert.equal(draws, count * 2 + Number(eldritchEncounters[id].tier !== 'boss'));
+  }
+  const game = combatRun('party-filter');
+  game.characterIds = ['candice'];
+  assert.ok(game.startBattle('parish-two-tolls'));
+  assert.deepEqual(currentDialogue(game).cast.left, ['candice']);
+  advance(game);
+  assert.equal(currentDialogue(game), null);
+});
+
+test('a combat save keeps both selections without using combat or encounter randomness', () => {
+  const game = combatRun('boss-save');
+  const control = start('boss-save', []);
+  const encounter = 'moon-tide-by-another-clock';
+  for (const model of [game, control]) assert.ok(model.startBattle(encounter));
+  assert.equal(game.rng.getState(), control.rng.getState());
+  assert.equal(game.enemyRng.getState(), control.enemyRng.getState());
+  assert.deepEqual(game.battle, {...control.battle, aiRng:game.battle.aiRng});
+  const save = encodeRun(game);
+  const loaded = decodeRun(save);
+  assert.deepEqual(currentDialogue(loaded), currentDialogue(game));
+  assert.deepEqual(loaded.dialogue.combatLines, game.dialogue.combatLines);
+  assert.equal(loaded.dialogueRng.getState(), game.dialogueRng.getState());
+  assert.equal(Object.hasOwn(JSON.parse(save).state, 'combatDialogue'), false);
+  for (const model of [loaded, game]) advance(model);
+  assert.deepEqual(currentDialogue(loaded), currentDialogue(game));
+  assert.deepEqual(currentDialogue(decodeRun(encodeRun(loaded))), currentDialogue(game));
+  for (const model of [loaded, game]) advance(model);
+  assert.equal(loaded.dialogue, null);
+  assert.equal(game.dialogue, null);
+  assert.equal(game.dialogueRng.getState(), loaded.dialogueRng.getState());
+
+  const broken = JSON.parse(save);
+  broken.state.dialogue.combatLines[0][1] = 99;
+  const fallback = decodeRun(JSON.stringify(broken));
+  assert.equal(fallback.dialogue, null);
+  assert.equal(fallback.phase, 'battle');
+});
+
+test('Candlewater can recall the campfire in its Felix pool and old scripted saves still resume', () => {
+  const id = 'parish-candlewater';
+  const variant = combatDialogue[id].felix.findIndex(line => typeof line === 'object');
+  assert.ok(variant >= 0);
+  const {runTag, text, taggedText} = combatDialogue[id].felix[variant];
+  for (const heard of [false, true]) {
+    const game = combatRun('combat-lantern', dialogueScenes);
+    finish(game);
+    if (heard) game.tags.addRunTag(runTag);
+    const rolls = [.4, .65, (variant + .5) / 3];
+    game.dialogueRng = () => rolls.shift();
+    assert.ok(game.startBattle(id));
+    assert.equal(currentDialogue(game).scene, 'combat-' + id);
+    assert.equal(currentDialogue(game).text, heard ? taggedText : text);
+    advance(game);
+    assert.equal(currentDialogue(game), null);
+  }
+
+  const old = start('scripted-candlewater');
+  finish(old);
+  old.tags.addRunTag(runTag);
+  assert.ok(old.startBattle(id));
+  const loaded = decodeRun(encodeRun(old));
+  assert.equal(currentDialogue(loaded).scene, 'candlewater');
+  assert.equal(currentDialogue(loaded).beat, 'heard');
+});
+
+test('new CLI traces record and replay random combat dialogue', () => {
+  const session = new PlaySession(gameSpec('boss-lines', {}, {encounter:'archive-writ-of-two-hands'}), null);
+  const opening = session.state();
+  assert.match(opening.state.dialogue.scene, /^combat-/);
+  assert.deepEqual(opening.actions, ['dialogue-advance', 'dialogue-skip']);
+  assert.ok(session.act('dialogue-advance', 0).state.dialogue);
+  assert.equal(session.act('dialogue-advance', 1).state.dialogue, undefined);
   assert.equal(replayEngine(session.trace).ok, true);
 });

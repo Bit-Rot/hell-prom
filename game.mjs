@@ -126,7 +126,7 @@ export function canUpgrade(card) {
 }
 
 export class Game {
-  constructor(rng = Math.random, selection = playableIds, startingStats = {}, unlocks = [], {permanentTags, dialogueScenes = []} = {}) {
+  constructor(rng = Math.random, selection = playableIds, startingStats = {}, unlocks = [], {permanentTags, dialogueScenes = [], combatDialogue = {}} = {}) {
     const {starters, ...content} = buildRunContent(selection,unlocks);
     this.tags = new GameplayTags({permanentTags, runTags:partyTraitTags(content.characterIds)});
     Object.assign(this,content);
@@ -136,6 +136,7 @@ export class Game {
     this.enemyRng = seededRandom(seed + ':enemy-moves');
     this.dialogueRng = seededRandom(seed + ':dialogue');
     this.dialogueScenes = dialogueScenes;
+    this.combatDialogue = combatDialogue;
     this.dialogue = null;
     this.map = createCampaign(seed);
     this.encounterStreams = encounterPools.map((pools,act) => Object.fromEntries(

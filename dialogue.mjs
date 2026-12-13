@@ -1,4 +1,4 @@
-import {foes} from './encounters.mjs';
+import {encounters, foes} from './encounters.mjs';
 import {playableCharacters} from './roster.mjs';
 
 export const castLimits = {left:5, right:2};
@@ -64,12 +64,68 @@ function resolveBeat(game, scene, id) {
   game.dialogue = null;
 }
 
+function combatSceneId(encounter) {
+  return 'combat-' + encounter;
+}
+
+function combatScene(game, picks) {
+  const encounter = game.battle?.encounter;
+  const pool = game.combatDialogue[encounter];
+  if (!pool || !Array.isArray(picks) || !picks.length || picks.length > 2) return null;
+  const speakers = new Set();
+  const beats = [];
+  for (const pick of picks) {
+    if (!Array.isArray(pick)) return null;
+    const [speaker, variant] = pick;
+    if (speakers.has(speaker) || !game.characterIds?.includes(speaker) ||
+        !Number.isInteger(variant) || !pool[speaker]?.[variant]) return null;
+    speakers.add(speaker);
+    const line = pool[speaker][variant];
+    const text = typeof line === 'string' ? line :
+      game.tags.hasRunTag(line.runTag) ? line.taggedText : line.text;
+    beats.push({id:speaker, type:'line', speaker, segments:[{text}]});
+  }
+  const enemies = game.battle.enemies.map(enemy => enemy.key);
+  return {
+    id:combatSceneId(encounter), trigger:{on:'battle', encounter}, skippable:true,
+    cast:{left:[...speakers], right:[...new Set(enemies)].slice(0, castLimits.right)}, beats,
+  };
+}
+
+export function activeDialogueScene(game) {
+  const {scene, combatLines} = game.dialogue;
+  if (combatLines === undefined) return game.dialogueScenes.find(entry => entry.id === scene);
+  if (scene === combatSceneId(game.battle?.encounter)) return combatScene(game, combatLines);
+}
+
+function pickCombatLines(game, encounter, pool) {
+  const available = game.characterIds?.filter(id => Object.hasOwn(pool, id)) ?? [];
+  if (!available.length) return [];
+  const boss = encounters[encounter].tier === 'boss';
+  const roll = boss ? 1 : game.dialogueRng();
+  // Leave one in five ordinary fights uninterrupted, and split the rest evenly.
+  const count = Math.min(available.length, roll < .2 ? 0 : roll < .6 ? 1 : 2);
+  return Array.from({length:count}, () => {
+    const index = Math.floor(game.dialogueRng() * available.length);
+    const [speaker] = available.splice(index, 1);
+    return [speaker, Math.floor(game.dialogueRng() * pool[speaker].length)];
+  });
+}
+
 export function enterDialogue(game, on, encounter) {
-  const scene = game.dialogueScenes.find(({trigger}) =>
-    trigger.on === on && trigger.encounter === encounter && matches(game, trigger.when));
+  const pool = on === 'battle' ? game.combatDialogue[encounter] : undefined;
+  let scene = game.dialogueScenes.find(({trigger, combatFallback}) =>
+    trigger.on === on && trigger.encounter === encounter && matches(game, trigger.when) &&
+    !(pool && combatFallback));
+  let combatLines;
+  if (!scene && pool) {
+    combatLines = pickCombatLines(game, encounter, pool);
+    scene = combatScene(game, combatLines);
+  }
   if (!scene) return;
   game.dialogue = {
     scene:scene.id, beat:null, path:[], history:[], expressions:{}, focus:null, options:[],
+    ...(combatLines ? {combatLines} : {}),
   };
   resolveBeat(game, scene, scene.beats[0].id);
 }
@@ -77,7 +133,7 @@ export function enterDialogue(game, on, encounter) {
 export function currentDialogue(game) {
   const state = game?.dialogue;
   if (!state) return null;
-  const scene = game.dialogueScenes.find(scene => scene.id === state.scene);
+  const scene = activeDialogueScene(game);
   const beat = findBeat(scene, state.beat);
   const segments = lineSegments(beat, state.path.at(-1)) ?? [];
   return {
@@ -97,7 +153,7 @@ export function dialogueAction(game, action, value) {
     return true;
   }
   const state = game.dialogue;
-  const scene = game.dialogueScenes.find(scene => scene.id === state.scene);
+  const scene = activeDialogueScene(game);
   const beat = findBeat(scene, state.beat);
   if (action === 'dialogue-choose') {
     const choice = view.choices.find(option => option.id === value);
@@ -119,7 +175,7 @@ export function dialogueAction(game, action, value) {
 export function restoreDialogue(game) {
   const state = game.dialogue;
   if (!state) return;
-  const scene = game.dialogueScenes.find(scene => scene.id === state.scene);
+  const scene = activeDialogueScene(game);
   const beat = findBeat(scene, state.beat);
   const expectedPhase = {opening:'map', camp:'camp', battle:'battle'}[scene?.trigger.on];
   const validStep = step => {

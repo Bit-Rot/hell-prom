@@ -2,20 +2,22 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {extname} from 'node:path';
+import {combatDialogue as publishedCombat, dialogueScenes as publishedScenes} from '../dialogue-scenes.mjs';
 
 const require = createRequire(import.meta.url);
 const mime = {'.html':'text/html', '.css':'text/css', '.mjs':'text/javascript', '.webp':'image/webp', '.png':'image/png', '.wav':'audio/wav'};
 const root = new URL('../', import.meta.url);
 
-export async function openHarness({dialogueScenes} = {}) {
+export async function openHarness({dialogueScenes = publishedScenes, combatDialogue = publishedCombat} = {}) {
   const {chromium} = require(process.env.PLAYWRIGHT_CORE ?? 'playwright-core');
   const browser = await chromium.launch({executablePath:process.env.CHROME_BIN});
   const server = createServer(async (request, response) => {
     try {
       const path = new URL(request.url, 'http://localhost').pathname;
-      if (path === '/dialogue-scenes.mjs' && dialogueScenes !== undefined) {
+      if (path === '/dialogue-scenes.mjs' && (dialogueScenes !== publishedScenes || combatDialogue !== publishedCombat)) {
         response.writeHead(200, {'content-type':'text/javascript'})
-          .end('export const dialogueScenes = ' + JSON.stringify(dialogueScenes));
+          .end('export const dialogueScenes = ' + JSON.stringify(dialogueScenes) + ';\n' +
+            'export const combatDialogue = ' + JSON.stringify(combatDialogue) + ';\n');
         return;
       }
       const file = new URL('.' + (path === '/' ? '/index.html' : path), root);

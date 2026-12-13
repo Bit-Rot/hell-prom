@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
+import {currentDialogue, dialogueAction} from '../dialogue.mjs';
+import {combatDialogue} from '../dialogue-scenes.mjs';
+import {Game, seededRandom} from '../game.mjs';
 import {playableIds} from '../roster.mjs';
-import {RUN_KEY} from '../run-storage.mjs';
+import {encodeRun, RUN_KEY} from '../run-storage.mjs';
 import {action, activate, openHarness, phase, revealDialogueLine} from '../tools/browser-harness.mjs';
 import {readScene} from '../tools/build-dialogue.mjs';
 
@@ -162,7 +165,7 @@ async function shipped(browser, base, width, height) {
     await press('camp', 'rest');
 
     await press('explore', '1,0');
-    await beat('candlewater', 'heard');
+    await beat('combat-parish-candlewater', 'max');
     const enemy = overlay.locator('.dialogue-cast[data-side="right"] img[data-character="parish-wicklimpet"]');
     await enemy.waitFor();
     assert.match(await enemy.getAttribute('src'), /parish-wicklimpet\.webp$/);
@@ -171,16 +174,50 @@ async function shipped(browser, base, width, height) {
     assert.equal(await page.locator('.turn-label').innerText(), 'Turn 1');
     await action(page, 'end-turn').evaluate(button => button.click());
     assert.equal(await page.locator('.turn-label').innerText(), 'Turn 1');
-    await revealed.waitFor();
+    await advance();
+    await beat('combat-parish-candlewater', 'candice');
+    await revealDialogueLine(page);
+    assert.equal(await revealed.textContent(), combatDialogue['parish-candlewater'].candice[0]);
     await capture('candlewater-' + width);
     await next();
-    await beat('candlewater', 'feet');
-    await advance();
     assert.equal(await overlay.isVisible(), false);
     assert.equal(await phase(page), 'battle');
     assert.equal(await page.locator('.turn-label').innerText(), 'Turn 1');
     await press('end-turn');
     assert.equal(await page.locator('.turn-label').innerText(), 'Turn 2');
+
+    const boss = new Game(seededRandom('final-boss-portraits'), undefined, undefined, undefined, {combatDialogue});
+    boss.map.turn = 47;
+    boss.encounterStreams[2].boss.bag = ['moon-three-bars-across-the-sea'];
+    const snapshot = encodeRun(boss);
+    assert.ok(boss.startBoss());
+    const first = currentDialogue(boss);
+    assert.ok(dialogueAction(boss, 'dialogue-advance'));
+    const second = currentDialogue(boss);
+    assert.notEqual(first.speaker, second.speaker);
+    await page.evaluate(([key, value]) => localStorage.setItem(key, value), [RUN_KEY, snapshot]);
+    await page.reload();
+    await press('continue-run');
+    await press('boss');
+    await beat(first.scene, first.beat);
+    await revealDialogueLine(page);
+    assert.equal(await revealed.textContent(), first.text);
+    assert.deepEqual((await plot()).map(([id]) => id), [...first.cast.left, ...first.cast.right]);
+    const panelBounds = await overlay.locator('.dialogue-panel').boundingBox();
+    assert.ok(panelBounds.y > 0 && panelBounds.y + panelBounds.height <= height);
+    await page.waitForFunction(() => [...document.querySelectorAll('#dialogue img')].every(img => img.complete && img.naturalWidth));
+    await capture('boss-' + width);
+    await page.reload();
+    await press('continue-run');
+    await beat(first.scene, first.beat);
+    assert.equal(await revealed.textContent(), first.text);
+    await next();
+    await beat(second.scene, second.beat);
+    await revealDialogueLine(page);
+    assert.equal(await revealed.textContent(), second.text);
+    await next();
+    assert.equal(await overlay.isVisible(), false);
+    assert.equal(await page.locator('.turn-label').innerText(), 'Turn 1');
     assert.deepEqual(errors, []);
   } finally {
     await page.close();
@@ -189,7 +226,7 @@ async function shipped(browser, base, width, height) {
 
 async function choices() {
   const scene = await readScene(new URL('./fixtures/dialogue-choice.yml', import.meta.url));
-  const {browser,server,base} = await openHarness({dialogueScenes:[scene]});
+  const {browser,server,base} = await openHarness({dialogueScenes:[scene], combatDialogue:{}});
   try {
     for (const [option, outcome, tag] of [['take','carry','took-lantern'], ['leave','empty-handed','left-lantern']]) {
       const {page,press,overlay,beat,save,capture,errors} = await campaign(browser, base, 390, 844, 'choice-test');

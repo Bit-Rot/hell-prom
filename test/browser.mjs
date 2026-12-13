@@ -10,13 +10,18 @@ import {action, activate as press, die, openHarness, phase, revealDialogueLine} 
 const {browser, server, base:localBase} = await openHarness();
 const base = process.env.EMBER_ODDS_URL ?? localBase;
 
-async function activate(page, locator) {
-  await press(page, locator);
-  const dialogue = page.locator('#dialogue:not([hidden])');
-  while (await dialogue.count()) {
+const activeDialogue = page => page.locator('#dialogue:not([hidden])');
+
+async function finishDialogue(page) {
+  while (await activeDialogue(page).count()) {
     await revealDialogueLine(page);
     await press(page, action(page, 'dialogue-advance'));
   }
+}
+
+async function activate(page, locator) {
+  await press(page, locator);
+  await finishDialogue(page);
 }
 
 const errors = [];
@@ -287,7 +292,7 @@ async function checkGallery(width,height) {
     const model = new Game(seededRandom(seed));
     const reach = frontier(model.map);
     const tile = model.map.tiles.find(entry => reach.has(entry.id) && entry.kind === 'normal');
-    await action(page,'explore',tile.id).click();
+    await activate(page,action(page,'explore',tile.id));
     await page.locator('.dice-tray .die').first().press('Enter');
     assert.equal(await page.locator('.die.selected').count(),1);
   }
@@ -655,14 +660,15 @@ try {
         return original.call(this,entry,value);
       };
     },PROFILE_KEY);
-    await go('explore',tile.id);
+    await press(page,action(page,'explore',tile.id));
     assert.equal(await phase(page),'battle');
     assert.match(await page.locator('#storage-notice').innerText(),/Progression could not be saved/);
     assert.equal(await stored(RUN_KEY),JSON.stringify(oldRun));
     assert.deepEqual(await tagPresence('visited-opening'),[true,false]);
     assert.deepEqual(await tagPresence('opened-expedition'),[true,true]);
 
-    await go('end-turn');
+    if (await activeDialogue(page).count()) await finishDialogue(page);
+    else await go('end-turn');
     assert.ok(await page.locator('#storage-notice').isHidden());
     const savedProfile = decodeProfile(await stored(PROFILE_KEY));
     assert.deepEqual(savedProfile.permanentTags,['already-known','granted-in-another-tab','opened-expedition']);
@@ -845,7 +851,7 @@ try {
     const {seed,game,tile,wait} = fightFixture('Silt Shoe attack',
       (enemy,move) => enemy.key === 'parish-siltshoe' && move.damage === 3);
     const page = await open(seed,390,844);
-    await action(page,'explore',tile.id).tap();
+    await activate(page,action(page,'explore',tile.id));
     for (let turn = 0; turn < wait; turn++) await action(page,'end-turn').tap();
     const enemy = page.getByRole('button',{name:'Target Silt Shoe'});
     assert.equal(await enemy.locator('.intent').innerText(),'3');
@@ -863,7 +869,7 @@ try {
     const {seed,tile} = fightFixture('Brine Pendulum reroll',
       (enemy,move) => enemy.key === 'parish-brinependulum' && move.damage === 4,opening);
     const page = await open(seed,390,844,{openingEncounter:opening});
-    await action(page,'explore',tile.id).tap();
+    await activate(page,action(page,'explore',tile.id));
     const enemy = page.getByRole('button',{name:'Target Brine Pendulum'});
     const intent = enemy.locator('.intent');
     const strength = enemy.locator('[aria-label="Strength 2"]');
@@ -1080,7 +1086,7 @@ try {
     const opening = 'parish-seal-and-sluice';
     const {seed,game,tile,wait} = fightFixture('Stunned',(enemy,move) => move.status?.id === 'stunned',opening);
     const phone = await open(seed,390,844,{openingEncounter:opening});
-    await action(phone,'explore',tile.id).tap();
+    await activate(phone,action(phone,'explore',tile.id));
     for (let turn = 0; turn < wait; turn++) await action(phone,'end-turn').tap();
     assert.equal(await phone.locator('[data-intent="card-status"]').first().getAttribute('title'),'Stunned on 1 card next turn');
     await action(phone,'end-turn').tap();

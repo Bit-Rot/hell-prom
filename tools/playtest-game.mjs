@@ -4,7 +4,7 @@ import {cards} from '../content.mjs';
 import {buildRunContent, normalizeUnlockIds, playableIds, unlockCardIds} from '../roster.mjs';
 import {encounters} from '../encounters.mjs';
 import {currentDialogue, dialogueAction} from '../dialogue.mjs';
-import {dialogueScenes} from '../dialogue-scenes.mjs';
+import {combatDialogue, dialogueScenes} from '../dialogue-scenes.mjs';
 import {enemyIntentKinds, intentDetails} from '../enemy-rules.mjs';
 import {Game, canUpgrade, countdownCost, enemyIntent, seededRandom, slotRules} from '../game.mjs';
 import {relics} from '../relics.mjs';
@@ -24,7 +24,8 @@ export function gameSpec(seed, stats = {}, fixture = null, unlockIds = []) {
   for (const id of unlockIds) {
     if (!unlockCardIds.includes(id)) throw new Error('Unknown unlock ID ' + JSON.stringify(id));
   }
-  return {seed, characterIds:[...playableIds], unlockIds:normalizeUnlockIds(unlockIds), stats:startingStats(stats), fixture, dialogue:true};
+  return {seed, characterIds:[...playableIds], unlockIds:normalizeUnlockIds(unlockIds), stats:startingStats(stats), fixture,
+    dialogue:true, combatDialogue:true};
 }
 
 export function legalMoves(game) {
@@ -436,7 +437,9 @@ export class PlaySession {
     if (selection === undefined) throw new Error('Playtest specification is missing its character selection');
     const scenes = spec.dialogue !== true ? [] : spec.dialogueFixture ? [spec.dialogueFixture] :
       spec.fixture ? dialogueScenes.filter(scene => scene.trigger.on !== 'opening') : dialogueScenes;
-    this.game = new RecordedGame(seededRandom(spec.seed), selection, spec.stats, spec.unlockIds, {dialogueScenes:scenes});
+    const combat = spec.dialogue === true && spec.combatDialogue === true && !spec.dialogueFixture ? combatDialogue : {};
+    this.game = new RecordedGame(seededRandom(spec.seed), selection, spec.stats, spec.unlockIds,
+      {dialogueScenes:scenes, combatDialogue:combat});
     const {characterIds,unlockIds} = this.game;
     const runSpec = characterIds ? {...spec,characterIds,unlockIds} : spec;
     this.trace = {schema, driver:playDriver, variant, revision, spec:runSpec, steps:[]};

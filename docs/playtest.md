@@ -84,7 +84,8 @@ The engine can replay campaign and fixture traces, including older solo runs.
 Chromium replay supports Hell-Prom party campaigns and uses `CHROME_BIN` and
 `PLAYWRIGHT_CORE` as in the browser tests. It checks the recorded actions
 against the visible game state. New traces record dialogue actions and
-checkpoints. Traces recorded before dialogue replay with their original
+checkpoints. Traces recorded before combat remarks keep their original
+scripted scenes. Traces recorded before scripted dialogue replay with the
 dialogue-free rules.
 Keep the trace and metrics together with the source revision and pilot’s
 decision notes. Current traces and metrics use schema 2 and the

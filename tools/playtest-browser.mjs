@@ -119,9 +119,10 @@ export async function replayBrowser(trace, {viewport, evidence}) {
   if (trace.spec.fixture) throw new Error('Browser replay requires a campaign trace');
   if (!trace.spec.characterIds) throw new Error('Browser replay requires a Hell-Prom party trace. Use engine replay for older solo traces.');
   if (!Object.hasOwn(viewports, viewport)) throw new Error('Use desktop or mobile for --viewport');
-  const dialogueScenes = trace.spec.dialogue !== true ? [] :
-    trace.spec.dialogueFixture ? [trace.spec.dialogueFixture] : undefined;
-  const {browser, server, base} = await openHarness({dialogueScenes});
+  const {dialogue, dialogueFixture, combatDialogue} = trace.spec;
+  const dialogueScenes = dialogue !== true ? [] : dialogueFixture ? [dialogueFixture] : undefined;
+  const combat = dialogue === true && combatDialogue === true && !dialogueFixture ? undefined : {};
+  const {browser, server, base} = await openHarness({dialogueScenes, combatDialogue:combat});
   const errors = [];
   let page;
   let step = 0;

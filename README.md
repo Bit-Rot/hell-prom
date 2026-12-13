@@ -14,9 +14,10 @@ The game opens on the **Main Menu**. Select **New Game** to choose your five cha
 
 ## Dialogue
 
-The opening, campfires, and Candlewater have short scenes. Use **Continue**
-to finish the current line or advance. To add or edit a scene, see the
-[dialogue authoring guide](docs/dialogue.md).
+The party talks in the opening, at campfires, and before most battles.
+Up to two randomly chosen party members comment on the enemies they see.
+Bosses always open with two longer remarks. Use **Continue** to finish the
+current line or advance. See the [dialogue authoring guide](docs/dialogue.md).
 
 ## Campaign
 
