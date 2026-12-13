@@ -144,6 +144,7 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await page.evaluate(() => localStorage.removeItem('hell-prom.game-data-studio.draft.2'));
     await page.reload();
+    await page.getByRole('status').filter({hasText:'Published catalogue'}).waitFor();
     await page.locator('#import-edits').setInputFiles({
       name:'hell-prom-dialogue-edits.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(data)),
     });

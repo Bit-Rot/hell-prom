@@ -807,3 +807,4 @@ $('review-draft').addEventListener('click',() => {
 });
 $('close-review').addEventListener('click',() => $('review-dialog').close());
 selectEntry(library,selected);
+$('import-edits').disabled = false;

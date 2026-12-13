@@ -49,6 +49,7 @@ label > :is(input, select, textarea) { font-size: .92rem; font-weight: 400; }
 .brand img { width: 46px; height: 46px; object-fit: contain; }
 .brand p { color: #c5afd0; font-size: .82rem; }
 .header-actions .import { position: relative; color: var(--ink); }
+.import:has(input:disabled) { opacity: .5; cursor: default; }
 .import input { position: absolute; width: 1px !important; height: 1px; padding: 0 !important; opacity: 0; }
 #draft-status { color: #dacbe0; font-size: .83rem; }
 .workspace { min-height: calc(100vh - 160px); display: grid; grid-template-columns: minmax(225px, 1fr) minmax(390px, 2.25fr) minmax(280px, 1.22fr); }
