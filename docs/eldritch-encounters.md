@@ -31,9 +31,9 @@ Original design specifications for Ember Lite and Ember Odds. The catalogue cont
 | Elite | Stone on the Hook | Transept Crane, Sash Server | Interrupt an exposed support before its second action raises a signaled strike. | Tension the Screen gives the Crane 4 Block. Focus the 13–15 HP Server before Assist the Winch adds 2 Strength, then cover Drop the Keystone for 11. If the Server survives through the drop, the boosted Keystone and sash strike deal 15 together. |
 | Elite | The Cold Drain | Culvert Spindle | Sequence a Frozen die and defense together on the same turn. | Ice One Die deals no damage and sets up Screw Down the Grate for 9. Spend the Frozen one on a compatible card or reroll it. The following attack deals 3 and gives time to attack. |
 | Elite | The Heavy Offering | Offertory Anvil | Find the attack windows as Plating decays through temporary Block and a burned card. | Set the Offering Plates adds 4 Block to the shrinking Plating before Drop the Basin for 10. Defend through their overlap and use the lower incoming pressure after the drop to attack. Scald One Card marks one card for 2 HP on use, so check the remaining options. |
-| Boss | The Two Tolls | Vestry Bell | Pace attacks around the guard, then use defense to unbalance the exposed clapper. | Swing the Bell Mouth Shut grants 6 Block before Lunge Behind the Bell for 8. When the Clapper emerges, fully block Catch on the Beam for 4 to interrupt the approaching two 7-damage hits through Off Balance. Hook the Low Beam buys a damage-free turn. |
+| Boss | The Two Tolls | Vestry Bell | Cover the opening hit and prepare for two heavier hits. | Catch on the Beam hits for 4 before Toll with Both Weights deals two hits of 7. Hook the Low Beam grants 3 Block, then Skim the Flags hits for 5. |
 | Boss | The Hanging Porch | Porch Custodian | Use the single turn in which a new support is exposed before it guards the boss. | Set the Choir Hook summons the 11–13 HP Nail Choir without dealing damage. Strike it before Fan a Nail Screen gives the Custodian 4 Block and Tug the Hanging Cords inflicts Weak. If it survives, defend against 15 from the porch drop and nail rattle, then use the lighter follow-up to finish the Choir. |
-| Boss | Drinking Light | Votive Cistern | Adapt to a Frozen die in the first phase and a burned die in the second. | Frost the Intake makes one die a visible one before Draw the Brine for 7. The Cistern Wick burns one die before Draw the Flame for 11. Build 2 Block before spending the burned die, or accept the damage if the play is worth it. Settle under Copper gives a damage-free turn. |
+| Boss | Drinking Light | Votive Cistern | Plan for a burned die before the largest hit. | Heat One Die hits for 3 and burns one die. Draw the Flame follows for 11. Settle under Copper grants 4 Block, and Spatter Hot Brine hits for 5. |
 | Event | Recover the Cloth | Puddle Weft | An optional retrieval with one draw-pile obstruction and a small attack cycle. | Thread an Obstruction deals no damage on the opening. Put in early damage and keep a playable alternative in mind when the taint appears. The largest attack in the cycle is 5. |
 | Event | Escort the Litter | Mudbound Lector, Iron Procession | A harder optional fight that asks for redundant plays behind a shield and a curse. | The Lector gives the Procession 4 Block while Plant the Lead Poles hits for 5. Focus the Lector through the opening and plan for a 9-damage charge. Use a clear card when the curse lands and the Procession pauses to heal 3. |
 
@@ -295,20 +295,7 @@ plating 5
 
 #### Vestry Bell
 
-**36–39 HP** · An upturned bell broad as a doorway, walking on two thick strap hinges beneath a pale chalk seam.
-
-Next form Vestry Clapper
-
-1. **Swing the Bell Mouth Shut** · block 6
-2. **Lunge Behind the Bell** · attack 8
-3. **Groan at the Hinge** · attack 3
-4. **Tuck Under the Frame** · block 3
-
-#### Vestry Clapper
-
-**37–40 HP** · A narrow wishbone of broken hinges swinging a pair of ship-black weights beneath its trembling arch.
-
-imbalance 1
+**73–79 HP** · An upturned bell broad as a doorway, walking on two thick strap hinges beneath a pale chalk seam.
 
 1. **Catch on the Beam** · attack 4
 2. **Toll with Both Weights** · attack 7 × 2
@@ -334,18 +321,7 @@ imbalance 1
 
 #### Votive Cistern
 
-**33–35 HP** · A waist-high stone tank with two massive sluice lips, their narrow gap edged in white frost.
-
-Next form Cistern Wick
-
-1. **Frost the Intake** · frozen × 1
-2. **Draw the Brine** · attack 7
-3. **Spill across the Steps** · attack 4
-4. **Shut the Drain Gate** · block 4
-
-#### Cistern Wick
-
-**39–43 HP** · A tall bare votive wick bends over the broken tank, with rings of melted copper flowing toward its base.
+**72–78 HP** · A waist-high stone tank with two massive sluice lips, their narrow gap edged in white frost.
 
 1. **Heat One Die** · attack 3, dieBurn × 1
 2. **Draw the Flame** · attack 11
@@ -390,7 +366,7 @@ Next form Cistern Wick
 | Hard | Return Window | Cross-Indexer | Choose when a better die is worth raising the enemy’s Strength for a turn. | Charge for a Return hits for 3 before Strength. The Cross-Indexer gains 2 Strength per reroll, which expires after it acts. Close the Drawers gives 5 Block and a setup window before Reverse the Drawers for 10. |
 | Hard | Carbon Appeal | Violet Bailiff, Foil Equity | Finish a small healing target in one damage window while preparing to defend under Frail. | Serve a Thin Copy makes your Block less effective on the turn before Strike the Carbon for 7. Finish Foil Equity before Smooth the Crease can heal 4, or commit to the Bailiff and handle the Foil's 3-damage pokes afterward. |
 | Hard | Tusk in the Line | Erratum Boar | Plan around a one-time guard and keep the big hit covered. | The first hit that reaches HP triggers 6 Block from Curl. Trigger it while you can afford to wait out the guard, then save your best attacks for an opening without the 4 Block from Roll into the Line. Prepare for Gore the Erratum for 9. |
-| Hard | Missing Predicate | Borrowed Neck, Cleft Pen | Choose between quickly removing a two-hit attacker and defeating both foes through its leader. | Lend a Thumb adds 1 Strength to each hit from the Pen. Kill the Pen early to stop Score Both Lines, or focus the Neck so the Pen leaves when its leader falls. Account for 11 on their first joint attack turn after the buff. |
+| Hard | Missing Predicate | Borrowed Neck, Cleft Pen | Choose between quickly removing a two-hit attacker and driving off the Pen by defeating Borrowed Neck. | Lend a Thumb adds 1 Strength to each hit from the Pen. Kill the Pen early to stop Score Both Lines, or focus the Neck so the Pen leaves when the Neck falls. Account for 11 on their first joint attack turn after the buff. |
 | Hard | Print Run | Nines Press | Use several damage packets under an 8-damage hit cap. | Split damage across attacks of up to 8. Lower the Plate gives 5 Block and time to prepare. Cover Print the Nines for 10 if the Press will survive, then attack freely after it lifts the plate. |
 | Hard | One Last Copy | Wax Caliper, Carry Slip | Keep a defense line available through Ghost and Stunned on consecutive turns. | File a Last Copy makes one die exhaust the card it casts for this combat. Use that die on a spare card or cover the 4 from Whip the Eyelet with clean dice. After Pin a Card, pay a die only if the Stunned card is needed for Snap the Jaws for 8. |
 | Hard | Filing Altitude | Redaction Screen, Diamond Drawer | Attack a growth support while the main enemy is Soaring. | Distribute the Lead adds 1 Strength, so pressure the Drawer while Soaring halves attack damage against the Screen. Land the Screen clears Soaring after the opener. Its next strike is 9 if buffed, and removing the Drawer also stops the 5 allied Block from Prop the Cabinet. |
@@ -405,9 +381,9 @@ Next form Cistern Wick
 | Elite | Dual Attestation | Forked Affiant, Diamond Drawer | Prevent a buff that scales both hits while keeping a use for a one. | Agree on One freezes a die, and Distribute the Lead gives the Affiant 1 Strength. Attack the Drawer on the opening turn. Use the one or reroll it before Answer in Pairs. With the buff, the two foes threaten 13 together. |
 | Elite | Weft Hearing | Gutter Loom | Build two ways to defend the turn after a single-card Stun. | Thread a Card deals 4 and stuns one card. Use a second defense option for Drive the Shuttle for 14 or spend a die to clear the Stun if needed. Push damage while Splice the Weft heals 4 without attacking. |
 | Elite | Three-Rib Review | Three-Ply Auditor, Carry Slip | Maintain enough smaller attacks after a Ghost die threatens to exhaust one of them. | Set the First Rib gives 6 Block and File a Last Copy marks one Ghost die. Lead with damage on the Slip during the opener, then preserve the small attacks you need to work around the 7-damage hit cap. Defend up to 13 from Strike All Ribs and Whip the Eyelet if both foes live. |
-| Boss | Writ of Two Hands | Sole Signatory | Switch from pacing damage around a seal to defending three hits with a disrupted hand. | Wax the Signature grants 9 Block and gives time to prepare for Stamp Full Weight for 12. Attack on the following exposed turns while finding a use for the die frozen by Ink the Thumb. When the Duplicate uses Exchange the Initials, keep a route to 15 Block from other cards or spend a die to clear the Stun before Require Both Hands. Attack during the 3-damage Show the Thumbs and work around the 7 Block from Spread the Copies. |
-| Boss | Aisle That Closes | Chief Keeper of the Unseen | Interrupt allied cover before a summoned formation gives way to a tray attack. | Call a Registrar grants 4 Block and summons a Clasp Registrar that acts next round. Target it before Fasten a Cover adds 5 allied Block and prepare for Lock the Aisle for 9. Drag the Keys burns one die. Use clean dice first while Rehang the Coat grants 6 Block. Once the Shelf appears, Tip the Shelf blinds one die. Use visible dice first to cover Open All Trays, three hits of 5. Rake the Shelves hits for 5 and Shut the Back gives 6 Block, leaving time to recover. |
-| Boss | Deposition Tomorrow | No-Date Witness | Weigh rerolls in the first form, then plan around a Ghost die. | The Witness gains 2 Strength per reroll until the end of its turn. Count the Date opens for 5, Amend the Margin heals 5, and Challenge the Revision hits for 11 before Strength. Future Deposition opens with 7 Block, then marks a Ghost die before Collect the Spare for 13. |
+| Boss | Writ of Two Hands | Sole Signatory | Prepare for three hits with a disrupted hand. | Exchange the Initials stuns one card before Require Both Hands deals three hits of 5. Show the Thumbs hits for 3, and Spread the Copies grants 7 Block. |
+| Boss | Aisle That Closes | Chief Keeper of the Unseen | Make room for defense while one die is blinded. | Tip the Shelf hits for 4 and blinds one die. Use visible dice first to cover Open All Trays, three hits of 5. Rake the Shelves hits for 5, and Shut the Back grants 6 Block. |
+| Boss | Deposition Tomorrow | No-Date Witness | Weigh rerolls and plan around a Ghost die. | Keep the Difference grants 7 Block. File a Ghost hits for 4 and marks one die before Collect the Spare hits for 13. Each rerolled die gives the Witness 2 Strength through its turn. |
 | Event | Oath Fired | Oath Kiln | Opt-in trial of concentrated damage against 2 Thorns and an early guard. | Favor your larger attacks to reduce thorn triggers. Close the Kiln gives 6 Block and time to set up. Defend Fire the Oath for 9, then use the turns around Vent the Pot for 4 to land your hits. |
 | Event | Seat by Choice | Witness Chair, Counterseal Ray | Opt into a fight with simultaneous card and die interference before a joint attack for 13. | Offer a Bad Seat curses one card and Heat One Die burns one die. Use clean dice and cards first. Charge the Remainder hits for 5 while the Chair attacks for 8. Redirect attacks when the Chair gains 8 Block. |
 
@@ -545,7 +521,7 @@ curl 6
 
 **19–21 HP** · A large nib on two clawed feet with two sharply split brass points.
 
-minion 1, Leader Borrowed Neck
+Minion. Leaves when Borrowed Neck is defeated.
 
 1. **Dot Twice** · attack 2 × 2
 2. **Score Both Lines** · attack 3 × 2
@@ -680,18 +656,7 @@ capHit 7
 
 #### Sole Signatory
 
-**47–51 HP** · An upright slip of lacquer shaped around a single broad hand gripping a lead seal.
-
-Next form Signatory in Duplicate
-
-1. **Wax the Signature** · block 9
-2. **Stamp Full Weight** · attack 12
-3. **Ink the Thumb** · attack 5, frozen × 1
-4. **Open the Hand** · attack 4
-
-#### Signatory in Duplicate
-
-**42–46 HP** · A folded amber diptych with one inverted hand on each half and a third impression at the crease.
+**89–97 HP** · An upright slip of lacquer shaped around a single broad hand gripping a lead seal.
 
 1. **Exchange the Initials** · stunned × 1
 2. **Require Both Hands** · attack 5 × 3
@@ -700,18 +665,7 @@ Next form Signatory in Duplicate
 
 #### Chief Keeper of the Unseen
 
-**42–46 HP** · A tall empty plum coat whose sleeves carry two horizontal rows of lead clasps.
-
-Next form Shelf Behind the Keeper
-
-1. **Call a Registrar** · block 4, summon Clasp Registrar
-2. **Lock the Aisle** · attack 9
-3. **Drag the Keys** · attack 6, dieBurn × 1
-4. **Rehang the Coat** · block 6
-
-#### Shelf Behind the Keeper
-
-**39–43 HP** · A freestanding amber shelf with three lacquer trays stacked like descending beaks.
+**81–89 HP** · A tall empty plum coat whose sleeves carry two horizontal rows of lead clasps.
 
 1. **Tip the Shelf** · attack 4, blind × 1
 2. **Open All Trays** · attack 5 × 3
@@ -720,20 +674,9 @@ Next form Shelf Behind the Keeper
 
 #### No-Date Witness
 
-**45–49 HP** · A pear-shaped parchment face bears a ring of brass dates around one clean blank.
+**91–99 HP** · A pear-shaped parchment face bears a ring of brass dates around one clean blank.
 
 **Strength on Reroll.** Each die you reroll gives this enemy 2 Strength until the end of its turn.
-
-Next form Future Deposition
-
-1. **Count the Date** · attack 5
-2. **Amend the Margin** · heal 5
-3. **Challenge the Revision** · attack 11
-4. **Read the Date Aloud** · attack 4
-
-#### Future Deposition
-
-**46–50 HP** · An amber bell of vellum with a date ring suspended beneath it like a detached jaw.
 
 1. **Keep the Difference** · block 7
 2. **File a Ghost** · attack 4, ghost × 1
@@ -788,8 +731,8 @@ thorns 2
 | Elite | The Dry Draw | Dry Undertow | Find a legal cast for a Frozen one while budgeting for 15 incoming damage. | Rime the Cut exposes a Frozen one. Use it on a low-face play or reroll it before Take the Stragglers for 15. Salt the Cut buys time with 5 Block. |
 | Elite | Chalk and Hammer | Scurf Auditor, Foam Gavel | Use the quiet Vulnerable forecast to cut a two-source damage peak. | Mark the Fault and Raise the Heads leave the second round free of attacks. Finish the Gavel while its 5 Block is still forecast, or reserve your best defense for Score the Fault and Strike Both Marks. The pair's 16 base damage is magnified by Vulnerable. |
 | Elite | The Spoiled Cut | Rind Harvester | Prepare a reliable defense before a Cursed slot accompanies a 14-point hit. | Scorch a Wafer marks one card. Use Stack the Omen's damage-free turn to press damage even if Card Burn costs 2 HP, or cast from a clean slot. Stack the Omen then grants 7 Block and Curses one card. Cover Sweep the Comb with a reliable cast before risking the Curse. |
-| Boss | The Harbor Closes | Harbor Hinge | Pace your attacks around a heavy guard, then use defense to interrupt the second form. | Attack before Seat the Pin grants 12 Block. Cover Close the Harbor for 11 and use the lighter Swing Free for 4 to catch up. Once the pivot stands alone, fully block Test the Footing for 6 to interrupt Drop the Breakwater for 19. |
-| Boss | Tide by Another Clock | Tide Loom | Weigh rerolls in the first form and decide what you can spare for a Ghost die in the second. | Shade One Face blinds a die. Budget for Count the Turn for 12, plus 2 Strength per reroll through the Loom’s turn. In the unspooled form, Pass the Hollow Thread marks a Ghost die before Pull Every End for 13. Let the Shuttle Fall and Slack the Selvedge are lighter 4-damage attacks. |
+| Boss | The Harbor Closes | Harbor Hinge | Save Block for the heaviest strike. | Test the Footing hits for 6 before Drop the Breakwater hits for 19. Skid in the Wash and Set the Heel hit for 4 and 6. |
+| Boss | Tide by Another Clock | Tide Loom | Weigh rerolls and decide which card you can spare for a Ghost die. | Pass the Hollow Thread hits for 5 and marks one die, then Pull Every End hits for 13. Slack the Selvedge hits for 4 and Tie the Fringe grants 5 Block. Each rerolled die gives the Loom 2 Strength through its turn. |
 | Boss | Three Bars Across the Sea | Nightmark Bulkhead | Decide how many escalating three-hit cycles to accept before diverting attacks to a summoned support. | Open the Slot hits for 2 and calls the Rim Pilgrim. Kill the Pilgrim before Offer the Wedge adds 1 Strength to each bar, or commit to a short fight through the Bulkhead. The first boosted drop deals 18 and each further offering adds 3. Seal the Face adds 6 Block to the Bulkhead and leaves the Pilgrim exposed when Let the Wash Through brings a light hit. |
 | Event | The Cup Wager | Rind Cup | Opt in to a healing duel where spending a burning die can preserve the chance to finish a target. | Sling Red Brine marks one die. Use Block to absorb its 2 damage, or spend it if the play is worth the damage before Drink the Dregs restores 6 HP. Use the quiet heal forecast to commit damage and keep an ordinary Block play for the 12-point Spill the Cup. |
 | Event | Trial of the Ill Knot | Knot Diver, Salt Stilts | Opt in to a defense trial where one Cursed slot precedes an 18-point combined attack. | Cast the Ill Knot Curses one card. Focus Salt Stilts before Plant the Tips gives it 4 Block, or reserve a clean defense cast for Dive with the Hook and Vault the Cup. Use the late guard turn to reset after Drag the Kelp's Weak. |
@@ -1009,7 +952,7 @@ thorns 2
 
 **15–18 HP** · A tiny silver needle swims point-first with a single coal-red knot for a tail.
 
-minion 1, Leader Hollow Pilot
+Summoned minion. Leaves when Hollow Pilot is defeated.
 
 1. **Prick the Surface** · attack 6
 2. **Brush the Ember** · attack 3, dieBurn × 1
@@ -1040,7 +983,7 @@ plating 8, ritual 1
 
 **23–27 HP** · A black double fluke hangs beneath a white bell and swings each hook out on its own hinge.
 
-minion 1, Leader Foam Cantor
+Minion. Leaves when Foam Cantor is defeated.
 
 1. **Set the Flukes** · block 6
 2. **Swing Both Hooks** · attack 4 × 2
@@ -1086,20 +1029,7 @@ minion 1, Leader Foam Cantor
 
 #### Harbor Hinge
 
-**52–58 HP** · A broad triangular breakwater walks between two translucent slabs joined by an enormous white pivot.
-
-Next form Hinge Unpinned
-
-1. **Seat the Pin** · block 12
-2. **Close the Harbor** · attack 11
-3. **Swing Free** · attack 4
-4. **Rack the Slabs** · attack 7
-
-#### Hinge Unpinned
-
-**61–69 HP** · The white pivot stands exposed on two uneven feet, balancing one surviving slab far off-center.
-
-imbalance 1
+**113–127 HP** · A broad triangular breakwater walks between two translucent slabs joined by an enormous white pivot.
 
 1. **Test the Footing** · attack 6
 2. **Drop the Breakwater** · attack 19
@@ -1108,20 +1038,9 @@ imbalance 1
 
 #### Tide Loom
 
-**55–62 HP** · A waist-high circle of black ribs shuttles a single dark bobbin across an empty frame above the tide line.
+**117–132 HP** · A waist-high circle of black ribs shuttles a single dark bobbin across an empty frame above the tide line.
 
 **Strength on Reroll.** Each die you reroll gives this enemy 2 Strength until the end of its turn.
-
-Next form Loom Unspooled
-
-1. **Shade One Face** · attack 5, blind × 1
-2. **Count the Turn** · attack 12
-3. **Let the Shuttle Fall** · attack 4
-4. **Brace the Ribs** · block 6
-
-#### Loom Unspooled
-
-**62–70 HP** · A vertical white thread holds a scattered fringe of glass ribs around the ghost of a bobbin.
 
 1. **Pass the Hollow Thread** · attack 5, ghost × 1
 2. **Pull Every End** · attack 13
@@ -1141,7 +1060,7 @@ Next form Loom Unspooled
 
 **24–27 HP** · A tiny figure beneath a deep salt hood carries a single white wedge toward the bulkhead.
 
-minion 1, Leader Nightmark Bulkhead
+Summoned minion. Leaves when Nightmark Bulkhead is defeated.
 
 1. **Offer the Wedge** · allyStrength 1
 2. **Seal the Face** · allyBlock 6

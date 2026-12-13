@@ -94,7 +94,6 @@ export function reuseCount(card) {
 const hasCommitments = card => card.sockets.some(socket => socket.length) || card.progress.some(Boolean);
 
 export function enemyIntent(enemy,battle) {
-  if (enemy.form) return {wait:'Reviving'};
   if (enemy.revive) return {wait:enemy.revive === 1 ? 'Returning' : 'Recovering'};
   if (enemy.fuse) return enemy.fuseWait ? {wait:'About to explode'} : {wait:'Explodes for ' + enemy.fuse};
   if (enemy.stun) return {wait:'Interrupted'};
@@ -369,11 +368,8 @@ export class Game {
     };
     for (const enemy of enemies) {
       initializeMove(this,enemy,foes[enemy.key]);
-      const leader = foes[enemy.key].leader;
-      if (leader) {
-        enemy.parent = enemies.find(ally => ally.key === leader)?.id;
-        if (enemy.key === 'iron-cocoon' && enemy.parent !== undefined) enemy.effects.minion = 1;
-      }
+      const summoner = foes[enemy.key].summoner;
+      if (summoner) enemy.parent = enemies.find(ally => ally.key === summoner)?.id;
     }
     for (const index of this.battle.hand.keys()) this.fill(index);
     if (this.has('polish')) for (const hand of this.battle.hand) if (hand) this.temper(hand);
@@ -799,15 +795,12 @@ export class Game {
       enemy.effects.stock = count - 1;
       return;
     }
-    const phase = foes[enemy.key].phase;
-    if (phase) {
-      if (foes[enemy.key].source === 'TEST_SUBJECT') enemy.form = phase;
-      else this.transformEnemy(enemy,phase);
-      return;
-    }
+    const lastNonMinionDefeated = !effects.minion &&
+      !battle.enemies.some(ally => ally.hp > 0 && !ally.effects.minion);
     for (const ally of battle.enemies) {
       if (ally.hp <= 0) continue;
-      if (ally.parent === enemy.id && ally.effects.minion) this.escapeEnemy(ally);
+      const followsDefeatedEnemy = ally.spawned && ally.parent === enemy.id;
+      if (ally.effects.minion && (followsDefeatedEnemy || !ally.spawned && lastNonMinionDefeated)) this.escapeEnemy(ally);
       else if (ally.effects.ravenous) {
         ally.strength += ally.effects.ravenous;
         ally.stun = true;
@@ -1525,10 +1518,6 @@ export class Game {
 
   enemyTurn(enemy,allyBlocks) {
     const {battle} = this;
-    if (enemy.form) {
-      this.transformEnemy(enemy,enemy.form);
-      enemy.changed = false;
-    }
     if (enemy.fuse) {
       if (enemy.fuseWait) {
         enemy.fuseWait--;
@@ -1697,7 +1686,7 @@ export class Game {
       if (!living.some(enemy => enemy.id === battle.target)) battle.target = living[0].id;
       return false;
     }
-    if (battle.enemies.some(enemy => enemy.fuse || enemy.form)) return false;
+    if (battle.enemies.some(enemy => enemy.fuse)) return false;
     if (battle.enemies.every(enemy => enemy.escaped) && battle.kind !== 'boss') {
       this.advance();
       return true;
@@ -1712,7 +1701,6 @@ export class Game {
       enemy.hp = 0;
       enemy.revive = 0;
       enemy.fuse = 0;
-      delete enemy.form;
     }
     this.battle.pending = null;
     this.battle.notice = '';

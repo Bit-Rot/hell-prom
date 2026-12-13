@@ -2,7 +2,7 @@ import {encounters as retiredEncounters, foes as retiredFoes} from './legacy-enc
 import {gameData} from './game-data.mjs';
 
 export const tiers = ['easy','hard','elite','boss'];
-const passiveBuffs = ['capHit','curl','imbalance','minion','plating','ritual','skittish','soar','strengthOnReroll','thorns'];
+const passiveBuffs = ['capHit','curl','imbalance','plating','ritual','skittish','soar','strengthOnReroll','thorns'];
 export const moveBuffs = ['strength','dexterity',...passiveBuffs];
 export const startingEffectTypes = {buff:'Buff',debuff:'Debuff'};
 export const startingDebuffs = {
@@ -234,6 +234,14 @@ export function normalizeEnemyRecord(record,statuses = gameData.statuses) {
       delete enemy[field];
     }
   }
+  delete enemy.leader;
+  delete enemy.phase;
+  if (Array.isArray(enemy.startingEffects) &&
+      enemy.startingEffects.some(effect => effect?.type === 'buff' && effect.id === 'minion')) {
+    enemy.minion = true;
+    enemy.startingEffects = enemy.startingEffects.filter(effect => effect?.type !== 'buff' || effect.id !== 'minion');
+    if (!enemy.startingEffects.length) delete enemy.startingEffects;
+  }
   return enemy;
 }
 
@@ -243,12 +251,13 @@ function compileStartingEffects(enemy,path) {
     requireAt(legacy.length === 1 && !Object.hasOwn(enemy,'startingEffects'),path,'use startingEffects for starting effects');
     const field = legacy[0];
     const buffs = enemy[field];
-    object(buffs,passiveBuffs,path + '.' + field);
+    object(buffs,[...passiveBuffs,'minion'],path + '.' + field);
     for (const [buff,stacks] of Object.entries(buffs)) integer(stacks,1,path + '.' + field + '.' + buff);
-    return {effects:buffs};
+    return {effects:{...buffs,...(enemy.minion ? {minion:1} : {})}};
   }
-  if (!Object.hasOwn(enemy,'startingEffects')) return {};
-  const effects = {}, startingStats = {};
+  if (!Object.hasOwn(enemy,'startingEffects')) return enemy.minion ? {effects:{minion:1}} : {};
+  const effects = enemy.minion ? {minion:1} : {};
+  const startingStats = {};
   const rows = enemy.startingEffects;
   array(rows,0,Infinity,path + '.startingEffects');
   for (const [index,row] of rows.entries()) {
@@ -266,7 +275,7 @@ function compileStartingEffects(enemy,path) {
 }
 
 function compileEnemy(enemy,path,statuses) {
-  object(enemy,['id','name','portrait','retired','hp','startingEffects','buffs','powers','phase','leader','moves','notes'],path);
+  object(enemy,['id','name','portrait','retired','hp','startingEffects','buffs','powers','minion','moves','notes'],path);
   requireAt(!Object.hasOwn(retiredFoes,enemy.id),path,'ID is reserved by a retired enemy');
   string(enemy.name,path + '.name');
   if ('portrait' in enemy) requireAt(typeof enemy.portrait === 'string' &&
@@ -276,8 +285,8 @@ function compileEnemy(enemy,path,statuses) {
   array(enemy.hp,2,2,path + '.hp');
   enemy.hp.forEach((value,index) => integer(value,1,path + '.hp[' + index + ']'));
   requireAt(enemy.hp[0] <= enemy.hp[1],path + '.hp','minimum HP exceeds maximum HP');
-  const {id:enemyId,notes,moves,buffs,powers,startingEffects,...runtime} = enemy;
-  for (const field of ['phase','leader']) if (Object.hasOwn(enemy,field)) id(enemy[field],path + '.' + field);
+  const {id:enemyId,notes,moves,buffs,powers,minion,startingEffects,...runtime} = enemy;
+  if ('minion' in enemy) requireAt(typeof minion === 'boolean',path + '.minion','expected a checkbox value');
   if (Object.hasOwn(enemy,'notes')) string(enemy.notes,path + '.notes');
   return {...runtime,...compileStartingEffects(enemy,path),moves:Object.values(records(moves,path + '.moves',(move,label) => compileMove(move,label,statuses)))};
 }
@@ -309,22 +318,10 @@ export function compileEnemies(data, {hasAsset, statuses}) {
     const path = 'enemies.' + enemy.id;
     const portrait = enemy.portrait ?? 'assets/' + enemy.id + '.webp';
     requireAt(hasAsset(portrait),path,'missing portrait ' + portrait);
-    if (enemy.leader) {
-      known(enemy.leader,path + '.leader',enemy);
-      requireAt(enemy.leader !== enemy.id,path + '.leader','an enemy cannot be its own leader');
-    }
-    if (enemy.phase) known(enemy.phase,path + '.phase',enemy);
     for (const [index,move] of enemy.moves.entries()) {
       const runtime = foes[enemy.id].moves[index];
       const targets = runtime.summon ?? runtime.summons?.flatMap(group => group.keys) ?? [];
       for (const target of targets) known(target,path + '.moves.' + move.id + '.summon',enemy);
-    }
-  }
-  for (const enemy of data.enemies) {
-    const phases = new Set([enemy.id]);
-    for (let phase = enemy.phase; phase; phase = foes[phase].phase) {
-      requireAt(!phases.has(phase),'enemies.' + enemy.id + '.phase','boss forms create a cycle at ' + phase);
-      phases.add(phase);
     }
   }
   for (const encounter of data.encounters) {

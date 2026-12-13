@@ -1,3 +1,16 @@
+// Former enemy forms, their minimum HP, and any repeated stock before the next form.
+export const mergedEnemyForms = [
+  [["parish-vestrybell",36],["parish-vestryclapper",37]],
+  [["parish-votivecistern",33],["parish-cisternwick",39]],
+  [["archive-sole-signatory",47],["archive-signatory-in-duplicate",42]],
+  [["archive-chief-keeper",42],["archive-shelf-behind",39]],
+  [["archive-no-date-witness",45],["archive-future-deposition",46]],
+  [["moon-harbor-hinge",52],["moon-hinge-unpinned",61]],
+  [["moon-tide-loom",55],["moon-loom-unspooled",62]],
+  [["rivet-ram",30,3],["first-temper",20],["second-temper",25],["final-temper",31]],
+  [["broken-crucible",39],["tempered-crucible",30],["shattered-crucible",35]],
+];
+
 // Original v2 save ordering and socket rules at the Game Data Studio migration.
 export const legacyEventIds = [
   "toll-furnace",

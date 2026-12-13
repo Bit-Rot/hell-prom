@@ -33,7 +33,7 @@ to edit game data, preview dialogue, and publish to GitHub Pages. See the
 - Treasure appears on turns 5, 21, and 37, three to five traversable steps from explored territory. Each wave offers a common relic 80%, 70%, or 60% of the time, respectively. The other rolls favor uncommon relics, with another rarity available when a tier is exhausted.
 - Bosses take turns 16, 32, and 48. Entering a boss fight clears unclaimed treasure and keeps your map position. The first two victories heal you fully and offer a rare card from three choices. The final boss ends the campaign.
 - The first four normal fights per act use the easy bag. Subsequent normal fights use the hard bag. Elites and event fights leave that count alone. See the [encounter design brief](docs/eldritch-design.md).
-- The Flooded Parish, Archive of Impossible Witnesses, and Shore of the Absent Moon each have their own encounter pools. The [Eldritch catalogue](docs/eldritch-encounters.md) describes the original roster, including boss phases, support units, and optional event fights.
+- The Flooded Parish, Archive of Impossible Witnesses, and Shore of the Absent Moon each have their own encounter pools. The [Eldritch catalogue](docs/eldritch-encounters.md) describes the original roster, including bosses, support units, and optional event fights.
 - Each new foe uses its authored HP and attack values. Its intent reflects current buffs and debuffs, including the temporary Strength some enemies gain when you reroll.
 
 ## Rewards and shops
@@ -111,7 +111,7 @@ encounter, or a move. An enemy’s portrait lives at `assets/<enemy-id>.webp`.
 | `moves` | The enemy cycles through these in order. In Studio, drag a move’s grip or focus it and use the Up and Down arrow keys. Select its title to edit it. |
 | `effects` | Each move has a list of effects. Use the **+** below the move’s effects in Studio and choose a category. See the examples below. |
 | `startingEffects` | Effects the enemy has when it enters battle. Use **+**, choose **Buff** or **Debuff**, then set the effect and stacks. For example, `{"type":"buff","id":"strength","stacks":2}` starts the enemy with 2 Strength. `{"type":"debuff","id":"weak","stacks":1}` starts it with 1 Weak. |
-| `phase`, `leader` | Enemy IDs for the replacement form or a minion’s leader. |
+| `minion` | The **Minion** checkbox marks a formation enemy that leaves when the last non-minion enemy is defeated. Summoned minions leave when their summoner is defeated. |
 | `notes` | Optional text for the person editing the file. |
 
 | Effect | Example |

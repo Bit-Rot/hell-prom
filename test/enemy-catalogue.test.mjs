@@ -121,6 +121,61 @@ test('typed moves resolve mixed effect categories and summon as many enemies as 
   }
 });
 
+test('the seven merged bosses retain their first name and use their final moves from the opening turn', () => {
+  const bosses = [
+    ['parish-two-tolls','parish-vestrybell','parish-vestryclapper',[73,79]],
+    ['parish-drinking-light','parish-votivecistern','parish-cisternwick',[72,78]],
+    ['archive-writ-of-two-hands','archive-sole-signatory','archive-signatory-in-duplicate',[89,97]],
+    ['archive-aisle-that-closes','archive-chief-keeper','archive-shelf-behind',[81,89]],
+    ['archive-deposition-tomorrow','archive-no-date-witness','archive-future-deposition',[91,99]],
+    ['moon-the-harbor-closes','moon-harbor-hinge','moon-hinge-unpinned',[113,127]],
+    ['moon-tide-by-another-clock','moon-tide-loom','moon-loom-unspooled',[117,132]],
+  ];
+  for (const [fight,boss,formerForm,hp] of bosses) {
+    assert.equal(eldritchFoes[formerForm].retired,true,formerForm);
+    assert.deepEqual(eldritchFoes[boss].hp,hp,boss);
+    assert.deepEqual(eldritchFoes[boss].moves,eldritchFoes[formerForm].moves,boss);
+    const game = new Game(seededRandom(fight));
+    game.startBattle(fight);
+    assert.equal(game.battle.enemies.length,1);
+    const [enemy] = game.battle.enemies;
+    assert.equal(enemy.key,boss);
+    assert.equal(enemyIntent(enemy,game.battle).label,eldritchFoes[formerForm].moves[0].label);
+    game.loseEnemyHp(enemy,enemy.maxHp);
+    assert.equal(enemy.key,boss);
+    assert.ok(game.clearBattleIfDone());
+  }
+  assert.ok(Object.values(foes).every(enemy => !('phase' in enemy) && !('leader' in enemy)));
+});
+
+test('formation minions flee after the last non-minion while summons follow their summoner', () => {
+  for (const [fight,key] of [
+    ['archive-missing-predicate','archive-cleft-pen'], ['moon-the-anchored-chorus','moon-bell-anchor'],
+  ]) {
+    const game = new Game(seededRandom(fight));
+    game.startBattle(fight);
+    const [enemy,minion] = game.battle.enemies;
+    assert.equal(minion.key,key);
+    assert.equal(minion.effects.minion,1);
+    assert.equal(minion.parent,undefined);
+    game.loseEnemyHp(enemy,enemy.hp);
+    assert.equal(minion.escaped,true);
+    assert.equal(minion.hp,0);
+    assert.ok(game.clearBattleIfDone());
+  }
+  const game = new Game(seededRandom('mixed minions'));
+  game.startBattle('archive-missing-predicate');
+  const [boss,minion] = game.battle.enemies;
+  const other = game.makeEnemy('parish-wicklimpet',2);
+  game.battle.enemies.push(other);
+  const summon = game.summonEnemy(boss,['moon-needle-fry']);
+  game.loseEnemyHp(boss,boss.hp);
+  assert.equal(summon.escaped,true);
+  assert.ok(minion.hp > 0);
+  game.loseEnemyHp(other,other.hp);
+  assert.equal(minion.escaped,true);
+});
+
 test('invalid content identifies the failing enemy, move, or encounter', () => {
   const data = source();
   const enemy = data.enemies[0];
@@ -134,6 +189,9 @@ test('invalid content identifies the failing enemy, move, or encounter', () => {
   move.effects = [{type:'summon',enemy:'missing-enemy',count:2}];
   assert.throws(() => compileCatalogue(data),/unknown enemy missing-enemy/);
   move.effects = [];
+  enemy.minion = 'true';
+  assert.throws(() => compileCatalogue(data),/minion: expected a checkbox value/);
+  delete enemy.minion;
   enemy.moves.push({...move});
   assert.throws(() => compileCatalogue(data),/duplicate ID/);
   enemy.moves.pop();

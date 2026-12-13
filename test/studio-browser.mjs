@@ -165,6 +165,19 @@ async function exercise(width,height) {
   assert.equal(await page.evaluate(() => localStorage.getItem('hell-prom.dialogue-studio.draft.1')),null);
 
   await section('Enemies');
+  await record('Cleft Pen');
+  const minion = field('Minion');
+  assert.equal(await minion.isChecked(),true);
+  assert.equal(await field('Leader').count(),0);
+  assert.equal(await field('Next phase').count(),0);
+  await minion.uncheck();
+  assert.equal(await minion.isChecked(),false);
+  await minion.check();
+  assert.equal(await minion.isChecked(),true);
+  await record('Vestry Bell');
+  assert.equal(await field('Minimum HP').inputValue(),'73');
+  assert.equal(await field('Maximum HP').inputValue(),'79');
+  await editor.getByRole('button',{name:'Catch on the Beam',exact:true}).waitFor();
   await record('Wicklimpet');
   await editor.getByRole('button',{name:'Retire',exact:true}).click();
   await page.locator('#draft-error').getByText('active record references retired enemy',{exact:false}).waitFor();

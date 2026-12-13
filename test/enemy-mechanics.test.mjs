@@ -170,25 +170,26 @@ test('the Magpie steals a card, drops it on defeat, and retains it on escape', (
   }
 });
 
-test('the Crucible revives before it attacks and adds a hit to each intermediate claw move', () => {
-  const game = start('broken-crucible');
-  const [enemy] = game.battle.enemies;
-  game.loseEnemyHp(enemy,enemy.hp);
-  assert.equal(enemy.hp,0);
-  assert.equal(enemyIntent(enemy).wait,'Reviving');
-  assert.equal(game.clearBattleIfDone(),false);
-  game.endTurn();
-  assert.equal(enemy.key,'tempered-crucible');
-  assert.equal(enemy.effects.woundOnHit,1);
-  assert.equal(enemyIntent(enemy).times,3);
-  game.endTurn();
-  assert.equal(enemyIntent(enemy).times,4);
-  game.loseEnemyHp(enemy,enemy.hp);
-  game.endTurn();
-  assert.equal(enemy.key,'shattered-crucible');
-  assert.equal(enemy.effects.woundOnHit,undefined);
+test('the archived Crucible and Rivet Ram use one health pool with their final moves', () => {
+  const crucible = start('broken-crucible');
+  const [enemy] = crucible.battle.enemies;
+  assert.ok(enemy.hp >= 135 && enemy.hp <= 143);
+  assert.equal(enemyIntent(enemy).id,'RESPAWN');
+  crucible.endTurn();
   assert.equal(enemy.effects.nemesis,1);
   assert.equal(enemyIntent(enemy).id,'PHASE3_LACERATE');
+  crucible.loseEnemyHp(enemy,enemy.hp);
+  assert.equal(enemy.key,'broken-crucible');
+  assert.ok(crucible.clearBattleIfDone());
+  assert.equal(crucible.phase,'reward');
+
+  const rivet = start('rivet-crew');
+  const [ram] = rivet.battle.enemies;
+  assert.ok(ram.hp >= 216 && ram.hp <= 231);
+  assert.equal(enemyIntent(ram).id,'CRASH');
+  rivet.loseEnemyHp(ram,ram.hp);
+  assert.equal(ram.hp,0);
+  assert.equal(ram.key,'rivet-ram');
 });
 
 test('Shutter Mussel gains its forecast Block and its attack stays at base damage', () => {

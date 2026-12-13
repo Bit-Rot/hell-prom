@@ -70,6 +70,12 @@ test('old Studio drafts migrate move fields, authored buffs and descriptive reco
   const revisedWicklimpet = {...oldWicklimpet,moves:[
     {...oldWicklimpet.moves[0],block:6},...oldWicklimpet.moves.slice(1),
   ]};
+  const cleftPen = enemyData.enemies.find(enemy => enemy.id === 'archive-cleft-pen');
+  const oldPen = {...cleftPen};
+  delete oldPen.minion;
+  oldPen.leader = 'archive-borrowed-neck';
+  oldPen.startingEffects = [{type:'buff',id:'minion',stacks:1}];
+  const editedPen = {...oldPen,notes:'Retain the two-hit attack.'};
   const {powers,...withoutPowers} = oldEnemy;
   const next = {...withoutPowers,buffs:{...buffs,thorns:buffs.thorns + 1}};
   const thorns = gameData.enemyEffects.thorns;
@@ -77,6 +83,7 @@ test('old Studio drafts migrate move fields, authored buffs and descriptive reco
   const pending = {version:2,scenes:[],combat:[],records:[
     {section:'enemies',id:original.id,before:oldEnemy,after:next},
     {section:'enemies',id:oldWicklimpet.id,before:oldWicklimpet,after:revisedWicklimpet},
+    {section:'enemies',id:oldPen.id,before:oldPen,after:editedPen},
     {section:'enemyPowers',id:'thorns',before:thorns,after:[thorns[0],'Returns damage when hit.']},
     {section:'playerPowers',id:'frail',before:frail,after:[frail[0],'Reduces Block from cards.']},
   ]};
@@ -88,6 +95,7 @@ test('old Studio drafts migrate move fields, authored buffs and descriptive reco
   assert.equal(Object.hasOwn(published,'buffs'),false);
   const wicklimpet = snapshot.enemyData.enemies.find(enemy => enemy.id === oldWicklimpet.id);
   assert.deepEqual(wicklimpet.moves[0].effects,[{type:'block',amount:6}]);
+  assert.deepEqual(snapshot.enemyData.enemies.find(enemy => enemy.id === oldPen.id),{...cleftPen,notes:editedPen.notes});
   assert.equal(snapshot.gameData.enemyEffects.thorns[1],'Returns damage when hit.');
   assert.equal(snapshot.gameData.playerDebuffs.frail[1],'Reduces Block from cards.');
 });
@@ -181,7 +189,7 @@ test('v3 combat saves with the original effect fields retain enemy and card effe
   const {cardEffects,...legacy} = saved.combat;
   legacy.powers = {...cardEffects,riposte:6};
   legacy.enemies = legacy.enemies.map(({effects,...enemy}) => ({...enemy,powers:{...effects,thorns:3}}));
-  const restored = decodeRun(JSON.stringify({...saved,combat:legacy}));
+  const restored = decodeRun(JSON.stringify({...saved,version:3,combat:legacy}));
   assert.equal(restored.battle.cardEffects.riposte,6);
   assert.ok(restored.battle.enemies.every(enemy => enemy.effects.thorns === 3));
   assert.ok(restored.endTurn());

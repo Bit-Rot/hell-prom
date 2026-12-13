@@ -8,7 +8,7 @@ An encounter earns its place when it changes a decision during combat and makes 
 
 **Act II · The Archive of Impossible Witnesses.** Warm amber and bruised plum light fall on lacquer, lead seals, folded parchment and flesh that resembles records. The rooms remember acts of combat and recite them back. A drafted deck should handle overlapping threats, useful enemy Block, and mild hand or die interference while continuing to make progress. Supports should alter the value of target order. Elites reward a clear plan across consecutive turns, and bosses test switching between preparation and execution.
 
-**Act III · The Shore of the Absent Moon.** Light and tide move independently across black glass, pale sea foam, mineral crust and hollow silhouettes. A coherent deck should shorten some hallway fights through sequencing or target order. The toughest encounters combine familiar demands and tighten the response window. Give each boss a legible premise and show the opportunity to exploit it before the largest consequence. Each phase should revolve around one major constraint.
+**Act III · The Shore of the Absent Moon.** Light and tide move independently across black glass, pale sea foam, mineral crust and hollow silhouettes. A coherent deck should shorten some hallway fights through sequencing or target order. The toughest encounters combine familiar demands and tighten the response window. Give each boss a legible premise and show the opportunity to exploit it before the largest consequence. Each boss should revolve around one major constraint.
 
 ## Starting budgets
 

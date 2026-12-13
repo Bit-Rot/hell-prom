@@ -139,15 +139,19 @@ export const foes = {
   "soot-challenger": enemy("The Soot Challenger",42,"guard"),
 };
 
-// Ember Odds uses these units for the successive phases of two fights.
-foes['rivet-ram'].phase = 'first-temper';
-foes['first-temper'].phase = 'second-temper';
-foes['second-temper'].phase = 'final-temper';
-foes['broken-crucible'].phase = 'tempered-crucible';
-foes['tempered-crucible'] = {...enemy('Tempered Crucible',30,'engine'),phase:'shattered-crucible'};
+// Keep old enemy IDs available for saved battles.
+foes['tempered-crucible'] = enemy('Tempered Crucible',30,'engine');
 foes['shattered-crucible'] = enemy('Shattered Crucible',35,'flurry');
 
 for (const [key,profile] of Object.entries(enemyProfiles)) Object.assign(foes[key],profile);
+
+// These retired encounters also use the combined health pool and the final moves.
+const rivet = foes['rivet-ram'];
+const temper = foes['final-temper'];
+Object.assign(rivet,{hp:[166,178],moves:temper.moves,open:temper.open,effects:temper.effects});
+const crucible = foes['broken-crucible'];
+const shattered = foes['shattered-crucible'];
+Object.assign(crucible,{hp:[104,110],moves:shattered.moves,open:shattered.open});
 
 const encounter = (name,act,tier,enemies) => ({name,act,tier,enemies});
 

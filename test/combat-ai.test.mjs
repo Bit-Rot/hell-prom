@@ -108,7 +108,7 @@ test('Win fight applies normal, elite, and event rewards exactly once', () => {
     game.hp = 20;
     const {battle} = game;
     battle.pending = {candidates:[0], selected:new Set(), min:1, max:1};
-    Object.assign(battle.enemies[0],{stolenGold:7,revive:1,fuse:1,form:'ignored'});
+    Object.assign(battle.enemies[0],{stolenGold:7,revive:1,fuse:1});
     if (battle.enemies.length > 1) Object.assign(battle.enemies[1],{hp:0,escaped:true,stolenGold:4});
     assert.ok(game.winFight());
     assert.equal(game.phase,'reward');
@@ -116,7 +116,7 @@ test('Win fight applies normal, elite, and event rewards exactly once', () => {
     assert.equal(game.rewardXp,xp);
     assert.equal(game.gold,106);
     assert.equal(battle.pending,null);
-    assert.ok(battle.enemies.every(enemy => !enemy.hp && !enemy.revive && !enemy.fuse && !enemy.form));
+    assert.ok(battle.enemies.every(enemy => !enemy.hp && !enemy.revive && !enemy.fuse));
     const saved = encodeRun(game);
     assert.equal(game.winFight(),false);
     assert.equal(encodeRun(game),saved);
@@ -126,13 +126,13 @@ test('Win fight applies normal, elite, and event rewards exactly once', () => {
   }
 });
 
-test('Win fight clears boss phases and routes through the usual act rewards or campaign victory', () => {
+test('Win fight routes through the usual act rewards or campaign victory', () => {
   for (const [turn,xp] of [[16,105],[32,155],[48,0]]) {
     const game = new Game(seededRandom('boss-controls'));
     game.map.turn = turn - 1;
     assert.ok(game.startBoss());
     game.hp = 10;
-    Object.assign(game.battle.enemies[0],{hp:0,form:'ignored',fuse:1});
+    Object.assign(game.battle.enemies[0],{hp:0,fuse:1});
     assert.ok(game.winFight());
     assert.equal(game.rewardXp,xp);
     assert.equal(game.rewardRelic,undefined);

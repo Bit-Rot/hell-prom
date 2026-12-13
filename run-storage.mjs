@@ -1,8 +1,8 @@
 import {cards, events, eventsById} from './content.mjs';
 import {bossSchedule, BOSS_TURNS} from './campaign-map.mjs';
 import {enemyMoveIds} from './eldritch-catalogue.mjs';
-import {legacyEventIds, legacyMoveIds, legacySlotRules} from './save-compat.mjs';
-import {encounterPools, encounters, foes} from './encounters.mjs';
+import {legacyEventIds, legacyMoveIds, legacySlotRules, mergedEnemyForms} from './save-compat.mjs';
+import {encounterPools, encounters, enemyHealth, foes} from './encounters.mjs';
 import {restoreDialogue} from './dialogue.mjs';
 import {sceneCompletedTag} from './dialogue-conditions.mjs';
 import {combatDialogue as publishedCombatDialogue, dialogueScenes as publishedScenes} from './dialogue-scenes.mjs';
@@ -17,7 +17,8 @@ const STORAGE_MIGRATION_KEY = 'hell-prom.storage-migrated';
 const PROFILE_VERSION = 1;
 const LEGACY_RUN_VERSION = 1;
 const ORIGINAL_PARTY_RUN_VERSION = 2;
-const PARTY_RUN_VERSION = 3;
+const STUDIO_RUN_VERSION = 3;
+const PARTY_RUN_VERSION = 4;
 const ACTIVE_PHASES = ['map','battle','reward','event','shop','choice','treasure','camp'];
 const originalBossTurns = [16,32,48];
 const RNG_KEYS = ['rng','enemyRng','shopRng','lootRng','draftRng'];
@@ -140,12 +141,29 @@ function restoreCardReferences(game) {
   }
 }
 
+function restoreMergedEnemy(enemy) {
+  const forms = mergedEnemyForms.find(forms => forms.some(([key]) => key === enemy.key));
+  if (!forms) return false;
+  const index = forms.findIndex(([key]) => key === enemy.key);
+  const [, , copies = 1] = forms[index];
+  const stock = copies > 1 ? enemy.effects.stock ?? 0 : 0;
+  // Preserve known health rolls. Use the range minimum for forms this save does not contain.
+  const health = (sum,[key,hp,copies = 1]) => sum + copies * enemyHealth(key,hp);
+  const usedHealth = forms.slice(0,index).reduce(health,0) + (copies - 1 - stock) * enemy.maxHp;
+  const futureHealth = forms.slice(index + 1).reduce(health,0) + stock * enemy.maxHp;
+  enemy.maxHp += usedHealth + futureHealth;
+  if (enemy.hp > 0 || enemy.form) enemy.hp += futureHealth;
+  if (copies > 1) delete enemy.effects.stock;
+  enemy.key = forms[0][0];
+  return true;
+}
+
 export function decodeRun(json, {
   permanentTags, dialogueScenes = publishedScenes, combatDialogue = publishedCombatDialogue,
 } = {}) {
   try {
     const saved = JSON.parse(json,decodeCollections);
-    if (![ORIGINAL_PARTY_RUN_VERSION,PARTY_RUN_VERSION].includes(saved?.version)) return null;
+    if (![ORIGINAL_PARTY_RUN_VERSION,STUDIO_RUN_VERSION,PARTY_RUN_VERSION].includes(saved?.version)) return null;
     const original = saved.version === ORIGINAL_PARTY_RUN_VERSION;
     const decodeEvent = key => eventsById[original ? legacyEventIds[key] : key];
     const {state:{runTags,campConversationsSeen,...state}, rngs, combat} = saved;
@@ -171,11 +189,22 @@ export function decodeRun(json, {
     for (const [index,enemy] of (battle?.enemies ?? []).entries()) {
       enemy.effects ??= enemy.powers;
       delete enemy.powers;
+      const previousKey = enemy.key;
+      const migrated = saved.version < PARTY_RUN_VERSION && state.phase === 'battle' && restoreMergedEnemy(enemy);
+      if (saved.version < PARTY_RUN_VERSION) {
+        if (enemy.effects.minion && !enemy.spawned) delete enemy.parent;
+        delete enemy.form;
+      }
       const ids = enemyMoveIds[enemy.key];
       if (ids) {
-        const savedMove = original ? legacyMoveIds[enemy.key]?.[enemy.next] : moveIds?.[index];
+        const savedMove = original ? legacyMoveIds[previousKey]?.[enemy.next] : moveIds?.[index];
         const next = ids.indexOf(savedMove);
-        enemy.next = next >= 0 ? next : Math.max(0,enemy.next ?? 0) % ids.length;
+        enemy.next = next >= 0 ? next : migrated ? 0 : Math.max(0,enemy.next ?? 0) % ids.length;
+      } else if (migrated) {
+        const spec = foes[enemy.key];
+        const savedMove = previousKey === enemy.key ? spec.open : foes[previousKey].moves[enemy.next]?.id;
+        const next = spec.moves.findIndex(move => move.id === savedMove);
+        enemy.next = next >= 0 ? next : 0;
       }
       const strengthOnReroll = foes[enemy.key].effects?.strengthOnReroll;
       if (strengthOnReroll) enemy.effects.strengthOnReroll = strengthOnReroll;

@@ -2135,7 +2135,7 @@ export const gameData = {
     ],
     "minion": [
       "Minion",
-      "Leaves when its leader is defeated."
+      "Leaves when the last non-minion enemy is defeated. A summoned minion leaves when its summoner is defeated."
     ],
     "plating": [
       "Plating",

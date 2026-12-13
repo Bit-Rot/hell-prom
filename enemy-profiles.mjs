@@ -187,7 +187,7 @@ export const enemyProfiles = {
     ],
   },
   "blinkfang": {
-    "source":"EYE_WITH_TEETH","open":"DISTRACT","effects":{"illusion":1},"leader":"murkmantle",
+    "source":"EYE_WITH_TEETH","open":"DISTRACT","effects":{"illusion":1},"summoner":"murkmantle",
     moves:[
       {"id":"DISTRACT","status":{"id":"blind","count":1}},
     ],
@@ -267,7 +267,7 @@ export const enemyProfiles = {
     ],
   },
   "pitch-bladder": {
-    "source":"GAS_BOMB","open":"EXPLODE","effects":{"minion":1},"leader":"choked-bellows",
+    "source":"GAS_BOMB","open":"EXPLODE","effects":{"minion":1},
     moves:[
       {"id":"EXPLODE","damage":5,"effects":[["detonate"]],"status":{"id":"dieBurn","count":1}},
     ],
@@ -320,7 +320,7 @@ export const enemyProfiles = {
     ],
   },
   "hearth-pilgrim": {
-    "source":"KIN_FOLLOWER","open":"POWER_DANCE","effects":{"minion":1},"leader":"coal-cantor",
+    "source":"KIN_FOLLOWER","open":"POWER_DANCE","effects":{"minion":1},
     moves:[
       {"id":"QUICK_SLASH","damage":3,"next":"BOOMERANG"},
       {"id":"BOOMERANG","damage":1,"times":2,"next":"POWER_DANCE"},
@@ -460,7 +460,7 @@ export const enemyProfiles = {
     ],
   },
   "veil-moth": {
-    "source":"PARAFRIGHT","open":"SLAM","effects":{"illusion":1},"leader":"lavender-veil",
+    "source":"PARAFRIGHT","open":"SLAM","effects":{"illusion":1},"summoner":"lavender-veil",
     moves:[
       {"id":"SLAM","damage":5,"status":{"id":"ghost","count":1}},
     ],
@@ -719,7 +719,7 @@ export const enemyProfiles = {
     ],
   },
   "wick-warden": {
-    "source":"TORCH_HEAD_AMALGAM","open":"STRONG_TACKLE","effects":{"minion":1},"leader":"cinder-regent",
+    "source":"TORCH_HEAD_AMALGAM","open":"STRONG_TACKLE","effects":{"minion":1},
     moves:[
       {"id":"STRONG_TACKLE","damage":9,"status":{"id":"dieBurn","count":1},"next":"TACKLE_2"},
       {"id":"TACKLE_2","damage":9,"next":"BEAM"},
@@ -729,7 +729,7 @@ export const enemyProfiles = {
     ],
   },
   "iron-cocoon": {
-    "source":"TOUGH_EGG","open":"HATCH","leader":"spool-hornet",
+    "source":"TOUGH_EGG","open":"HATCH","effects":{"minion":1},
     moves:[
       {"id":"HATCH","effects":[["hatched",1]],"next":"NIBBLE"},
       {"id":"NIBBLE","damage":2},

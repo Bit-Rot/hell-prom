@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {encounterPools,legacyEncounterPools} from '../encounters.mjs';
-import {Game, seededRandom} from '../game.mjs';
+import {Game, enemyIntent, seededRandom} from '../game.mjs';
 import {normalizeProgression, progressionOptions, stepProgression} from '../progression.mjs';
 import {PROFILE_KEY, RUN_KEY, decodeProfile, decodeRun, encodeProfile, encodeRun, isActiveRun, migrateLegacyProfile} from '../run-storage.mjs';
 
@@ -129,6 +129,53 @@ test('turn bonuses survive saved combat and older saves default safely', () => {
   assert.equal(older.battle.riposteTriggered,false);
   assert.equal(older.battle.rerollsUsed,0);
   assert.equal(older.battle.countdownsCompleted,0);
+});
+
+test('older combat saves resume merged bosses with only their remaining health', () => {
+  const game = run();
+  game.startBattle('parish-two-tolls');
+  const saved = parsedRun(game);
+  saved.version = 3;
+  const [enemy] = saved.combat.enemies;
+  Object.assign(enemy,{hp:12,maxHp:38,next:1});
+  saved.combat.moveIds = ['lunge-behind-the-bell'];
+  const firstForm = decodeRun(JSON.stringify(saved));
+  const [first] = firstForm.battle.enemies;
+  assert.deepEqual([first.key,first.hp,first.maxHp],['parish-vestrybell',49,75]);
+  assert.equal(enemyIntent(first,firstForm.battle).label,'Catch on the Beam');
+
+  Object.assign(enemy,{key:'parish-vestryclapper',hp:17,maxHp:38,next:1});
+  saved.combat.moveIds = ['toll-with-both-weights'];
+  const secondForm = decodeRun(JSON.stringify(saved));
+  const [second] = secondForm.battle.enemies;
+  assert.deepEqual([second.key,second.hp,second.maxHp],['parish-vestrybell',17,74]);
+  assert.equal(enemyIntent(second,secondForm.battle).label,'Toll with Both Weights');
+  restored(secondForm);
+
+  const legacy = run();
+  legacy.startBattle('broken-crucible');
+  const pending = parsedRun(legacy);
+  pending.version = 3;
+  Object.assign(pending.combat.enemies[0],{hp:0,maxHp:51,form:'tempered-crucible'});
+  const resumed = decodeRun(JSON.stringify(pending));
+  const [crucible] = resumed.battle.enemies;
+  assert.deepEqual([crucible.key,crucible.hp,crucible.maxHp],['broken-crucible',85,136]);
+  assert.equal(crucible.form,undefined);
+  assert.equal(enemyIntent(crucible).id,'RESPAWN');
+});
+
+test('old formation minions escape correctly after a saved fight resumes', () => {
+  const game = run();
+  game.startBattle('archive-missing-predicate');
+  const saved = parsedRun(game);
+  saved.version = 3;
+  saved.combat.enemies[1].parent = 0;
+  const loaded = decodeRun(JSON.stringify(saved));
+  const [foe,minion] = loaded.battle.enemies;
+  assert.equal(minion.parent,undefined);
+  assert.equal(minion.effects.minion,1);
+  loaded.loseEnemyHp(foe,foe.hp);
+  assert.equal(minion.escaped,true);
 });
 
 test('a saved Bump upgrade can finish a previously committed six', () => {

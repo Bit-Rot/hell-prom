@@ -308,18 +308,18 @@
     {
       "id": "parish-vestrybell",
       "name": "Vestry Bell",
-      "hp": [36, 39],
-      "phase": "parish-vestryclapper",
+      "hp": [73, 79],
       "moves": [
-        { "id": "swing-the-bell-mouth-shut", "label": "Swing the Bell Mouth Shut", "effects": [{ "type": "block", "amount": 6 }] },
-        { "id": "lunge-behind-the-bell", "label": "Lunge Behind the Bell", "effects": [{ "type": "damage", "amount": 8 }] },
-        { "id": "groan-at-the-hinge", "label": "Groan at the Hinge", "effects": [{ "type": "damage", "amount": 3 }] },
-        { "id": "tuck-under-the-frame", "label": "Tuck Under the Frame", "effects": [{ "type": "block", "amount": 3 }] }
+        { "id": "catch-on-the-beam", "label": "Catch on the Beam", "effects": [{ "type": "damage", "amount": 4 }] },
+        { "id": "toll-with-both-weights", "label": "Toll with Both Weights", "effects": [{ "type": "damage", "amount": 7, "hits": 2 }] },
+        { "id": "hook-the-low-beam", "label": "Hook the Low Beam", "effects": [{ "type": "block", "amount": 3 }] },
+        { "id": "skim-the-flags", "label": "Skim the Flags", "effects": [{ "type": "damage", "amount": 5 }] }
       ]
     },
     {
       "id": "parish-vestryclapper",
       "name": "Vestry Clapper",
+      "retired": true,
       "hp": [37, 40],
       "startingEffects": [{ "type": "buff", "id": "imbalance", "stacks": 1 }],
       "moves": [
@@ -353,18 +353,18 @@
     {
       "id": "parish-votivecistern",
       "name": "Votive Cistern",
-      "hp": [33, 35],
-      "phase": "parish-cisternwick",
+      "hp": [72, 78],
       "moves": [
-        { "id": "frost-the-intake", "label": "Frost the Intake", "effects": [{ "type": "diceStatus", "id": "frozen", "count": 1 }] },
-        { "id": "draw-the-brine", "label": "Draw the Brine", "effects": [{ "type": "damage", "amount": 7 }] },
-        { "id": "spill-across-the-steps", "label": "Spill across the Steps", "effects": [{ "type": "damage", "amount": 4 }] },
-        { "id": "shut-the-drain-gate", "label": "Shut the Drain Gate", "effects": [{ "type": "block", "amount": 4 }] }
+        { "id": "heat-one-die", "label": "Heat One Die", "effects": [{ "type": "damage", "amount": 3 }, { "type": "diceStatus", "id": "dieBurn", "count": 1 }] },
+        { "id": "draw-the-flame", "label": "Draw the Flame", "effects": [{ "type": "damage", "amount": 11 }] },
+        { "id": "settle-under-copper", "label": "Settle under Copper", "effects": [{ "type": "block", "amount": 4 }] },
+        { "id": "spatter-hot-brine", "label": "Spatter Hot Brine", "effects": [{ "type": "damage", "amount": 5 }] }
       ]
     },
     {
       "id": "parish-cisternwick",
       "name": "Cistern Wick",
+      "retired": true,
       "hp": [39, 43],
       "moves": [
         { "id": "heat-one-die", "label": "Heat One Die", "effects": [{ "type": "damage", "amount": 3 }, { "type": "diceStatus", "id": "dieBurn", "count": 1 }] },
@@ -562,8 +562,7 @@
       "id": "archive-cleft-pen",
       "name": "Cleft Pen",
       "hp": [19, 21],
-      "startingEffects": [{ "type": "buff", "id": "minion", "stacks": 1 }],
-      "leader": "archive-borrowed-neck",
+      "minion": true,
       "moves": [
         { "id": "dot-twice", "label": "Dot Twice", "effects": [{ "type": "damage", "amount": 2, "hits": 2 }] },
         { "id": "score-both-lines", "label": "Score Both Lines", "effects": [{ "type": "damage", "amount": 3, "hits": 2 }] },
@@ -724,18 +723,18 @@
     {
       "id": "archive-sole-signatory",
       "name": "Sole Signatory",
-      "hp": [47, 51],
-      "phase": "archive-signatory-in-duplicate",
+      "hp": [89, 97],
       "moves": [
-        { "id": "wax-the-signature", "label": "Wax the Signature", "effects": [{ "type": "block", "amount": 9 }] },
-        { "id": "stamp-full-weight", "label": "Stamp Full Weight", "effects": [{ "type": "damage", "amount": 12 }] },
-        { "id": "ink-the-thumb", "label": "Ink the Thumb", "effects": [{ "type": "damage", "amount": 5 }, { "type": "diceStatus", "id": "frozen", "count": 1 }] },
-        { "id": "open-the-hand", "label": "Open the Hand", "effects": [{ "type": "damage", "amount": 4 }] }
+        { "id": "exchange-the-initials", "label": "Exchange the Initials", "effects": [{ "type": "cardStatus", "id": "stunned", "count": 1 }] },
+        { "id": "require-both-hands", "label": "Require Both Hands", "effects": [{ "type": "damage", "amount": 5, "hits": 3 }] },
+        { "id": "show-the-thumbs", "label": "Show the Thumbs", "effects": [{ "type": "damage", "amount": 3 }] },
+        { "id": "spread-the-copies", "label": "Spread the Copies", "effects": [{ "type": "block", "amount": 7 }] }
       ]
     },
     {
       "id": "archive-signatory-in-duplicate",
       "name": "Signatory in Duplicate",
+      "retired": true,
       "hp": [42, 46],
       "moves": [
         { "id": "exchange-the-initials", "label": "Exchange the Initials", "effects": [{ "type": "cardStatus", "id": "stunned", "count": 1 }] },
@@ -747,18 +746,18 @@
     {
       "id": "archive-chief-keeper",
       "name": "Chief Keeper of the Unseen",
-      "hp": [42, 46],
-      "phase": "archive-shelf-behind",
+      "hp": [81, 89],
       "moves": [
-        { "id": "call-a-registrar", "label": "Call a Registrar", "effects": [{ "type": "block", "amount": 4 }, { "type": "summon", "enemy": "archive-clasp-registrar", "count": 1 }] },
-        { "id": "lock-the-aisle", "label": "Lock the Aisle", "effects": [{ "type": "damage", "amount": 9 }] },
-        { "id": "drag-the-keys", "label": "Drag the Keys", "effects": [{ "type": "damage", "amount": 6 }, { "type": "diceStatus", "id": "dieBurn", "count": 1 }] },
-        { "id": "rehang-the-coat", "label": "Rehang the Coat", "effects": [{ "type": "block", "amount": 6 }] }
+        { "id": "tip-the-shelf", "label": "Tip the Shelf", "effects": [{ "type": "damage", "amount": 4 }, { "type": "diceStatus", "id": "blind", "count": 1 }] },
+        { "id": "open-all-trays", "label": "Open All Trays", "effects": [{ "type": "damage", "amount": 5, "hits": 3 }] },
+        { "id": "rake-the-shelves", "label": "Rake the Shelves", "effects": [{ "type": "damage", "amount": 5 }] },
+        { "id": "shut-the-back", "label": "Shut the Back", "effects": [{ "type": "block", "amount": 6 }] }
       ]
     },
     {
       "id": "archive-shelf-behind",
       "name": "Shelf Behind the Keeper",
+      "retired": true,
       "hp": [39, 43],
       "moves": [
         { "id": "tip-the-shelf", "label": "Tip the Shelf", "effects": [{ "type": "damage", "amount": 4 }, { "type": "diceStatus", "id": "blind", "count": 1 }] },
@@ -770,19 +769,19 @@
     {
       "id": "archive-no-date-witness",
       "name": "No-Date Witness",
-      "hp": [45, 49],
+      "hp": [91, 99],
       "startingEffects": [{ "type": "buff", "id": "strengthOnReroll", "stacks": 2 }],
-      "phase": "archive-future-deposition",
       "moves": [
-        { "id": "count-the-date", "label": "Count the Date", "effects": [{ "type": "damage", "amount": 5 }] },
-        { "id": "amend-the-margin", "label": "Amend the Margin", "effects": [{ "type": "heal", "amount": 5 }] },
-        { "id": "challenge-the-revision", "label": "Challenge the Revision", "effects": [{ "type": "damage", "amount": 11 }] },
-        { "id": "read-the-date-aloud", "label": "Read the Date Aloud", "effects": [{ "type": "damage", "amount": 4 }] }
+        { "id": "keep-the-difference", "label": "Keep the Difference", "effects": [{ "type": "block", "amount": 7 }] },
+        { "id": "file-a-ghost", "label": "File a Ghost", "effects": [{ "type": "damage", "amount": 4 }, { "type": "diceStatus", "id": "ghost", "count": 1 }] },
+        { "id": "collect-the-spare", "label": "Collect the Spare", "effects": [{ "type": "damage", "amount": 13 }] },
+        { "id": "unbind-this-date", "label": "Unbind This Date", "effects": [{ "type": "damage", "amount": 4 }] }
       ]
     },
     {
       "id": "archive-future-deposition",
       "name": "Future Deposition",
+      "retired": true,
       "hp": [46, 50],
       "moves": [
         { "id": "keep-the-difference", "label": "Keep the Difference", "effects": [{ "type": "block", "amount": 7 }] },
@@ -1066,8 +1065,7 @@
       "id": "moon-needle-fry",
       "name": "Needle Fry",
       "hp": [15, 18],
-      "startingEffects": [{ "type": "buff", "id": "minion", "stacks": 1 }],
-      "leader": "moon-hollow-pilot",
+      "minion": true,
       "moves": [
         { "id": "prick-the-surface", "label": "Prick the Surface", "effects": [{ "type": "damage", "amount": 6 }] },
         { "id": "brush-the-ember", "label": "Brush the Ember", "effects": [{ "type": "damage", "amount": 3 }, { "type": "diceStatus", "id": "dieBurn", "count": 1 }] },
@@ -1102,8 +1100,7 @@
       "id": "moon-bell-anchor",
       "name": "Bell Anchor",
       "hp": [23, 27],
-      "startingEffects": [{ "type": "buff", "id": "minion", "stacks": 1 }],
-      "leader": "moon-foam-cantor",
+      "minion": true,
       "moves": [
         { "id": "set-the-flukes", "label": "Set the Flukes", "effects": [{ "type": "block", "amount": 6 }] },
         { "id": "swing-both-hooks", "label": "Swing Both Hooks", "effects": [{ "type": "damage", "amount": 4, "hits": 2 }] },
@@ -1159,18 +1156,18 @@
     {
       "id": "moon-harbor-hinge",
       "name": "Harbor Hinge",
-      "hp": [52, 58],
-      "phase": "moon-hinge-unpinned",
+      "hp": [113, 127],
       "moves": [
-        { "id": "seat-the-pin", "label": "Seat the Pin", "effects": [{ "type": "block", "amount": 12 }] },
-        { "id": "close-the-harbor", "label": "Close the Harbor", "effects": [{ "type": "damage", "amount": 11 }] },
-        { "id": "swing-free", "label": "Swing Free", "effects": [{ "type": "damage", "amount": 4 }] },
-        { "id": "rack-the-slabs", "label": "Rack the Slabs", "effects": [{ "type": "damage", "amount": 7 }] }
+        { "id": "test-the-footing", "label": "Test the Footing", "effects": [{ "type": "damage", "amount": 6 }] },
+        { "id": "drop-the-breakwater", "label": "Drop the Breakwater", "effects": [{ "type": "damage", "amount": 19 }] },
+        { "id": "skid-in-the-wash", "label": "Skid in the Wash", "effects": [{ "type": "damage", "amount": 4 }] },
+        { "id": "set-the-heel", "label": "Set the Heel", "effects": [{ "type": "damage", "amount": 6 }] }
       ]
     },
     {
       "id": "moon-hinge-unpinned",
       "name": "Hinge Unpinned",
+      "retired": true,
       "hp": [61, 69],
       "startingEffects": [{ "type": "buff", "id": "imbalance", "stacks": 1 }],
       "moves": [
@@ -1183,19 +1180,19 @@
     {
       "id": "moon-tide-loom",
       "name": "Tide Loom",
-      "hp": [55, 62],
+      "hp": [117, 132],
       "startingEffects": [{ "type": "buff", "id": "strengthOnReroll", "stacks": 2 }],
-      "phase": "moon-loom-unspooled",
       "moves": [
-        { "id": "shade-one-face", "label": "Shade One Face", "effects": [{ "type": "damage", "amount": 5 }, { "type": "diceStatus", "id": "blind", "count": 1 }] },
-        { "id": "count-the-turn", "label": "Count the Turn", "effects": [{ "type": "damage", "amount": 12 }] },
-        { "id": "let-the-shuttle-fall", "label": "Let the Shuttle Fall", "effects": [{ "type": "damage", "amount": 4 }] },
-        { "id": "brace-the-ribs", "label": "Brace the Ribs", "effects": [{ "type": "block", "amount": 6 }] }
+        { "id": "pass-the-hollow-thread", "label": "Pass the Hollow Thread", "effects": [{ "type": "damage", "amount": 5 }, { "type": "diceStatus", "id": "ghost", "count": 1 }] },
+        { "id": "pull-every-end", "label": "Pull Every End", "effects": [{ "type": "damage", "amount": 13 }] },
+        { "id": "slack-the-selvedge", "label": "Slack the Selvedge", "effects": [{ "type": "damage", "amount": 4 }] },
+        { "id": "tie-the-fringe", "label": "Tie the Fringe", "effects": [{ "type": "block", "amount": 5 }] }
       ]
     },
     {
       "id": "moon-loom-unspooled",
       "name": "Loom Unspooled",
+      "retired": true,
       "hp": [62, 70],
       "moves": [
         { "id": "pass-the-hollow-thread", "label": "Pass the Hollow Thread", "effects": [{ "type": "damage", "amount": 5 }, { "type": "diceStatus", "id": "ghost", "count": 1 }] },
@@ -1219,8 +1216,7 @@
       "id": "moon-rim-pilgrim",
       "name": "Rim Pilgrim",
       "hp": [24, 27],
-      "startingEffects": [{ "type": "buff", "id": "minion", "stacks": 1 }],
-      "leader": "moon-nightmark-bulkhead",
+      "minion": true,
       "moves": [
         { "id": "offer-the-wedge", "label": "Offer the Wedge", "effects": [{ "type": "buff", "id": "strength", "amount": 1, "target": "allies" }] },
         { "id": "seal-the-face", "label": "Seal the Face", "effects": [{ "type": "block", "amount": 6, "target": "allies" }] },
