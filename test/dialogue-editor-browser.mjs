@@ -81,18 +81,33 @@ try {
     const x = Math.round(source.x + source.width / 2);
     const y = Math.round(source.y + source.height / 2);
     const destination = Math.round(target.y + target.height / 4);
+    const dragPreview = page.locator('.beat-drag-preview');
+    const dropGuide = firstBeat.locator('.beat-drop-guide');
+    const checkDrag = async () => {
+      await dragPreview.getByText('The door is open.',{exact:true}).waitFor();
+      await dropGuide.waitFor();
+      assert.equal(await dragPreview.getAttribute('aria-hidden'),'true');
+      assert.ok(await nextBeat.getAttribute('data-beat-dragging') !== null);
+      assert.equal(await dragPreview.evaluate(node => getComputedStyle(node).pointerEvents),'none');
+      if (evidence) await page.screenshot({path:join(evidence,'beat-drag-' + width + '.png')});
+    };
     if (width < 500) {
       const client = await page.context().newCDPSession(page);
       await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
       await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:destination}]});
+      await checkDrag();
       await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
       await client.detach();
     } else {
       await page.mouse.move(x,y);
       await page.mouse.down();
       await page.mouse.move(x,destination,{steps:5});
+      await checkDrag();
       await page.mouse.up();
     }
+    assert.equal(await dragPreview.count(),0);
+    assert.equal(await dropGuide.count(),0);
+    assert.match(await nextBeat.getAttribute('class'),/beat-just-dropped/);
     const order = () => editor.locator('[data-beat-id]').evaluateAll(cards => cards.map(card => card.dataset.beatId));
     assert.deepEqual(await order(),['mark-scene-seen','narration-1','line-1']);
     assert.equal(await lineToggle.getAttribute('aria-expanded'),'true');

@@ -313,8 +313,9 @@ function selectedBeat(scene) {
 }
 
 function focusBeat(root, id, control) {
-  [...root.querySelectorAll('[data-beat-id]')].find(card => card.dataset.beatId === id)
-    ?.querySelector(control)?.focus();
+  const card = [...root.querySelectorAll('[data-beat-id]')].find(entry => entry.dataset.beatId === id);
+  card?.querySelector(control)?.focus();
+  return card;
 }
 
 function renderBeat(scene, beat, index, active, selectBeat) {
@@ -475,13 +476,14 @@ function renderScene(scene, root) {
   const beats = group('beat-list',...scene.beats.map((beat,index) =>
     renderBeat(scene,beat,index,beat.id === active,selectBeat)));
   const adder = renderBeatAdder(scene,root);
-  enableBeatDrag(beats,adder,(from,to) => {
+  enableBeatDrag(beats,adder,(from,to,dragged) => {
     const moved = scene.beats[from];
     structure(() => {
       scene.beats.splice(from,1);
       scene.beats.splice(to,0,moved);
     });
-    focusBeat(root,moved.id,'.beat-drag-handle');
+    const card = focusBeat(root,moved.id,'.beat-drag-handle');
+    if (dragged) card?.classList.add('beat-just-dropped');
   });
   root.append(heading('Beats'),beats,adder);
 }
