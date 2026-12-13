@@ -1,10 +1,9 @@
 import {mkdir, mkdtemp, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
-import {action, activate, die, openHarness} from './browser-harness.mjs';
+import {action, activate, die, openHarness, revealDialogueLine} from './browser-harness.mjs';
 import {checkTrace} from './playtest-results.mjs';
 import {statsOptions} from './playtest-variant.mjs';
-import {DIALOGUE_SETTINGS_KEY} from '../dialogue-view.mjs';
 import {RUN_KEY} from '../run-storage.mjs';
 
 const viewports = {desktop:{width:1280, height:720}, mobile:{width:390, height:844}};
@@ -15,7 +14,8 @@ const gameplayInputs = new Set([
   'choose-key', 'cancel-choice', 'treasure', 'camp', 'dialogue-advance', 'dialogue-skip', 'dialogue-choose',
 ]);
 
-function readCheckpoint(page) {
+async function readCheckpoint(page) {
+  if (await page.locator('#dialogue:not([hidden])').count()) await revealDialogueLine(page);
   return page.evaluate(() => {
     const text = selector => document.querySelector(selector)?.textContent;
     const matches = (selector, pattern) => text(selector)?.match(pattern)?.slice(1).map(Number);
@@ -46,7 +46,7 @@ function readCheckpoint(page) {
         scene:dialogue.dataset.scene, beat:dialogue.dataset.beat,
         speaker:dialogue.querySelector('.dialogue-speaker').textContent || null,
         text:dialogue.querySelector('.dialogue-line').textContent,
-        skippable:!dialogue.querySelector('.dialogue-skip').hidden,
+        skippable:dialogue.dataset.skippable === 'true',
         choices:[...dialogue.querySelectorAll('[data-action="dialogue-choose"]')].map(button =>
           [button.dataset.value, button.textContent]),
       };
@@ -102,7 +102,16 @@ async function replayInput(page, [key, value]) {
   if (levelMove && !levelPicker) await click('open-level-up-cards');
   if (key === 'banish-level-up') await click('toggle-banish');
   if (key === 'die') await activate(page, die(page, value));
-  else await click(key, value);
+  else if (key === 'dialogue-skip') {
+    // Recorded CLI skips still use the dialogue action handler during replay.
+    await page.locator('#dialogue:not([hidden])').evaluate(overlay => {
+      const input = document.createElement('button');
+      input.dataset.action = 'dialogue-skip';
+      overlay.append(input);
+      input.click();
+      input.remove();
+    });
+  } else await click(key, value);
 }
 
 export async function replayBrowser(trace, {viewport, evidence}) {
@@ -121,7 +130,6 @@ export async function replayBrowser(trace, {viewport, evidence}) {
   try {
     page = await browser.newPage({viewport:viewports[viewport], hasTouch:viewport === 'mobile', reducedMotion:'reduce'});
     page.setDefaultTimeout(3500);
-    await page.addInitScript(key => localStorage.setItem(key,JSON.stringify({instant:true, muted:true})), DIALOGUE_SETTINGS_KEY);
     page.on('pageerror', error => errors.push({type:'exception', message:error.message}));
     page.on('console', message => {
       if (message.type() === 'error') errors.push({type:'console', message:message.text()});

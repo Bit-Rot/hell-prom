@@ -1,32 +1,12 @@
 import {applyVisualCue, currentDialogue, dialogueSounds, portraitPath} from './dialogue.mjs';
 
-export const DIALOGUE_SETTINGS_KEY = 'hell-prom.dialogue-settings';
-
-function loadSettings() {
-  try {
-    return JSON.parse(localStorage.getItem(DIALOGUE_SETTINGS_KEY)) ?? {};
-  } catch {
-    return {};
-  }
-}
-
 export function mountDialogue(overlay, gameSurface, act) {
   const stage = overlay.querySelector('.dialogue-stage');
   const speaker = overlay.querySelector('.dialogue-speaker');
   const line = overlay.querySelector('.dialogue-line');
   const announcement = overlay.querySelector('.dialogue-announcement');
-  const reading = overlay.querySelector('.dialogue-reading');
   const options = overlay.querySelector('.dialogue-choices');
-  const history = overlay.querySelector('.dialogue-history');
-  const entries = history.querySelector('ol');
   const next = overlay.querySelector('[data-action="dialogue-advance"]');
-  const skip = overlay.querySelector('[data-action="dialogue-skip"]');
-  const historyButton = overlay.querySelector('.dialogue-history-toggle');
-  const instant = overlay.querySelector('.dialogue-instant');
-  const mute = overlay.querySelector('.dialogue-mute');
-  const settings = loadSettings();
-  instant.checked = settings.instant === true;
-  mute.checked = settings.muted === true;
   const portraits = new Map();
 
   let state;
@@ -36,21 +16,13 @@ export function mountDialogue(overlay, gameSurface, act) {
   let revealed = false;
   let audio;
 
-  function saveSettings() {
-    try {
-      localStorage.setItem(DIALOGUE_SETTINGS_KEY, JSON.stringify({instant:instant.checked, muted:mute.checked}));
-    } catch {
-      // The controls still work when browser storage is unavailable.
-    }
-  }
-
   function stopSound() {
     audio?.pause();
     audio = null;
   }
 
   function playSound(key) {
-    if (!key || mute.checked) return;
+    if (!key) return;
     stopSound();
     audio = new Audio(dialogueSounds[key]);
     audio.play().catch(() => {});
@@ -128,28 +100,6 @@ export function mountDialogue(overlay, gameSurface, act) {
     startSegment(0);
   }
 
-  function showHistory(open) {
-    history.hidden = !open;
-    reading.hidden = open;
-    historyButton.setAttribute('aria-expanded', String(open));
-    historyButton.textContent = open ? 'Back to scene' : 'History';
-    if (!open) return;
-    const items = revealed && view.text ? [...view.history, {name:view.name, text:view.text}] : view.history;
-    entries.replaceChildren(...items.map(({name, text}) => {
-      const item = document.createElement('li');
-      if (name) {
-        const label = document.createElement('strong');
-        label.textContent = name;
-        item.append(label);
-      }
-      item.append(text);
-      return item;
-    }));
-    history.querySelector('p').hidden = items.length > 0;
-    history.scrollTop = history.scrollHeight;
-    history.focus();
-  }
-
   function update(game, {restore = false} = {}) {
     const current = currentDialogue(game);
     if (!current) {
@@ -167,6 +117,7 @@ export function mountDialogue(overlay, gameSurface, act) {
     view = current;
     overlay.dataset.scene = view.scene;
     overlay.dataset.beat = view.beat;
+    overlay.dataset.skippable = String(view.skippable);
     visual = {expressions:{...view.expressions}, focus:view.focus};
     revealed = false;
     if (newScene) {
@@ -187,7 +138,6 @@ export function mountDialogue(overlay, gameSurface, act) {
     line.textContent = '';
     line.dataset.revealed = 'false';
     next.hidden = choosing;
-    skip.hidden = !view.skippable;
     options.hidden = !choosing;
     options.replaceChildren(...view.choices.map(({id, text}) => {
       const button = document.createElement('button');
@@ -198,13 +148,12 @@ export function mountDialogue(overlay, gameSurface, act) {
       button.textContent = text;
       return button;
     }));
-    showHistory(false);
     overlay.hidden = false;
     gameSurface.inert = true;
     announcement.textContent = choosing ? 'Choose a response' : [view.name, view.text].filter(Boolean).join('. ');
     (choosing ? options.firstElementChild : next).focus({preventScroll:true});
     if (!choosing) {
-      if (instant.checked || restore) reveal();
+      if (restore) reveal();
       else typeLine();
     }
   }
@@ -216,21 +165,7 @@ export function mountDialogue(overlay, gameSurface, act) {
     if (action === 'dialogue-advance' && !revealed) reveal();
     else act(action, value);
   });
-  historyButton.addEventListener('click', () => showHistory(history.hidden));
-  instant.addEventListener('change', () => {
-    if (instant.checked && view && !view.choices.length && !revealed) reveal();
-    saveSettings();
-  });
-  mute.addEventListener('change', () => {
-    if (mute.checked) stopSound();
-    saveSettings();
-  });
   overlay.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !history.hidden) {
-      event.preventDefault();
-      showHistory(false);
-      historyButton.focus();
-    }
     if (event.repeat && ['Enter', ' '].includes(event.key)) event.preventDefault();
   });
   return {update};

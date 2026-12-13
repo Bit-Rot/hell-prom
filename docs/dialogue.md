@@ -60,10 +60,10 @@ path through the scene.
   `segments`. Include an unconditional variant. The dialogue stream chooses
   once among eligible variants and the run saves its choice.
 - Scenes with choices require the player's response. Set `skippable: true`
-  for a choice-free scene to add **Skip Scene**. Skip bypasses later beats
-  and their grants. The campfire grants the lantern tag at its last beat.
-  Instant text, hurrying, and restoring a saved line apply its final portrait
-  cues silently.
+  on a choice-free scene to allow skipping from the playtest CLI. Skipping
+  bypasses later beats and their grants. The campfire grants the lantern
+  tag at its last beat. Hurrying or restoring a saved line applies its
+  final portrait cues silently.
 
 Install development dependencies with `npm ci`. Run
 `npm run build:dialogue` after editing YAML and commit the resulting

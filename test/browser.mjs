@@ -5,15 +5,18 @@ import {Game,enemyIntent,seededRandom} from '../game.mjs';
 import {decodeProfile, encodeProfile, encodeRun, PROFILE_KEY, RUN_KEY} from '../run-storage.mjs';
 import {pairUnlocks, playableCharacters, playableIds} from '../roster.mjs';
 
-import {action, activate as press, die, openHarness, phase} from '../tools/browser-harness.mjs';
+import {action, activate as press, die, openHarness, phase, revealDialogueLine} from '../tools/browser-harness.mjs';
 
 const {browser, server, base:localBase} = await openHarness();
 const base = process.env.EMBER_ODDS_URL ?? localBase;
 
 async function activate(page, locator) {
   await press(page, locator);
-  const skip = action(page, 'dialogue-skip');
-  if (await skip.isVisible()) await press(page, skip);
+  const dialogue = page.locator('#dialogue:not([hidden])');
+  while (await dialogue.count()) {
+    await revealDialogueLine(page);
+    await press(page, action(page, 'dialogue-advance'));
+  }
 }
 
 const errors = [];

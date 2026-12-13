@@ -62,22 +62,10 @@
   <section id="dialogue" aria-label="Dialogue" hidden>
     <div class="dialogue-stage" aria-hidden="true"></div>
     <div class="dialogue-panel">
-      <div class="dialogue-reading">
-        <p class="dialogue-speaker" hidden></p>
-        <p class="dialogue-line" aria-hidden="true"></p>
-        <div class="dialogue-choices" role="group" aria-label="Choose a response" hidden></div>
-        <button type="button" class="button primary dialogue-next" data-action="dialogue-advance" data-value="">Continue</button>
-      </div>
-      <div id="dialogue-history" class="dialogue-history" role="region" aria-label="Dialogue history" tabindex="0" hidden>
-        <p>No lines in history yet.</p>
-        <ol></ol>
-      </div>
-      <div class="dialogue-tools">
-        <button type="button" class="button dialogue-history-toggle" aria-controls="dialogue-history" aria-expanded="false">History</button>
-        <label><input type="checkbox" class="dialogue-instant"> Instant text</label>
-        <label><input type="checkbox" class="dialogue-mute"> Mute</label>
-        <button type="button" class="button dialogue-skip" data-action="dialogue-skip" data-value="" hidden>Skip Scene</button>
-      </div>
+      <p class="dialogue-speaker" hidden></p>
+      <p class="dialogue-line" aria-hidden="true"></p>
+      <div class="dialogue-choices" role="group" aria-label="Choose a response" hidden></div>
+      <button type="button" class="button primary dialogue-next" data-action="dialogue-advance" data-value="">Continue</button>
     </div>
     <span class="dialogue-announcement sr-only" role="status"></span>
   </section>

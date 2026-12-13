@@ -44,3 +44,12 @@ export const action = (page, key, value = '') =>
 export const die = (page, id) => page.locator('[data-die=' + JSON.stringify(String(id)) + ']');
 export const phase = page => page.locator('#room').getAttribute('data-phase');
 export const activate = (page, locator) => page.viewportSize().width < 600 ? locator.tap() : locator.click();
+
+
+// Reveal the visible line without consuming the recorded advance action.
+export const revealDialogueLine = page => page.locator('#dialogue:not([hidden])').evaluate(overlay => {
+  const line = overlay.querySelector('.dialogue-line');
+  if (!line.hidden && line.dataset.revealed === 'false') {
+    overlay.querySelector('[data-action="dialogue-advance"]').click();
+  }
+});

@@ -15,9 +15,8 @@ The game opens on the **Main Menu**. Select **New Game** to choose your five cha
 ## Dialogue
 
 The opening, campfires, and Candlewater have short scenes. Use **Continue**
-to finish the current line or advance, **History** to review the scene, and
-**Skip Scene** to return to play. **Instant text** and **Mute** are saved in
-this browser. To add or edit a scene, see the [dialogue authoring guide](docs/dialogue.md).
+to finish the current line or advance. To add or edit a scene, see the
+[dialogue authoring guide](docs/dialogue.md).
 
 ## Campaign
 

@@ -59,14 +59,12 @@ body:has(#dialogue:not([hidden])) { overflow: hidden; }
   flex: none;
   max-height: calc(100dvh - 16px);
   overflow: auto;
-  padding: clamp(10px, 1.4vw, 20px) clamp(12px, 2.5vw, 38px) clamp(6px, 1vw, 14px);
+  padding: clamp(10px, 1.4vw, 20px) clamp(12px, 2.5vw, 38px);
   border: 1px solid #ab7b52;
   border-top-color: #d3a36a;
   border-radius: 7px;
   background: linear-gradient(145deg, #362820, #221b19 70%);
   box-shadow: inset 0 0 0 2px #1c1413, 0 5px 16px #0009;
-}
-.dialogue-reading {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: 1.7rem minmax(3.2em, auto);
@@ -100,39 +98,12 @@ body:has(#dialogue:not([hidden])) { overflow: hidden; }
   align-content: start;
 }
 .dialogue-choices button { text-align: start; min-height: 44px; }
-.dialogue-tools {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 2px clamp(6px, 1.4vw, 18px);
-  margin-top: 8px;
-  border-top: 1px solid #685044;
-  padding-top: 4px;
-  font-size: 14px;
-}
-.dialogue-tools .button { min-height: 40px; padding: 4px 8px; }
-.dialogue-tools label { display: inline-flex; align-items: center; min-height: 40px; cursor: pointer; }
-.dialogue-tools input { accent-color: var(--amber); }
-.dialogue-skip { margin-inline-start: auto; }
-.dialogue-history { min-height: 130px; max-height: 35dvh; overflow: auto; }
-.dialogue-history p, .dialogue-history ol { margin: 0; }
-.dialogue-history ol { padding: 0; list-style: none; }
-.dialogue-history li { padding: 8px 0; border-bottom: 1px solid var(--line); line-height: 1.4; }
-.dialogue-history strong { display: block; color: var(--amber); font-family: var(--serif); }
 
 @media (max-width: 560px) {
-  .dialogue-reading {
+  .dialogue-panel {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 1.35rem minmax(4.4em, auto) auto;
   }
   .dialogue-next { grid-area: 3 / 1; justify-self: end; }
   .dialogue-choices { grid-area: 1 / 1 / span 3 / span 1; }
-  .dialogue-tools { font-size: 13px; }
-}
-
-@media (max-width: 375px) {
-  .dialogue-panel { padding-inline: 8px; }
-  .dialogue-tools { gap: 2px; font-size: 12px; }
-  .dialogue-tools .button { padding-inline: 4px; font-size: inherit; }
-  .dialogue-tools input { margin-inline: 0 4px; }
 }

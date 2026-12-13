@@ -3,7 +3,7 @@ import {mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {playableIds} from '../roster.mjs';
 import {RUN_KEY} from '../run-storage.mjs';
-import {action, activate, openHarness, phase} from '../tools/browser-harness.mjs';
+import {action, activate, openHarness, phase, revealDialogueLine} from '../tools/browser-harness.mjs';
 import {readScene} from '../tools/build-dialogue.mjs';
 
 const routeSeed = 'lantern-route-30';
@@ -61,14 +61,17 @@ async function shipped(browser, base, width, height) {
     await campaign(browser, base, width, height);
   const mobile = width < 600;
   const next = mobile ? () => press('dialogue-advance') : () => page.keyboard.press('Enter');
-  const instant = overlay.getByLabel('Instant text');
-  const mute = overlay.getByLabel('Mute');
+  const advance = async () => {
+    await revealDialogueLine(page);
+    await next();
+  };
   try {
     await beat('run-opening', 'roll-call');
     assert.equal(await phase(page), 'map');
     assert.equal(await overlay.locator('.dialogue-speaker').textContent(), 'Candice');
     await page.waitForFunction(() => [...document.querySelectorAll('#dialogue img')].every(img => img.complete && img.naturalWidth));
     assert.equal(await overlay.evaluate(element => element.tagName), 'SECTION');
+    assert.deepEqual(await overlay.locator('button, input').allTextContents(), ['Continue']);
     assert.equal(await page.locator('#game').evaluate(element => element.inert), true);
     const panel = await overlay.locator('.dialogue-panel').boundingBox();
     assert.ok(panel.x > 0 && panel.x <= 30 && Math.abs(panel.x * 2 + panel.width - width) < 1);
@@ -95,27 +98,16 @@ async function shipped(browser, base, width, height) {
     await next();
     await beat('run-opening', 'door');
     assert.deepEqual(await plot(), positions);
-    await activate(page, overlay.getByRole('button', {name:'History'}));
-    assert.match(await overlay.getByRole('region', {name:'Dialogue history'}).innerText(), /The gym was here/);
-    if (mobile) await activate(page, overlay.getByRole('button', {name:'Back to scene'}));
-    else await page.keyboard.press('Escape');
-    assert.equal(await overlay.getByRole('region', {name:'Dialogue history'}).isVisible(), false);
-
-    if (mobile) {
-      await press('dialogue-skip');
-      await mute.waitFor({state:'hidden'});
-    } else {
-      await instant.check();
-      await revealed.waitFor();
-      assert.match(await line.textContent(), /a door\. It's breathing/);
-      await press('dialogue-advance');
-      await beat('run-opening', 'dress-code');
-      assert.match(await revealed.textContent(), /formal shoes|corsage/);
-      await press('dialogue-advance');
-      await beat('run-opening', 'hinge');
-      assert.deepEqual(await plot(), positions);
-      await press('dialogue-advance');
-    }
+    await revealDialogueLine(page);
+    assert.match(await line.textContent(), /a door\. It's breathing/);
+    await next();
+    await beat('run-opening', 'dress-code');
+    await revealDialogueLine(page);
+    assert.match(await revealed.textContent(), /formal shoes|corsage/);
+    await next();
+    await beat('run-opening', 'hinge');
+    assert.deepEqual(await plot(), positions);
+    await advance();
     assert.equal(await overlay.isVisible(), false);
     assert.equal(await page.locator('#game').evaluate(element => element.inert), false);
     assert.equal(await phase(page), 'map');
@@ -129,15 +121,9 @@ async function shipped(browser, base, width, height) {
     assert.equal(await phase(page), 'camp');
     await action(page, 'camp', 'rest').evaluate(button => button.click());
     assert.equal((await save()).phase, 'camp');
-    if (mobile) {
-      await activate(page, mute);
-      assert.equal(await mute.isChecked(), true);
-      await next();
-      await revealed.waitFor();
-    } else {
-      await instant.uncheck();
+    if (!mobile) {
       const snapshot = await page.evaluate(key => localStorage.getItem(key), RUN_KEY);
-      await press('dialogue-advance');
+      await advance();
       await beat('campfire-lantern', 'rattle');
       await next();
       await revealed.waitFor();
@@ -149,16 +135,13 @@ async function shipped(browser, base, width, height) {
       await press('continue-run');
       await beat('campfire-lantern', 'set-it-down');
     }
-    await press('dialogue-advance');
+    await advance();
     await beat('campfire-lantern', 'rattle');
     const reaction = overlay.locator('.is-focused[data-character="riley"][data-expression="surprised"]');
     await reaction.evaluate(image => image.decode());
     await line.filter({hasText:'Something'}).waitFor();
-    if (mobile) assert.deepEqual(await audio(), {attempts:0, played:0});
-    else {
-      await page.waitForFunction(() => window.dialogueAudio.played === 1);
-      assert.equal((await audio()).attempts, 1);
-    }
+    await page.waitForFunction(() => window.dialogueAudio.played === 1);
+    assert.equal((await audio()).attempts, 1);
     await revealed.waitFor();
     await capture('camp-rattle-' + width);
 
@@ -169,22 +152,17 @@ async function shipped(browser, base, width, height) {
     await reaction.evaluate(image => image.decode());
     assert.match(await revealed.textContent(), /rattles inside the glass/);
     assert.deepEqual(await audio(), {attempts:0, played:0});
-    assert.equal(await mute.isChecked(), mobile);
-    if (mobile) await press('dialogue-skip');
-    else {
-      await instant.check();
-      await press('dialogue-advance');
-      await beat('campfire-lantern', 'leave-it');
-      await press('dialogue-advance');
-    }
+    await next();
+    await beat('campfire-lantern', 'leave-it');
+    await advance();
     assert.equal(await overlay.isVisible(), false);
     assert.equal(await phase(page), 'camp');
-    assert.equal((await save()).runTags.includes('heard-lantern-rattle'), !mobile);
+    assert.equal((await save()).runTags.includes('heard-lantern-rattle'), true);
     assert.equal(await action(page, 'camp', 'upgrade').isEnabled(), true);
     await press('camp', 'rest');
 
     await press('explore', '1,0');
-    await beat('candlewater', mobile ? 'first-time' : 'heard');
+    await beat('candlewater', 'heard');
     const enemy = overlay.locator('.dialogue-cast[data-side="right"] img[data-character="parish-wicklimpet"]');
     await enemy.waitFor();
     assert.match(await enemy.getAttribute('src'), /parish-wicklimpet\.webp$/);
@@ -195,12 +173,9 @@ async function shipped(browser, base, width, height) {
     assert.equal(await page.locator('.turn-label').innerText(), 'Turn 1');
     await revealed.waitFor();
     await capture('candlewater-' + width);
-    if (mobile) await press('dialogue-skip');
-    else {
-      await press('dialogue-advance');
-      await beat('candlewater', 'feet');
-      await press('dialogue-advance');
-    }
+    await next();
+    await beat('candlewater', 'feet');
+    await advance();
     assert.equal(await overlay.isVisible(), false);
     assert.equal(await phase(page), 'battle');
     assert.equal(await page.locator('.turn-label').innerText(), 'Turn 1');
@@ -220,10 +195,10 @@ async function choices() {
       const {page,press,overlay,beat,save,capture,errors} = await campaign(browser, base, 390, 844, 'choice-test');
       try {
         await beat('lantern-choice', 'question');
-        await overlay.getByLabel('Instant text').check();
+        await revealDialogueLine(page);
         await press('dialogue-advance');
         await beat('lantern-choice', 'decide');
-        assert.equal(await action(page, 'dialogue-skip').isVisible(), false);
+        assert.equal(await action(page, 'dialogue-skip').count(), 0);
         assert.deepEqual(await overlay.getByRole('group', {name:'Choose a response'}).getByRole('button').allTextContents(),
           ['Take it.', 'Leave it here.']);
         await capture('choice-' + option);
@@ -234,6 +209,7 @@ async function choices() {
         await press('dialogue-choose', option);
         await beat('lantern-choice', outcome);
         assert.ok((await save()).runTags.includes(tag));
+        await revealDialogueLine(page);
         await press('dialogue-advance');
         assert.equal(await overlay.isVisible(), false);
         assert.equal(await phase(page), 'map');
