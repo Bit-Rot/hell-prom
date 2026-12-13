@@ -10,29 +10,36 @@ const effectIntentKinds = {
   hex:'card-status', infection:'card-status', stealCard:'card-status', taint:'card-status',
   constrict:'debuff', sandpit:'debuff', shrink:'debuff', shrinkAura:'debuff', shrinkHit:'debuff',
   stealDexterity:'debuff', stealGold:'debuff', stealStrength:'debuff',
-  clearSoar:null,
+  clearSoar:null, obstruction:'card-status',
   detonate:'detonate', escape:'escape',
 };
+
+export const moveStatuses = move => move.statuses ?? (move.status ? [move.status] : []);
 
 export function intentDetails(move) {
   const groups = {};
   if (move.block) groups.block = 'Gain ' + move.block + ' Block';
-  if (move.status) {
-    const status = statuses[move.status.id];
-    const kind = status.target === 'card' ? 'card-status' : 'dice-status';
-    const target = status.target === 'card' ? (move.status.count === 1 ? 'card' : 'cards') :
-      (move.status.count === 1 ? 'die' : 'dice');
-    groups[kind] = status.name + ' on ' + move.status.count + ' ' + target + ' next turn';
-  }
   const add = (group,text) => { groups[group] = [groups[group],text].filter(Boolean).join('. '); };
-  for (const [effect,amount] of move.effects ?? []) {
+  for (const {id,count} of moveStatuses(move)) {
+    const status = statuses[id];
+    const kind = status.target === 'card' ? 'card-status' : 'dice-status';
+    const target = status.target === 'card' ? (count === 1 ? 'card' : 'cards') : (count === 1 ? 'die' : 'dice');
+    add(kind,status.name + ' on ' + count + ' ' + target + ' next turn');
+  }
+  for (const [effect,amount,detail] of move.effects ?? []) {
     if (effect === 'allyBlock') add('block','Give allies ' + amount + ' Block');
-    if (effect === 'allyStrength') add('buff','Give allies ' + amount + ' Strength');
-    if (effect === 'heal') add('buff','Heal ' + amount + ' HP');
-    if (effect === 'clearSoar') add('buff','Land and lose Soaring');
-    if (effect === 'taint') add('card-status','Put ' + amount + ' Debris in your deck');
-    if (effect === 'frail') add('debuff','Apply ' + amount + ' Frail');
-    if (effect === 'vulnerable') add('debuff','Apply ' + amount + ' Vulnerable');
+    else if (effect === 'allyStrength') add('buff','Give allies ' + amount + ' Strength');
+    else if (effect === 'heal') add('heal','Heal ' + amount + ' HP');
+    else if (effect === 'clearSoar') add('land','Land and lose Soaring');
+    else if (effect === 'taint') add('card-status','Put ' + amount + ' Debris in your deck');
+    else if (effect === 'obstruction') add('card-status','Put ' + amount + ' ' + obstructions[detail][0] + ' in your deck');
+    else if (Object.hasOwn(playerDebuffs,effect)) add('debuff','Apply ' + amount + ' ' + playerDebuffs[effect][0]);
+    else if (effect === 'dexterity') add('buff','Gain ' + amount + ' Dexterity');
+    else if (Object.hasOwn(enemyEffects,effect)) add('buff','Gain ' + amount + ' ' + enemyEffects[effect][0]);
+  }
+  if (move.summons) {
+    const count = move.summons.reduce((total,summon) => total + summon.count,0);
+    groups.summon = 'Summon up to ' + count + (count === 1 ? ' enemy' : ' enemies');
   }
   if (move.strength) add('buff','Gain ' + move.strength + ' Strength');
   if (move.weak) add('debuff','Apply ' + move.weak + ' Weak');
@@ -44,17 +51,18 @@ export function enemyIntentKinds(move) {
   if (move.block) kinds.add('block');
   if (move.strength) kinds.add('buff');
   if (move.weak || move.sap) kinds.add('debuff');
-  if (move.status) kinds.add(statuses[move.status.id].target === 'card' ? 'card-status' : 'dice-status');
+  for (const {id} of moveStatuses(move)) kinds.add(statuses[id].target === 'card' ? 'card-status' : 'dice-status');
   for (const [id,amount,detail] of move.effects ?? []) {
     const kind = Object.hasOwn(effectIntentKinds,id) ? effectIntentKinds[id] :
       Object.hasOwn(playerDebuffs,id) ? 'debuff' : 'buff';
-    if (kind) kinds.add(kind);
-    if (id === 'clearSoar' && move.label) kinds.add('buff');
+    if (id === 'clearSoar' && move.label) kinds.add('land');
+    else if (id === 'heal' && move.label) kinds.add('heal');
+    else if (kind) kinds.add(kind);
     if ((id === 'intensify' && amount) || (id === 'sandpit' && detail !== 'substituted')) {
       kinds.add('card-status');
     }
   }
-  if (move.summon) kinds.add('summon');
+  if (move.summon || move.summons) kinds.add('summon');
   if (move.transform) kinds.add('transform');
   return kinds;
 }

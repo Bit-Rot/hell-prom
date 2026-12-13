@@ -348,6 +348,8 @@ function effectStats(effects,guide,color) {
 const intentIcons = {
   block: ['Block','shield','ward'],
   buff: ['Buff','buff','buff'],
+  heal: ['Heal','heart','buff'],
+  land: ['Land','sap','special'],
   debuff: ['Debuff','debuff','hex'],
   'card-status': ['Card status','deck','card-effect'],
   'dice-status': ['Dice status','die','dice-effect'],

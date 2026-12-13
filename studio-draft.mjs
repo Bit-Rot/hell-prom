@@ -1,5 +1,6 @@
 import {normalizeDialogueTags} from './dialogue-conditions.mjs';
 import {upgradeLegacyCampChange} from './dialogue-camp-migration.mjs';
+import {normalizeEnemyMove} from './enemy-source.mjs';
 import {plain, validId} from './game-data-source.mjs';
 
 export const recordSections = {
@@ -62,8 +63,8 @@ function recordShape(section,id,value) {
     if (value.id !== id) return false;
   }
   if (section === 'enemies') return value.moves.every(move => plain(move) && typeof move.id === 'string' &&
-    (move.effects === undefined || Array.isArray(move.effects) && move.effects.every(Array.isArray)) &&
-    (move.summon === undefined || Array.isArray(move.summon)));
+    Array.isArray(move.effects) && move.effects.every(effect => plain(effect) &&
+      (effect.alternatives === undefined || Array.isArray(effect.alternatives))));
   if (section === 'events') return value.options.every(choice => Array.isArray(choice) &&
     choice.length === 3 && typeof choice[2] === 'string');
   if (section === 'scenes') return plain(value.trigger) && plain(value.cast) && value.beats.every(plain);
@@ -76,12 +77,16 @@ function migrateRecordChange(change) {
   if (section === 'enemyPowers') return {section:'enemyEffects',id,before,after};
   if (section === 'playerPowers') return {section:'playerDebuffs',id,before,after};
   if (section !== 'enemies') return change;
-  const migrateBuffs = record => {
-    if (!plain(record) || !Object.hasOwn(record,'powers') || Object.hasOwn(record,'buffs')) return record;
-    const {powers,...enemy} = record;
-    return {...enemy,buffs:powers};
+  const migrate = record => {
+    if (!plain(record) || !Array.isArray(record.moves)) return record;
+    const enemy = {...record,moves:record.moves.map(move => normalizeEnemyMove(move))};
+    if (Object.hasOwn(enemy,'powers') && !Object.hasOwn(enemy,'buffs')) {
+      enemy.buffs = enemy.powers;
+      delete enemy.powers;
+    }
+    return enemy;
   };
-  return {section,id,before:migrateBuffs(before),after:migrateBuffs(after)};
+  return {section,id,before:migrate(before),after:migrate(after)};
 }
 
 export function changesIn(edits) {

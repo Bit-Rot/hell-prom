@@ -1,8 +1,19 @@
 import {encounters as retiredEncounters, foes as retiredFoes} from './legacy-encounters.mjs';
+import {gameData} from './game-data.mjs';
 
 export const tiers = ['easy','hard','elite','boss'];
 export const startingBuffs = ['capHit','curl','imbalance','minion','plating','ritual','skittish','soar','strengthOnReroll','thorns'];
-export const moveEffects = ['allyBlock','allyStrength','clearSoar','frail','heal','taint','vulnerable'];
+export const moveTypes = {
+  damage:'Damage', block:'Block', buff:'Buff', debuff:'Debuff', cardStatus:'Card status',
+  diceStatus:'Dice status', heal:'Heal', obstruction:'Obstruction', land:'Land', summon:'Summon',
+};
+export const moveBuffs = ['strength','dexterity',...startingBuffs];
+export const moveDebuffs = ['weak',...Object.keys(gameData.playerDebuffs)];
+export const moveObstructions = Object.keys(gameData.obstructions);
+const legacyEffects = ['allyBlock','allyStrength','clearSoar','frail','heal','taint','vulnerable'];
+const legacyMoveFields = ['damage','times','block','weak','strength','status','summon'];
+const hasLegacyEffects = move => legacyMoveFields.some(key => Object.hasOwn(move,key)) ||
+  Array.isArray(move.effects) && move.effects.some(Array.isArray);
 
 function requireAt(ok,path,message) {
   if (!ok) throw new Error(path + ': ' + message);
@@ -43,7 +54,7 @@ function records(entries,path,read) {
   return Object.fromEntries(result);
 }
 
-function compileMove(move,path,statuses) {
+function compileLegacyMove(move,path,statuses) {
   object(move,['id','label','damage','times','block','weak','strength','status','effects','summon','notes'],path);
   string(move.label,path + '.label');
   for (const field of ['damage','times','block','weak','strength']) {
@@ -62,7 +73,7 @@ function compileMove(move,path,statuses) {
       const where = path + '.effects[' + index + ']';
       array(effect,2,3,where);
       const [type,amount,detail] = effect;
-      requireAt(moveEffects.includes(type),where,'unknown effect ' + type);
+      requireAt(legacyEffects.includes(type),where,'unknown effect ' + type);
       integer(amount,1,where + '[1]');
       requireAt(type === 'taint' ? detail === 'draw' : effect.length === 2,where,
         type === 'taint' ? 'taint requires "draw" as its third entry' : 'this effect takes two entries');
@@ -74,6 +85,132 @@ function compileMove(move,path,statuses) {
   }
   if (Object.hasOwn(move,'notes')) string(move.notes,path + '.notes');
   const {id:moveId, notes, ...runtime} = move;
+  return runtime;
+}
+
+export function normalizeEnemyMove(move,statuses = gameData.statuses) {
+  if (!move || typeof move !== 'object' || Array.isArray(move)) return move;
+  if (!hasLegacyEffects(move)) return {effects:[],...move};
+  const {damage,times,block,weak,strength,status,effects = [],summon,...rest} = move;
+  if (!Array.isArray(effects) || summon !== undefined && !Array.isArray(summon)) return move;
+  const actions = [];
+  if (damage !== undefined || times !== undefined) {
+    actions.push({type:'damage',amount:damage,...(times === undefined ? {} : {hits:times})});
+  }
+  if (block !== undefined) actions.push({type:'block',amount:block});
+  if (weak !== undefined) actions.push({type:'debuff',id:'weak',amount:weak});
+  if (strength !== undefined) actions.push({type:'buff',id:'strength',amount:strength});
+  if (status !== undefined) {
+    actions.push({type:statuses[status?.id]?.target === 'die' ? 'diceStatus' : 'cardStatus',
+      id:status?.id,count:status?.count});
+  }
+  for (const effect of effects) {
+    if (!Array.isArray(effect)) {
+      actions.push(effect);
+      continue;
+    }
+    const [type,amount] = effect;
+    switch (type) {
+      case 'allyBlock': actions.push({type:'block',amount,target:'allies'}); break;
+      case 'allyStrength': actions.push({type:'buff',id:'strength',amount,target:'allies'}); break;
+      case 'clearSoar': actions.push({type:'land'}); break;
+      case 'frail':
+      case 'vulnerable': actions.push({type:'debuff',id:type,amount}); break;
+      case 'heal': actions.push({type:'heal',amount}); break;
+      case 'taint': actions.push({type:'obstruction',id:'debris',count:amount}); break;
+      default: actions.push({type,amount});
+    }
+  }
+  if (summon?.length) {
+    const [enemy,...alternatives] = summon;
+    actions.push({type:'summon',enemy,count:1,...(alternatives.length ? {alternatives} : {})});
+  }
+  return {...rest,effects:actions};
+}
+
+function compileMove(move,path,statuses) {
+  if (hasLegacyEffects(move)) return compileLegacyMove(move,path,statuses);
+  object(move,['id','label','effects','notes'],path);
+  string(move.label,path + '.label');
+  if (Object.hasOwn(move,'notes')) string(move.notes,path + '.notes');
+  const runtime = {label:move.label};
+  const effects = [], queued = [], summons = [];
+  const fields = {
+    damage:['amount','hits'], block:['amount','target'], buff:['id','amount','target'],
+    debuff:['id','amount'], cardStatus:['id','count'], diceStatus:['id','count'],
+    heal:['amount'], obstruction:['id','count'], land:[], summon:['enemy','count','alternatives'],
+  };
+  const add = (key,amount,where) => {
+    const total = (runtime[key] ?? 0) + amount;
+    integer(total,0,where + '.amount');
+    runtime[key] = total;
+  };
+  const authored = Object.hasOwn(move,'effects') ? move.effects : [];
+  array(authored,0,Infinity,path + '.effects');
+  authored.forEach((effect,index) => {
+    const where = path + '.effects[' + index + ']';
+    const type = effect?.type;
+    requireAt(Object.hasOwn(moveTypes,type),where,'unknown effect ' + type);
+    object(effect,['type',...fields[type]],where);
+    if (fields[type].includes('amount')) integer(effect.amount,type === 'damage' ? 0 : 1,where + '.amount');
+    if (fields[type].includes('count')) integer(effect.count,1,where + '.count');
+    const {id:kind,amount,count,target} = effect;
+    switch (type) {
+      case 'damage':
+        requireAt(runtime.damage === undefined,where,'use one Damage effect and set its Hits');
+        runtime.damage = amount;
+        if ('hits' in effect) {
+          integer(effect.hits,1,where + '.hits');
+          runtime.times = effect.hits;
+        }
+        break;
+      case 'block':
+        requireAt(target === undefined || ['self','allies'].includes(target),where + '.target','choose Self or Allies');
+        if (target === 'allies') effects.push(['allyBlock',amount]);
+        else add('block',amount,where);
+        break;
+      case 'buff':
+        requireAt(moveBuffs.includes(kind),where + '.id','unknown buff ' + kind);
+        requireAt(target === undefined || target === 'self' || kind === 'strength' && target === 'allies',
+          where + '.target','only Strength can target allies');
+        if (target === 'allies') effects.push(['allyStrength',amount]);
+        else if (kind === 'strength') add('strength',amount,where);
+        else effects.push([kind,amount]);
+        break;
+      case 'debuff':
+        requireAt(moveDebuffs.includes(kind),where + '.id','unknown debuff ' + kind);
+        if (kind === 'weak') add('weak',amount,where);
+        else effects.push([kind,amount]);
+        break;
+      case 'cardStatus':
+      case 'diceStatus': {
+        const target = type === 'cardStatus' ? 'card' : 'die';
+        requireAt(typeof kind === 'string' && Object.hasOwn(statuses,kind) && statuses[kind].target === target,
+          where + '.id','unknown ' + target + ' status ' + kind);
+        queued.push({id:kind,count});
+        break;
+      }
+      case 'heal': effects.push(['heal',amount]); break;
+      case 'obstruction':
+        requireAt(moveObstructions.includes(kind),where + '.id','unknown obstruction ' + kind);
+        effects.push(kind === 'debris' ? ['taint',count,'draw'] : ['obstruction',count,kind]);
+        break;
+      case 'land': effects.push(['clearSoar',1]); break;
+      case 'summon': {
+        id(effect.enemy,where + '.enemy');
+        const alternatives = Object.hasOwn(effect,'alternatives') ? effect.alternatives : [];
+        array(alternatives,0,Infinity,where + '.alternatives');
+        alternatives.forEach((key,index) => id(key,where + '.alternatives[' + index + ']'));
+        summons.push({keys:[effect.enemy,...alternatives],count});
+        break;
+      }
+    }
+  });
+  if (queued.length === 1) runtime.status = queued[0];
+  if (queued.length > 1) runtime.statuses = queued;
+  if (effects.length) runtime.effects = effects;
+  if (summons.length === 1 && summons[0].count === 1) runtime.summon = summons[0].keys;
+  else if (summons.length) runtime.summons = summons;
   return runtime;
 }
 
@@ -132,8 +269,10 @@ export function compileEnemies(data, {hasAsset, statuses}) {
       requireAt(enemy.leader !== enemy.id,path + '.leader','an enemy cannot be its own leader');
     }
     if (enemy.phase) known(enemy.phase,path + '.phase',enemy);
-    for (const move of enemy.moves) {
-      for (const target of move.summon ?? []) known(target,path + '.moves.' + move.id + '.summon',enemy);
+    for (const [index,move] of enemy.moves.entries()) {
+      const runtime = foes[enemy.id].moves[index];
+      const targets = runtime.summon ?? runtime.summons?.flatMap(group => group.keys) ?? [];
+      for (const target of targets) known(target,path + '.moves.' + move.id + '.summon',enemy);
     }
   }
   for (const enemy of data.enemies) {

@@ -108,12 +108,23 @@ encounter, or a move. An enemy’s portrait lives at `assets/<enemy-id>.webp`.
 | Field | How it works |
 | --- | --- |
 | `hp` | Inclusive minimum and maximum HP, written as `[min, max]`. |
-| `moves` | The enemy cycles through these in order. `damage` is per hit, `times` defaults to one, and `block` is self Block. |
-| `status` | Applies a card or die status on the next player turn. For example, `{"id":"frozen","count":1}`. |
-| `effects` | Ordered effects, such as `[["allyBlock",5],["heal",3]]`. Options are `allyBlock`, `allyStrength`, `clearSoar`, `frail`, `heal`, `taint`, and `vulnerable`. Use `["taint",1,"draw"]` for Debris. |
+| `moves` | The enemy cycles through these in order. In Studio, drag a move’s grip or focus it and use the Up and Down arrow keys. Select its title to edit it. |
+| `effects` | Each move has a list of effects. Select **Add effect** in Studio and choose a category. See the examples below. |
 | `buffs` | Starting buffs such as `{"strengthOnReroll":2}`. Other options are `capHit`, `curl`, `imbalance`, `minion`, `plating`, `ritual`, `skittish`, `soar`, and `thorns`. |
-| `phase`, `leader`, `summon` | Reference enemy IDs for the replacement form, a minion’s leader, or the list of enemies a move can summon. |
+| `phase`, `leader` | Enemy IDs for the replacement form or a minion’s leader. |
 | `notes` | Optional text for the person editing the file. |
+
+| Effect | Example |
+| --- | --- |
+| Damage | `{"type":"damage","amount":5,"hits":2}` deals 5 damage per hit. Omit `hits` for one hit. |
+| Block | `{"type":"block","amount":4,"target":"allies"}` gives all other enemies Block. The default target is self. |
+| Buff | `{"type":"buff","id":"strength","amount":2}` grants Strength. Strength can also target allies. |
+| Debuff | `{"type":"debuff","id":"weak","amount":1}` applies Weak to the player. Frail and Vulnerable are also debuffs. |
+| Card or dice status | `{"type":"cardStatus","id":"stunned","count":1}` and `{"type":"diceStatus","id":"frozen","count":2}` apply on the next player turn. |
+| Heal | `{"type":"heal","amount":3}` restores up to 3 HP. |
+| Obstruction | `{"type":"obstruction","id":"debris","count":1}` adds Debris to the player’s draw pile. |
+| Land | `{"type":"land"}` removes Soaring. |
+| Summon | `{"type":"summon","enemy":"parish-nailchorus","count":2}` summons up to two Nail Choruses, depending on open enemy slots. |
 
 Run the game data build after editing. It validates IDs, rules, references,
 and portraits before writing the game modules.

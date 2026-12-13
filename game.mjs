@@ -8,7 +8,7 @@ import {GameplayTags} from './gameplay-tags.mjs';
 import {relics} from './relics.mjs';
 import {buildRunContent, partyTraitTags, playableIds} from './roster.mjs';
 import {statuses} from './statuses.mjs';
-import {advanceMove, initializeMove, playerDebuffs} from './enemy-rules.mjs';
+import {advanceMove, initializeMove, moveStatuses, playerDebuffs} from './enemy-rules.mjs';
 import {cardRarityWeights, combatGold, fightXp, normalizeProgression, progressionOptions, xpToNextLevel} from './progression.mjs';
 
 const {campaign, rewards, shop:shopBalance, progression} = gameData.balance;
@@ -99,8 +99,8 @@ export function enemyIntent(enemy,battle) {
   if (enemy.fuse) return enemy.fuseWait ? {wait:'About to explode'} : {wait:'Explodes for ' + enemy.fuse};
   if (enemy.stun) return {wait:'Interrupted'};
   const move = foes[enemy.key].moves[enemy.next];
-  const {summon, ...intent} = move;
-  const available = summon && (move.repeatSummon || !enemy.summoned && !enemy.spawned) &&
+  const {summon,summons,...intent} = move;
+  const available = (summon || summons) && (move.repeatSummon || !enemy.summoned && !enemy.spawned) &&
     (!battle || battle.enemies.filter(foe => foe.hp > 0 || foe.revive || foe.fuse).length < 4);
   const bonus = (enemy.effects?.vigor ?? 0) + (move.steamDamage ? enemy.effects.steam ?? 0 : 0) +
     (move.speedDamage ? enemy.stolenDexterity ?? 0 : 0);
@@ -114,11 +114,13 @@ export function enemyIntent(enemy,battle) {
   const damage = move.damage === undefined ? undefined :
     Math.max(0,Math.floor(attack * vulnerable * flank) - (battle?.reduce ?? 0)) +
       (battle?.afflictions.tainted ?? 0);
+  const amplify = status => ({...status,count:Math.min(3,status.count + intensity)});
   return {
     ...intent,
-    ...(available ? {summon} : {}),
+    ...(available ? summons ? {summons} : {summon} : {}),
     ...(move.block ? {block:move.block + (enemy.dexterity ?? 0)} : {}),
-    ...(move.status && intensity ? {status:{...move.status,count:Math.min(3,move.status.count + intensity)}} : {}),
+    ...(move.status && intensity ? {status:amplify(move.status)} : {}),
+    ...(move.statuses && intensity ? {statuses:move.statuses.map(amplify)} : {}),
     ...(move.rampHits ? {times:move.times + enemy.history.filter(id => id === move.id).length} : {}),
     damage,
   };
@@ -1492,6 +1494,7 @@ export class Game {
       case 'shrinkHit': battle.strength -= amount; break;
       case 'clearSoar': enemy.effects.soar = 0; break;
       case 'taint': this.addObstructions('debris',amount,detail); break;
+      case 'obstruction': this.addObstructions(detail,amount,'draw'); break;
       case 'damageOverTime': this.addObstructions('cinders',amount,detail); break;
       case 'infection': this.addObstructions('infection',amount,detail); break;
       case 'curse': this.addObstructions('hex',amount,detail); break;
@@ -1588,13 +1591,17 @@ export class Game {
       if (!connected && effects.imbalance && enemy.hp > 0) enemy.stun = true;
     }
     if (!enemy.hp || enemy.changed || !this.hp) return;
-    if (move.status) battle.statusQueue.push(move.status);
+    battle.statusQueue.push(...moveStatuses(move));
     if (move.transform) {
       this.transformEnemy(enemy,move.transform);
       return;
     }
-    if (move.summon) {
-      if (this.summonEnemy(enemy,move.summon,move.minion !== false)) enemy.summoned = true;
+    const summons = move.summons ?? (move.summon ? [{keys:move.summon,count:1}] : []);
+    for (const {keys,count} of summons) {
+      for (let i = 0; i < count; i++) {
+        if (!this.summonEnemy(enemy,keys,move.minion !== false)) break;
+        enemy.summoned = true;
+      }
     }
     battle.weak += move.weak ?? 0;
     enemy.block += move.block ?? 0;

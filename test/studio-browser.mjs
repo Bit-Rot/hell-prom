@@ -17,6 +17,103 @@ const old = {version:1,scenes:[],combat:[{
   encounter:'parish-candlewater',before,after:{...before,brock:['The flooded steps look slippery.',...before.brock.slice(1)]},
 }]};
 
+async function editMoves(page,editor,width) {
+  const moves = editor.locator('.enemy-move');
+  const order = () => moves.evaluateAll(cards => cards.map(card => card.dataset.beatId));
+  const expanded = () => moves.locator('[aria-expanded=true]').count();
+  const first = editor.locator('[data-beat-id="seal-the-wax"]');
+  const last = editor.locator('[data-beat-id="drag-the-rim"]');
+  const initial = ['seal-the-wax','peel-and-gouge','drag-the-rim'];
+  assert.deepEqual(await order(),initial);
+  assert.equal(await expanded(),0);
+  await first.getByText('5 Block',{exact:true}).waitFor();
+  await last.getByText('3 damage',{exact:true}).waitFor();
+  await last.scrollIntoViewIfNeeded();
+  await first.scrollIntoViewIfNeeded();
+  const handle = last.getByRole('button',{name:'Drag move Drag the Rim',exact:true});
+  const source = await handle.boundingBox();
+  const target = await first.boundingBox();
+  const x = Math.round(source.x + source.width / 2);
+  const y = Math.round(source.y + source.height / 2);
+  const destination = Math.round(target.y + target.height / 4);
+  const checkDrag = async () => {
+    await page.locator('.beat-drag-preview').getByText('3 damage',{exact:true}).waitFor();
+    await first.locator('.beat-drop-guide').waitFor();
+    if (evidence) await page.screenshot({path:join(evidence,'move-drag-' + width + '.png')});
+  };
+  if (width < 500) {
+    const client = await page.context().newCDPSession(page);
+    await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+    await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:destination}]});
+    await checkDrag();
+    await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await client.detach();
+  } else {
+    await page.mouse.move(x,y);
+    await page.mouse.down();
+    await page.mouse.move(x,destination,{steps:5});
+    await checkDrag();
+    await page.mouse.up();
+  }
+  assert.equal(await page.locator('.beat-drag-preview').count(),0);
+  assert.deepEqual(await order(),['drag-the-rim','seal-the-wax','peel-and-gouge']);
+  await handle.press('ArrowDown');
+  assert.deepEqual(await order(),['seal-the-wax','drag-the-rim','peel-and-gouge']);
+  assert.equal(await expanded(),0);
+
+  const addMove = editor.getByRole('button',{name:'Add move',exact:true});
+  await addMove.click();
+  assert.deepEqual(await order(),['seal-the-wax','drag-the-rim','peel-and-gouge','move-1']);
+  assert.equal(await expanded(),0);
+  const newMove = editor.locator('[data-beat-id=move-1]');
+  await newMove.locator('.beat-toggle').click();
+  assert.equal(await expanded(),1);
+  const remove = newMove.getByRole('button',{name:'Remove move New move',exact:true});
+  assert.equal(await remove.innerText(),'×');
+  await remove.click();
+  assert.equal(await expanded(),0);
+
+  await first.locator('.beat-toggle').click();
+  assert.equal(await expanded(),1);
+  const addEffect = first.getByRole('button',{name:'Add effect',exact:true});
+  const addType = async type => {
+    await addEffect.click();
+    const row = first.locator('.move-effect').last();
+    const picker = row.getByRole('combobox',{name:'Effect',exact:true});
+    await picker.selectOption(type);
+    return row;
+  };
+  const buff = await addType('buff');
+  assert.equal(await buff.getByRole('combobox',{name:'Buff',exact:true}).inputValue(),'strength');
+  await buff.getByRole('combobox',{name:'Buff',exact:true}).selectOption('thorns');
+  await buff.getByText('Deals damage back when hit by an attack.',{exact:true}).waitFor();
+  const debuff = await addType('debuff');
+  assert.equal(await debuff.getByRole('combobox',{name:'Debuff',exact:true}).inputValue(),'weak');
+  await debuff.getByRole('combobox',{name:'Debuff',exact:true}).selectOption('vulnerable');
+  await debuff.getByText('Enemy attacks deal 50% more damage.',{exact:true}).waitFor();
+  const card = await addType('cardStatus');
+  assert.equal(await card.locator('option[value=frozen]').count(),0);
+  await card.getByRole('combobox',{name:'Card status',exact:true}).selectOption('stunned');
+  const die = await addType('diceStatus');
+  assert.equal(await die.locator('option[value=stunned]').count(),0);
+  await die.getByRole('combobox',{name:'Dice status',exact:true}).selectOption('frozen');
+  const heal = await addType('heal');
+  await heal.getByRole('spinbutton',{name:'HP restored',exact:true}).fill('3');
+  const summon = await addType('summon');
+  await summon.getByRole('combobox',{name:'Enemy to summon',exact:true}).selectOption('parish-weirhare');
+  await summon.getByRole('spinbutton',{name:'Count',exact:true}).fill('2');
+  assert.equal(await expanded(),1);
+  const obstruction = await addType('obstruction');
+  await obstruction.getByRole('button',{name:'Remove effect 8',exact:true}).click();
+  await first.getByRole('button',{name:'Seal the Wax',exact:true}).click();
+  assert.equal(await expanded(),0);
+  await first.getByText(/5 Block.*Thorns.*Vulnerable.*Stunned.*Frozen.*Heal 3 HP.*Summon 2 × Weir Hare/).waitFor();
+  if (evidence) {
+    await first.scrollIntoViewIfNeeded();
+    await page.screenshot({path:join(evidence,'moves-' + width + '.png')});
+  }
+}
+
 async function exercise(width,height) {
   const page = await browser.newPage({viewport:{width,height},hasTouch:width < 500});
   const errors = [];
@@ -81,6 +178,7 @@ async function exercise(width,height) {
   assert.equal(await field('Thorns').inputValue(),'1');
   await buffs.getByRole('button',{name:'Remove Thorns',exact:true}).click();
   assert.equal(await field('Thorns').count(),0);
+  await editMoves(page,editor,width);
   await field('Name').fill('Studio Wicklimpet');
   await field('Minimum HP').fill('21');
   await section('Encounters');
@@ -125,6 +223,11 @@ async function exercise(width,height) {
 
   await page.reload();
   await page.getByText('9 draft items saved',{exact:true}).waitFor();
+  await section('Enemies');
+  await record('Studio Wicklimpet','wicklimpet');
+  assert.deepEqual(await editor.locator('.enemy-move').evaluateAll(cards => cards.map(card => card.dataset.beatId)),
+    ['seal-the-wax','drag-the-rim','peel-and-gouge']);
+  assert.equal(await editor.locator('.enemy-move [aria-expanded=true]').count(),0);
   await section('Characters');
   await record('Brock');
   assert.equal(await field('Archetype').inputValue(),'Studio Guardian');

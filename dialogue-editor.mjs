@@ -584,8 +584,8 @@ function renderCombat(id, root) {
   }
 }
 
-const forms = makeStudioForms({snapshot:() => draft,el,group,hint,button,field,select,
-  structure,listButtons,navigate,nextId});
+const forms = makeStudioForms({snapshot:() => draft,el,group,hint,button,removeButton,field,select,
+  structure,listButtons,navigate,nextId,renderEditor});
 
 function renderEditor() {
   const root = $('editor-content');

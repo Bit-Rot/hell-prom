@@ -56,15 +56,25 @@ test('a single draft validates cross-references and publishes sources with their
   assert.equal(pushes.length,1);
 });
 
-test('old Studio drafts migrate authored buffs and descriptive records during publish', async () => {
+test('old Studio drafts migrate move fields, authored buffs and descriptive records during publish', async () => {
   const original = enemyData.enemies.find(enemy => enemy.buffs?.thorns);
+  const [archived] = enemyData.enemies;
   const {buffs,...oldEnemy} = original;
   oldEnemy.powers = buffs;
+  const oldWicklimpet = {...archived,moves:[
+    {id:'seal-the-wax',label:'Seal the Wax',block:5},
+    {id:'peel-and-gouge',label:'Peel and Gouge',damage:5},
+    {id:'drag-the-rim',label:'Drag the Rim',damage:3},
+  ]};
+  const revisedWicklimpet = {...oldWicklimpet,moves:[
+    {...oldWicklimpet.moves[0],block:6},...oldWicklimpet.moves.slice(1),
+  ]};
   const next = {...oldEnemy,powers:{...buffs,thorns:buffs.thorns + 1}};
   const thorns = gameData.enemyEffects.thorns;
   const frail = gameData.playerDebuffs.frail;
   const pending = {version:2,scenes:[],combat:[],records:[
     {section:'enemies',id:original.id,before:oldEnemy,after:next},
+    {section:'enemies',id:oldWicklimpet.id,before:oldWicklimpet,after:revisedWicklimpet},
     {section:'enemyPowers',id:'thorns',before:thorns,after:[thorns[0],'Returns damage when hit.']},
     {section:'playerPowers',id:'frail',before:frail,after:[frail[0],'Reduces Block from cards.']},
   ]};
@@ -73,6 +83,8 @@ test('old Studio drafts migrate authored buffs and descriptive records during pu
   const published = snapshot.enemyData.enemies.find(enemy => enemy.id === original.id);
   assert.equal(published.buffs.thorns,next.powers.thorns);
   assert.equal(Object.hasOwn(published,'powers'),false);
+  const wicklimpet = snapshot.enemyData.enemies.find(enemy => enemy.id === oldWicklimpet.id);
+  assert.deepEqual(wicklimpet.moves[0].effects,[{type:'block',amount:6}]);
   assert.equal(snapshot.gameData.enemyEffects.thorns[1],'Returns damage when hit.');
   assert.equal(snapshot.gameData.playerDebuffs.frail[1],'Reduces Block from cards.');
 });
