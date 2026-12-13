@@ -23,12 +23,12 @@
     </div>
   </header>
   <nav class="studio-nav" aria-label="Game data sections">
-    <button type="button" data-section="enemies">Enemies</button>
-    <button type="button" data-section="encounters">Encounters</button>
-    <button type="button" data-section="characters">Characters</button>
-    <button type="button" data-section="scene" aria-pressed="true">Dialogue</button>
-    <button type="button" data-section="cards">Cards, relics &amp; statuses</button>
-    <button type="button" data-section="events">Events &amp; balance</button>
+    <a class="button" data-section="enemies" data-studio-link href="?section=enemies">Enemies</a>
+    <a class="button" data-section="encounters" data-studio-link href="?section=encounters">Encounters</a>
+    <a class="button" data-section="characters" data-studio-link href="?section=characters">Characters</a>
+    <a class="button" data-section="scene" data-studio-link href="?section=dialogue" aria-current="page">Dialogue</a>
+    <a class="button" data-section="cards" data-studio-link href="?section=cards">Cards, relics &amp; statuses</a>
+    <a class="button" data-section="events" data-studio-link href="?section=events">Events &amp; balance</a>
   </nav>
   <main class="workspace">
     <aside class="library" aria-labelledby="library-title">
@@ -38,8 +38,8 @@
         <div class="inline"><button class="primary">Create</button><button type="button" id="cancel-create">Cancel</button></div>
       </form>
       <div id="dialogue-tabs" class="tabs" role="group" aria-label="Dialogue type">
-        <button type="button" data-library="scene" aria-pressed="true">Scenes</button>
-        <button type="button" data-library="combat" aria-pressed="false">Combat remarks</button>
+        <a class="button" data-library="scene" data-studio-link href="?section=dialogue" aria-current="page">Scenes</a>
+        <a class="button" data-library="combat" data-studio-link href="?section=combat-banter">Combat Banter</a>
       </div>
       <label class="search"><span id="search-label">Search dialogue</span><input type="search" id="library-search" placeholder="Scene, pair or encounter"></label>
       <nav id="library-items" aria-label="Record library"></nav>

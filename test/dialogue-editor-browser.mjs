@@ -34,7 +34,7 @@ try {
     assert.equal(await variants.getByRole('button',{name:'Remove formalwear',exact:true}).innerText(),'×');
 
     await search.fill('east exit');
-    await page.getByRole('button',{name:/^East exit/}).click();
+    await page.getByRole('link',{name:/^East exit/}).click();
     assert.deepEqual(await page.locator('#library-items h3').allTextContents(),['Campsite']);
     assert.equal(await editor.getByLabel('Trigger').isEnabled(),true);
     await page.getByRole('button',{name:'Run preview',exact:true}).click();
@@ -137,7 +137,7 @@ try {
     await preview.getByText('The door is open.',{exact:true}).waitFor();
     await page.reload();
     await search.fill('studio test campsite');
-    await page.locator('#library-items').getByRole('button',{name:/^Studio test campsite/}).click();
+    await page.locator('#library-items').getByRole('link',{name:/^Studio test campsite/}).click();
     assert.deepEqual(await order(),['mark-scene-seen','narration-1','line-1']);
     assert.equal(await expanded(),0);
     await nextBeat.getByRole('button',{name:'Drag beat narration-1'}).press('ArrowDown');
@@ -157,7 +157,7 @@ try {
     await editor.getByRole('button',{name:'Discard new scene',exact:true}).click();
     await page.getByLabel('Run tags',{exact:true}).clear();
     await search.fill('run opening');
-    await page.locator('#library-items').getByRole('button',{name:/^Run opening/}).click();
+    await page.locator('#library-items').getByRole('link',{name:/^Run opening/}).click();
 
     const add = async (id, body, tag) => {
       await page.getByRole('button', {name:'New scene', exact:true}).click();
@@ -184,7 +184,7 @@ try {
     await preview.getByText('We brought the cloth back too.', {exact:true}).waitFor();
 
     await search.fill('lantern and tape');
-    await page.locator('#library-items').getByRole('button',{name:/^Lantern and tape/}).click();
+    await page.locator('#library-items').getByRole('link',{name:/^Lantern and tape/}).click();
     await openBeat('rattle');
     const rattle = editor.locator('[data-beat-id="rattle"] .cue-list');
     assert.equal(await rattle.first().locator('[data-cue]').count(),0);
@@ -196,7 +196,7 @@ try {
     assert.equal(await rattleFields.locator('.segment-header').getByRole('button',{name:'Remove segment 2'}).innerText(),'×');
 
     await search.fill('east exit');
-    await page.getByRole('button', {name:/^East exit/}).click();
+    await page.getByRole('link', {name:/^East exit/}).click();
     await openBeat('count-me');
     await editor.getByLabel('Text', {exact:true}).first().fill('Give me somebody to trade watch with.');
     const cues = editor.locator('[data-beat-id="count-me"] .cue-list');
@@ -234,10 +234,10 @@ try {
     await preview.getByText('Give me somebody to trade watch with.', {exact:true}).waitFor();
     if (evidence) await page.screenshot({path:join(evidence, 'studio-' + width + '.png'), fullPage:true});
 
-    await page.getByRole('button', {name:'Combat remarks', exact:true}).click();
+    await page.getByRole('link', {name:'Combat Banter', exact:true}).click();
     await search.fill('Candlewater');
-    await page.getByRole('button', {name:/^Candlewater/}).click();
-    await editor.getByLabel('Brock remark 1', {exact:true}).fill('Stay on the high stones.');
+    await page.getByRole('link', {name:/^Candlewater/}).click();
+    await editor.getByLabel('Brock banter line 1', {exact:true}).fill('Stay on the high stones.');
     const downloadReady = page.waitForEvent('download');
     await page.getByRole('button', {name:'Export edits', exact:true}).click();
     const download = await downloadReady;
@@ -254,8 +254,10 @@ try {
     if (evidence) await download.saveAs(join(evidence, 'studio-edits-' + width + '.json'));
 
     await page.reload();
+    assert.equal(await editor.getByLabel('Brock banter line 1',{exact:true}).inputValue(),'Stay on the high stones.');
+    await page.getByRole('link',{name:'Scenes',exact:true}).click();
     await search.fill('east exit');
-    await page.getByRole('button', {name:/^East exit/}).click();
+    await page.getByRole('link', {name:/^East exit/}).click();
     assert.equal(await expanded(),0);
     await openBeat('count-me');
     assert.equal(await editor.getByLabel('Text', {exact:true}).first().inputValue(), 'Give me somebody to trade watch with.');
@@ -270,7 +272,7 @@ try {
     });
     await page.getByRole('status').filter({hasText:'4 draft items saved'}).waitFor();
     await search.fill('studio test general');
-    await page.getByRole('button', {name:/^Studio test general/}).click();
+    await page.getByRole('link', {name:/^Studio test general/}).click();
     assert.equal(await editor.getByLabel('Priority').inputValue(), '20');
     assert.deepEqual(errors, []);
     await page.close();

@@ -107,6 +107,18 @@ test('old Studio drafts migrate move fields, authored buffs and descriptive reco
   assert.equal(snapshot.gameData.playerDebuffs.frail[1],'Reduces Block from cards.');
 });
 
+test('old scene drafts drop the obsolete combat fallback flag during publish', async () => {
+  const original = dialogueScenes.find(scene => scene.id === 'candlewater');
+  const before = {...original,combatFallback:true};
+  const after = structuredClone(before);
+  after.beats.find(beat => beat.id === 'feet').segments[0].text = 'Stay close to the stones.';
+  const {request} = await dialogueGitHubFixture();
+  const {snapshot} = await publishStudio(token,{version:1,scenes:[{before,after}],combat:[]},{request});
+  const published = snapshot.scenes.find(scene => scene.id === original.id);
+  assert.equal(Object.hasOwn(published,'combatFallback'),false);
+  assert.equal(published.beats.find(beat => beat.id === 'feet').segments[0].text,'Stay close to the stones.');
+});
+
 test('retirement blocks live references and preserves retired records and IDs', () => {
   const draft = structuredClone(base);
   const encounter = draft.enemyData.encounters.find(fight => fight.id === 'parish-candlewater');

@@ -1,7 +1,6 @@
 id: candlewater
 trigger: {on: battle, encounter: parish-candlewater}
 skippable: true
-combatFallback: true
 cast: {left: [brock, felix]}
 beats:
   - id: listen

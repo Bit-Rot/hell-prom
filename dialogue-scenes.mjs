@@ -2611,7 +2611,6 @@ export const dialogueScenes = [
       "encounter": "parish-candlewater"
     },
     "skippable": true,
-    "combatFallback": true,
     "cast": {
       "left": [
         "brock",

@@ -36,6 +36,7 @@ button:disabled { cursor: default; opacity: .5; }
 .primary:hover { background: #e6c6f4; }
 :focus-visible, .import:focus-within { outline: 2px solid #e8b3ff; outline-offset: 2px; }
 a { color: var(--accent); }
+a.button { color: var(--ink); }
 label { font-size: .82rem; font-weight: 650; display: grid; gap: .28rem; }
 label > :is(input, select, textarea) { font-size: .92rem; font-weight: 400; }
 .check { display: flex; align-items: center; gap: .45rem; }
@@ -59,15 +60,15 @@ label > :is(input, select, textarea) { font-size: .92rem; font-weight: 400; }
 .preview { border-left: 1px solid var(--border); }
 .pane-heading, .card-heading { justify-content: space-between; }
 .tabs { display: grid; grid-template-columns: 1fr 1.4fr; gap: .25rem; margin: 1rem 0; }
-.tabs button { padding-inline: .35rem; font-size: .83rem; }
-.tabs [aria-pressed="true"] { background: var(--pale); color: var(--accent); border-color: #8967a0; }
+.tabs .button { padding-inline: .35rem; font-size: .83rem; }
+.tabs [aria-current="page"] { background: var(--pale); color: var(--accent); border-color: #8967a0; }
 .search { margin-bottom: .65rem; }
 #library-items { max-height: calc(100vh - 245px); min-height: 12rem; overflow-y: auto; }
 .library-label { color: var(--muted); font-size: .74rem; margin: .85rem 0 .3rem; }
 .library-label:has(+ .library-tier) { color: var(--ink); font-size: .95rem; }
 .library-tier { border-top: 1px solid var(--border); color: var(--accent); font-size: .78rem; margin: .6rem 0 .15rem; padding: .45rem .45rem .2rem; }
 .library-item { display: flex; flex-direction: column; align-items: flex-start; width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; margin-bottom: .25rem; border-color: transparent; }
-.library-item[aria-current="true"] { background: var(--pale); border-color: #8e6aa1; color: var(--accent); }
+.library-item[aria-current="page"] { background: var(--pale); border-color: #8e6aa1; color: var(--accent); }
 .library-item small { color: var(--muted); font-weight: normal; }
 #create-scene, .context, .beat, .settings, .pool, .playback, .option-row { border: 1px solid var(--border); background: var(--paper); border-radius: 9px; padding: .9rem; }
 #create-scene { display: grid; gap: .5rem; margin-top: .75rem; }
@@ -154,9 +155,9 @@ footer { padding: 1rem clamp(1rem, 3vw, 2.25rem); border-top: 1px solid var(--bo
   display: flex; flex-wrap: wrap; gap: .4rem; padding: .65rem clamp(1rem, 3vw, 2.25rem);
   border-bottom: 1px solid var(--border); background: #1d1724;
 }
-.studio-nav button { background: transparent; border-color: transparent; }
-.studio-nav button:hover, .studio-nav [aria-pressed="true"] { color: var(--accent); background: var(--pale); }
-.studio-nav [aria-pressed="true"] { border-color: #8967a0; }
+.studio-nav .button { background: transparent; border-color: transparent; }
+.studio-nav .button:hover, .studio-nav [aria-current="page"] { color: var(--accent); background: var(--pale); }
+.studio-nav [aria-current="page"] { border-color: #8967a0; }
 .data-workspace { grid-template-columns: clamp(220px, 24vw, 360px) minmax(0,1fr); }
 .data-workspace #editor-content { max-width: 68rem; }
 .data-workspace .search { margin-top: .85rem; }
@@ -166,7 +167,7 @@ footer { padding: 1rem clamp(1rem, 3vw, 2.25rem); border-top: 1px solid var(--bo
 .studio-portrait { max-height: 126px; max-width: 100%; object-fit: contain; grid-column: 1 / -1; }
 .reference-row { display: flex; gap: .55rem; align-items: end; flex-wrap: wrap; }
 .reference-row label { flex: 1 1 12rem; min-width: 0; }
-.reference-row button { white-space: normal; }
+.reference-row .button { white-space: normal; }
 .draft-actions { flex-wrap: wrap; gap: .45rem; }
 #review-dialog {
   width: min(62rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem);
@@ -179,7 +180,7 @@ footer { padding: 1rem clamp(1rem, 3vw, 2.25rem); border-top: 1px solid var(--bo
 .review-values pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .82rem; }
 @media (max-width: 620px) {
   .studio-nav { padding: .6rem 1rem; }
-  .studio-nav button { white-space: normal; padding-inline: .5rem; }
+  .studio-nav .button { white-space: normal; padding-inline: .5rem; }
   .review-values { grid-template-columns: 1fr; }
 }
 

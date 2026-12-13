@@ -108,10 +108,9 @@ function pickCombatLines(game, encounter, pool) {
 }
 
 export function dialogueCandidates(game, on, encounter) {
-  const pool = on === 'battle' ? game.combatDialogue[encounter] : undefined;
   const unranked = Number.MIN_SAFE_INTEGER - 1;
-  return game.dialogueScenes.filter(({trigger, combatFallback, retired}) =>
-    !retired && trigger.on === on && trigger.encounter === encounter && !(pool && combatFallback))
+  return game.dialogueScenes.filter(({trigger,retired}) =>
+    !retired && trigger.on === on && trigger.encounter === encounter)
     .sort((a, b) => (b.priority ?? unranked) - (a.priority ?? unranked));
 }
 

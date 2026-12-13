@@ -122,6 +122,60 @@ async function editMoves(page,editor,width) {
   }
 }
 
+async function checkRoutes(page,editor,width,height) {
+  const banterURL = page.url();
+  assert.equal(new URL(banterURL).search,'?section=combat-banter&record=parish-candlewater');
+  const encounterLink = editor.getByRole('link',{name:'Open encounter',exact:true});
+  await encounterLink.click();
+  const encounterURL = page.url();
+  assert.equal(new URL(encounterURL).search,'?section=encounters&record=parish-candlewater');
+  const scene = editor.getByRole('link',{name:'Candlewater',exact:true});
+  assert.equal(await scene.getAttribute('href'),'?section=dialogue&record=candlewater');
+  const banter = editor.getByRole('link',{name:'Combat Banter',exact:true});
+  assert.equal(await banter.getAttribute('href'),'?section=combat-banter&record=parish-candlewater');
+
+  await page.getByLabel('Search records').fill('Candlewater');
+  await scene.click();
+  const sceneURL = page.url();
+  assert.equal(new URL(sceneURL).search,'?section=dialogue&record=candlewater');
+  await editor.getByRole('heading',{name:'Scene settings',exact:true}).waitFor();
+  await page.goBack();
+  await page.waitForURL(encounterURL);
+  await scene.waitFor();
+  assert.equal(await page.getByLabel('Search records').inputValue(),'Candlewater');
+  await page.goForward();
+  await page.waitForURL(sceneURL);
+  await editor.getByRole('heading',{name:'Scene settings',exact:true}).waitFor();
+  await page.reload();
+  await editor.getByRole('heading',{name:'Scene settings',exact:true}).waitFor();
+  await page.goBack();
+  await page.waitForURL(encounterURL);
+
+  if (width >= 500) {
+    const popup = page.context().waitForEvent('page');
+    await scene.click({button:'middle'});
+    const separate = await popup;
+    await separate.waitForURL(sceneURL);
+    await separate.locator('#editor-content').getByRole('heading',{name:'Scene settings',exact:true}).waitFor();
+    assert.equal(page.url(),encounterURL);
+    await separate.close();
+  }
+
+  const fresh = await browser.newPage({viewport:{width,height}});
+  await fresh.goto(banterURL);
+  const editorInFreshTab = fresh.locator('#editor-content');
+  assert.notEqual(await editorInFreshTab.getByLabel('Brock banter line 1',{exact:true}).inputValue(),'The flooded steps look slippery.');
+  await fresh.locator('#playback').getByText('The flame keeps moving against the current. Watch where it goes.',{exact:true}).waitFor();
+  await fresh.goto(new URL('?enemy=parish-wicklimpet#editor-content',banterURL).href);
+  await fresh.waitForURL(url => url.search === '?section=enemies&record=parish-wicklimpet');
+  await editorInFreshTab.getByRole('heading',{name:'Wicklimpet',exact:true}).waitFor();
+  await fresh.close();
+
+  await banter.click();
+  await page.waitForURL(banterURL);
+  if (evidence) await page.screenshot({path:join(evidence,'banter-' + width + '.png')});
+}
+
 async function exercise(width,height) {
   const page = await browser.newPage({viewport:{width,height},hasTouch:width < 500});
   const errors = [];
@@ -145,10 +199,10 @@ async function exercise(width,height) {
   },{vault,old});
   const editor = page.locator('#editor-content');
   const nav = page.getByRole('navigation',{name:'Game data sections'});
-  const section = name => nav.getByRole('button',{name,exact:true}).click();
+  const section = name => nav.getByRole('link',{name,exact:true}).click();
   const record = async (name,query = name) => {
     await page.getByLabel('Search records').fill(query);
-    await page.locator('#library-items').getByRole('button',{name:new RegExp('^' + name)}).first().click();
+    await page.locator('#library-items').getByRole('link',{name:new RegExp('^' + name)}).first().click();
   };
   const field = name => editor.getByLabel(name,{exact:true});
   await page.goto(new URL('dialogue-editor.html',base).href);
@@ -157,16 +211,17 @@ async function exercise(width,height) {
   await page.locator('#import-edits').setInputFiles({
     name:'old-dialogue-export.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(old)),
   });
-  await page.getByRole('button',{name:'Combat remarks',exact:true}).click();
+  await page.getByRole('link',{name:'Combat Banter',exact:true}).click();
   assert.deepEqual(await page.locator('#library-items :is(h3,h4)').allTextContents(),[
     'Act 1','Normal','Hard','Elite','Boss','Event',
     'Act 2','Normal','Hard','Elite','Boss','Event',
     'Act 3','Normal','Hard','Elite','Boss','Event',
   ]);
   await page.getByLabel('Search dialogue').fill('Candlewater');
-  await page.locator('#library-items').getByRole('button',{name:/^Candlewater/}).click();
-  assert.equal(await field('Brock remark 1').inputValue(),'The flooded steps look slippery.');
+  await page.locator('#library-items').getByRole('link',{name:/^Candlewater/}).click();
+  assert.equal(await field('Brock banter line 1').inputValue(),'The flooded steps look slippery.');
   assert.equal(await page.evaluate(() => localStorage.getItem('hell-prom.dialogue-studio.draft.1')),null);
+  await checkRoutes(page,editor,width,height);
 
   await section('Enemies');
   await record('Cleft Pen');
@@ -261,7 +316,7 @@ async function exercise(width,height) {
   await removeSlot.click();
   assert.equal(await rows.count(),2);
   const enemyPage = formation.getByRole('link',{name:'Go to Studio Wicklimpet page',exact:true});
-  assert.equal(await enemyPage.getAttribute('href'),'?enemy=parish-wicklimpet#editor-content');
+  assert.equal(await enemyPage.getAttribute('href'),'?section=enemies&record=parish-wicklimpet');
 
   const conditions = editor.locator('#encounter-conditions');
   await conditions.getByRole('button',{name:'Add condition',exact:true}).click();
@@ -271,10 +326,10 @@ async function exercise(width,height) {
   const victoryTags = editor.locator('.victory-tags');
   await victoryTags.getByRole('button',{name:'Add victory tag',exact:true}).click();
   await field('Run tag 1').fill('studio-defeated-the-warden');
-  await editor.getByRole('button',{name:'Combat remarks',exact:true}).click();
-  await editor.getByRole('button',{name:'Enable remarks'}).waitFor();
+  await editor.getByRole('link',{name:'Combat Banter',exact:true}).click();
+  await editor.getByRole('button',{name:'Enable banter'}).waitFor();
   assert.equal(await editor.getByRole('heading',{name:'Studio Foundry'}).count(),1);
-  await editor.getByRole('button',{name:'Open encounter'}).click();
+  await editor.getByRole('link',{name:'Open encounter'}).click();
   await enemyPage.click();
   assert.equal(await field('Minimum HP').inputValue(),'21');
 

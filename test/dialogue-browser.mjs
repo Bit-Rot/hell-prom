@@ -169,22 +169,24 @@ async function shipped(browser, base, width, height) {
     await press('camp', 'rest');
 
     await press('explore', '1,0');
-    await beat('combat-parish-candlewater', 'felix');
+    await beat('candlewater','heard');
     const enemies = page.locator('#room .enemies');
     const checkCombatCast = async speakers => {
       assert.equal(await overlay.locator('.dialogue-cast[data-side="right"]').count(), 0);
       assert.deepEqual((await plot()).map(([id]) => id), speakers);
       assert.equal(await enemies.isVisible(), false);
     };
-    await checkCombatCast(['felix', 'max']);
+    await checkCombatCast(['brock','felix']);
+    await revealDialogueLine(page);
+    assert.match(await revealed.textContent(),/rattle from our lantern/);
     assert.equal(await phase(page), 'battle');
     assert.equal(await page.locator('.turn-label').innerText(), 'Turn 1');
     await action(page, 'end-turn').evaluate(button => button.click());
     assert.equal(await page.locator('.turn-label').innerText(), 'Turn 1');
     await advance();
-    await beat('combat-parish-candlewater', 'max');
+    await beat('candlewater','feet');
     await revealDialogueLine(page);
-    assert.equal(await revealed.textContent(), combatDialogue['parish-candlewater'].max[0]);
+    assert.equal(await revealed.textContent(),'I see it. Stay on the stones with me.');
     await capture('candlewater-' + width);
     await next();
     assert.equal(await overlay.isVisible(), false);

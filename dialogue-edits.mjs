@@ -1,4 +1,4 @@
-import {normalizeDialogueTags} from './dialogue-conditions.mjs';
+import {normalizeDialogueTags,normalizeSceneChange} from './dialogue-conditions.mjs';
 import {upgradeLegacyCampChange} from './dialogue-camp-migration.mjs';
 import {mapping, validateCombatPool, validateDialogueScenes, validateScene} from './dialogue-schema.mjs';
 
@@ -33,7 +33,7 @@ export function applyDialogueEdits(base, edits) {
   const combatDialogue = {...base.combatDialogue};
   const touched = new Set();
 
-  for (const change of edits.scenes.map(normalizeDialogueTags).map(upgradeLegacyCampChange)) {
+  for (const change of edits.scenes.map(normalizeSceneChange).map(upgradeLegacyCampChange)) {
     const {before, after} = change ?? {};
     const id = after?.id;
     validateScene(after, id ?? 'New scene');

@@ -98,6 +98,35 @@ function button(text, action, label = '', disabled = false) {
   return node;
 }
 
+function routeHref(section,id) {
+  const group = section === 'scenes' ? 'dialogue' : section === 'combat' ? 'combat-banter' : section;
+  const params = new URLSearchParams({section:group});
+  if (id) params.set('record',id);
+  return '?' + params;
+}
+
+function recordLink(label,section,id,className = 'button') {
+  const link = el('a',label,className);
+  link.href = routeHref(section,id);
+  link.dataset.studioLink = '';
+  return link;
+}
+
+function libraryFor(section) {
+  if (section === 'scenes') return 'scene';
+  if (section === 'combat') return 'combat';
+  return Object.keys(sectionGroups).find(kind => sectionGroups[kind].includes(section));
+}
+
+function readLocation(url) {
+  const params = url.searchParams;
+  const group = params.get('section');
+  const section = group === 'dialogue' ? 'scenes' : group === 'combat-banter' ? 'combat' : group;
+  if (libraryFor(section)) return {section,id:params.get('record') || undefined};
+  const legacyEnemy = params.get('enemy');
+  return legacyEnemy ? {section:'enemies',id:legacyEnemy} : {section:'scenes',id:'run-opening'};
+}
+
 function removeButton(target, action) {
   const label = 'Remove ' + target;
   const control = button('×',action,label);
@@ -524,7 +553,6 @@ function renderScene(scene, root) {
     select('Trigger', trigger.on, Object.entries(triggers), on => structure(() => {
       trigger.on = on;
       optional(trigger, 'encounter', on === 'battle' ? availableEncounters[0]?.[0] ?? '' : '');
-      if (on !== 'battle') delete scene.combatFallback;
       if (on === 'camp' && (!Number.isSafeInteger(scene.priority) ||
           draft.scenes.some(other => other !== scene && !other.retired && other.trigger.on === 'camp' && other.priority === scene.priority))) {
         scene.priority = nextScenePriority(trigger,scene);
@@ -539,7 +567,7 @@ function renderScene(scene, root) {
     }
     settings.append(select('Encounter', trigger.encounter,
       [...fights].map(([id,{name}]) => [id,name]), id => structure(() => { trigger.encounter = id; })),
-      ...(draftEncounters()[trigger.encounter] ? [button('Open encounter',() => navigate('encounters',trigger.encounter))] : []));
+      ...(draftEncounters()[trigger.encounter] ? [recordLink('Open encounter','encounters',trigger.encounter)] : []));
   }
   const castOptions = new Map([...Object.entries(draft.gameData.characters),...Object.entries(draftFoes())]
     .filter(([id,actor]) => !actor.retired || castIds(scene).includes(id)).map(([id,actor]) => [id,actor.name]));
@@ -578,8 +606,8 @@ function renderCombat(id, root) {
   const pool = draft.combatDialogue[id];
   root.append(el('h2', encounter.name, 'scene-title'),
     el('p', 'Act ' + encounter.act + ' · ' + encounterTierLabel(encounter.tier) + ' · ' + encounter.enemies.map(nameOf).join(', '), 'meta'),
-    group('inline',button('Open encounter',() => navigate('encounters',id)),
-      button(pool ? 'Disable remarks' : 'Enable remarks',() => structure(() => {
+    group('inline',recordLink('Open encounter','encounters',id),
+      button(pool ? 'Disable banter' : 'Enable banter',() => structure(() => {
         if (pool) delete draft.combatDialogue[id];
         else draft.combatDialogue[id] = Object.fromEntries(playableIds.map(key => [key,['','','']]));
       }), '',Boolean(encounter.retired && !pool))));
@@ -588,7 +616,7 @@ function renderCombat(id, root) {
     const card = group('pool', el('h3', nameOf(speaker)));
     for (const [index, line] of lines.entries()) {
       const alternate = typeof line !== 'string';
-      card.append(field(nameOf(speaker) + ' remark ' + (index + 1), alternate ? line.text : line,
+      card.append(field(nameOf(speaker) + ' banter line ' + (index + 1), alternate ? line.text : line,
         value => { if (alternate) line.text = value; else lines[index] = value; }, withText));
       if (alternate) {
         card.append(field('Callback run tag', line.runTag, value => { line.runTag = normalizeSceneTag(value.trim()); }, withTags),
@@ -603,7 +631,7 @@ function renderCombat(id, root) {
 }
 
 const forms = makeStudioForms({snapshot:() => draft,el,group,hint,button,removeButton,addPlaceholder,field,select,
-  structure,listButtons,navigate,nextId,renderEditor,encounterConditions:fight => {
+  structure,listButtons,recordLink,nextId,renderEditor,encounterConditions:fight => {
     const panel = conditions(fight,'encounter-conditions',{
       label:'Availability',types:tagConditionTypes,empty:'Available without tag conditions.',
     });
@@ -615,12 +643,15 @@ const forms = makeStudioForms({snapshot:() => draft,el,group,hint,button,removeB
 function renderEditor() {
   const root = $('editor-content');
   root.replaceChildren();
-  const section = selectedSection();
-  const record = selected && recordsIn(draft,section)[selected];
-  if (library === 'combat') renderCombat(selected, root);
-  else if (!record) root.append(hint('Select a record to edit.'));
+  const records = recordsIn(draft,selectedSection());
+  const record = Object.hasOwn(records,selected) ? records[selected] : undefined;
+  if (library === 'combat' && Object.hasOwn(draftEncounters(),selected)) renderCombat(selected,root);
+  else if (!record) root.append(hint(selected ? 'This record is unavailable in this catalogue.' : 'Select a record to edit.'));
   else if (library === 'scene') renderScene(record,root);
-  else forms.render(section,selected,root);
+  else forms.render(selectedSection(),selected,root);
+  const title = root.querySelector('.scene-title')?.textContent;
+  const area = library === 'combat' ? 'Combat Banter' : $('library-title').textContent;
+  document.title = [title,area,'Game Data Studio'].filter(Boolean).join(' · ');
   const actions = group('draft-actions');
   actions.id = 'draft-actions';
   root.prepend(actions);
@@ -632,7 +663,8 @@ function renderDraftActions(changes) {
   if (!actions) return;
   actions.replaceChildren();
   const section = selectedSection();
-  const record = recordsIn(draft,section)[selected];
+  const records = recordsIn(draft,section);
+  const record = Object.hasOwn(records,selected) ? records[selected] : undefined;
   const current = changes.find(change => change.section === section && change.id === selected);
   if (creatable[section] && record) {
     actions.append(button('Duplicate',() => showCreate(record)),
@@ -647,7 +679,8 @@ function renderDraftActions(changes) {
       const published = recordsIn(base,section);
       putRecord(draft,section,selected,structuredClone(Object.hasOwn(published,selected) ? published[selected] : null));
       origins = origins.filter(change => change.section !== section || change.id !== selected);
-      selectEntry(library,selected,recordSection);
+      selectEntry(library,current.before ? selected : undefined,recordSection);
+      history.replaceState(history.state,'',routeHref(selectedSection(),selected));
     }));
   }
   actions.hidden = !actions.childElementCount;
@@ -684,9 +717,9 @@ function renderLibrary() {
       root.append(el('h4',tier,'library-tier'));
       previousTier = tier;
     }
-    const control = button(name, () => selectEntry(library,id,section));
-    control.className = 'library-item';
-    control.setAttribute('aria-current', String(id === selected && section === recordSection));
+    const target = section ?? selectedSection();
+    const control = recordLink(name,target,id,'button library-item');
+    if (id === selected && target === selectedSection()) control.setAttribute('aria-current','page');
     if (note) control.append(el('small',note));
     root.append(control);
   }
@@ -696,9 +729,10 @@ function renderLibrary() {
 function selectEntry(kind,id,section) {
   library = kind;
   const items = libraryEntries();
-  const record = items.find(item => item.id === id && (!section || isDialogue() || item.section === section)) ?? items[0];
-  selected = record?.id;
-  recordSection = record?.section ?? sectionGroups[kind]?.[0];
+  const sameSection = item => !section || isDialogue() || item.section === section;
+  const record = id ? items.find(item => item.id === id && sameSection(item)) : items.find(sameSection) ?? items[0];
+  selected = record?.id ?? id;
+  recordSection = isDialogue() ? undefined : record?.section ?? section ?? sectionGroups[kind]?.[0];
   $('create-scene').hidden = true;
   const main = document.querySelector('.workspace');
   main.classList.toggle('data-workspace',!isDialogue());
@@ -707,10 +741,12 @@ function selectEntry(kind,id,section) {
   $('preview-selected').hidden = kind !== 'scene';
   const activeNav = isDialogue() ? 'scene' : kind;
   for (const tab of document.querySelectorAll('[data-section]')) {
-    tab.setAttribute('aria-pressed',String(tab.dataset.section === activeNav));
+    if (tab.dataset.section === activeNav) tab.setAttribute('aria-current','page');
+    else tab.removeAttribute('aria-current');
   }
   for (const tab of document.querySelectorAll('[data-library]')) {
-    tab.setAttribute('aria-pressed', String(tab.dataset.library === kind));
+    if (tab.dataset.library === kind) tab.setAttribute('aria-current','page');
+    else tab.removeAttribute('aria-current');
   }
   const name = document.querySelector('[data-section="' + activeNav + '"]').textContent;
   $('library-title').textContent = name;
@@ -722,16 +758,42 @@ function selectEntry(kind,id,section) {
   refreshPreviewOptions();
   renderLibrary();
   renderEditor();
-  if (isDialogue() && selected) runPreview();
+  if (isDialogue()) runPreview();
   else saveDraft();
 }
 
-function navigate(section,id) {
-  const kind = section === 'scenes' ? 'scene' : section === 'combat' ? 'combat' :
-    Object.keys(sectionGroups).find(key => sectionGroups[key].includes(section));
-  $('library-search').value = '';
-  selectEntry(kind,id,section);
-  if (window.matchMedia('(max-width:620px)').matches) $('editor-content').scrollIntoView({block:'start'});
+function showLocation({section,id}) {
+  const defaultId = section === 'scenes' ? 'run-opening' : section === 'combat' ? Object.keys(draft.combatDialogue)[0] : undefined;
+  selectEntry(libraryFor(section),id ?? defaultId,section);
+  return routeHref(selectedSection(),selected);
+}
+
+function restoreLocation() {
+  $('library-search').value = history.state?.search ?? '';
+  const href = showLocation(readLocation(new URL(location.href)));
+  if (href !== location.search || location.hash) history.replaceState(history.state,'',href);
+}
+
+function visitLocation(route,{keepSearch = false,reveal = false} = {}) {
+  const search = $('library-search');
+  const previous = search.value;
+  if (!keepSearch) search.value = '';
+  const href = showLocation(route);
+  if (href === location.search && !location.hash) {
+    history.replaceState({search:search.value},'',href);
+  } else {
+    history.replaceState({search:previous},'');
+    history.pushState({search:search.value},'',href);
+  }
+  if (reveal) {
+    const editor = $('editor-content');
+    const heading = editor.querySelector('.scene-title');
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({preventScroll:true});
+    }
+    editor.scrollIntoView({block:'start'});
+  }
 }
 
 function previewContext(trigger) {
@@ -780,12 +842,14 @@ function renderPlayback() {
 }
 
 function runPreview() {
-  const trigger = library === 'combat' ? {on:'battle', encounter:selected} : activeScene().trigger;
-  $('preview-trigger').textContent = triggers[trigger.on] + (trigger.encounter ? ' · ' + (draftEncounters()[trigger.encounter]?.name ?? trigger.encounter) : '');
+  const trigger = library === 'combat' && Object.hasOwn(draftEncounters(),selected) ?
+    {on:'battle',encounter:selected} : activeScene()?.trigger;
+  $('preview-trigger').textContent = trigger ? triggers[trigger.on] +
+    (trigger.encounter ? ' · ' + (draftEncounters()[trigger.encounter]?.name ?? trigger.encounter) : '') : '';
   const order = $('scene-order');
   order.replaceChildren();
   preview = null;
-  if (!saveDraft()) {
+  if (!saveDraft() || !trigger) {
     renderPlayback();
     return;
   }
@@ -818,7 +882,7 @@ function runPreview() {
     order.append(row);
   }
   if (!candidates.length || preview.dialogue?.combatLines) {
-    order.append(el('li', winner ? 'Combat remark pool · Selected' : 'No authored scenes for this trigger.'));
+    order.append(el('li', winner ? 'Combat Banter · Selected' : 'No authored scenes for this trigger.'));
   }
   renderPlayback();
 }
@@ -867,14 +931,19 @@ function showCreate(source = null) {
   input.select();
 }
 
-for (const tab of document.querySelectorAll('[data-section]')) tab.addEventListener('click', () => {
-  $('library-search').value = '';
-  selectEntry(tab.dataset.section,tab.dataset.section === 'scene' ? 'run-opening' : undefined);
+document.addEventListener('click',event => {
+  const link = event.target.closest('a[data-studio-link]');
+  if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  link.closest('dialog')?.close();
+  const fromLibrary = Boolean(link.closest('#library-items'));
+  visitLocation(readLocation(new URL(link.href)),{
+    keepSearch:fromLibrary,
+    reveal:!link.matches('[data-section], [data-library]') &&
+      (!fromLibrary || window.matchMedia('(max-width:620px)').matches),
+  });
 });
-for (const tab of document.querySelectorAll('[data-library]')) tab.addEventListener('click', () => {
-  const kind = tab.dataset.library;
-  if (kind !== library) selectEntry(kind,kind === 'scene' ? 'run-opening' : Object.keys(draft.combatDialogue)[0]);
-});
+window.addEventListener('popstate',restoreLocation);
 $('library-search').addEventListener('input',renderLibrary);
 $('run-preview').addEventListener('click',runPreview);
 $('preview-selected').addEventListener('click',() => {
@@ -924,7 +993,7 @@ $('create-scene').addEventListener('submit',event => {
   putRecord(draft,section,id,record);
   duplicateSource = null;
   event.currentTarget.reset();
-  navigate(section,id);
+  visitLocation({section,id},{reveal:true});
 });
 $('create-scene').elements.namedItem('id').addEventListener('input',event => event.target.setCustomValidity(''));
 $('export-edits').addEventListener('click',() => {
@@ -961,12 +1030,9 @@ $('review-draft').addEventListener('click',() => {
     const details = el('details');
     const state = after?.retired && !before?.retired || !after ? 'Disabled' :
       !before ? 'New' : before.retired && !after.retired ? 'Enabled' : 'Edited';
-    const label = recordSections[section] ?? (section === 'scenes' ? 'Dialogue scene' : 'Combat remarks');
+    const label = recordSections[section] ?? (section === 'scenes' ? 'Dialogue scene' : 'Combat Banter');
     details.append(el('summary',state + ' · ' + label + ' · ' + id),
-      button('Open record',() => {
-        $('review-dialog').close();
-        navigate(section,id);
-      }),
+      recordLink('Open record',section,id),
       group('review-values',group('',el('h3','Before'),el('pre',JSON.stringify(before,null,2))),
         group('',el('h3','Draft'),el('pre',JSON.stringify(after,null,2)))));
     return details;
@@ -974,8 +1040,5 @@ $('review-draft').addEventListener('click',() => {
   $('review-dialog').showModal();
 });
 $('close-review').addEventListener('click',() => $('review-dialog').close());
-const linkedEnemy = new URLSearchParams(location.search).get('enemy');
-if (linkedEnemy && Object.hasOwn(recordsIn(draft,'enemies'),linkedEnemy)) {
-  navigate('enemies',linkedEnemy);
-} else selectEntry(library,selected);
+restoreLocation();
 $('import-edits').disabled = false;

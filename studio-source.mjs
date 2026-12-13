@@ -58,7 +58,7 @@ export function validateStudio(snapshot) {
     if (!assets.has(sound.slice(2))) throw new Error('Missing dialogue sound ' + sound);
   }
   for (const [id,pool] of Object.entries(snapshot.combatDialogue)) {
-    if (!Object.hasOwn(compiled.encounters,id)) throw new Error('Unknown combat remark encounter ' + id);
+    if (!Object.hasOwn(compiled.encounters,id)) throw new Error('Unknown Combat Banter encounter ' + id);
     validateCombatPool(pool,id);
     if (compiled.encounters[id].retired) continue;
     for (const line of Object.values(pool).flat()) checkCallback(line.runTag,snapshot.gameData.events,id);

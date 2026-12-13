@@ -16,6 +16,19 @@ export function normalizeDialogueTags(value) {
   ]));
 }
 
+export function removeLegacyCombatFallback(scene) {
+  if (!scene || typeof scene !== 'object' || !Object.hasOwn(scene,'combatFallback')) return scene;
+  const {combatFallback,...current} = scene;
+  return current;
+}
+
+export function normalizeSceneChange(change) {
+  const normalized = normalizeDialogueTags(change);
+  if (!normalized || typeof normalized !== 'object') return normalized;
+  const {before,after} = normalized;
+  return {...normalized,before:removeLegacyCombatFallback(before),after:removeLegacyCombatFallback(after)};
+}
+
 export function oncePerRun(scene) {
   const key = sceneCompletedTag(scene.id);
   if (scene.trigger.when?.some(condition => condition.notRunTag === key)) return scene;

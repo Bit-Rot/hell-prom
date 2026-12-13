@@ -1,7 +1,7 @@
 # Author dialogue
 
 Open **Dialogue** in [Game Data Studio](https://bit-rot.github.io/hell-prom/dialogue-editor.html)
-to edit scenes, campsite conversations, and combat remarks. Use **Run preview**
+to edit scenes, campsite conversations, and Combat Banter. Use **Run preview**
 to test the current trigger with simulated tags, or **Preview selected scene**
 to read the scene you're editing. In **Scene order**, use the up and down
 buttons to move ranked scenes. The editor saves valid drafts in this browser. A draft file can be imported on another device.
@@ -157,7 +157,7 @@ give it a higher priority, add the event's completion tag, and use
 **Play once per run** if it should only interrupt the other scenes once.
 The same scene can use branches or choices based on additional conditions.
 
-## Combat remarks
+## Combat Banter
 
 The YAML files under [content/combat-dialogue](../content/combat-dialogue/)
 group opening remarks by act, encounter ID, and character ID. Each of the
@@ -176,9 +176,10 @@ entry. Keep the three alternatives in the same order when editing their wording.
 
 Write ordinary alternatives as strings. To let a specific alternative recall
 an earlier scene, give it `text`, `runTag`, and `taggedText` fields. The tagged
-text takes the place of that alternative when the run has the tag. Authored
-battle scenes take precedence unless marked `combatFallback: true`, which
-keeps the scene available for older saves and replays.
+text takes the place of that alternative when the run has the tag. The highest
+priority eligible battle scene plays first. The game rolls for banter only when
+no authored scene matches. Candlewater always has an eligible scene, and Felix's
+lines branch inside it based on the lantern tag.
 
 Install development dependencies with `npm ci`. Run
 `npm run build:dialogue` after editing YAML and commit the resulting

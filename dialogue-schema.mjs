@@ -1,3 +1,4 @@
+import {removeLegacyCombatFallback} from './dialogue-conditions.mjs';
 import {castLimits, dialogueSounds, expressions} from './dialogue.mjs';
 import {encounters as publishedEncounters, foes as publishedFoes} from './encounters.mjs';
 import {playableIds} from './roster.mjs';
@@ -47,7 +48,8 @@ export function validateScene(scene, source = 'scene', {
     }
   };
 
-  fields(scene, ['id', 'trigger', 'skippable', 'combatFallback', 'priority', 'cast', 'beats', 'retired'], 'scene');
+  scene = removeLegacyCombatFallback(scene);
+  fields(scene, ['id', 'trigger', 'skippable', 'priority', 'cast', 'beats', 'retired'], 'scene');
   identifier(scene.id, 'scene ID');
   require(scene.retired === undefined || scene.retired === true, 'retired must be true');
   fields(scene.trigger, ['on', 'encounter', 'when'], 'trigger');
@@ -58,8 +60,6 @@ export function validateScene(scene, source = 'scene', {
   conditions(when);
   require((scene.priority === undefined && on !== 'camp') || Number.isSafeInteger(scene.priority),
     'priority must be a whole number');
-  require(scene.combatFallback === undefined || (on === 'battle' && scene.combatFallback === true),
-    'combatFallback must be true and used on a battle scene');
   require(scene.skippable === undefined || typeof scene.skippable === 'boolean', 'skippable must be a boolean');
   fields(scene.cast, Object.keys(castLimits), 'cast');
   for (const [side, members] of Object.entries(scene.cast)) {

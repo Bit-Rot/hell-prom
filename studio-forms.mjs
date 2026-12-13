@@ -51,12 +51,12 @@ export function encounterEntries(snapshot, showRemarks) {
     order:encounterTiers.length * (fight.act - 1) + encounterTiers.indexOf(fight.tier),
     note:fight.retired ? 'Disabled · ' + fight.id : showRemarks ?
       snapshot.combatDialogue[fight.id] ? fight.enemies.map(id => enemies[id]?.name ?? id).join(', ') :
-        'Remarks off' : fight.id,
+        'Banter off' : fight.id,
   })).sort((a,b) => a.order - b.order || a.name.localeCompare(b.name));
 }
 
 export function makeStudioForms({
-  snapshot, el, group, hint, button, removeButton, addPlaceholder, field, select, structure, listButtons, navigate, nextId, renderEditor, encounterConditions,
+  snapshot, el, group, hint, button, removeButton, addPlaceholder, field, select, structure, listButtons, recordLink, nextId, renderEditor, encounterConditions,
 }) {
   const selectedMoveByEnemy = new Map();
   const choices = values => values.map(value => [String(value),labelOf(value)]);
@@ -65,7 +65,7 @@ export function makeStudioForms({
   const pick = (section,filter = () => true) => Object.entries(table(section)).filter(([,record]) =>
     !record.retired && filter(record)).map(([id,record]) => [id,displayName(snapshot(),section,id,record)])
     .sort((a,b) => a[1].localeCompare(b[1]));
-  const labelLink = (section,id) => button(name(section,id),() => navigate(section,id));
+  const labelLink = (section,id) => recordLink(name(section,id),section,id);
   const pickValue = (label,value,options,update) => select(label,value,[
     ...(!options.some(([id]) => id === String(value)) && value ? [[String(value),labelOf(value) + ' (unavailable)']] : []),
     ...options,
@@ -382,13 +382,7 @@ export function makeStudioForms({
         }));
       const body = group('formation-slot-body',fields);
       if (enemyName) {
-        const link = el('a','Go to ' + enemyName + ' page');
-        link.href = '?enemy=' + encodeURIComponent(id) + '#editor-content';
-        link.addEventListener('click',event => {
-          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-          event.preventDefault();
-          navigate('enemies',id);
-        });
+        const link = recordLink('Go to ' + enemyName + ' page','enemies',id,'');
         body.append(link);
       }
       const row = group('formation-slot beat scene-beat',body);
@@ -453,9 +447,9 @@ export function makeStudioForms({
       event.options.some(option => option[2] === 'fight:' + fight.id));
     related(root,'Linked events',events.map(([id]) => labelLink('events',id)));
     related(root,'Dialogue',[
-      button('Combat remarks',() => navigate('combat',fight.id)),
+      recordLink('Combat Banter','combat',fight.id),
       ...snapshot().scenes.filter(scene => scene.trigger.encounter === fight.id).map(scene =>
-        button(labelOf(scene.id),() => navigate('scenes',scene.id))),
+        recordLink(labelOf(scene.id),'scenes',scene.id)),
     ]);
   }
 

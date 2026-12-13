@@ -1,4 +1,4 @@
-import {normalizeDialogueTags} from './dialogue-conditions.mjs';
+import {normalizeDialogueTags,normalizeSceneChange} from './dialogue-conditions.mjs';
 import {upgradeLegacyCampChange} from './dialogue-camp-migration.mjs';
 import {normalizeEnemyRecord} from './enemy-source.mjs';
 import {plain, validId} from './game-data-source.mjs';
@@ -94,7 +94,7 @@ export function changesIn(edits) {
   }
   const changes = [
     ...(edits.version === 2 ? edits.records.map(migrateRecordChange) : []),
-    ...edits.scenes.map(normalizeDialogueTags).map(upgradeLegacyCampChange).map(change => ({...change,section:'scenes',id:change?.after?.id})),
+    ...edits.scenes.map(normalizeSceneChange).map(upgradeLegacyCampChange).map(change => ({...change,section:'scenes',id:change?.after?.id})),
     ...edits.combat.map(normalizeDialogueTags).map(change => ({...change,section:'combat',id:change?.encounter,before:change?.before ?? null})),
   ];
   const seen = new Set();

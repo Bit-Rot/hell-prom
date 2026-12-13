@@ -55,7 +55,6 @@ test('dialogue validation rejects broken references, cues, cycles and missing fa
   invalid(camp, scene => { scene.beats.find(beat => beat.id === 'rattle').segments[1].sound = 'missing'; }, /unknown sound/);
   invalid(camp, scene => { scene.beats.find(beat => beat.id === 'rattle').segments[1].focus = 'brock'; }, /focus must be in the cast/);
   invalid(opening, scene => { scene.beats[2].variants.forEach(v => { v.when = [{party:'riley'}]; }); }, /unconditional variant/);
-  invalid(camp, scene => { scene.combatFallback = true; }, /used on a battle scene/);
   invalid(choice, scene => { scene.skippable = true; }, /skippable scene/);
   invalid(choice, scene => { scene.beats[1].options.pop(); }, /unconditional choice/);
   invalid(choice, scene => { scene.trigger.when = [{party:'missing'}]; }, /unknown party member/);
@@ -174,10 +173,9 @@ test('skipping a camp does not grant the tag and an older save can enter future 
   assert.ok(dialogueAction(game, 'dialogue-skip'));
   assert.equal(game.tags.hasRunTag('heard-lantern-rattle'), false);
   assert.ok(game.camp(true));
-  const rolls = [.4, .65, .01];
-  game.dialogueRng = () => rolls.shift();
   assert.ok(game.explore('1,0'));
-  assert.equal(currentDialogue(game).text, combatDialogue['parish-candlewater'].felix[0].text);
+  assert.equal(currentDialogue(game).scene,'candlewater');
+  assert.equal(currentDialogue(game).beat,'first-time');
 });
 
 test('pending choices persist, filter by party and both tag scopes, and have two outcomes', () => {
@@ -314,32 +312,48 @@ test('a combat save keeps both selections without using combat or encounter rand
   assert.equal(fallback.phase, 'battle');
 });
 
-test('Candlewater can recall the campfire in its Felix pool and old scripted saves still resume', () => {
+test('Candlewater prefers a matching scene and uses tagged banter when conditions fail', () => {
   const id = 'parish-candlewater';
+  const scene = dialogueScenes.find(scene => scene.id === 'candlewater');
   const variant = combatDialogue[id].felix.findIndex(line => typeof line === 'object');
   assert.ok(variant >= 0);
-  const {runTag, text, taggedText} = combatDialogue[id].felix[variant];
-  for (const heard of [false, true]) {
-    const game = combatRun('combat-lantern', dialogueScenes);
-    finish(game);
+  const {runTag,text,taggedText} = combatDialogue[id].felix[variant];
+
+  for (const heard of [false,true]) {
+    const game = combatRun('scripted-candlewater',[{...scene,combatFallback:true}]);
     if (heard) game.tags.addRunTag(runTag);
-    const rolls = [.4, .65, (variant + .5) / 3];
-    game.dialogueRng = () => rolls.shift();
+    const rng = game.dialogueRng.getState();
     assert.ok(game.startBattle(id));
-    assert.equal(currentDialogue(game).scene, 'combat-' + id);
-    assert.equal(currentDialogue(game).text, heard ? taggedText : text);
-    advance(game);
-    assert.equal(currentDialogue(game), null);
+    assert.equal(currentDialogue(game).scene,'candlewater');
+    assert.equal(currentDialogue(game).beat,heard ? 'heard' : 'first-time');
+    assert.equal(game.dialogueRng.getState(),rng);
+    const loaded = decodeRun(encodeRun(game));
+    assert.deepEqual(currentDialogue(loaded),currentDialogue(game));
   }
 
-  const old = start('scripted-candlewater');
-  finish(old);
-  old.tags.addRunTag(runTag);
-  assert.ok(old.startBattle(id));
-  const loaded = decodeRun(encodeRun(old));
-  assert.equal(currentDialogue(loaded).scene, 'candlewater');
-  assert.equal(currentDialogue(loaded).beat, 'heard');
-  assert.deepEqual(currentDialogue(loaded).cast, {left:['brock', 'felix'], right:[]});
+  const conditional = {...scene,trigger:{...scene.trigger,when:[{runTag:'reveal-the-lantern'}]}};
+  for (const heard of [false,true]) {
+    const game = combatRun('combat-lantern',[conditional]);
+    if (heard) game.tags.addRunTag(runTag);
+    const rolls = [.4,.65,(variant + .5) / 3];
+    const rng = game.dialogueRng;
+    game.dialogueRng = () => rolls.shift();
+    assert.ok(game.startBattle(id));
+    game.dialogueRng = rng;
+    assert.equal(currentDialogue(game).scene,'combat-' + id);
+    assert.equal(currentDialogue(game).text,heard ? taggedText : text);
+    assert.deepEqual(currentDialogue(decodeRun(encodeRun(game))),currentDialogue(game));
+  }
+
+  const eligible = combatRun('matching-candlewater',[conditional]);
+  eligible.tags.addRunTag('reveal-the-lantern');
+  assert.ok(eligible.startBattle(id));
+  assert.equal(currentDialogue(eligible).scene,'candlewater');
+
+  const quiet = combatRun('quiet-candlewater',[conditional]);
+  quiet.dialogueRng = () => .1;
+  assert.ok(quiet.startBattle(id));
+  assert.equal(currentDialogue(quiet),null);
 });
 
 test('new CLI traces record and replay random combat dialogue', () => {

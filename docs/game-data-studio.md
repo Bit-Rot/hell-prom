@@ -1,9 +1,14 @@
 # Hell-Prom Game Data Studio
 
 Open [Game Data Studio](https://bit-rot.github.io/hell-prom/dialogue-editor.html).
-Search the library by name or ID. Encounters and combat remarks are grouped by
+Search the library by name or ID. Section and record links work with Back and
+Forward, and you can middle-click them to open a new tab. Share the address
+from the location bar to point someone to the same record. For example,
+[Candlewater Combat Banter](https://bit-rot.github.io/hell-prom/dialogue-editor.html?section=combat-banter&record=parish-candlewater)
+opens the banter editor for that encounter. Drafts are stored in your browser,
+and the person receiving the link sees the published record and their own draft. Encounters and Combat Banter are grouped by
 act, then by Normal, Hard, Elite, Boss, and Event. Encounter forms link to their
-enemies, events, scripted scenes, and combat remarks. Drag a formation slot by
+enemies, events, scripted scenes, and Combat Banter. Drag a formation slot by
 its handle to set the combat order, or focus the handle and use Up and Down.
 Each slot has an **×** to remove it and a link to the selected enemy. Character
 forms link to biographies and pair unlocks. Image pickers list artwork committed
@@ -33,7 +38,7 @@ Under **Victory tags**, use **+** to add the run tags a win grants. Other
 encounters and dialogue can use those tags immediately, including in final
 victory dialogue.
 
-An encounter can be published with remarks off. **Enable remarks** creates three
+An encounter can be published with banter disabled. **Enable banter** creates three
 slots for each party member. Fill all fifteen slots with distinct lines per
 speaker before publishing. For scripted scenes, select a trigger and simulate
 run tags, permanent tags, or a completed event. The scene order shows the
