@@ -125,6 +125,7 @@ footer { padding: 1rem clamp(1rem, 3vw, 2.25rem); border-top: 1px solid var(--bo
 }
 .option-row + .option-row { margin-top: .45rem; }
 .conditions .section-head { margin: .25rem 0 .45rem; }
+.conditions.settings .section-head { margin: 0; }
 .conditions .condition + .condition { margin-top: .4rem; }
 .preview-cast { display: flex; justify-content: space-between; gap: .5rem; }
 .preview-cast > div { display: flex; align-items: flex-end; }

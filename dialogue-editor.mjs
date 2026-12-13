@@ -603,8 +603,13 @@ function renderCombat(id, root) {
 }
 
 const forms = makeStudioForms({snapshot:() => draft,el,group,hint,button,removeButton,addPlaceholder,field,select,
-  structure,listButtons,navigate,nextId,renderEditor,encounterConditions:fight =>
-    conditions(fight,'encounter-conditions',{label:'Availability',types:tagConditionTypes,empty:'Available without tag conditions.'}),
+  structure,listButtons,navigate,nextId,renderEditor,encounterConditions:fight => {
+    const panel = conditions(fight,'encounter-conditions',{
+      label:'Availability',types:tagConditionTypes,empty:'Available without tag conditions.',
+    });
+    panel.classList.add('settings','studio-block');
+    return panel;
+  },
 });
 
 function renderEditor() {
