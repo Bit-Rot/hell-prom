@@ -111,11 +111,12 @@ path through the scene.
   an `encounter` ID. Use `victory` for the end of a completed run. Unranked
   opening, battle, and victory scenes fall back to file order. Camp and
   battle triggers are checked on each entry.
-- A `when` list requires every condition to match. `party` checks a character
+- Use **+** at the end of the conditions list to choose a condition type.
+  A `when` list requires every condition to match. `party` checks a character
   ID. `runTag` checks both GameplayTag scopes, `notRunTag` requires the tag to
   be absent from both scopes. `permanentTag` and `notPermanentTag` check only
   the permanent scope for presence or absence, respectively.
-- Use **Add cue** beneath a segment to choose **Change expression**, **Sound**,
+- Use **+** under a segment’s **Staging cues** to choose **Change expression**, **Sound**,
   **Focus**, or **Pause**. Add a change for each character who needs a new
   expression. Each segment can also have one sound, focus, and pause.
   Each segment adds its `text` exactly as written. Quote leading spaces

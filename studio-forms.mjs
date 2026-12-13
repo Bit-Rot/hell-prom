@@ -1,4 +1,6 @@
-import {tiers, startingBuffs, moveTypes, moveBuffs, moveDebuffs, moveObstructions} from './enemy-source.mjs';
+import {
+  tiers, startingEffectTypes, startingEffectIds, startingDebuffs, moveTypes, moveBuffs, moveDebuffs, moveObstructions,
+} from './enemy-source.mjs';
 import {enableBeatDrag} from './dialogue-beat-order.mjs';
 import {acts, cardTypes, rarities} from './game-data-source.mjs';
 import {eventActions} from './game.mjs';
@@ -53,7 +55,7 @@ export function encounterEntries(snapshot, showRemarks) {
 }
 
 export function makeStudioForms({
-  snapshot, el, group, hint, button, removeButton, field, select, structure, listButtons, navigate, nextId, renderEditor,
+  snapshot, el, group, hint, button, removeButton, addPlaceholder, field, select, structure, listButtons, navigate, nextId, renderEditor,
 }) {
   const selectedMoveByEnemy = new Map();
   const choices = values => values.map(value => [String(value),labelOf(value)]);
@@ -78,14 +80,17 @@ export function makeStudioForms({
   },{type:'number',step:'any'});
   const option = (owner,key,values,label = labelOf(key)) => pickValue(label,owner[key],values,value => { owner[key] = value; });
   const block = (title,...children) => group('settings studio-block',el('h3',title),...children);
-  const add = (label,action) => button(label,() => structure(action));
+  const whole = (effect,key,label,min = 1,defaultValue) => field(label,effect[key] ?? defaultValue,value => {
+    if (defaultValue !== undefined && (value === '' || Number(value) === defaultValue)) delete effect[key];
+    else effect[key] = value === '' ? null : Number(value);
+  },{type:'number',step:'1',min});
   const fileOptions = (prefix,filter) => snapshot().assets.filter(path => path.startsWith(prefix) && filter(path))
     .map(path => [path,path.slice(prefix.length)]);
 
   function ordered(label,values,makeControl,makeDefault) {
     return block(label,...values.map((value,index) => group('option-row',
       makeControl(value,index),listButtons(values,index,label.toLowerCase() + ' ' + (index+1),true))),
-      add('Add ' + label.toLowerCase().replace(/s$/,''),() => values.push(makeDefault())));
+      addPlaceholder('Add ' + label.toLowerCase().replace(/s$/,''),() => structure(() => values.push(makeDefault()))));
   }
 
   function references(label,values,section,filter) {
@@ -119,32 +124,7 @@ export function makeStudioForms({
         else delete enemy.portrait;
       })),image,number(enemy.hp,0,'Minimum HP'),number(enemy.hp,1,'Maximum HP'),
       enemyRef('leader','Leader'),enemyRef('phase','Next phase')),optionalText(enemy,'notes')));
-    const enemyEffects = snapshot().gameData.enemyEffects;
-    const buffName = key => enemyEffects[key]?.[0] ?? labelOf(key);
-    const buffDescription = key => enemyEffects[key]?.[1] ?? '';
-    const buffEntries = Object.entries(enemy.buffs ?? {});
-    const available = startingBuffs.filter(key => !Object.hasOwn(enemy.buffs ?? {},key));
-    const buffRows = buffEntries.map(([key]) => group('option-row',
-      group('reference-row',number(enemy.buffs,key,buffName(key)),
-        button('Remove',() => structure(() => {
-          delete enemy.buffs[key];
-          if (!Object.keys(enemy.buffs).length) delete enemy.buffs;
-        }),'Remove ' + buffName(key))),
-      hint(buffDescription(key))));
-    if (available.length) {
-      const description = hint(buffDescription(available[0]));
-      description.id = 'selected-buff-description';
-      const addBuff = pickValue('Buff to add',available[0],available.map(key => [key,buffName(key)]),key => {
-        description.textContent = buffDescription(key);
-      });
-      const picker = addBuff.querySelector('select');
-      picker.setAttribute('aria-describedby',description.id);
-      const controls = group('reference-row',addBuff,add('Add buff',() => {
-        (enemy.buffs ??= {})[picker.value] = 1;
-      }));
-      buffRows.push(group('option-row',controls,description));
-    }
-    root.append(block('Starting buffs',...buffRows));
+    root.append(startingEffects(enemy,root));
     renderMoves(enemy,root);
     related(root,'Encounters',Object.values(table('encounters')).filter(fight => fight.enemies.includes(enemy.id))
       .map(fight => labelLink('encounters',fight.id)));
@@ -165,6 +145,50 @@ export function makeStudioForms({
   };
   const effectName = (type,id) => effectEntry(type,id)?.[0] ?? (id ? labelOf(id) : moveTypes[type]);
   const enemyChoices = () => [...empty('Choose an enemy…'),...pick('enemies')];
+
+  function startingEffects(enemy,root) {
+    const effects = enemy.startingEffects ?? [];
+    const available = (type,current) => startingEffectIds[type].filter(id =>
+      id === current || !effects.some(effect => effect.id === id));
+    const entry = ({type,id}) => type === 'debuff' ? startingDebuffs[id] : effectEntry(type,id);
+    const focus = index => root.querySelector(index === undefined ? '.starting-effects .add-placeholder' :
+      '.starting-effect:nth-child(' + (index + 1) + ') select')?.focus();
+    const rows = effects.map((effect,index) => {
+      const {type,id} = effect;
+      const [label,help] = entry(effect) ?? [labelOf(id),''];
+      const control = pickValue(startingEffectTypes[type] ?? 'Effect',id,
+        (Object.hasOwn(startingEffectIds,type) ? available(type,id) : []).map(id => [id,entry({type,id})[0]]),
+        value => {
+          structure(() => { effect.id = value; });
+          focus(index);
+        });
+      const description = hint(help);
+      description.id = 'starting-effect-help-' + index;
+      control.querySelector('select').setAttribute('aria-describedby',description.id);
+      const remove = removeButton(label,() => {
+        structure(() => {
+          effects.splice(index,1);
+          if (!effects.length) delete enemy.startingEffects;
+        });
+        focus(effects.length ? Math.min(index,effects.length - 1) : undefined);
+      });
+      return group('starting-effect option-row',group('effect-controls',
+        group('fields',control,whole(effect,'stacks','Stacks')),remove),description);
+    });
+    const choices = Object.entries(startingEffectTypes).flatMap(([type,label]) => {
+      const [id] = available(type);
+      return id ? [[label,() => {
+        structure(() => {
+          enemy.startingEffects = effects;
+          effects.push({type,id,stacks:1});
+        });
+        focus(effects.length - 1);
+      }]] : [];
+    });
+    return group('settings studio-block starting-effects',el('h3','Starting effects'),
+      ...(rows.length ? [group('starting-effect-rows',...rows)] : []),
+      ...(choices.length ? [addPlaceholder('Add starting effect',choices,{menuLabel:'Starting effect type'})] : []));
+  }
 
   function newEffect(type) {
     if (type === 'buff') return {type,id:'strength',amount:1};
@@ -200,14 +224,10 @@ export function makeStudioForms({
     const availableTypes = type => Object.entries(moveTypes).filter(([key]) =>
       key !== 'damage' || type === 'damage' || canAddDamage);
     const focusType = index => focusMove('.move-effect:nth-child(' + (index + 1) + ') .move-effect-type select');
-    const addEffect = button('Add effect',() => {
-      structure(() => effects.push(newEffect(canAddDamage ? 'damage' : 'block')));
+    const adder = addPlaceholder('Add effect',availableTypes().map(([type,label]) => [label,() => {
+      structure(() => effects.push(newEffect(type)));
       focusType(effects.length - 1);
-    });
-    const whole = (effect,key,label,min = 1,defaultValue) => field(label,effect[key] ?? defaultValue,value => {
-      if (defaultValue !== undefined && (value === '' || Number(value) === defaultValue)) delete effect[key];
-      else effect[key] = value === '' ? null : Number(value);
-    },{type:'number',step:'1',min});
+    }]),{menuLabel:'Effect type'});
     const rows = effects.map((effect,index) => {
       const {type} = effect;
       const keepFocus = (change,selector) => {
@@ -248,7 +268,7 @@ export function makeStudioForms({
       } else if (type === 'summon') {
         parameters.append(option(effect,'enemy',enemyChoices(),'Enemy to summon'),whole(effect,'count','Count'));
         for (const [position,id] of (effect.alternatives ?? []).entries()) {
-          parameters.append(group('move-effect-line',
+          parameters.append(group('effect-controls',
             pickValue('Alternative enemy ' + (position + 1),id,enemyChoices(),value => { effect.alternatives[position] = value; }),
             removeButton('alternative enemy ' + (position + 1),() => keepFocus(() => {
               effect.alternatives.splice(position,1);
@@ -262,13 +282,11 @@ export function makeStudioForms({
       const remove = removeButton('effect ' + (index + 1),() => {
         structure(() => effects.splice(index,1));
         if (effects.length) focusType(Math.min(index,effects.length - 1));
-        else focusMove('.move-effect-add');
+        else focusMove('.move-effects .add-placeholder');
       });
-      return group('option-row move-effect',group('move-effect-line',parameters,remove),...(description ? [description] : []));
+      return group('option-row move-effect',group('effect-controls',parameters,remove),...(description ? [description] : []));
     });
-    addEffect.classList.add('move-effect-add');
-    return group('move-effects',group('card-heading',el('h4','Effects'),addEffect),
-      ...(rows.length ? [group('move-effect-rows',...rows)] : [hint('No effects.')]));
+    return group('move-effects',el('h4','Effects'),...(rows.length ? [group('move-effect-rows',...rows)] : []),adder);
   }
 
   function renderMoves(enemy,root) {
@@ -321,20 +339,17 @@ export function makeStudioForms({
       if (moreThanOne) header.append(removeButton('move ' + label,() => {
         selectedMoveByEnemy.delete(enemy.id);
         structure(() => enemy.moves.splice(index,1));
-        root.querySelector('.move-add').focus();
+        root.querySelector('.move-order .add-placeholder').focus();
       }));
       fields.append(string(move,'label'),effectRows(move,selector => focus(move.id,selector)),optionalText(move,'notes'));
       return card;
     });
     const list = group('beat-list',...cards);
-    const addMove = button('+',() => {
+    const adder = addPlaceholder('Add move',() => {
       const id = nextId('move',enemy.moves);
       structure(() => enemy.moves.push({id,label:'New move',effects:[]}));
       focus(id,'.beat-toggle');
-    },'Add move');
-    addMove.className = 'beat-add-placeholder move-add';
-    addMove.title = 'Add move';
-    const adder = group('beat-adder',addMove);
+    });
     enableBeatDrag(list,adder,(from,to,dragged) => {
       const move = enemy.moves[from];
       structure(() => {

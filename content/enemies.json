@@ -85,7 +85,7 @@
       "id": "parish-brinependulum",
       "name": "Brine Pendulum",
       "hp": [30, 33],
-      "buffs": { "strengthOnReroll": 2 },
+      "startingEffects": [{ "type": "buff", "id": "strengthOnReroll", "stacks": 2 }],
       "moves": [
         { "id": "mark-the-floor", "label": "Mark the Floor", "effects": [{ "type": "damage", "amount": 4 }] },
         { "id": "trace-the-arc", "label": "Trace the Arc", "effects": [{ "type": "damage", "amount": 6 }] },
@@ -96,7 +96,7 @@
       "id": "parish-awningray",
       "name": "Awning Ray",
       "hp": [28, 31],
-      "buffs": { "soar": 1 },
+      "startingEffects": [{ "type": "buff", "id": "soar", "stacks": 1 }],
       "moves": [
         { "id": "fold-the-ribs", "label": "Fold the Ribs", "effects": [{ "type": "damage", "amount": 2 }, { "type": "land" }] },
         { "id": "slam-the-tassel", "label": "Slam the Tassel", "effects": [{ "type": "damage", "amount": 7 }] },
@@ -107,7 +107,7 @@
       "id": "parish-pearlwen",
       "name": "Pearl Wen",
       "hp": [28, 30],
-      "buffs": { "capHit": 5 },
+      "startingEffects": [{ "type": "buff", "id": "capHit", "stacks": 5 }],
       "moves": [
         { "id": "tap-with-a-stalk", "label": "Tap with a Stalk", "effects": [{ "type": "damage", "amount": 3 }] },
         { "id": "close-a-pearl-seam", "label": "Close a Pearl Seam", "effects": [{ "type": "heal", "amount": 2 }] },
@@ -118,7 +118,7 @@
       "id": "parish-limeadder",
       "name": "Lime Adder",
       "hp": [28, 32],
-      "buffs": { "curl": 5 },
+      "startingEffects": [{ "type": "buff", "id": "curl", "stacks": 5 }],
       "moves": [
         { "id": "prick-through-lime", "label": "Prick Through Lime", "effects": [{ "type": "damage", "amount": 3 }] },
         { "id": "strike-from-the-coil", "label": "Strike from the Coil", "effects": [{ "type": "damage", "amount": 7 }] },
@@ -209,7 +209,7 @@
       "id": "parish-grudgegudgeon",
       "name": "Grudge Gudgeon",
       "hp": [29, 32],
-      "buffs": { "imbalance": 1 },
+      "startingEffects": [{ "type": "buff", "id": "imbalance", "stacks": 1 }],
       "moves": [
         { "id": "prod-from-the-tail", "label": "Prod from the Tail", "effects": [{ "type": "damage", "amount": 4 }] },
         { "id": "pitch-the-whole-weight", "label": "Pitch the Whole Weight", "effects": [{ "type": "damage", "amount": 9 }] },
@@ -220,7 +220,7 @@
       "id": "parish-gropingbollard",
       "name": "Groping Bollard",
       "hp": [34, 37],
-      "buffs": { "thorns": 1 },
+      "startingEffects": [{ "type": "buff", "id": "thorns", "stacks": 1 }],
       "moves": [
         { "id": "draw-the-hooks-in", "label": "Draw the Hooks In", "effects": [{ "type": "block", "amount": 4 }] },
         { "id": "snap-the-rope-arm", "label": "Snap the Rope Arm", "effects": [{ "type": "damage", "amount": 8 }] },
@@ -252,7 +252,7 @@
       "id": "parish-mildewwheel",
       "name": "Mildew Wheel",
       "hp": [47, 52],
-      "buffs": { "ritual": 1 },
+      "startingEffects": [{ "type": "buff", "id": "ritual", "stacks": 1 }],
       "moves": [
         { "id": "turn-the-prime-handle", "label": "Turn the Prime Handle", "effects": [{ "type": "damage", "amount": 2 }] },
         { "id": "press-a-loaded-vane", "label": "Press a Loaded Vane", "effects": [{ "type": "damage", "amount": 5 }] },
@@ -297,7 +297,7 @@
       "id": "parish-offertoryanvil",
       "name": "Offertory Anvil",
       "hp": [49, 54],
-      "buffs": { "plating": 5 },
+      "startingEffects": [{ "type": "buff", "id": "plating", "stacks": 5 }],
       "moves": [
         { "id": "set-the-offering-plates", "label": "Set the Offering Plates", "effects": [{ "type": "block", "amount": 4 }] },
         { "id": "drop-the-basin", "label": "Drop the Basin", "effects": [{ "type": "damage", "amount": 10 }] },
@@ -321,7 +321,7 @@
       "id": "parish-vestryclapper",
       "name": "Vestry Clapper",
       "hp": [37, 40],
-      "buffs": { "imbalance": 1 },
+      "startingEffects": [{ "type": "buff", "id": "imbalance", "stacks": 1 }],
       "moves": [
         { "id": "catch-on-the-beam", "label": "Catch on the Beam", "effects": [{ "type": "damage", "amount": 4 }] },
         { "id": "toll-with-both-weights", "label": "Toll with Both Weights", "effects": [{ "type": "damage", "amount": 7, "hits": 2 }] },
@@ -457,7 +457,7 @@
       "id": "archive-brass-recusant",
       "name": "Brass Recusant",
       "hp": [31, 34],
-      "buffs": { "skittish": 3 },
+      "startingEffects": [{ "type": "buff", "id": "skittish", "stacks": 3 }],
       "moves": [
         { "id": "turn-the-collar", "label": "Turn the Collar", "effects": [{ "type": "damage", "amount": 4 }] },
         { "id": "lock-the-collar", "label": "Lock the Collar", "effects": [{ "type": "block", "amount": 4 }] },
@@ -508,7 +508,7 @@
       "id": "archive-cross-indexer",
       "name": "Cross-Indexer",
       "hp": [43, 47],
-      "buffs": { "strengthOnReroll": 2 },
+      "startingEffects": [{ "type": "buff", "id": "strengthOnReroll", "stacks": 2 }],
       "moves": [
         { "id": "charge-for-a-return", "label": "Charge for a Return", "effects": [{ "type": "damage", "amount": 3 }] },
         { "id": "close-the-drawers", "label": "Close the Drawers", "effects": [{ "type": "block", "amount": 5 }] },
@@ -540,7 +540,7 @@
       "id": "archive-erratum-boar",
       "name": "Erratum Boar",
       "hp": [41, 44],
-      "buffs": { "curl": 6 },
+      "startingEffects": [{ "type": "buff", "id": "curl", "stacks": 6 }],
       "moves": [
         { "id": "clip-the-heels", "label": "Clip the Heels", "effects": [{ "type": "damage", "amount": 5 }] },
         { "id": "roll-into-the-line", "label": "Roll into the Line", "effects": [{ "type": "block", "amount": 4 }] },
@@ -562,7 +562,7 @@
       "id": "archive-cleft-pen",
       "name": "Cleft Pen",
       "hp": [19, 21],
-      "buffs": { "minion": 1 },
+      "startingEffects": [{ "type": "buff", "id": "minion", "stacks": 1 }],
       "leader": "archive-borrowed-neck",
       "moves": [
         { "id": "dot-twice", "label": "Dot Twice", "effects": [{ "type": "damage", "amount": 2, "hits": 2 }] },
@@ -574,7 +574,7 @@
       "id": "archive-nines-press",
       "name": "Nines Press",
       "hp": [45, 48],
-      "buffs": { "capHit": 8 },
+      "startingEffects": [{ "type": "buff", "id": "capHit", "stacks": 8 }],
       "moves": [
         { "id": "lower-the-plate", "label": "Lower the Plate", "effects": [{ "type": "block", "amount": 5 }] },
         { "id": "print-the-nines", "label": "Print the Nines", "effects": [{ "type": "damage", "amount": 10 }] },
@@ -605,7 +605,7 @@
       "id": "archive-redaction-screen",
       "name": "Redaction Screen",
       "hp": [33, 36],
-      "buffs": { "soar": 1 },
+      "startingEffects": [{ "type": "buff", "id": "soar", "stacks": 1 }],
       "moves": [
         { "id": "land-the-screen", "label": "Land the Screen", "effects": [{ "type": "land" }] },
         { "id": "strike-the-baseline", "label": "Strike the Baseline", "effects": [{ "type": "damage", "amount": 8 }] },
@@ -647,7 +647,7 @@
       "id": "archive-sum-abacus",
       "name": "Sum Abacus",
       "hp": [46, 50],
-      "buffs": { "imbalance": 1 },
+      "startingEffects": [{ "type": "buff", "id": "imbalance", "stacks": 1 }],
       "moves": [
         { "id": "drop-two-columns", "label": "Drop Two Columns", "effects": [{ "type": "damage", "amount": 4, "hits": 2 }] },
         { "id": "gather-the-carry", "label": "Gather the Carry", "effects": [{ "type": "buff", "id": "strength", "amount": 1 }] },
@@ -713,7 +713,7 @@
       "id": "archive-three-ply-auditor",
       "name": "Three-Ply Auditor",
       "hp": [49, 54],
-      "buffs": { "capHit": 7 },
+      "startingEffects": [{ "type": "buff", "id": "capHit", "stacks": 7 }],
       "moves": [
         { "id": "set-the-first-rib", "label": "Set the First Rib", "effects": [{ "type": "block", "amount": 6 }] },
         { "id": "strike-all-ribs", "label": "Strike All Ribs", "effects": [{ "type": "damage", "amount": 3, "hits": 3 }] },
@@ -771,7 +771,7 @@
       "id": "archive-no-date-witness",
       "name": "No-Date Witness",
       "hp": [45, 49],
-      "buffs": { "strengthOnReroll": 2 },
+      "startingEffects": [{ "type": "buff", "id": "strengthOnReroll", "stacks": 2 }],
       "phase": "archive-future-deposition",
       "moves": [
         { "id": "count-the-date", "label": "Count the Date", "effects": [{ "type": "damage", "amount": 5 }] },
@@ -795,7 +795,7 @@
       "id": "archive-oath-kiln",
       "name": "Oath Kiln",
       "hp": [36, 40],
-      "buffs": { "thorns": 2 },
+      "startingEffects": [{ "type": "buff", "id": "thorns", "stacks": 2 }],
       "moves": [
         { "id": "close-the-kiln", "label": "Close the Kiln", "effects": [{ "type": "block", "amount": 6 }] },
         { "id": "fire-the-oath", "label": "Fire the Oath", "effects": [{ "type": "damage", "amount": 9 }] },
@@ -929,7 +929,7 @@
       "id": "moon-tide-compass",
       "name": "Tide Compass",
       "hp": [55, 61],
-      "buffs": { "strengthOnReroll": 2 },
+      "startingEffects": [{ "type": "buff", "id": "strengthOnReroll", "stacks": 2 }],
       "moves": [
         { "id": "point-offshore", "label": "Point Offshore", "effects": [{ "type": "damage", "amount": 7 }] },
         { "id": "cast-the-shadow", "label": "Cast the Shadow", "effects": [{ "type": "damage", "amount": 4 }, { "type": "diceStatus", "id": "blind", "count": 1 }] },
@@ -941,7 +941,7 @@
       "id": "moon-pearl-grinder",
       "name": "Pearl Grinder",
       "hp": [37, 41],
-      "buffs": { "capHit": 8 },
+      "startingEffects": [{ "type": "buff", "id": "capHit", "stacks": 8 }],
       "moves": [
         { "id": "seat-the-rollers", "label": "Seat the Rollers", "effects": [{ "type": "block", "amount": 4 }] },
         { "id": "crush-in-triplicate", "label": "Crush in Triplicate", "effects": [{ "type": "damage", "amount": 3, "hits": 3 }] },
@@ -952,7 +952,7 @@
       "id": "moon-wind-mantle",
       "name": "Wind Mantle",
       "hp": [38, 42],
-      "buffs": { "soar": 1 },
+      "startingEffects": [{ "type": "buff", "id": "soar", "stacks": 1 }],
       "moves": [
         { "id": "strain-the-tether", "label": "Strain the Tether", "effects": [{ "type": "damage", "amount": 4 }] },
         { "id": "drop-the-weight", "label": "Drop the Weight", "effects": [{ "type": "land" }] },
@@ -986,7 +986,7 @@
       "id": "moon-nacre-spindle",
       "name": "Nacre Spindle",
       "hp": [36, 41],
-      "buffs": { "skittish": 4 },
+      "startingEffects": [{ "type": "buff", "id": "skittish", "stacks": 4 }],
       "moves": [
         { "id": "whip-the-thread", "label": "Whip the Thread", "effects": [{ "type": "damage", "amount": 7 }] },
         { "id": "tick-the-disc", "label": "Tick the Disc", "effects": [{ "type": "damage", "amount": 4 }] },
@@ -1008,7 +1008,7 @@
       "id": "moon-mica-sundial",
       "name": "Mica Sundial",
       "hp": [56, 62],
-      "buffs": { "imbalance": 1 },
+      "startingEffects": [{ "type": "buff", "id": "imbalance", "stacks": 1 }],
       "moves": [
         { "id": "cast-the-short-hand", "label": "Cast the Short Hand", "effects": [{ "type": "damage", "amount": 5 }] },
         { "id": "cast-the-long-hand", "label": "Cast the Long Hand", "effects": [{ "type": "damage", "amount": 6 }] },
@@ -1032,7 +1032,7 @@
       "id": "moon-razor-crown",
       "name": "Razor Crown",
       "hp": [39, 43],
-      "buffs": { "thorns": 2 },
+      "startingEffects": [{ "type": "buff", "id": "thorns", "stacks": 2 }],
       "moves": [
         { "id": "roll-rim-first", "label": "Roll Rim First", "effects": [{ "type": "damage", "amount": 5 }] },
         { "id": "run-the-serration", "label": "Run the Serration", "effects": [{ "type": "damage", "amount": 9 }] },
@@ -1066,7 +1066,7 @@
       "id": "moon-needle-fry",
       "name": "Needle Fry",
       "hp": [15, 18],
-      "buffs": { "minion": 1 },
+      "startingEffects": [{ "type": "buff", "id": "minion", "stacks": 1 }],
       "leader": "moon-hollow-pilot",
       "moves": [
         { "id": "prick-the-surface", "label": "Prick the Surface", "effects": [{ "type": "damage", "amount": 6 }] },
@@ -1078,7 +1078,7 @@
       "id": "moon-basalt-winder",
       "name": "Basalt Winder",
       "hp": [78, 86],
-      "buffs": { "plating": 8, "ritual": 1 },
+      "startingEffects": [{ "type": "buff", "id": "plating", "stacks": 8 }, { "type": "buff", "id": "ritual", "stacks": 1 }],
       "moves": [
         { "id": "take-up-the-slack", "label": "Take Up the Slack", "effects": [{ "type": "damage", "amount": 5 }] },
         { "id": "whip-both-ends", "label": "Whip Both Ends", "effects": [{ "type": "damage", "amount": 4, "hits": 2 }] },
@@ -1102,7 +1102,7 @@
       "id": "moon-bell-anchor",
       "name": "Bell Anchor",
       "hp": [23, 27],
-      "buffs": { "minion": 1 },
+      "startingEffects": [{ "type": "buff", "id": "minion", "stacks": 1 }],
       "leader": "moon-foam-cantor",
       "moves": [
         { "id": "set-the-flukes", "label": "Set the Flukes", "effects": [{ "type": "block", "amount": 6 }] },
@@ -1172,7 +1172,7 @@
       "id": "moon-hinge-unpinned",
       "name": "Hinge Unpinned",
       "hp": [61, 69],
-      "buffs": { "imbalance": 1 },
+      "startingEffects": [{ "type": "buff", "id": "imbalance", "stacks": 1 }],
       "moves": [
         { "id": "test-the-footing", "label": "Test the Footing", "effects": [{ "type": "damage", "amount": 6 }] },
         { "id": "drop-the-breakwater", "label": "Drop the Breakwater", "effects": [{ "type": "damage", "amount": 19 }] },
@@ -1184,7 +1184,7 @@
       "id": "moon-tide-loom",
       "name": "Tide Loom",
       "hp": [55, 62],
-      "buffs": { "strengthOnReroll": 2 },
+      "startingEffects": [{ "type": "buff", "id": "strengthOnReroll", "stacks": 2 }],
       "phase": "moon-loom-unspooled",
       "moves": [
         { "id": "shade-one-face", "label": "Shade One Face", "effects": [{ "type": "damage", "amount": 5 }, { "type": "diceStatus", "id": "blind", "count": 1 }] },
@@ -1219,7 +1219,7 @@
       "id": "moon-rim-pilgrim",
       "name": "Rim Pilgrim",
       "hp": [24, 27],
-      "buffs": { "minion": 1 },
+      "startingEffects": [{ "type": "buff", "id": "minion", "stacks": 1 }],
       "leader": "moon-nightmark-bulkhead",
       "moves": [
         { "id": "offer-the-wedge", "label": "Offer the Wedge", "effects": [{ "type": "buff", "id": "strength", "amount": 1, "target": "allies" }] },

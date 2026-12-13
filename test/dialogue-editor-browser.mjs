@@ -49,10 +49,15 @@ try {
     assert.equal(await expanded(),0);
     await openBeat('line-1');
     await editor.getByLabel('Text',{exact:true}).fill('I found the spare key.');
-    await editor.getByRole('button',{name:'Add condition',exact:true}).click();
+    const addCondition = editor.getByRole('button',{name:'Add condition',exact:true});
+    const conditionType = editor.getByRole('group',{name:'Condition type',exact:true});
+    assert.equal(await addCondition.innerText(),'+');
+    await addCondition.click();
+    await conditionType.getByRole('button',{name:'Run tag',exact:true}).click();
     await editor.getByLabel('Tag',{exact:true}).fill('studio-found-the-key');
-    await editor.getByRole('button',{name:'Add condition',exact:true}).click();
-    await editor.getByRole('combobox',{name:'Condition',exact:true}).last().selectOption('notPermanentTag');
+    await addCondition.click();
+    await conditionType.getByRole('button',{name:'Permanent tag absent',exact:true}).click();
+    assert.equal(await editor.getByRole('combobox',{name:'Condition',exact:true}).last().inputValue(),'notPermanentTag');
     await editor.getByLabel('Tag',{exact:true}).last().fill('studio-key-recorded');
     await editor.getByRole('button',{name:'Play once per run',exact:true}).click();
     assert.equal(await editor.getByRole('combobox',{name:'Condition',exact:true}).last().inputValue(),'notRunTag');
@@ -68,7 +73,7 @@ try {
     await page.locator('#scene-order [data-winner]').getByText('Lantern and tape',{exact:false}).waitFor();
 
     const beats = editor.locator('.beat-list');
-    const adder = editor.locator('.beat-list + .beat-adder');
+    const adder = editor.locator('.beat-list + .list-adder');
     const addBeat = adder.getByRole('button',{name:'Add beat',exact:true});
     assert.equal(await addBeat.innerText(),'+');
     assert.equal(await beats.locator('.beat-toggle[aria-expanded="true"]').count(),1);
@@ -161,7 +166,8 @@ try {
       await editor.getByLabel('Trigger').selectOption('victory');
       await openBeat('line-1');
       await editor.getByLabel('Text', {exact:true}).fill(body);
-      await editor.getByRole('button', {name:'Add condition', exact:true}).click();
+      await addCondition.click();
+      await conditionType.getByRole('button',{name:'Run tag',exact:true}).click();
       await editor.getByLabel('Tag', {exact:true}).fill(tag);
       await page.getByRole('button', {name:'Run preview', exact:true}).click();
     };
@@ -196,10 +202,11 @@ try {
     const cues = editor.locator('[data-beat-id="count-me"] .cue-list');
     const cue = key => cues.locator('[data-cue="' + key + '"]');
     async function addCue(type) {
-      await cues.locator('summary').click();
+      await cues.getByRole('button',{name:'Add cue',exact:true}).click();
       await cues.getByRole('button',{name:type,exact:true}).click();
     }
     assert.equal(await cues.locator('[data-cue]').count(),0);
+    assert.equal(await cues.getByRole('button',{name:'Add cue',exact:true}).innerText(),'+');
     await addCue('Change expression');
     await cue('expression:brock').getByRole('combobox',{name:'Character',exact:true}).selectOption('candice');
     await cue('expression:candice').getByRole('combobox',{name:'Expression',exact:true}).selectOption('happy');

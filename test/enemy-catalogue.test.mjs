@@ -34,6 +34,43 @@ test('compiling an edit preserves move order and separates authoring notes from 
   ]);
 });
 
+test('starting effects apply to newly spawned enemies and use enemy debuff rules', () => {
+  const data = source();
+  const enemy = data.enemies[0];
+  enemy.startingEffects = [
+    {type:'buff',id:'strength',stacks:2},
+    {type:'buff',id:'dexterity',stacks:1},
+    {type:'buff',id:'thorns',stacks:3},
+    {type:'debuff',id:'weak',stacks:1},
+    {type:'debuff',id:'vulnerable',stacks:2},
+    {type:'debuff',id:'poison',stacks:3},
+  ];
+  const original = foes[enemy.id];
+  foes[enemy.id] = compileCatalogue(data).foes[enemy.id];
+  try {
+    const game = new Game(seededRandom('starting effects'));
+    game.startBattle('parish-candlewater');
+    const [first] = game.battle.enemies;
+    const hp = first.hp;
+    assert.deepEqual([first.strength,first.dexterity,first.effects.thorns,first.weak,first.vulnerable,first.poison],
+      [2,1,3,1,2,3]);
+    assert.equal(enemyIntent(first,game.battle).block,6);
+    game.enemyTurn(first);
+    assert.deepEqual([first.hp,first.weak,first.vulnerable,first.poison],[hp - 3,0,1,2]);
+    const summon = game.summonEnemy(first,[enemy.id]);
+    assert.deepEqual([summon.strength,summon.vulnerable,summon.poison],[2,2,3]);
+    assert.equal(summon.effects.thorns,3);
+  } finally {
+    foes[enemy.id] = original;
+  }
+  enemy.startingEffects.push({type:'debuff',id:'weak',stacks:2});
+  assert.throws(() => compileCatalogue(data),/duplicate starting effect weak/);
+  enemy.startingEffects = [{type:'buff',id:'thorns',stacks:0}];
+  assert.throws(() => compileCatalogue(data),/stacks: expected an integer of 1 or more/);
+  enemy.startingEffects = [{type:'buff',id:'weak',stacks:1}];
+  assert.throws(() => compileCatalogue(data),/unknown starting buff weak/);
+});
+
 test('typed moves resolve mixed effect categories and summon as many enemies as fit', () => {
   const data = source();
   const {id,moves} = data.enemies[0];

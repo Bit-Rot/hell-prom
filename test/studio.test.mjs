@@ -57,9 +57,10 @@ test('a single draft validates cross-references and publishes sources with their
 });
 
 test('old Studio drafts migrate move fields, authored buffs and descriptive records during publish', async () => {
-  const original = enemyData.enemies.find(enemy => enemy.buffs?.thorns);
+  const original = enemyData.enemies.find(enemy => enemy.startingEffects?.some(effect => effect.id === 'thorns'));
   const [archived] = enemyData.enemies;
-  const {buffs,...oldEnemy} = original;
+  const {startingEffects,...oldEnemy} = original;
+  const buffs = Object.fromEntries(startingEffects.map(effect => [effect.id,effect.stacks]));
   oldEnemy.powers = buffs;
   const oldWicklimpet = {...archived,moves:[
     {id:'seal-the-wax',label:'Seal the Wax',block:5},
@@ -69,7 +70,8 @@ test('old Studio drafts migrate move fields, authored buffs and descriptive reco
   const revisedWicklimpet = {...oldWicklimpet,moves:[
     {...oldWicklimpet.moves[0],block:6},...oldWicklimpet.moves.slice(1),
   ]};
-  const next = {...oldEnemy,powers:{...buffs,thorns:buffs.thorns + 1}};
+  const {powers,...withoutPowers} = oldEnemy;
+  const next = {...withoutPowers,buffs:{...buffs,thorns:buffs.thorns + 1}};
   const thorns = gameData.enemyEffects.thorns;
   const frail = gameData.playerDebuffs.frail;
   const pending = {version:2,scenes:[],combat:[],records:[
@@ -81,8 +83,9 @@ test('old Studio drafts migrate move fields, authored buffs and descriptive reco
   const {request} = await dialogueGitHubFixture();
   const {snapshot} = await publishStudio(token,pending,{request});
   const published = snapshot.enemyData.enemies.find(enemy => enemy.id === original.id);
-  assert.equal(published.buffs.thorns,next.powers.thorns);
+  assert.equal(published.startingEffects.find(effect => effect.id === 'thorns').stacks,next.buffs.thorns);
   assert.equal(Object.hasOwn(published,'powers'),false);
+  assert.equal(Object.hasOwn(published,'buffs'),false);
   const wicklimpet = snapshot.enemyData.enemies.find(enemy => enemy.id === oldWicklimpet.id);
   assert.deepEqual(wicklimpet.moves[0].effects,[{type:'block',amount:6}]);
   assert.equal(snapshot.gameData.enemyEffects.thorns[1],'Returns damage when hit.');

@@ -141,6 +141,43 @@ function group(className, ...children) {
   return node;
 }
 
+let nextAddMenuId = 0;
+
+function addPlaceholder(label,action,{menuLabel,showLabel = false} = {}) {
+  const hasChoices = Array.isArray(action);
+  const add = button('+',hasChoices ? () => setOpen(menu.hidden) : action,label);
+  add.className = 'add-placeholder';
+  add.title = label;
+  if (showLabel) add.append(el('span',label,'add-placeholder-label'));
+  const adder = group('list-adder',add);
+  if (!hasChoices) return adder;
+
+  const menu = group('add-choices',...action.map(([name,choose]) => button(name,() => {
+    setOpen(false);
+    choose();
+  })));
+  menu.id = 'add-choices-' + (++nextAddMenuId);
+  menu.hidden = true;
+  menu.setAttribute('role','group');
+  menu.setAttribute('aria-label',menuLabel);
+  add.setAttribute('aria-controls',menu.id);
+  add.setAttribute('aria-expanded','false');
+  adder.append(menu);
+
+  function setOpen(open) {
+    menu.hidden = !open;
+    add.setAttribute('aria-expanded',String(open));
+    (open ? menu.querySelector('button') : add).focus();
+  }
+
+  adder.addEventListener('keydown',event => {
+    if (event.key !== 'Escape' || menu.hidden) return;
+    event.stopPropagation();
+    setOpen(false);
+  });
+  return adder;
+}
+
 const heading = (text, ...actions) => group('section-head', el('h3', text), ...actions);
 const hint = text => el('p', text, 'hint');
 const castIds = scene => [...(scene.cast.left ?? []), ...(scene.cast.right ?? [])];
@@ -221,29 +258,43 @@ function listButtons(items, index, description, remove = false, last = items.len
   const row = group('order-controls',
     button('↑', move(-1), 'Move ' + description + ' up', index === 0 || index > last),
     button('↓', move(1), 'Move ' + description + ' down', index >= last));
-  if (remove) row.append(button('Remove', () => structure(() => items.splice(index, 1)), 'Remove ' + description));
+  if (remove) row.append(removeButton(description,() => structure(() => items.splice(index,1))));
   return row;
 }
 
-function conditions(owner) {
-  const node = group('conditions', heading('Conditions', button('Add condition', () => structure(() => {
-    (owner.when ??= []).push({runTag:''});
-  }))));
+function conditions(owner,id) {
+  const newCondition = type => ({[type]:type === 'party' ? playableIds[0] : ''});
+  const node = group('conditions',heading('Conditions'));
+  node.id = id;
+  const focus = index => {
+    const current = $(id);
+    (current.querySelectorAll('.condition')[index]?.querySelector('label:nth-child(2) :is(input, select)') ??
+      current.querySelector('.add-placeholder'))?.focus();
+  };
   if (!owner.when?.length) node.append(hint('Always matches.'));
   for (const [index, condition] of (owner.when ?? []).entries()) {
     const [kind, value] = Object.entries(condition)[0];
     node.append(group('condition',
-      select('Condition', kind, Object.entries(conditionTypes), type => structure(() => {
-        owner.when[index] = {[type]:type === 'party' ? playableIds[0] : ''};
-      })),
+      select('Condition', kind, Object.entries(conditionTypes), type => {
+        structure(() => { owner.when[index] = newCondition(type); });
+        focus(index);
+      }),
       kind === 'party' ? select('Character', value, playableIds.map(id => [id, nameOf(id)]), id => { condition.party = id; }) :
         field('Tag', value, tag => { condition[kind] = normalizeSceneTag(tag.trim()); }, withTags),
-      button('Remove', () => structure(() => {
-        owner.when.splice(index, 1);
-        if (!owner.when.length) delete owner.when;
-      }), 'Remove condition ' + (index + 1)),
+      removeButton('condition ' + (index + 1),() => {
+        structure(() => {
+          owner.when.splice(index,1);
+          if (!owner.when.length) delete owner.when;
+        });
+        focus(Math.min(index,(owner.when?.length ?? 0) - 1));
+      }),
     ));
   }
+  node.append(addPlaceholder('Add condition',Object.entries(conditionTypes).map(([type,label]) =>
+    [label,() => {
+      structure(() => { (owner.when ??= []).push(newCondition(type)); });
+      focus(owner.when.length - 1);
+    }]),{menuLabel:'Condition type'}));
   return node;
 }
 
@@ -268,7 +319,7 @@ function renderCues(segment, scene, id) {
     structure(change);
     const current = $(id);
     const cue = [...current.querySelectorAll('[data-cue]')].find(row => row.dataset.cue === cueKey);
-    (cue?.querySelector('select, input') ?? current.querySelector('summary'))?.focus();
+    (cue?.querySelector('select, input') ?? current.querySelector('.add-placeholder'))?.focus();
   }
 
   function addRow(key, label, controls, remove, name) {
@@ -295,21 +346,14 @@ function renderCues(segment, scene, id) {
     },'expression cue for ' + nameOf(actor));
   }
 
-  const addMenu = el('details',undefined,'cue-add');
-  const summary = el('summary','+ Add cue');
-  const choices = group('inline cue-types');
-  choices.setAttribute('role','group');
-  choices.setAttribute('aria-label','Cue type');
-  addMenu.append(summary,choices);
-  panel.append(group('card-heading',el('strong','Staging cues'),addMenu),rows);
-
-  if (unusedActors.length) choices.append(button('Change expression',() => updateCues(() => {
+  const choices = [];
+  if (unusedActors.length) choices.push(['Change expression',() => updateCues(() => {
     (segment.expressions ??= {})[unusedActors[0]] = 'neutral';
-  },'expression:' + unusedActors[0])));
+  },'expression:' + unusedActors[0])]);
 
   function singleton(key,label,value,control) {
     if (Object.hasOwn(segment,key)) addRow(key,null,control(),() => { delete segment[key]; },key);
-    else choices.append(button(label,() => updateCues(() => { segment[key] = value; },key)));
+    else choices.push([label,() => updateCues(() => { segment[key] = value; },key)]);
   }
 
   singleton('sound','Sound',soundOptions[0]?.[0] ?? '',() =>
@@ -323,13 +367,14 @@ function renderCues(segment, scene, id) {
     field('Pause in milliseconds',segment.pause,value => { segment.pause = value === '' ? null : Number(value); },
       {type:'number',min:'0',max:'5000',step:'1'}));
 
-  addMenu.hidden = !choices.childElementCount;
   rows.hidden = !rows.childElementCount;
+  panel.append(el('strong','Staging cues'),rows);
+  if (choices.length) panel.append(addPlaceholder('Add cue',choices,{menuLabel:'Cue type'}));
   return panel;
 }
 
 function renderSegments(segments, scene, segmentGroup) {
-  const groupNode = el('div');
+  const groupNode = group('segments');
   for (const [index, segment] of segments.entries()) {
     const text = field(segments.length === 1 ? 'Text' : 'Text ' + (index + 1),
       segment.text, value => { segment.text = value; }, withText);
@@ -338,7 +383,7 @@ function renderSegments(segments, scene, segmentGroup) {
     const card = group('option-row',segmentHeader,renderCues(segment,scene,'cues:' + segmentGroup + ':' + index));
     groupNode.append(card);
   }
-  groupNode.append(button('Add segment', () => structure(() => segments.push({text:''}))));
+  groupNode.append(addPlaceholder('Add segment',() => structure(() => segments.push({text:''})),{showLabel:true}));
   return groupNode;
 }
 
@@ -357,16 +402,16 @@ function renderRoutes(card, scene, beat) {
     const label = branch ? 'rule ' + (index + 1) : route.id;
     const row = group('option-row', el('h4', fallback ? 'Fallback' : title(label)));
     if (!branch) row.append(field('Choice text', route.text, value => { route.text = value; }));
-    if (!fallback) row.append(conditions(route), listButtons(routes, index, label, routes.length > 1,
+    if (!fallback) row.append(conditions(route,'route-conditions-' + index), listButtons(routes, index, label, routes.length > 1,
       branch ? routes.length - 2 : routes.length - 1));
     row.append(destination('Go to beat', route.to, scene, beat, value => { route.to = value; }));
     card.append(row);
   }
-  card.append(button(branch ? 'Add branch rule' : 'Add choice', () => structure(() => {
+  card.append(addPlaceholder(branch ? 'Add branch rule' : 'Add choice',() => structure(() => {
     const to = scene.beats.find(item => item !== beat)?.id ?? '';
     if (branch) routes.splice(-1, 0, {when:[{runTag:''}], to});
     else routes.push({id:nextId('choice', routes), text:'', to});
-  })));
+  }),{showLabel:true}));
 }
 
 function selectedBeat(scene) {
@@ -417,22 +462,22 @@ function renderBeat(scene, beat, index, active, selectBeat) {
   if (beat.type === 'line') fields.append(select('Speaker', beat.speaker, castIds(scene).map(id => [id, nameOf(id)]),
     id => { beat.speaker = id; }));
   if (beat.segments) {
-    fields.append(renderSegments(beat.segments,scene,beat.id), button('Add random variant', () => structure(() => {
+    fields.append(renderSegments(beat.segments,scene,beat.id), addPlaceholder('Add random variant',() => structure(() => {
       beat.variants = [{id:'variant-1', segments:beat.segments}, {id:'variant-2', segments:[{text:''}]}];
       delete beat.segments;
-    })));
+    }),{showLabel:true}));
   } else if (beat.variants) {
     for (const [position, variant] of beat.variants.entries()) {
       const header = group('card-heading',el('h4',variant.id));
       if (beat.variants.length > 1) {
         header.append(removeButton(variant.id,() => structure(() => beat.variants.splice(position,1))));
       }
-      fields.append(group('option-row',header,conditions(variant),
+      fields.append(group('option-row',header,conditions(variant,'variant-conditions-' + variant.id),
         renderSegments(variant.segments,scene,beat.id + ':' + variant.id)));
     }
-    fields.append(button('Add random variant', () => structure(() => {
+    fields.append(addPlaceholder('Add random variant',() => structure(() => {
       beat.variants.push({id:nextId('variant', beat.variants), segments:[{text:''}]});
-    })));
+    }),{showLabel:true}));
   }
   if (['choice','branch'].includes(beat.type)) renderRoutes(fields, scene, beat);
   if (beat.type === 'grant') fields.append(field('Run tag to grant', beat.tag, value => { beat.tag = normalizeSceneTag(value.trim()); }, withTags));
@@ -460,37 +505,11 @@ function addBeat(scene, type) {
 }
 
 function renderBeatAdder(scene, root) {
-  const types = group('beat-types',...Object.entries(beatTypes).map(([type,label]) =>
-    button(label,() => {
-      let id;
-      structure(() => { id = addBeat(scene,type).id; });
-      focusBeat(root,id,'.beat-toggle');
-    })));
-  types.id = 'new-beat-types';
-  types.hidden = true;
-  types.setAttribute('role','group');
-  types.setAttribute('aria-label','Beat type');
-
-  const add = button('+',() => setOpen(types.hidden),'Add beat');
-  add.className = 'beat-add-placeholder';
-  add.title = 'Add beat';
-  add.setAttribute('aria-controls',types.id);
-  add.setAttribute('aria-expanded','false');
-
-  function setOpen(open) {
-    types.hidden = !open;
-    add.setAttribute('aria-expanded',String(open));
-    if (open) types.querySelector('button').focus();
-    else add.focus();
-  }
-
-  const adder = group('beat-adder',add,types);
-  adder.addEventListener('keydown',event => {
-    if (event.key !== 'Escape' || types.hidden) return;
-    event.stopPropagation();
-    setOpen(false);
-  });
-  return adder;
+  return addPlaceholder('Add beat',Object.entries(beatTypes).map(([type,label]) => [label,() => {
+    let id;
+    structure(() => { id = addBeat(scene,type).id; });
+    focusBeat(root,id,'.beat-toggle');
+  }]),{menuLabel:'Beat type'});
 }
 
 function renderScene(scene, root) {
@@ -527,7 +546,7 @@ function renderScene(scene, root) {
     .filter(([id,actor]) => !actor.retired || castIds(scene).includes(id)).map(([id,actor]) => [id,actor.name]));
   settings.append(hint('Cast positions run from the edge toward the center.'),
     ...['left','right'].map(side => forms.castList(title(side) + ' cast',scene.cast,side,[...castOptions])),
-    conditions(trigger));
+    conditions(trigger,'trigger-conditions'));
   if (trigger.on === 'camp' && !trigger.when?.some(condition => condition.notRunTag === sceneCompletedTag(scene.id))) {
     settings.append(button('Play once per run',() => structure(() => Object.assign(scene,oncePerRun(scene)))));
   }
@@ -584,7 +603,7 @@ function renderCombat(id, root) {
   }
 }
 
-const forms = makeStudioForms({snapshot:() => draft,el,group,hint,button,removeButton,field,select,
+const forms = makeStudioForms({snapshot:() => draft,el,group,hint,button,removeButton,addPlaceholder,field,select,
   structure,listButtons,navigate,nextId,renderEditor});
 
 function renderEditor() {

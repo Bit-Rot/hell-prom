@@ -2,12 +2,19 @@ import {encounters as retiredEncounters, foes as retiredFoes} from './legacy-enc
 import {gameData} from './game-data.mjs';
 
 export const tiers = ['easy','hard','elite','boss'];
-export const startingBuffs = ['capHit','curl','imbalance','minion','plating','ritual','skittish','soar','strengthOnReroll','thorns'];
+const passiveBuffs = ['capHit','curl','imbalance','minion','plating','ritual','skittish','soar','strengthOnReroll','thorns'];
+export const moveBuffs = ['strength','dexterity',...passiveBuffs];
+export const startingEffectTypes = {buff:'Buff',debuff:'Debuff'};
+export const startingDebuffs = {
+  weak:['Weak','This enemy’s attacks deal 25% less damage.'],
+  vulnerable:['Vulnerable','This enemy takes 50% more damage from attacks.'],
+  poison:['Poison','At the start of its turn, this enemy loses HP equal to its Poison, then loses one stack.'],
+};
+export const startingEffectIds = {buff:moveBuffs,debuff:Object.keys(startingDebuffs)};
 export const moveTypes = {
   damage:'Damage', block:'Block', buff:'Buff', debuff:'Debuff', cardStatus:'Card status',
   diceStatus:'Dice status', heal:'Heal', obstruction:'Obstruction', land:'Land', summon:'Summon',
 };
-export const moveBuffs = ['strength','dexterity',...startingBuffs];
 export const moveDebuffs = ['weak',...Object.keys(gameData.playerDebuffs)];
 export const moveObstructions = Object.keys(gameData.obstructions);
 const legacyEffects = ['allyBlock','allyStrength','clearSoar','frail','heal','taint','vulnerable'];
@@ -214,8 +221,52 @@ function compileMove(move,path,statuses) {
   return runtime;
 }
 
+export function normalizeEnemyRecord(record,statuses = gameData.statuses) {
+  if (!record || typeof record !== 'object' || !Array.isArray(record.moves)) return record;
+  const enemy = {...record,moves:record.moves.map(move => normalizeEnemyMove(move,statuses))};
+  const legacy = ['buffs','powers'].filter(key => Object.hasOwn(enemy,key));
+  if (legacy.length === 1 && !Object.hasOwn(enemy,'startingEffects')) {
+    const field = legacy[0];
+    const buffs = enemy[field];
+    if (buffs && typeof buffs === 'object' && !Array.isArray(buffs)) {
+      const effects = Object.entries(buffs).map(([id,stacks]) => ({type:'buff',id,stacks}));
+      if (effects.length) enemy.startingEffects = effects;
+      delete enemy[field];
+    }
+  }
+  return enemy;
+}
+
+function compileStartingEffects(enemy,path) {
+  const legacy = ['buffs','powers'].filter(key => Object.hasOwn(enemy,key));
+  if (legacy.length) {
+    requireAt(legacy.length === 1 && !Object.hasOwn(enemy,'startingEffects'),path,'use startingEffects for starting effects');
+    const field = legacy[0];
+    const buffs = enemy[field];
+    object(buffs,passiveBuffs,path + '.' + field);
+    for (const [buff,stacks] of Object.entries(buffs)) integer(stacks,1,path + '.' + field + '.' + buff);
+    return {effects:buffs};
+  }
+  if (!Object.hasOwn(enemy,'startingEffects')) return {};
+  const effects = {}, startingStats = {};
+  const rows = enemy.startingEffects;
+  array(rows,0,Infinity,path + '.startingEffects');
+  for (const [index,row] of rows.entries()) {
+    const where = path + '.startingEffects[' + index + ']';
+    object(row,['type','id','stacks'],where);
+    const {type,id,stacks} = row;
+    requireAt(Object.hasOwn(startingEffectIds,type),where + '.type','choose Buff or Debuff');
+    requireAt(startingEffectIds[type].includes(id),where + '.id','unknown starting ' + type + ' ' + id);
+    integer(stacks,1,where + '.stacks');
+    const target = passiveBuffs.includes(id) ? effects : startingStats;
+    requireAt(!Object.hasOwn(target,id),where + '.id','duplicate starting effect ' + id);
+    target[id] = stacks;
+  }
+  return {...(Object.keys(effects).length ? {effects} : {}),...(Object.keys(startingStats).length ? {startingStats} : {})};
+}
+
 function compileEnemy(enemy,path,statuses) {
-  object(enemy,['id','name','portrait','retired','hp','buffs','powers','phase','leader','moves','notes'],path);
+  object(enemy,['id','name','portrait','retired','hp','startingEffects','buffs','powers','phase','leader','moves','notes'],path);
   requireAt(!Object.hasOwn(retiredFoes,enemy.id),path,'ID is reserved by a retired enemy');
   string(enemy.name,path + '.name');
   if ('portrait' in enemy) requireAt(typeof enemy.portrait === 'string' &&
@@ -225,16 +276,10 @@ function compileEnemy(enemy,path,statuses) {
   array(enemy.hp,2,2,path + '.hp');
   enemy.hp.forEach((value,index) => integer(value,1,path + '.hp[' + index + ']'));
   requireAt(enemy.hp[0] <= enemy.hp[1],path + '.hp','minimum HP exceeds maximum HP');
-  const {id:enemyId,notes,moves,buffs:authoredBuffs,powers:legacyBuffs,...runtime} = enemy;
-  requireAt(!Object.hasOwn(enemy,'buffs') || !Object.hasOwn(enemy,'powers'),path,'use buffs for starting buffs');
-  const buffs = Object.hasOwn(enemy,'buffs') ? authoredBuffs : legacyBuffs;
-  if (buffs !== undefined) {
-    object(buffs,startingBuffs,path + '.buffs');
-    for (const [buff,value] of Object.entries(buffs)) integer(value,1,path + '.buffs.' + buff);
-  }
+  const {id:enemyId,notes,moves,buffs,powers,startingEffects,...runtime} = enemy;
   for (const field of ['phase','leader']) if (Object.hasOwn(enemy,field)) id(enemy[field],path + '.' + field);
   if (Object.hasOwn(enemy,'notes')) string(enemy.notes,path + '.notes');
-  return {...runtime,...(buffs ? {effects:buffs} : {}),moves:Object.values(records(moves,path + '.moves',(move,label) => compileMove(move,label,statuses)))};
+  return {...runtime,...compileStartingEffects(enemy,path),moves:Object.values(records(moves,path + '.moves',(move,label) => compileMove(move,label,statuses)))};
 }
 
 function compileEncounter(encounter,path) {

@@ -109,8 +109,8 @@ encounter, or a move. An enemy’s portrait lives at `assets/<enemy-id>.webp`.
 | --- | --- |
 | `hp` | Inclusive minimum and maximum HP, written as `[min, max]`. |
 | `moves` | The enemy cycles through these in order. In Studio, drag a move’s grip or focus it and use the Up and Down arrow keys. Select its title to edit it. |
-| `effects` | Each move has a list of effects. Select **Add effect** in Studio and choose a category. See the examples below. |
-| `buffs` | Starting buffs such as `{"strengthOnReroll":2}`. Other options are `capHit`, `curl`, `imbalance`, `minion`, `plating`, `ritual`, `skittish`, `soar`, and `thorns`. |
+| `effects` | Each move has a list of effects. Use the **+** below the move’s effects in Studio and choose a category. See the examples below. |
+| `startingEffects` | Effects the enemy has when it enters battle. Use **+**, choose **Buff** or **Debuff**, then set the effect and stacks. For example, `{"type":"buff","id":"strength","stacks":2}` starts the enemy with 2 Strength. `{"type":"debuff","id":"weak","stacks":1}` starts it with 1 Weak. |
 | `phase`, `leader` | Enemy IDs for the replacement form or a minion’s leader. |
 | `notes` | Optional text for the person editing the file. |
 

@@ -81,8 +81,7 @@ label > :is(input, select, textarea) { font-size: .92rem; font-weight: 400; }
 .beat, .pool { margin-bottom: .65rem; }
 .beat { border-left: 3px solid #9872b0; }
 .beat h4, .option-row h4 { color: var(--accent); }
-.cue-list, .cue-rows { display: grid; gap: .4rem; }
-.cue-list > .card-heading { align-items: flex-start; }
+.cue-list, .cue-rows, .segments { display: grid; gap: .4rem; }
 .cue-list strong { font-size: .85rem; }
 .cue-rows { list-style: none; margin: 0; padding: 0; }
 .cue-row { display: grid; gap: .5rem; padding: .6rem; border: 1px solid var(--border); border-radius: 6px; background: #201a26; }
@@ -90,10 +89,8 @@ label > :is(input, select, textarea) { font-size: .92rem; font-weight: 400; }
 .remove-icon:hover { border-color: #ab6672; color: #ffb9bf; }
 .segment-header { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; gap: .55rem; }
 .cue-single-control { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: .55rem; }
-.cue-add summary { color: var(--accent); }
-.cue-types button { font-size: .83rem; }
 .condition { display: grid; grid-template-columns: minmax(6rem,.85fr) minmax(7rem,1.4fr) auto; align-items: end; gap: .4rem; }
-.condition button { padding-inline: .45rem; }
+.condition > .remove-icon { min-height: 36px; justify-self: end; }
 .order-controls { display: flex; gap: .3rem; }
 .order-controls button { min-width: 34px; padding-inline: .4rem; }
 details > summary { font-size: .85rem; font-weight: 650; cursor: pointer; }
@@ -199,12 +196,14 @@ footer { padding: 1rem clamp(1rem, 3vw, 2.25rem); border-top: 1px solid var(--bo
 .beat-label-text, .beat-summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .beat-summary { margin-top: .16rem; color: var(--muted); font-size: .78rem; font-weight: normal; }
 .beat-fields { display: grid; gap: .65rem; padding: .25rem .3rem .5rem; }
-.beat-add-placeholder {
+.add-placeholder {
   width: 100%; min-height: 48px; border-style: dashed; border-color: #8967a0;
   color: var(--accent); background: transparent; font-size: 1.5rem; font-weight: 500;
 }
-.beat-types { display: flex; flex-wrap: wrap; gap: .45rem; padding: .65rem 0 0; }
-.scene-beat, .beat-adder { position: relative; }
+.add-placeholder-label { margin-left: .45rem; font-size: .85rem; vertical-align: .14em; }
+.add-choices { display: flex; flex-wrap: wrap; gap: .45rem; padding: .65rem 0 0; }
+.scene-beat, .list-adder { position: relative; }
+.segments > .option-row + .option-row { margin-top: 0; }
 .beat-drag-handle { cursor: grab; touch-action: none; user-select: none; min-width: 36px; font-size: 1.3rem; color: var(--muted); }
 .beat-drag-handle:hover { color: var(--accent); }
 .beat-drag-handle:active { cursor: grabbing; }
@@ -233,7 +232,7 @@ footer { padding: 1rem clamp(1rem, 3vw, 2.25rem); border-top: 1px solid var(--bo
 }
 .beat-drop-guide::before { left: 0; }
 .beat-drop-guide::after { right: 0; }
-.beat-adder[data-beat-drop] .beat-add-placeholder { border-color: var(--accent); background: var(--pale); }
+.list-adder[data-beat-drop] .add-placeholder { border-color: var(--accent); background: var(--pale); }
 
 @media (prefers-reduced-motion: no-preference) {
   .beat-drag-preview { animation: beat-lift 120ms ease-out; }
@@ -250,11 +249,11 @@ footer { padding: 1rem clamp(1rem, 3vw, 2.25rem); border-top: 1px solid var(--bo
   .beat-drag-handle, .remove-icon { min-width: 44px; min-height: 44px; }
 }
 
-.move-effects, .move-effect-rows { display: grid; gap: .5rem; }
-.move-effect + .move-effect { margin-top: 0; }
-.move-effect { background: #201a26; padding: .6rem; }
-.move-effect-line { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; gap: .5rem; }
-.move-effect-line > .remove-icon { min-height: 36px; }
+.move-effects, .move-effect-rows, .starting-effect-rows { display: grid; gap: .5rem; }
+:is(.move-effect, .starting-effect) + :is(.move-effect, .starting-effect) { margin-top: 0; }
+.move-effect, .starting-effect { background: #201a26; padding: .6rem; }
+.effect-controls { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; gap: .5rem; }
+.effect-controls > .remove-icon { min-height: 36px; }
 @media (pointer: coarse) {
-  .move-effect-line > .remove-icon { min-height: 44px; }
+  .effect-controls > .remove-icon, .condition > .remove-icon { min-height: 44px; }
 }

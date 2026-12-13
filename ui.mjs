@@ -409,6 +409,7 @@ function enemyUnit(enemy, animate) {
     healthBar(enemy.hp,enemy.maxHp,'Enemy') + '<span class="unit-stats">' +
     (enemy.block ? stat('Block',enemy.block,'shield','ward') : '') +
     (enemy.strength ? stat('Strength',enemy.strength,'fist','buff') : '') +
+    (enemy.dexterity ? stat('Dexterity',enemy.dexterity,'shield','buff') : '') +
     (enemy.weak ? stat('Weak',enemy.weak,'brokenSword','hex') : '') +
     (enemy.vulnerable ? stat('Vulnerable',enemy.vulnerable,'sap','hex') : '') +
     (enemy.poison ? stat('Poison',enemy.poison,'sap','poison') : '') + effectStats(enemy.effects,enemyEffects,'buff') +

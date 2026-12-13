@@ -338,7 +338,7 @@ export class Game {
     const rolledHp = spec.hp[0] + Math.floor(this.rng() * (spec.hp[1] - spec.hp[0] + 1));
     const hp = enemyHealth(key,rolledHp);
     return {id,key,hp,maxHp:hp,next:offset % spec.moves.length,slot:offset,block:0,strength:0,
-      weak:0,vulnerable:0,poison:0,effects:{...spec.effects},history:[],hpLost:0,attacked:false};
+      weak:0,vulnerable:0,poison:0,...spec.startingStats,effects:{...spec.effects},history:[],hpLost:0,attacked:false};
   }
 
   startBattle(key, fromEvent) {

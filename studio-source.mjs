@@ -1,6 +1,6 @@
 import {eldritchEncounters, eldritchFoes} from './eldritch-catalogue.mjs';
 import {gameData as publishedData} from './game-data.mjs';
-import {compileEnemies, normalizeEnemyMove, renderCatalogue} from './enemy-source.mjs';
+import {compileEnemies, normalizeEnemyRecord, renderCatalogue} from './enemy-source.mjs';
 import {encounters as legacyEncounters, foes as legacyFoes} from './legacy-encounters.mjs';
 import {createDialogueSource, generateCatalogue} from './dialogue-source.mjs';
 import {validateCombatPool, validateDialogueScenes} from './dialogue-schema.mjs';
@@ -78,9 +78,7 @@ export async function readStudioSource(source,parseDocument) {
   ]);
   const snapshot = {enemyData,gameData,assets:assetList(paths)};
   const {compiled,context} = compileStudio(snapshot);
-  for (const enemy of enemyData.enemies) {
-    enemy.moves = enemy.moves.map(move => normalizeEnemyMove(move,gameData.statuses));
-  }
+  enemyData.enemies = enemyData.enemies.map(enemy => normalizeEnemyRecord(enemy,gameData.statuses));
   const dialogue = createDialogueSource(source,parseDocument,{context,combatEncounters:compiled.encounters});
   const {scenes,combatDialogue,sceneSources,combatSources} = await dialogue.readCatalogue();
   Object.assign(snapshot,{scenes,combatDialogue});
