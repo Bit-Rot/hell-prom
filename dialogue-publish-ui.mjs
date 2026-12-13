@@ -1,7 +1,8 @@
-import {connectGitHub, dialogueIsLive, publishDialogue, repository} from './dialogue-github.mjs';
+import {connectGitHub, studioIsLive, publishStudio, repository} from './dialogue-github.mjs';
 import {sealToken, unlockToken} from './dialogue-token.mjs';
 
 const $ = id => document.getElementById(id);
+const pendingKey = 'hell-prom.game-data-studio.pending.1';
 const vaultKey = 'hell-prom.dialogue-studio.github-token.1';
 
 export function mountDialoguePublisher({getEdits, acceptPublished}) {
@@ -23,6 +24,12 @@ export function mountDialoguePublisher({getEdits, acceptPublished}) {
     vault = null;
   }
 
+  try {
+    pending = JSON.parse(localStorage.getItem(pendingKey));
+  } catch {
+    pending = null;
+  }
+
   function show(text, state) {
     message.textContent = text;
     message.toggleAttribute('data-error', state === 'error');
@@ -34,14 +41,14 @@ export function mountDialoguePublisher({getEdits, acceptPublished}) {
     unlock.hidden = Boolean(connection || !vault || useNewToken);
     $('github-connected').hidden = !connection;
     $('github-account').textContent = connection ? 'Connected as ' + connection.login : '';
-    $('publish-count').textContent = count === 1 ? '1 dialogue item ready to publish.' :
-      count ? count + ' dialogue items ready to publish.' : 'No unpublished dialogue edits.';
-    $('confirm-publish').disabled = busy || !connection || !count;
+    $('publish-count').textContent = count === 1 ? '1 record ready to publish.' :
+      count ? count + ' records ready to publish.' : 'No unpublished edits.';
+    $('confirm-publish').disabled = busy || (Boolean(pending) && $('check-live').hidden) || !connection || !count;
     $('forget-token').hidden = !vault && !connection;
     $('forget-token').textContent = connection ? 'Disconnect and forget token' : 'Forget saved token';
     $('close-publish').disabled = busy;
     for (const element of [...connect.elements, ...unlock.elements, $('forget-token')]) element.disabled = busy;
-    launch.disabled = busy || !count;
+    launch.disabled = busy || !count && !pending;
   }
 
   function clearFields() {
@@ -147,10 +154,15 @@ export function mountDialoguePublisher({getEdits, acceptPublished}) {
 
   async function checkDeployment(release, attempts) {
     $('check-live').hidden = true;
+    render();
     for (let attempt = 0; attempt < attempts && pending === release; attempt++) {
-      const live = await dialogueIsLive(release).catch(() => false);
+      const live = await studioIsLive(release).catch(() => false);
       if (pending !== release) return;
       if (live) {
+        acceptPublished(release);
+        pending = null;
+        try { localStorage.removeItem(pendingKey); } catch {}
+        render();
         show('Live on GitHub Pages.', 'live');
         $('github-settings').textContent = 'GitHub · Live';
         return;
@@ -160,6 +172,7 @@ export function mountDialoguePublisher({getEdits, acceptPublished}) {
     if (pending === release) {
       show('Committed to main. GitHub Pages has yet to serve this version.');
       $('check-live').hidden = false;
+      render();
     }
   }
 
@@ -170,23 +183,31 @@ export function mountDialoguePublisher({getEdits, acceptPublished}) {
   $('confirm-publish').addEventListener('click', () => {
     if (!connection) return;
     const edits = getEdits();
-    if (!edits || (!edits.scenes.length && !edits.combat.length)) return;
+    if (!edits || !count) return;
     void work(async () => {
-      const result = await publishDialogue(connection.token, edits, {onStep:show});
-      pending = result;
+      const result = await publishStudio(connection.token, edits, {onStep:show});
+      pending = {...result,submitted:edits};
+      $('github-settings').textContent = 'GitHub';
       const commit = $('publish-commit');
       commit.href = 'https://github.com/' + repository + '/commit/' + result.sha;
       commit.hidden = false;
-      acceptPublished(result);
+      try { localStorage.setItem(pendingKey,JSON.stringify(pending)); } catch {}
       show(result.alreadyPublished ? 'Changes are already on main. Checking GitHub Pages…' :
         'Committed to main. Checking GitHub Pages…');
-      void checkDeployment(result, 16);
+      void checkDeployment(pending, 16);
     });
   });
+  if (pending) {
+    const commit = $('publish-commit');
+    commit.href = 'https://github.com/' + repository + '/commit/' + pending.sha;
+    commit.hidden = false;
+    show('Committed to main. Checking GitHub Pages…');
+    void checkDeployment(pending,4);
+  }
   render();
 
-  return edits => {
-    count = edits ? edits.scenes.length + edits.combat.length : 0;
+  return total => {
+    count = total;
     render();
   };
 }

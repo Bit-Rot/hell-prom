@@ -1,0 +1,175 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import test from 'node:test';
+import {eventsById, cards} from '../content.mjs';
+import {combatDialogue, dialogueScenes} from '../dialogue-scenes.mjs';
+import {currentDialogue, dialogueAction} from '../dialogue.mjs';
+import {publishStudio, studioIsLive} from '../dialogue-github.mjs';
+import {eldritchEncounters, enemyMoveIds} from '../eldritch-catalogue.mjs';
+import {gameData} from '../game-data.mjs';
+import {enemyIntent, slotRules} from '../game.mjs';
+import {decodeRun, encodeRun} from '../run-storage.mjs';
+import {bundleEdits, currentEdits, putRecord} from '../studio-draft.mjs';
+import {formatJSON, validateStudio} from '../studio-source.mjs';
+import {dialogueGitHubFixture} from './fixtures/dialogue-publish.mjs';
+
+const read = path => readFile(new URL(path,import.meta.url),'utf8');
+const [enemyData,assets] = await Promise.all([
+  read('../content/enemies.json').then(JSON.parse),
+  read('../content/studio-assets.json').then(JSON.parse),
+]);
+const base = {enemyData,gameData,assets,scenes:dialogueScenes,combatDialogue};
+const edits = draft => bundleEdits(currentEdits(base,draft));
+const token = 'fixture-token';
+const newEnemy = {id:'studio-test-enemy',name:'Test Moth',portrait:'assets/parish-wicklimpet.webp',
+  hp:[9,11],moves:[{id:'sweep',label:'Sweep',damage:3}]};
+const newEncounter = {id:'studio-test-fight',name:'Moth Parade',act:1,tier:'event',enemies:[newEnemy.id]};
+const pool = Object.fromEntries(Object.keys(gameData.characters).map(id => [id,['First.','Second.','Third.']]));
+
+test('a single draft validates cross-references and publishes sources with their generated files', async () => {
+  const draft = structuredClone(base);
+  putRecord(draft,'enemies',newEnemy.id,newEnemy);
+  putRecord(draft,'encounters',newEncounter.id,newEncounter);
+  draft.gameData.events['studio-test-event'] = {
+    name:'Into the Light',act:1,text:'Moths are waiting.',
+    options:[['Approach','','fight:' + newEncounter.id],['Leave','','leave']],
+  };
+  validateStudio(draft);
+  draft.combatDialogue[newEncounter.id] = {...pool,brock:['Only one.']};
+  assert.throws(() => validateStudio(draft),/three distinct lines for brock/);
+  draft.combatDialogue[newEncounter.id] = pool;
+  draft.scenes.push({id:'studio-test-scene',trigger:{on:'battle',encounter:newEncounter.id},
+    priority:10,cast:{left:['brock'],right:[newEnemy.id]},
+    beats:[{id:'line',type:'line',speaker:'brock',segments:[{text:'Quite the crowd.'}]}]});
+  const {request,pushes,deploy} = await dialogueGitHubFixture({autoDeploy:false});
+  const release = await publishStudio(token,edits(draft),{request});
+  assert.equal(pushes.length,1);
+  assert.deepEqual(pushes[0].fileChanges.additions.map(file => file.path).sort(),[
+    'content/combat-dialogue/studio.yml','content/dialogue/studio-test-scene.yml','content/enemies.json',
+    'content/game-data.json','dialogue-scenes.mjs','eldritch-catalogue.mjs','game-data.mjs',
+  ]);
+  assert.equal(await studioIsLive(release,request),false);
+  deploy();
+  assert.equal(await studioIsLive(release,request),true);
+  const retry = await publishStudio(token,edits(draft),{request});
+  assert.equal(retry.alreadyPublished,true);
+  assert.equal(pushes.length,1);
+});
+
+test('retirement blocks live references and preserves retired records and IDs', () => {
+  const draft = structuredClone(base);
+  const encounter = draft.enemyData.encounters.find(fight => fight.id === 'parish-candlewater');
+  const enemy = draft.enemyData.enemies.find(enemy => enemy.id === encounter.enemies[0]);
+  enemy.retired = true;
+  assert.throws(() => validateStudio(draft),/active record references retired enemy/);
+  delete enemy.retired;
+  encounter.retired = true;
+  assert.throws(() => validateStudio(draft),/active scene references retired encounter/);
+  draft.scenes.find(scene => scene.trigger.encounter === encounter.id).retired = true;
+  validateStudio(draft);
+  assert.ok(draft.combatDialogue[encounter.id]);
+  const event = draft.gameData.events['parish-recover-the-cloth'];
+  draft.enemyData.encounters.find(fight => fight.id === 'parish-recover-the-cloth').retired = true;
+  assert.throws(() => validateStudio(draft),/active event references retired encounter/);
+  event.retired = true;
+  validateStudio(draft);
+  assert.equal(draft.gameData.events['parish-recover-the-cloth'].retired,true);
+});
+
+test('publishing retries a moving main and merges distinct records', async () => {
+  const draft = structuredClone(base);
+  draft.gameData.cards.strike.name = 'Studio Strike';
+  const upstream = structuredClone(gameData);
+  upstream.cards.defend.name = 'Upstream Defend';
+  const {request,pushes} = await dialogueGitHubFixture({
+    beforeCommit:edit => edit({'content/game-data.json':formatJSON(upstream)}),
+  });
+  const release = await publishStudio(token,edits(draft),{request});
+  assert.equal(pushes.length,1);
+  assert.equal(release.snapshot.gameData.cards.strike.name,'Studio Strike');
+  assert.equal(release.snapshot.gameData.cards.defend.name,'Upstream Defend');
+});
+
+test('the publish identifies overlapping records after a GitHub race and keeps the input', async () => {
+  const draft = structuredClone(base);
+  draft.gameData.cards.strike.name = 'Studio Strike';
+  const upstream = structuredClone(gameData);
+  upstream.cards.strike.name = 'Upstream Strike';
+  const {request,pushes} = await dialogueGitHubFixture({
+    beforeCommit:edit => edit({'content/game-data.json':formatJSON(upstream)}),
+  });
+  const pending = edits(draft);
+  const original = structuredClone(pending);
+  await assert.rejects(publishStudio(token,pending,{request}),error => {
+    assert.deepEqual(error.conflicts,['cards/strike']);
+    return true;
+  });
+  assert.equal(pushes.length,0);
+  assert.deepEqual(pending,original);
+});
+
+test('pre-Studio saves resume during an event, combat, campsite and victory dialogue', async () => {
+  const fixture = name => read('./fixtures/studio-saves/' + name + '.json');
+  const event = decodeRun(await fixture('event'));
+  assert.equal(event.phase,'event');
+  assert.equal(event.event,eventsById['ashen-cistern']);
+  assert.equal(JSON.parse(encodeRun(event)).event,'ashen-cistern');
+  assert.deepEqual(JSON.parse(encodeRun(event)).eventStream.bag,['toll-furnace']);
+  assert.ok(event.takeEvent('heal'));
+
+  const combat = decodeRun(await fixture('combat'));
+  assert.equal(combat.phase,'battle');
+  assert.ok(combat.battle.enemies.length);
+  if (combat.dialogue) while (combat.dialogue) assert.ok(dialogueAction(combat,'dialogue-advance'));
+  assert.ok(combat.endTurn());
+
+  const camp = decodeRun(await fixture('camp'));
+  assert.equal(camp.phase,'camp');
+  assert.ok(currentDialogue(camp).history.length);
+  while (camp.dialogue) assert.ok(dialogueAction(camp,'dialogue-advance'));
+  assert.ok(camp.camp(true));
+
+  const victoryScene = {id:'studio-fixture-victory',trigger:{on:'victory'},cast:{left:['brock']},
+    beats:[{id:'line',type:'line',speaker:'brock',segments:[{text:'We made it.'}]}]};
+  const victory = decodeRun(await fixture('victory'),{dialogueScenes:[...dialogueScenes,victoryScene]});
+  assert.equal(victory.phase,'victory');
+  assert.equal(currentDialogue(victory).text,'We made it.');
+  assert.ok(dialogueAction(victory,'dialogue-advance'));
+  assert.equal(victory.dialogue,null);
+});
+
+test('saved combat maps a reordered move, filters stale bags and retains committed socket rules', async () => {
+  const raw = JSON.parse(await read('./fixtures/studio-saves/combat.json'));
+  const savedEnemy = raw.combat.enemies[0];
+  const profile = enemyData.enemies.find(enemy => enemy.id === savedEnemy.key);
+  const moves = enemyMoveIds[savedEnemy.key];
+  const runtime = (await import('../eldritch-catalogue.mjs')).eldritchFoes[savedEnemy.key].moves;
+  const expected = profile.moves[savedEnemy.next].label;
+  const hand = raw.combat.hand.find(card => card && cards[card.key].slots[0] === '*');
+  const card = cards[hand.key];
+  const originalSlots = card.slots;
+  const originalTier = eldritchEncounters[raw.combat.encounter].tier;
+  const otherTier = originalTier === 'easy' ? 'hard' : 'easy';
+  raw.encounters[0][otherTier].bag = [raw.combat.encounter];
+
+  const die = raw.combat.dice.shift();
+  hand.sockets[0].push(die);
+  moves.reverse();
+  runtime.reverse();
+  card.slots = ['6','6'];
+  try {
+    const loaded = decodeRun(JSON.stringify(raw));
+    assert.ok(loaded);
+    assert.equal(enemyIntent(loaded.battle.enemies[0],loaded.battle).label,expected);
+    assert.deepEqual(loaded.encounterStreams[0][otherTier].bag,[]);
+    const held = loaded.battle.hand.find(card => card?.id === hand.id);
+    assert.deepEqual(slotRules(held),['*']);
+    assert.equal(held.sockets[0][0].id,die.id);
+    const reloaded = decodeRun(encodeRun(loaded));
+    assert.deepEqual(slotRules(reloaded.battle.hand.find(card => card?.id === hand.id)),['*']);
+  } finally {
+    moves.reverse();
+    runtime.reverse();
+    card.slots = originalSlots;
+  }
+});

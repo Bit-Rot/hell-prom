@@ -1,5 +1,5 @@
 import {castLimits, dialogueSounds, expressions} from './dialogue.mjs';
-import {encounters, foes} from './encounters.mjs';
+import {encounters as publishedEncounters, foes as publishedFoes} from './encounters.mjs';
 import {playableIds} from './roster.mjs';
 
 const idPattern = /^[a-z][a-z0-9-]*$/;
@@ -7,7 +7,9 @@ export const hasText = value => typeof value === 'string' && !!value.trim();
 export const mapping = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const nonempty = value => Array.isArray(value) && value.length > 0;
 
-export function validateScene(scene, source = 'scene') {
+export function validateScene(scene, source = 'scene', {
+  encounters = publishedEncounters, foes = publishedFoes, events,
+} = {}) {
   const require = (condition, message) => {
     if (!condition) throw new Error(source + ': ' + message);
   };
@@ -34,16 +36,25 @@ export function validateScene(scene, source = 'scene') {
       fields(condition, ['party', 'runTag', 'permanentTag'], 'condition');
       require(Object.keys(condition).length === 1, 'condition needs exactly one test');
       if ('party' in condition) require(playableIds.includes(condition.party), 'unknown party member ' + condition.party);
-      else require(hasText(Object.values(condition)[0]), 'condition needs a tag');
+      else {
+        const tag = Object.values(condition)[0];
+        require(hasText(tag), 'condition needs a tag');
+        if (events && tag.startsWith('event-completed:')) {
+          const id = tag.slice('event-completed:'.length);
+          require(Object.hasOwn(events,id) && (scene.retired || !events[id].retired), 'unknown or retired event ' + id);
+        }
+      }
     }
   };
 
-  fields(scene, ['id', 'trigger', 'skippable', 'combatFallback', 'campPair', 'priority', 'cast', 'beats'], 'scene');
+  fields(scene, ['id', 'trigger', 'skippable', 'combatFallback', 'campPair', 'priority', 'cast', 'beats', 'retired'], 'scene');
   identifier(scene.id, 'scene ID');
+  require(scene.retired === undefined || (scene.retired === true && !scene.campPair), 'only standalone scenes can retire');
   fields(scene.trigger, ['on', 'encounter', 'when'], 'trigger');
   const {on, encounter, when} = scene.trigger;
   require(['opening', 'camp', 'battle', 'victory'].includes(on), 'unknown trigger ' + on);
   require(on === 'battle' ? Object.hasOwn(encounters, encounter) : encounter === undefined, 'invalid trigger encounter');
+  if (on === 'battle') require(scene.retired || !encounters[encounter].retired, 'active scene references retired encounter ' + encounter);
   conditions(when);
   require(scene.priority === undefined || Number.isSafeInteger(scene.priority),
     'priority must be a whole number');
@@ -58,6 +69,7 @@ export function validateScene(scene, source = 'scene') {
   const cast = Object.values(scene.cast).flat();
   require(cast.length > 0 && new Set(cast).size === cast.length &&
     cast.every(id => typeof id === 'string' && (playableIds.includes(id) || Object.hasOwn(foes, id))), 'invalid cast');
+  require(scene.retired || cast.every(id => !foes[id]?.retired), 'active scene casts a retired enemy');
   const beatIds = ids(scene.beats, 'beat');
   if (scene.campPair !== undefined) {
     require(scene.campPair === true && on === 'camp' && scene.cast.left?.length === 1 &&
@@ -159,15 +171,15 @@ export function validateScene(scene, source = 'scene') {
   return scene;
 }
 
-export function validateDialogueScenes(scenes) {
+export function validateDialogueScenes(scenes, context) {
   const ids = new Set();
   const priorities = new Set();
   for (const scene of scenes) {
-    validateScene(scene, scene?.id ?? 'scene');
+    validateScene(scene, scene?.id ?? 'scene',context);
     const {id, trigger, priority} = scene;
     if (ids.has(id)) throw new Error('Duplicate scene ID ' + id);
     ids.add(id);
-    if (priority === undefined) continue;
+    if (priority === undefined || scene.retired) continue;
     const group = [trigger.on, trigger.encounter ?? '', priority].join('/');
     if (priorities.has(group)) throw new Error(id + ': priority ' + priority + ' is already used for this trigger');
     priorities.add(group);

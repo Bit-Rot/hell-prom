@@ -1,45 +1,81 @@
 import {combatDialogue, dialogueScenes} from './dialogue-scenes.mjs';
 import {currentDialogue, dialogueAction, dialogueCandidates, dialogueMatches,
   dialogueSounds, enterDialogue, expressions, portraitPath} from './dialogue.mjs';
-import {applyDialogueEdits, makeDialogueEdits} from './dialogue-edits.mjs';
+import {applyStudioEdits, bundleEdits, changesIn, combineEdits, currentEdits, putRecord,
+  recordsIn, recordSections} from './studio-draft.mjs';
+import {sourceFiles, validateStudio} from './studio-source.mjs';
+import {makeStudioForms, newRecord, sectionGroups, studioEntries} from './studio-forms.mjs';
+import {newRecordId} from './game-data-source.mjs';
 import {mountDialoguePublisher} from './dialogue-publish-ui.mjs';
-import {eventsById} from './content.mjs';
-import {encounters, foes} from './encounters.mjs';
+import {encounters as legacyEncounters, foes as legacyFoes} from './legacy-encounters.mjs';
 import {seededRandom} from './game.mjs';
 import {GameplayTags} from './gameplay-tags.mjs';
-import {partyTraitTags, playableCharacters, playableIds} from './roster.mjs';
+import {partyTraitTags, playableIds} from './roster.mjs';
 
 const $ = id => document.getElementById(id);
 const triggers = {opening:'Run opening', camp:'Campsite', battle:'Before combat', victory:'After victory'};
 const beatTypes = {line:'Dialogue line', narration:'Narration', branch:'Conditional branch',
   choice:'Player choice', grant:'Grant a run tag', end:'End scene'};
 const conditionTypes = {party:'Party member', runTag:'Run tag', permanentTag:'Permanent tag'};
-const nameOf = id => playableCharacters[id]?.name ?? foes[id]?.name ?? id;
+const nameOf = id => draft.gameData.characters[id]?.name ?? draftFoes()[id]?.name ?? id;
+const draftEncounters = () => ({...legacyEncounters,...recordsIn(draft,'encounters')});
+const draftFoes = () => ({...legacyFoes,...recordsIn(draft,'enemies')});
+const isDialogue = () => ['scene','combat'].includes(library);
+const selectedSection = () => library === 'scene' ? 'scenes' : library === 'combat' ? 'combat' : recordSection;
+const creatable = {scenes:'scene',enemies:'enemy',encounters:'encounter',events:'event'};
 const title = id => id.replace(/^camp-/, '').replaceAll('-', ' ').replace(/^./, char => char.toUpperCase());
 const commaList = value => value.split(',').map(item => item.trim()).filter(Boolean);
-const storageKey = 'hell-prom.dialogue-studio.draft.1';
-let base = {scenes:dialogueScenes, combatDialogue};
+const legacyStorageKey = 'hell-prom.dialogue-studio.draft.1';
+const storageKey = 'hell-prom.game-data-studio.draft.2';
+const loadSource = async path => {
+  const response = await fetch(new URL(path,import.meta.url),{cache:'no-cache'});
+  if (!response.ok) throw new Error('Could not load ' + path + '. Reload the Studio to try again.');
+  return response.json();
+};
+let base;
+try {
+  const [enemyData,gameData,assets] = await Promise.all(Object.values(sourceFiles).map(loadSource));
+  base = {enemyData,gameData,assets,scenes:dialogueScenes,combatDialogue};
+} catch (error) {
+  $('draft-status').textContent = 'Catalogue unavailable';
+  showProblem(error.message);
+  throw error;
+}
 let draft = structuredClone(base);
+let origins = [];
 let library = 'scene';
+let recordSection;
 let selected = 'run-opening';
 let validationTimer;
 let preview;
 let loadProblem = '';
+let duplicateSource = null;
 
 const updatePublisher = mountDialoguePublisher({
   getEdits:saveDraft,
-  acceptPublished({scenes, combatDialogue:remarks}) {
-    base = {scenes, combatDialogue:remarks};
-    draft = structuredClone(base);
+  acceptPublished({snapshot,submitted}) {
+    const published = changesIn(submitted);
+    const remaining = currentEdits(base,draft,origins).flatMap(change => {
+      const matching = published.find(entry => entry.section === change.section && entry.id === change.id);
+      if (!matching) return [change];
+      const current = recordsIn(snapshot,change.section)[change.id] ?? null;
+      return [{...change,before:current}];
+    });
+    base = snapshot;
+    origins = remaining;
+    draft = applyStudioEdits(base,remaining,{allowConflicts:true});
     loadProblem = '';
-    if (!activeScene() && library === 'scene') selected = base.scenes[0].id;
-    selectEntry(library, selected);
+    selectEntry(library,selected,recordSection);
   },
 });
 try {
-  const saved = localStorage.getItem(storageKey);
-  if (saved) draft = applyDialogueEdits(base, JSON.parse(saved));
+  const saved = localStorage.getItem(storageKey) ?? localStorage.getItem(legacyStorageKey);
+  if (saved) {
+    origins = changesIn(JSON.parse(saved));
+    draft = applyStudioEdits(base,origins,{allowConflicts:true});
+  }
 } catch (error) {
+  origins = [];
   loadProblem = error.message;
 }
 
@@ -112,46 +148,57 @@ function structure(change) {
   changed();
 }
 
-function changed() {
-  clearTimeout(validationTimer);
-  $('draft-status').textContent = 'Checking draft…';
-  validationTimer = setTimeout(saveDraft, 120);
-}
-
 function showProblem(message = '') {
   const node = $('draft-error');
   node.textContent = message;
   node.hidden = !message;
 }
 
-function saveDraft() {
-  const edits = makeDialogueEdits(base, draft);
-  const count = edits.scenes.length + edits.combat.length;
-  renderDraftActions(edits);
+function persist(changes) {
+  if (loadProblem) return false;
   try {
-    applyDialogueEdits(base, edits);
-    $('export-edits').disabled = !count;
-    updatePublisher(edits);
-    $('run-preview').disabled = false;
-    $('preview-selected').disabled = false;
-    showProblem();
-    try {
-      if (loadProblem) throw new Error('The saved draft needs recovery.');
-      if (count) localStorage.setItem(storageKey, JSON.stringify(edits));
-      else localStorage.removeItem(storageKey);
-      $('draft-status').textContent = count ? count + (count === 1 ? ' draft item saved' : ' draft items saved') : 'Published catalogue';
-    } catch {
-      $('draft-status').textContent = 'Draft in memory. Export to keep it.';
-    }
-    return edits;
-  } catch (error) {
-    $('draft-status').textContent = 'Draft needs attention';
-    $('export-edits').disabled = true;
-    updatePublisher(null);
-    $('run-preview').disabled = true;
-    $('preview-selected').disabled = true;
-    showProblem(error.message);
+    if (changes.length) localStorage.setItem(storageKey,JSON.stringify(bundleEdits(changes)));
+    else localStorage.removeItem(storageKey);
+    localStorage.removeItem(legacyStorageKey);
+    return true;
+  } catch {
+    return false;
   }
+}
+
+function changed() {
+  clearTimeout(validationTimer);
+  $('draft-status').textContent = 'Checking draft…';
+  const changes = currentEdits(base,draft,origins);
+  const stored = persist(changes);
+  validationTimer = setTimeout(() => validateDraft(changes,stored),120);
+}
+
+function validateDraft(changes,stored) {
+  const count = changes.length;
+  renderDraftActions(changes);
+  $('export-edits').disabled = !count;
+  $('review-draft').disabled = !count;
+  try {
+    if (loadProblem) throw new Error(loadProblem);
+    validateStudio(draft);
+    updatePublisher(count);
+    $('draft-status').textContent = count ? stored ?
+      count + (count === 1 ? ' draft item saved' : ' draft items saved') : 'Draft in memory. Export to keep it.' : 'Published catalogue';
+    showProblem();
+    return bundleEdits(changes);
+  } catch (error) {
+    updatePublisher(0);
+    $('draft-status').textContent = stored ? 'Draft saved · fix validation errors' : 'Draft needs attention';
+    showProblem(error.message);
+    return null;
+  }
+}
+
+function saveDraft() {
+  clearTimeout(validationTimer);
+  const changes = currentEdits(base,draft,origins);
+  return validateDraft(changes,persist(changes));
 }
 
 function listButtons(items, index, description, remove = false, last = items.length - 1) {
@@ -302,23 +349,30 @@ function renderScene(scene, root) {
   root.append(el('h2', title(scene.id), 'scene-title'),
     el('p', scene.id + (scene.campPair ? ' · ' + castIds(scene).map(nameOf).join(' & ') : ''), 'meta'));
   const trigger = scene.trigger;
+  const availableEncounters = Object.entries(draftEncounters()).filter(([,fight]) => !fight.retired);
   const settings = group('settings', el('h3', 'Scene settings'), group('fields',
     select('Trigger', trigger.on, Object.entries(triggers), on => structure(() => {
       trigger.on = on;
-      optional(trigger, 'encounter', on === 'battle' ? Object.keys(combatDialogue)[0] : '');
+      optional(trigger, 'encounter', on === 'battle' ? availableEncounters[0]?.[0] ?? '' : '');
       if (on !== 'battle') delete scene.combatFallback;
     }), Boolean(scene.campPair)),
     field('Priority', scene.priority, value => optional(scene, 'priority', value === '' ? '' : Number(value)),
       {type:'number', step:'1', placeholder:'Unranked'}),
   ));
-  if (trigger.on === 'battle') settings.append(select('Encounter', trigger.encounter,
-    Object.entries(encounters).map(([id, {name}]) => [id, name]), id => { trigger.encounter = id; }));
+  if (trigger.on === 'battle') {
+    const fights = new Map(availableEncounters);
+    if (!fights.has(trigger.encounter) && draftEncounters()[trigger.encounter]) {
+      fights.set(trigger.encounter,draftEncounters()[trigger.encounter]);
+    }
+    settings.append(select('Encounter', trigger.encounter,
+      [...fights].map(([id,{name}]) => [id,name]), id => structure(() => { trigger.encounter = id; })),
+      ...(draftEncounters()[trigger.encounter] ? [button('Open encounter',() => navigate('encounters',trigger.encounter))] : []));
+  }
   if (!scene.campPair) {
-    const positions = group('fields', ...['left','right'].map(side =>
-      field(title(side) + ' cast IDs', (scene.cast[side] ?? []).join(', '),
-        value => { scene.cast[side] = commaList(value); }, {placeholder:playableIds.join(', ')})));
-    positions.append(el('p', 'List character IDs from the edge toward the center.', 'hint full'));
-    settings.append(positions);
+    const castOptions = new Map([...Object.entries(draft.gameData.characters),...Object.entries(draftFoes())]
+      .filter(([id,actor]) => !actor.retired || castIds(scene).includes(id)).map(([id,actor]) => [id,actor.name]));
+    settings.append(hint('Cast positions run from the edge toward the center.'),
+      ...['left','right'].map(side => forms.castList(title(side) + ' cast',scene.cast,side,[...castOptions])));
   }
   settings.append(conditions(trigger));
   root.append(settings);
@@ -335,9 +389,17 @@ function renderScene(scene, root) {
 }
 
 function renderCombat(id, root) {
-  const encounter = encounters[id];
+  const encounter = draftEncounters()[id];
+  if (!encounter) return;
+  const pool = draft.combatDialogue[id];
   root.append(el('h2', encounter.name, 'scene-title'),
-    el('p', 'Act ' + encounter.act + ' · ' + title(encounter.tier) + ' · ' + encounter.enemies.map(nameOf).join(', '), 'meta'));
+    el('p', 'Act ' + encounter.act + ' · ' + title(encounter.tier) + ' · ' + encounter.enemies.map(nameOf).join(', '), 'meta'),
+    group('inline',button('Open encounter',() => navigate('encounters',id)),
+      button(pool ? 'Disable remarks' : 'Enable remarks',() => structure(() => {
+        if (pool) delete draft.combatDialogue[id];
+        else draft.combatDialogue[id] = Object.fromEntries(playableIds.map(key => [key,['','','']]));
+      }), '',Boolean(encounter.retired && !pool))));
+  if (!pool) return;
   for (const [speaker, lines] of Object.entries(draft.combatDialogue[id])) {
     const card = group('pool', el('h3', nameOf(speaker)));
     for (const [index, line] of lines.entries()) {
@@ -356,37 +418,60 @@ function renderCombat(id, root) {
   }
 }
 
+const forms = makeStudioForms({snapshot:() => draft,el,group,hint,button,field,select,
+  structure,listButtons,navigate,nextId});
+
 function renderEditor() {
   const root = $('editor-content');
   root.replaceChildren();
+  const section = selectedSection();
+  const record = selected && recordsIn(draft,section)[selected];
   if (library === 'combat') renderCombat(selected, root);
-  else renderScene(activeScene(), root);
+  else if (!record) root.append(hint('Select a record to edit.'));
+  else if (library === 'scene') renderScene(record,root);
+  else forms.render(section,selected,root);
   const actions = group('draft-actions');
   actions.id = 'draft-actions';
   root.prepend(actions);
-  renderDraftActions(makeDialogueEdits(base, draft));
+  renderDraftActions(currentEdits(base,draft,origins));
 }
 
-function renderDraftActions(edits) {
+function renderDraftActions(changes) {
   const actions = $('draft-actions');
   if (!actions) return;
-  const current = library === 'scene' ? edits.scenes.find(change => change.after.id === selected) :
-    edits.combat.find(change => change.encounter === selected);
-  actions.hidden = !current;
   actions.replaceChildren();
-  if (!current) return;
-  actions.append(button(current.before ? 'Revert this draft' : 'Discard new scene', () => {
-    if (!window.confirm('Discard the edits to this item?')) return;
-    if (library === 'combat') draft.combatDialogue[selected] = structuredClone(current.before);
-    else if (current.before) {
-      const index = draft.scenes.findIndex(scene => scene.id === selected);
-      draft.scenes[index] = structuredClone(current.before);
-    } else {
-      draft.scenes = draft.scenes.filter(scene => scene.id !== selected);
-      selected = 'run-opening';
-    }
-    selectEntry(library, selected);
+  const section = selectedSection();
+  const record = recordsIn(draft,section)[selected];
+  const current = changes.find(change => change.section === section && change.id === selected);
+  if (creatable[section] && record && !record.campPair) {
+    actions.append(button('Duplicate',() => showCreate(record)),
+      button(record.retired ? 'Restore' : 'Retire',() => structure(() => {
+        if (record.retired) delete record.retired;
+        else record.retired = true;
+      })));
+  }
+  if (current) {
+    actions.append(button(current.before ? 'Revert this draft' : 'Discard new ' + (creatable[section] ?? 'draft'), () => {
+      if (!window.confirm('Discard the edits to this item?')) return;
+      const published = recordsIn(base,section);
+      putRecord(draft,section,selected,structuredClone(Object.hasOwn(published,selected) ? published[selected] : null));
+      origins = origins.filter(change => change.section !== section || change.id !== selected);
+      selectEntry(library,selected,recordSection);
+    }));
+  }
+  actions.hidden = !actions.childElementCount;
+}
+
+function libraryEntries() {
+  if (library === 'scene') return draft.scenes.map(scene => ({
+    id:scene.id,name:title(scene.id),category:scene.campPair ? 'Campsite pairs' : triggers[scene.trigger.on],
+    note:scene.retired ? 'Retired · ' + scene.id : scene.campPair ? castIds(scene).map(nameOf).join(' & ') : scene.trigger.encounter,
   }));
+  if (library === 'combat') return draft.enemyData.encounters.map(fight => ({
+    id:fight.id,name:fight.name,category:'Act ' + fight.act,
+    note:fight.retired ? 'Retired' : draft.combatDialogue[fight.id] ? fight.enemies.map(nameOf).join(', ') : 'Remarks off',
+  }));
+  return studioEntries(draft,library);
 }
 
 function renderLibrary() {
@@ -394,51 +479,74 @@ function renderLibrary() {
   const root = $('library-items');
   root.replaceChildren();
   const groups = new Map();
-  const items = library === 'scene' ? draft.scenes.map(scene => ({
-    id:scene.id, name:title(scene.id), category:scene.campPair ? 'Campsite pairs' : triggers[scene.trigger.on],
-    note:scene.campPair ? castIds(scene).map(nameOf).join(' & ') : scene.trigger.encounter,
-  })) : Object.keys(draft.combatDialogue).map(id => ({
-    id, name:encounters[id].name, category:'Act ' + encounters[id].act, note:encounters[id].enemies.map(nameOf).join(', '),
-  })).sort((a,b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
-  for (const item of items) {
+  for (const item of libraryEntries().sort((a,b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name))) {
     if (!Object.values(item).join(' ').toLowerCase().includes(query)) continue;
     if (!groups.has(item.category)) groups.set(item.category, []);
     groups.get(item.category).push(item);
   }
   for (const [category, entries] of groups) {
     root.append(el('h3', category, 'library-label'));
-    for (const {id, name, note} of entries) {
-      const control = button(name, () => selectEntry(library, id));
+    for (const {id,name,note,section} of entries) {
+      const control = button(name, () => selectEntry(library,id,section));
       control.className = 'library-item';
-      control.setAttribute('aria-current', String(id === selected));
-      if (note) control.append(el('small', note));
+      control.setAttribute('aria-current', String(id === selected && section === recordSection));
+      if (note) control.append(el('small',note));
       root.append(control);
     }
   }
-  if (!groups.size) root.append(el('p', 'No dialogue matches this search.', 'empty'));
+  if (!groups.size) root.append(hint('No records match this search.'));
 }
 
-function selectEntry(kind, id) {
+function selectEntry(kind,id,section) {
   library = kind;
-  selected = id;
+  const items = libraryEntries();
+  const record = items.find(item => item.id === id && (!section || isDialogue() || item.section === section)) ?? items[0];
+  selected = record?.id;
+  recordSection = record?.section ?? sectionGroups[kind]?.[0];
+  $('create-scene').hidden = true;
+  const main = document.querySelector('.workspace');
+  main.classList.toggle('data-workspace',!isDialogue());
+  document.querySelector('.preview').hidden = !isDialogue();
+  $('dialogue-tabs').hidden = !isDialogue();
+  $('preview-selected').hidden = kind !== 'scene';
+  const activeNav = isDialogue() ? 'scene' : kind;
+  for (const tab of document.querySelectorAll('[data-section]')) {
+    tab.setAttribute('aria-pressed',String(tab.dataset.section === activeNav));
+  }
   for (const tab of document.querySelectorAll('[data-library]')) {
     tab.setAttribute('aria-pressed', String(tab.dataset.library === kind));
   }
-  $('preview-selected').hidden = kind !== 'scene';
+  const name = document.querySelector('[data-section="' + activeNav + '"]').textContent;
+  $('library-title').textContent = name;
+  $('search-label').textContent = isDialogue() ? 'Search dialogue' : 'Search records';
+  $('library-search').placeholder = isDialogue() ? 'Scene, pair or encounter' : 'Name or ID';
+  const newLabel = creatable[activeNav === 'scene' ? 'scenes' : activeNav];
+  $('new-scene').hidden = !newLabel || kind === 'combat';
+  $('new-scene').textContent = newLabel ? 'New ' + newLabel : 'New';
+  refreshPreviewOptions();
   renderLibrary();
   renderEditor();
-  runPreview();
+  if (isDialogue() && selected) runPreview();
+  else saveDraft();
+}
+
+function navigate(section,id) {
+  const kind = section === 'scenes' ? 'scene' : section === 'combat' ? 'combat' :
+    Object.keys(sectionGroups).find(key => sectionGroups[key].includes(section));
+  $('library-search').value = '';
+  selectEntry(kind,id,section);
+  if (window.matchMedia('(max-width:620px)').matches) $('editor-content').scrollIntoView({block:'start'});
 }
 
 function previewContext(trigger) {
   const event = $('preview-event').value;
-  const runTags = [...partyTraitTags(playableIds), ...commaList($('preview-run-tags').value)];
+  const runTags = [...partyTraitTags(playableIds,draft.gameData.characters), ...commaList($('preview-run-tags').value)];
   const permanentTags = new Set(commaList($('preview-permanent-tags').value));
   if (event) runTags.push('event-completed:' + event);
   if ($('prior-win').checked || trigger.on === 'victory') permanentTags.add('won-a-run');
   if (trigger.on === 'victory') runTags.push('won-this-run');
   return {characterIds:playableIds, dialogueScenes:draft.scenes, combatDialogue:draft.combatDialogue,
-    tags:new GameplayTags({runTags, permanentTags}), battle:{encounter:trigger.encounter},
+    tags:new GameplayTags({runTags, permanentTags}), battle:{encounter:trigger.encounter},previewEncounters:draftEncounters(),
     dialogueRng:seededRandom('dialogue-editor-preview'), dialogue:null};
 }
 
@@ -455,7 +563,7 @@ function renderPlayback() {
     const half = group('preview-' + side);
     for (const id of ids) {
       const image = el('img');
-      image.src = portraitPath(id, view.expressions[id] ?? 'neutral');
+      image.src = portraitPath(id, view.expressions[id] ?? 'neutral',draftFoes());
       image.alt = nameOf(id);
       half.append(image);
     }
@@ -463,7 +571,7 @@ function renderPlayback() {
   }
   if (preview.selectedOnly) root.append(el('small', 'Selected scene preview'));
   root.append(cast, el('small', view.scene + ' / ' + view.beat));
-  if (view.name) root.append(el('h3', view.name));
+  if (view.speaker) root.append(el('h3', nameOf(view.speaker)));
   if (view.text) root.append(el('p', view.text));
   const go = (action, value) => {
     dialogueAction(preview, action, value);
@@ -477,7 +585,7 @@ function renderPlayback() {
 
 function runPreview() {
   const trigger = library === 'combat' ? {on:'battle', encounter:selected} : activeScene().trigger;
-  $('preview-trigger').textContent = triggers[trigger.on] + (trigger.encounter ? ' · ' + encounters[trigger.encounter].name : '');
+  $('preview-trigger').textContent = triggers[trigger.on] + (trigger.encounter ? ' · ' + (draftEncounters()[trigger.encounter]?.name ?? trigger.encounter) : '');
   const order = $('scene-order');
   order.replaceChildren();
   preview = null;
@@ -512,105 +620,146 @@ function runPreview() {
     }
     order.append(row);
   }
-  if (!candidates.length || winner?.startsWith('combat-')) {
+  if (!candidates.length || preview.dialogue?.combatLines) {
     order.append(el('li', winner ? 'Combat remark pool · Selected' : 'No authored scenes for this trigger.'));
   }
   renderPlayback();
 }
 
-for (const [id, event] of Object.entries(eventsById)) {
-  const option = el('option', event.name);
-  option.value = id;
-  $('preview-event').append(option);
+function refreshPreviewOptions() {
+  const picker = $('preview-event');
+  const previous = picker.value;
+  const events = Object.entries(draft.gameData.events).filter(([,event]) => !event.retired);
+  picker.length = 1;
+  for (const [id,event] of events) {
+    const option = el('option', event.name);
+    option.value = id;
+    picker.append(option);
+  }
+  picker.value = events.some(([id]) => id === previous) ? previous : '';
+  const tags = $('tag-suggestions');
+  tags.replaceChildren();
+  for (const tag of ['won-this-run','won-a-run','heard-lantern-rattle',
+    ...new Set([...partyTraitTags(playableIds,draft.gameData.characters),...events.map(([id]) => 'event-completed:' + id)])]) {
+    const option = el('option');
+    option.value = tag;
+    tags.append(option);
+  }
 }
-for (const tag of ['won-this-run', 'won-a-run', 'heard-lantern-rattle', ...partyTraitTags(playableIds),
-  ...Object.keys(eventsById).map(id => 'event-completed:' + id)]) {
-  const option = el('option');
-  option.value = tag;
-  $('tag-suggestions').append(option);
+
+function showCreate(source = null) {
+  duplicateSource = source;
+  const section = library === 'events' && !source ? 'events' : selectedSection();
+  const label = creatable[section];
+  if (!label) return;
+  $('create-scene').dataset.section = section;
+  $('create-id-label').textContent = title(label) + ' ID';
+  const input = $('create-scene').elements.namedItem('id');
+  input.setCustomValidity('');
+  input.value = source ? (source.id ?? selected) + '-copy' : '';
+  $('create-scene').hidden = false;
+  input.focus();
+  input.select();
 }
+
+for (const tab of document.querySelectorAll('[data-section]')) tab.addEventListener('click', () => {
+  $('library-search').value = '';
+  selectEntry(tab.dataset.section,tab.dataset.section === 'scene' ? 'run-opening' : undefined);
+});
 for (const tab of document.querySelectorAll('[data-library]')) tab.addEventListener('click', () => {
   const kind = tab.dataset.library;
-  if (kind !== library) selectEntry(kind, kind === 'scene' ? 'run-opening' : Object.keys(draft.combatDialogue)[0]);
+  if (kind !== library) selectEntry(kind,kind === 'scene' ? 'run-opening' : Object.keys(draft.combatDialogue)[0]);
 });
-$('library-search').addEventListener('input', renderLibrary);
-$('run-preview').addEventListener('click', runPreview);
-$('preview-selected').addEventListener('click', () => {
+$('library-search').addEventListener('input',renderLibrary);
+$('run-preview').addEventListener('click',runPreview);
+$('preview-selected').addEventListener('click',() => {
   runPreview();
-  if (!preview) return;
+  if (!preview || !activeScene()) return;
   const scene = structuredClone(activeScene());
   delete scene.trigger.when;
-  preview = previewContext(scene.trigger);
+  delete scene.retired;
   preview.dialogueScenes = [scene];
   preview.combatDialogue = {};
-  preview.ranScene = Boolean(enterDialogue(preview, scene.trigger.on, scene.trigger.encounter));
+  enterDialogue(preview,scene.trigger.on,scene.trigger.encounter);
+  preview.ranScene = Boolean(preview.dialogue);
   preview.selectedOnly = true;
   renderPlayback();
 });
-$('new-scene').addEventListener('click', () => {
-  $('create-scene').hidden = false;
-  $('create-scene').elements.namedItem('id').focus();
-});
-$('cancel-create').addEventListener('click', () => { $('create-scene').hidden = true; });
-$('create-scene').addEventListener('submit', event => {
+$('new-scene').addEventListener('click',() => showCreate());
+$('cancel-create').addEventListener('click',() => { $('create-scene').hidden = true; });
+$('create-scene').addEventListener('submit',event => {
   event.preventDefault();
+  const section = event.currentTarget.dataset.section;
   const control = event.currentTarget.elements.namedItem('id');
   const id = control.value.trim();
-  if (draft.scenes.some(scene => scene.id === id)) {
-    control.setCustomValidity('This scene ID already exists.');
+  if (!newRecordId.test(id) || id === 'constructor' || Object.hasOwn(recordsIn(draft,section),id)) {
+    control.setCustomValidity('Choose a new lowercase ID with letters, numbers and hyphens.');
     control.reportValidity();
     return;
   }
-  const trigger = library === 'scene' ? structuredClone(activeScene().trigger) : {on:'battle', encounter:selected};
-  delete trigger.when;
-  const priority = Math.max(0, ...draft.scenes.filter(scene =>
-    scene.trigger.on === trigger.on && scene.trigger.encounter === trigger.encounter).map(scene => scene.priority ?? 0)) + 10;
-  draft.scenes.push({id, trigger, priority, cast:{left:['candice']},
-    beats:[{id:'line-1', type:'line', speaker:'candice', segments:[{text:''}]}]});
+  let record;
+  if (section === 'scenes') {
+    const trigger = structuredClone(activeScene()?.trigger ?? {on:'opening'});
+    if (!duplicateSource) delete trigger.when;
+    const priority = Math.max(0,...draft.scenes.filter(scene =>
+      scene.trigger.on === trigger.on && scene.trigger.encounter === trigger.encounter).map(scene => scene.priority ?? 0)) + 10;
+    record = duplicateSource ? {...structuredClone(duplicateSource),id,priority} :
+      {id,trigger,priority,cast:{left:['candice']},beats:[{id:'line-1',type:'line',speaker:'candice',segments:[{text:''}]}]};
+  } else if (duplicateSource) {
+    record = {...structuredClone(duplicateSource),name:duplicateSource.name + ' copy'};
+    if ('id' in record) record.id = id;
+  } else record = newRecord(section,id);
+  delete record.retired;
+  putRecord(draft,section,id,record);
+  duplicateSource = null;
   event.currentTarget.reset();
-  event.currentTarget.hidden = true;
-  $('library-search').value = '';
-  selectEntry('scene', id);
-  $('editor-content').querySelector('textarea')?.focus();
+  navigate(section,id);
 });
-$('create-scene').elements.namedItem('id').addEventListener('input', event => event.target.setCustomValidity(''));
-$('export-edits').addEventListener('click', () => {
-  const edits = saveDraft();
-  if (!edits || (!edits.scenes.length && !edits.combat.length)) return;
+$('create-scene').elements.namedItem('id').addEventListener('input',event => event.target.setCustomValidity(''));
+$('export-edits').addEventListener('click',() => {
+  const changes = currentEdits(base,draft,origins);
+  if (!changes.length) return;
   const link = el('a');
-  const url = URL.createObjectURL(new Blob([JSON.stringify(edits, null, 2)], {type:'application/json'}));
+  const url = URL.createObjectURL(new Blob([JSON.stringify(bundleEdits(changes),null,2)],{type:'application/json'}));
   link.href = url;
-  link.download = 'hell-prom-dialogue-edits.json';
+  link.download = 'hell-prom-game-data-draft.json';
   link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 3000);
+  setTimeout(() => URL.revokeObjectURL(url),3000);
 });
-$('import-edits').addEventListener('change', async event => {
+$('import-edits').addEventListener('change',async event => {
   const file = event.target.files[0];
   if (!file) return;
   try {
-    const incoming = JSON.parse(await file.text());
-    applyDialogueEdits(base, incoming);
-    const local = makeDialogueEdits(base, draft);
-    const merge = (left, right, key) => {
-      const entries = new Map(left.map(entry => [key(entry), entry]));
-      for (const entry of right) {
-        const previous = entries.get(key(entry));
-        if (previous && JSON.stringify(previous.after) !== JSON.stringify(entry.after)) {
-          throw new Error('This browser already has a different draft for ' + key(entry) + '.');
-        }
-        entries.set(key(entry), entry);
-      }
-      return [...entries.values()];
-    };
-    draft = applyDialogueEdits(base, {version:1,
-      scenes:merge(local.scenes, incoming.scenes, entry => entry.after.id),
-      combat:merge(local.combat, incoming.combat, entry => entry.encounter)});
-    selectEntry(library, selected);
+    const incoming = changesIn(JSON.parse(await file.text()));
+    const combined = combineEdits(currentEdits(base,draft,origins),incoming);
+    const updated = applyStudioEdits(base,combined,{allowConflicts:true});
+    origins = combined;
+    draft = updated;
+    loadProblem = '';
+    selectEntry(library,selected,recordSection);
   } catch (error) {
     showProblem(error.message);
   } finally {
     event.target.value = '';
   }
 });
-selectEntry(library, selected);
-if (loadProblem) showProblem(loadProblem);
+$('review-draft').addEventListener('click',() => {
+  const root = $('review-records');
+  const changes = currentEdits(base,draft,origins);
+  root.replaceChildren(...changes.map(({section,id,before,after}) => {
+    const details = el('details');
+    const state = after?.retired && !before?.retired ? 'Retired' : !before ? 'New' : !after ? 'Disabled' : 'Edited';
+    const label = recordSections[section] ?? (section === 'scenes' ? 'Dialogue scene' : 'Combat remarks');
+    details.append(el('summary',state + ' · ' + label + ' · ' + id),
+      button('Open record',() => {
+        $('review-dialog').close();
+        navigate(section,id);
+      }),
+      group('review-values',group('',el('h3','Before'),el('pre',JSON.stringify(before,null,2))),
+        group('',el('h3','Draft'),el('pre',JSON.stringify(after,null,2)))));
+    return details;
+  }));
+  $('review-dialog').showModal();
+});
+$('close-review').addEventListener('click',() => $('review-dialog').close());
+selectEntry(library,selected);

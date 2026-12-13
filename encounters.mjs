@@ -15,6 +15,6 @@ const tiers = ['easy','hard','elite','boss'];
 export const encounterPools = [1,2,3].map(act => Object.fromEntries(tiers.map(tier => [
   tier, Object.keys(eldritchEncounters).filter(key => {
     const encounter = eldritchEncounters[key];
-    return encounter.act === act && encounter.tier === tier;
+    return !encounter.retired && encounter.act === act && encounter.tier === tier;
   }),
 ])));

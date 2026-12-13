@@ -1,9 +1,11 @@
-import {cards, events} from './content.mjs';
-import {actAt} from './campaign-map.mjs';
-import {encounterPools, encounters, foes, legacyEncounterPools} from './encounters.mjs';
+import {cards, events, eventsById} from './content.mjs';
+import {bossSchedule, BOSS_TURNS} from './campaign-map.mjs';
+import {enemyMoveIds} from './eldritch-catalogue.mjs';
+import {legacyEventIds, legacyMoveIds, legacySlotRules} from './save-compat.mjs';
+import {encounterPools, encounters, foes} from './encounters.mjs';
 import {restoreDialogue} from './dialogue.mjs';
 import {combatDialogue as publishedCombatDialogue, dialogueScenes as publishedScenes} from './dialogue-scenes.mjs';
-import {Game, randomFromState, seededRandom} from './game.mjs';
+import {eventId, Game, randomFromState, seededRandom} from './game.mjs';
 import {GameplayTags, normalizeTags} from './gameplay-tags.mjs';
 import {normalizeProgression} from './progression.mjs';
 import {buildRunContent, normalizeUnlockIds} from './roster.mjs';
@@ -13,8 +15,10 @@ export const PROFILE_KEY = 'hell-prom.progression';
 const STORAGE_MIGRATION_KEY = 'hell-prom.storage-migrated';
 const PROFILE_VERSION = 1;
 const LEGACY_RUN_VERSION = 1;
-const PARTY_RUN_VERSION = 2;
+const ORIGINAL_PARTY_RUN_VERSION = 2;
+const PARTY_RUN_VERSION = 3;
 const ACTIVE_PHASES = ['map','battle','reward','event','shop','choice','treasure','camp'];
+const originalBossTurns = [16,32,48];
 const RNG_KEYS = ['rng','enemyRng','shopRng','lootRng','draftRng'];
 
 export function isActiveRun(game) {
@@ -84,13 +88,17 @@ function decodeStream(stream, items, decode = item => item) {
   return {items, bag, last, rng:decodeRandom(stream.rng)};
 }
 
-function decodeEncounterStream(saved, items, legacyItems) {
-  const decoded = decodeStream(saved,[...items,...legacyItems]);
+function restoreStream(saved, items, catalogue, decode = key => key) {
+  const decoded = decodeStream(saved,catalogue,decode);
   return {...decoded, items, bag:decoded.bag.filter(key => items.includes(key)),
     last:items.includes(decoded.last) ? decoded.last : undefined};
 }
 
-const eventIndex = event => event === undefined ? undefined : events.indexOf(event);
+const authoredSlots = hand => {
+  if (!hand || hand.obstruction) return null;
+  const spec = cards[hand.key];
+  return hand.savedSlots ?? (hand.up && !hand.dampened ? spec.upgradedSlots : spec.slots);
+};
 
 export function encodeRun(game) {
   const {pool, relicPool, battle, encounterStreams, eventStream, event, tags, dialogueScenes, combatDialogue, dialogueRng, ...state} = game;
@@ -104,11 +112,15 @@ export function encodeRun(game) {
     Object.entries(act).map(([tier,stream]) => [tier,encodeStream(stream)]),
   ));
   const combat = battle ? {...battle} : null;
-  if (combat) delete combat.aiRng;
+  if (combat) {
+    delete combat.aiRng;
+    combat.moveIds = battle.enemies.map(enemy => enemyMoveIds[enemy.key]?.[enemy.next] ?? null);
+    combat.handRules = battle.hand.map(authoredSlots);
+  }
   return JSON.stringify({
     version:game.characterIds ? PARTY_RUN_VERSION : LEGACY_RUN_VERSION,
     state, rngs, dialogueRng:dialogueRng.getState(), encounters:savedEncounters, combat,
-    event: eventIndex(event), eventStream:encodeStream(eventStream,eventIndex),
+    event:eventId(event), eventStream:encodeStream(eventStream,eventId), bossTurns:bossSchedule(game.map),
   },encodeCollections);
 }
 
@@ -132,7 +144,9 @@ export function decodeRun(json, {
 } = {}) {
   try {
     const saved = JSON.parse(json,decodeCollections);
-    if (saved?.version !== PARTY_RUN_VERSION) return null;
+    if (![ORIGINAL_PARTY_RUN_VERSION,PARTY_RUN_VERSION].includes(saved?.version)) return null;
+    const original = saved.version === ORIGINAL_PARTY_RUN_VERSION;
+    const decodeEvent = key => eventsById[original ? legacyEventIds[key] : key];
     const {state:{runTags,...state}, rngs, combat} = saved;
     if (!isActiveRun(state) ||
         !Array.isArray(state.characterIds) || !Array.isArray(state.unlockIds) ||
@@ -142,17 +156,32 @@ export function decodeRun(json, {
         (['battle','reward','victory'].includes(state.phase) && !combat) ||
         (state.phase === 'choice' && !Array.isArray(state.choice?.options)) ||
         (state.phase === 'shop' && !Array.isArray(state.shop?.options))) return null;
-    const storedEvent = events[saved.event];
-    const act = actAt(state.map.turn);
-    const event = storedEvent?.act && storedEvent.act !== act ? events.find(entry => entry.act === act) : storedEvent;
+    const schedule = original ? originalBossTurns : saved.bossTurns ?? BOSS_TURNS;
+    if (Array.isArray(schedule) && schedule.length === BOSS_TURNS.length &&
+        schedule.every((turn,index) => Number.isInteger(turn) && turn > (schedule[index-1] ?? 0)) &&
+        schedule.some((turn,index) => turn !== BOSS_TURNS[index])) state.map.bossTurns = schedule;
+    const event = decodeEvent(saved.event);
     if (state.phase === 'event' && !event) return null;
     const random = Object.fromEntries(RNG_KEYS.map(key => [key,decodeRandom(rngs[key])]));
-    const battle = combat ? {...combat, aiRng:random.enemyRng} : null;
+    const {moveIds, handRules, ...battleState} = combat ?? {};
+    const battle = combat ? {...battleState, aiRng:random.enemyRng} : null;
     if (battle && (!Object.hasOwn(encounters,battle.encounter) ||
         !battle.enemies.every(enemy => Object.hasOwn(foes,enemy.key)) || !(battle.waiting instanceof Set))) return null;
-    for (const enemy of battle?.enemies ?? []) {
+    for (const [index,enemy] of (battle?.enemies ?? []).entries()) {
+      const ids = enemyMoveIds[enemy.key];
+      if (ids) {
+        const savedMove = original ? legacyMoveIds[enemy.key]?.[enemy.next] : moveIds?.[index];
+        const next = ids.indexOf(savedMove);
+        enemy.next = next >= 0 ? next : Math.max(0,enemy.next ?? 0) % ids.length;
+      }
       const strengthOnReroll = foes[enemy.key].powers?.strengthOnReroll;
       if (strengthOnReroll) enemy.powers.strengthOnReroll = strengthOnReroll;
+    }
+    for (const [index,hand] of (battle?.hand ?? []).entries()) {
+      if (!hand || hand.obstruction) continue;
+      const savedSlots = original ?
+        legacySlotRules[hand.key]?.[Number(Boolean(hand.up && !hand.dampened))] : handRules?.[index];
+      if (savedSlots && JSON.stringify(savedSlots) !== JSON.stringify(authoredSlots(hand))) hand.savedSlots = savedSlots;
     }
     const {starters, ...content} = buildRunContent(state.characterIds,state.unlockIds);
     const game = Object.assign(Object.create(Game.prototype),state,random,content,{
@@ -166,9 +195,9 @@ export function decodeRun(json, {
       stats:{...state.stats, infiniteSkips:state.stats.infiniteSkips === true},
       battle,
       event,
-      eventStream:decodeStream(saved.eventStream,events,index => events[index]),
+      eventStream:restoreStream(saved.eventStream,events,Object.values(eventsById),decodeEvent),
       encounterStreams:encounterPools.map((tiers,act) => Object.fromEntries(
-        Object.entries(tiers).map(([tier,items]) => [tier,decodeEncounterStream(saved.encounters[act][tier],items,legacyEncounterPools[act][tier])]),
+        Object.entries(tiers).map(([tier,items]) => [tier,restoreStream(saved.encounters[act][tier],items,Object.keys(encounters))]),
       )),
     });
     if (game.phase === 'reward' && battle.kind === 'boss') game.rewardRelic = undefined;

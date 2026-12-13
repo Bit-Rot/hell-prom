@@ -1,5 +1,6 @@
-import {cards, eventIds, events} from './content.mjs';
-import {actAt, BOSS_TURNS, bossDue, createCampaign, frontier, nextBoss, revealTreasureWave} from './campaign-map.mjs';
+import {cards, events, eventsById} from './content.mjs';
+import {gameData} from './game-data.mjs';
+import {actAt, bossSchedule, bossDue, createCampaign, frontier, nextBoss, revealTreasureWave} from './campaign-map.mjs';
 import {encounterPools, encounters, enemyHealth, foes} from './encounters.mjs';
 import {eldritchFoes} from './eldritch-catalogue.mjs';
 import {enterDialogue} from './dialogue.mjs';
@@ -10,12 +11,12 @@ import {statuses} from './statuses.mjs';
 import {advanceMove, initializeMove, playerPowers} from './enemy-rules.mjs';
 import {cardRarityWeights, combatGold, fightXp, normalizeProgression, progressionOptions, xpToNextLevel} from './progression.mjs';
 
-const TABLES = {normal:[3,37], elite:[10,40], event:[3,34]};
+const {campaign, rewards, shop:shopBalance, progression} = gameData.balance;
 const CARD_RARITIES = ['rare','uncommon','common'];
-const GOLD = {normal:[10,20], elite:[25,35], event:[10,20]};
-const CARD_PRICES = {common:50, uncommon:75, rare:150};
-const RELIC_PRICES = {common:175, uncommon:225, rare:275};
-const RELIC_ODDS = {elite:[55,85], shop:[55,85]};
+export const eventActions = ['leave','heal','small-heal','vent-heal','event-uncommon','event-common',
+  'event-reward','event-transform','event-upgrade','event-remove','event-relic','event-double'];
+export const eventId = event => event && Object.keys(eventsById).find(id => eventsById[id] === event);
+
 // Keep the effect of these relics on runs that already have them.
 const OPENING_DIE_RELICS = ['emberCore','forgeCore'];
 const ENEMY_ATTACK_SCALE = 1.12;
@@ -52,7 +53,11 @@ export function shuffled(items, rng) {
 
 export function slotRules(instance) {
   const spec = cards[instance.key];
-  return (instance.up && !instance.dampened ? spec.upgradedSlots : spec.slots).flatMap(rule =>
+  return expandSlotRules(instance.savedSlots ?? (instance.up && !instance.dampened ? spec.upgradedSlots : spec.slots));
+}
+
+export function expandSlotRules(rules) {
+  return rules.flatMap(rule =>
     rule === '**' || rule === '***' ? Array(rule.length).fill(rule) : [rule]);
 }
 
@@ -147,13 +152,13 @@ export class Game {
     this.lootRng = seededRandom(seed + ':loot');
     this.draftRng = seededRandom(seed + ':level-up');
     this.normalFights = [0,0,0];
-    this.gold = 99;
+    this.gold = rewards.openingGold;
     this.paidRemovals = 0;
     this.id = 0;
     this.stats = {...normalizeProgression(), luck:0, ...startingStats};
-    this.maxHp = 48 + this.stats.maxHpBonus;
+    this.maxHp = campaign.baseHp + this.stats.maxHpBonus;
     this.hp = this.maxHp;
-    this.rareOffset = -5;
+    this.rareOffset = rewards.rareOffset;
     this.level = 1;
     this.xp = 0;
     this.levelUpRewards = [];
@@ -171,7 +176,7 @@ export class Game {
   reward(source, forced = null, {levelUp = false, previous = []} = {}) {
     const options = [];
     const rng = levelUp ? this.draftRng : this.rng;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < rewards.cardChoices; i++) {
       let rarity = forced;
       const eligible = Object.fromEntries(CARD_RARITIES.map(tier => [
         tier, this.pool[tier].filter(key => !options.includes(key) && !(levelUp && this.bannedCards.has(key))),
@@ -181,7 +186,7 @@ export class Game {
       ]));
       const pool = CARD_RARITIES.some(tier => fresh[tier].length) ? fresh : eligible;
       if (!rarity) {
-        const [rare, uncommon] = TABLES[source];
+        const [rare, uncommon] = rewards.cardOdds[source];
         const offset = source === 'event' ? 0 : this.rareOffset;
         const weights = cardRarityWeights(rare,uncommon,offset,levelUp ? this.stats.luck : 0);
         const total = CARD_RARITIES.reduce((sum,tier) => sum + (pool[tier].length ? weights[tier] : 0),0);
@@ -195,14 +200,14 @@ export class Game {
       const candidates = pool[rarity];
       options.push(levelUp ? candidates[Math.floor(rng() * candidates.length)] : this.sample(candidates, 1)[0]);
       if (!forced && source !== 'event') {
-        this.rareOffset = rarity === 'rare' ? -5 : Math.min(40, this.rareOffset + 1);
+        this.rareOffset = rarity === 'rare' ? rewards.rareOffset : Math.min(rewards.rareOffsetCap, this.rareOffset + 1);
       }
     }
     return options;
   }
 
   get nextLevelXp() { return xpToNextLevel(this.level); }
-  get skipXp() { return Math.round(this.nextLevelXp / 5); }
+  get skipXp() { return Math.round(this.nextLevelXp * progression.skipXpPercent / 100); }
   get levelUpReward() { return this.levelUpRewards[0]; }
 
   grantXp(amount, source) {
@@ -263,14 +268,14 @@ export class Game {
     return true;
   }
 
-  get act() { return actAt(this.map.turn + Number(this.phase === 'map')); }
+  get act() { return actAt(this.map.turn + Number(this.phase === 'map'),this.map); }
   get bossDeadline() { return this.phase === 'battle' && this.battle.kind === 'boss' ? this.map.turn : nextBoss(this.map); }
   get bossReady() { return this.phase === 'map' && bossDue(this.map); }
   get handSize() {
     const {handSizeBonus} = this.stats;
-    return 4 + (progressionOptions.handSizeBonus.steps.includes(handSizeBonus) ? handSizeBonus : 0);
+    return campaign.baseHandSize + (progressionOptions.handSizeBonus.steps.includes(handSizeBonus) ? handSizeBonus : 0);
   }
-  get openingDice() { return 3 + OPENING_DIE_RELICS.filter(key => this.has(key)).length; }
+  get openingDice() { return campaign.openingDice + OPENING_DIE_RELICS.filter(key => this.has(key)).length; }
 
   bagDraw(stream) {
     if (!stream.bag.length) {
@@ -302,9 +307,9 @@ export class Game {
       this.phase = 'treasure';
       return true;
     }
-    const act = actAt(this.map.turn) - 1;
+    const act = actAt(this.map.turn,this.map) - 1;
     if (tile.kind === 'normal' || tile.kind === 'elite') {
-      const tier = tile.kind === 'elite' ? 'elite' : this.normalFights[act]++ < 4 ? 'easy' : 'hard';
+      const tier = tile.kind === 'elite' ? 'elite' : this.normalFights[act]++ < campaign.easyFights ? 'easy' : 'hard';
       return this.startBattle(this.bagDraw(this.encounterStreams[act][tier]));
     }
     this.phase = tile.kind;
@@ -323,7 +328,7 @@ export class Game {
     if (this.dialogue || !this.bossReady) return false;
     this.map.turn++;
     for (const tile of this.map.tiles) delete tile.chest;
-    return this.startBattle(this.bagDraw(this.encounterStreams[actAt(this.map.turn) - 1].boss));
+    return this.startBattle(this.bagDraw(this.encounterStreams[actAt(this.map.turn,this.map) - 1].boss));
   }
 
   makeEnemy(key,id,offset = 0) {
@@ -334,7 +339,7 @@ export class Game {
       weak:0,vulnerable:0,poison:0,powers:{...spec.powers},history:[],hpLost:0,attacked:false};
   }
 
-  startBattle(key) {
+  startBattle(key, fromEvent) {
     if (this.dialogue) return false;
     const encounter = encounters[key];
     const enemies = encounter.enemies.map((foe,i) => {
@@ -348,7 +353,8 @@ export class Game {
     }
     this.phase = 'battle';
     this.battle = {
-      encounter:key, kind:['easy','hard'].includes(encounter.tier) ? 'normal' : encounter.tier,
+      encounter:key, kind:fromEvent ? 'event' : ['easy','hard'].includes(encounter.tier) ? 'normal' : encounter.tier,
+      ...(fromEvent ? {eventId:fromEvent} : {}),
       enemies, target:0, turn:0, draw:shuffled(this.deck,this.rng), discard:[], exhaust:[],
       exerted:[], waiting:new Set(), reusableUses:new Map(), rodCharge:new Map(), ratchetCharge:new Map(), ghostCards:new Set(), fury:0, reduce:0, survive:false,
       aiRng:this.enemyRng, afflictions:{}, casts:0, skills:0, tempDexterity:0,
@@ -401,6 +407,7 @@ export class Game {
   }
 
   clearSockets(hand) {
+    delete hand.savedSlots;
     hand.sockets = hand.obstruction ? [] : slotRules(hand).map(() => []);
     hand.progress = hand.sockets.map(() => 0);
   }
@@ -1707,7 +1714,7 @@ export class Game {
 
   resolveBattleVictory() {
     const {kind, encounter} = this.battle;
-    if (kind === 'event') this.markEventCompleted(encounter);
+    if (kind === 'event') this.markEventCompleted(this.battle.eventId ?? encounter);
     this.rewardRelic = undefined;
     this.rewardGold = 0;
     this.rewardGoldClaimed = false;
@@ -1718,7 +1725,7 @@ export class Game {
     if (this.stats.victoryHeal) this.heal(this.stats.victoryHeal);
     this.rewardHealing = this.hp - beforeHeal;
     if (kind === 'boss') {
-      if (this.map.turn === BOSS_TURNS.at(-1)) {
+      if (this.map.turn === bossSchedule(this.map).at(-1)) {
         this.phase = 'victory';
         this.tags.addRunTag('won-this-run');
         this.tags.grantPermanentTag('won-a-run');
@@ -1728,7 +1735,7 @@ export class Game {
       this.heal(this.maxHp);
       this.rewardCards = this.reward('normal','rare');
     } else {
-      const [min,max] = GOLD[kind];
+      const [min,max] = rewards.gold[kind];
       const baseGold = min + Math.floor(this.lootRng() * (max-min+1)) +
         5 * Number(kind !== 'event' && this.has('bounty'));
       this.rewardGold = combatGold(baseGold,this.stats.goldGain);
@@ -1772,13 +1779,13 @@ export class Game {
     return true;
   }
 
-  markEventCompleted(id = eventIds[events.indexOf(this.event)]) {
+  markEventCompleted(id = eventId(this.event)) {
     if (id) this.tags.addRunTag('event-completed:' + id);
   }
 
   takeEvent(action) {
     if (this.phase !== 'event' || !this.canEvent(action) || !this.event.options.some(option => option[2] === action)) return false;
-    if (action.startsWith('fight:')) return this.startBattle(action.slice(6));
+    if (action.startsWith('fight:')) return this.startBattle(action.slice(6),eventId(this.event));
     const heal = {heal:12, 'small-heal':7, 'vent-heal':8}[action];
     if (heal) this.heal(heal);
     switch (action) {
@@ -1858,7 +1865,7 @@ export class Game {
     const keys = this.relicPool.filter(key => !this.has(key) && !excluded.includes(key));
     if (!keys.length) return undefined;
     const roll = (source === 'shop' ? this.shopRng() : this.lootRng()) * 100;
-    const [common,uncommon] = source === 'treasure' ? [[80,70,60][wave],100] : RELIC_ODDS[source];
+    const [common,uncommon] = source === 'treasure' ? [rewards.treasureCommon[wave],100] : rewards.relicOdds[source];
     const rarity = roll < common ? 'common' : roll < uncommon ? 'uncommon' : 'rare';
     const eligible = keys.filter(key => relics[key].rarity === rarity);
     const fallback = ['common','uncommon','rare'].filter(tier => tier !== rarity)
@@ -1870,28 +1877,28 @@ export class Game {
 
   stockShop() {
     const keys = shuffled(Object.values(this.pool).flat(),this.shopRng);
-    const typed = ['attack','attack','skill','skill','power'].map(type => {
+    const typed = shopBalance.cardTypes.map(type => {
       const index = keys.findIndex(key => cards[key].type === type);
       return index < 0 ? undefined : keys.splice(index,1)[0];
     });
-    const stock = typed.map(key => key ?? keys.shift());
+    const stock = typed.map(key => key ?? keys.shift()).filter(Boolean);
     const sale = Math.floor(this.shopRng() * stock.length);
     const price = (base,variance) => Math.round(base * (1 + (2 * this.shopRng() - 1) * variance));
     const options = stock.map((key,index) => {
-      const listPrice = price(CARD_PRICES[cards[key].rarity],0.05);
-      return {key,kind:'card',price:index === sale ? Math.round(listPrice / 2) : listPrice,sale:index === sale};
+      const listPrice = price(shopBalance.cardPrices[cards[key].rarity],shopBalance.cardVariance / 100);
+      return {key,kind:'card',price:index === sale ? Math.round(listPrice * shopBalance.salePercent / 100) : listPrice,sale:index === sale};
     });
     const reserved = [];
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < shopBalance.relicCount; i++) {
       const key = this.dropRelic('shop',0,reserved);
       if (!key) break;
       reserved.push(key);
-      options.push({key,kind:'relic',price:price(RELIC_PRICES[relics[key].rarity],0.15)});
+      options.push({key,kind:'relic',price:price(shopBalance.relicPrices[relics[key].rarity],shopBalance.relicVariance / 100)});
     }
     this.shop = {options,removed:false};
   }
 
-  get removalPrice() { return 75 + 25 * this.paidRemovals; }
+  get removalPrice() { return shopBalance.removalPrice + shopBalance.removalIncrease * this.paidRemovals; }
 
   canShop(key) {
     if (!this.shop) return false;
@@ -1945,7 +1952,7 @@ export class Game {
   }
 
   heal(amount) { this.hp = Math.min(this.maxHp,this.hp + amount); }
-  restAmount() { return Math.floor(this.maxHp * 0.3) + 5 * Number(this.has('bedroll')); }
+  restAmount() { return Math.floor(this.maxHp * campaign.campHealPercent / 100) + 5 * Number(this.has('bedroll')); }
 
   camp(rest) {
     if (this.dialogue || this.phase !== 'camp') return false;

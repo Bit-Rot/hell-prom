@@ -94,6 +94,16 @@
       "id": "chromium",
       "script": "test/browser.mjs",
       "timeout_ms": 120000
+    },
+    {
+      "id": "game-data-studio-rules",
+      "script": "test/studio.test.mjs",
+      "timeout_ms": 30000
+    },
+    {
+      "id": "game-data-studio-chromium",
+      "script": "test/studio-browser.mjs",
+      "timeout_ms": 120000
     }
   ]
 }

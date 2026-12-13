@@ -5,6 +5,7 @@ import {cards, rarityPool} from './content.mjs';
 import {encounters, foes} from './encounters.mjs';
 import {relics} from './relics.mjs';
 import {statuses} from './statuses.mjs';
+import {gameData} from './game-data.mjs';
 import {Game, canUpgrade, countdownCost, enemyIntent, reuseCount, seededRandom, slotRules, stackableFace} from './game.mjs';
 import {icon} from './icons.mjs';
 import {showCampaignMap} from './map-view.mjs';
@@ -76,7 +77,7 @@ const galleryCards = document.querySelector('#gallery-cards');
 const say = message => { document.querySelector('#announcer').textContent = message; };
 const disabled = condition => condition ? ' disabled' : '';
 const htmlEntities = {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'};
-const escapeHtml = value => value.replace(/[&<>"]/g,char => htmlEntities[char]);
+const escapeHtml = value => String(value).replace(/[&<>"]/g,char => htmlEntities[char]);
 
 function showStorageMessage(message) {
   storageNotice.textContent = message;
@@ -141,7 +142,7 @@ function saveGameplay() {
 
 function button(label, action, value = '', classes = 'button', locked = false, glyph = '', accessible = '') {
   return '<button type="button" class="' + classes + '" data-action="' + action +
-    '" data-value="' + value + '"' + disabled(locked) + (accessible ? ' aria-label="' + accessible + '"' : '') +
+    '" data-value="' + value + '"' + disabled(locked) + (accessible ? ' aria-label="' + escapeHtml(accessible) + '"' : '') +
     '>' + (glyph ? icon(glyph) : '') + label + '</button>';
 }
 
@@ -171,7 +172,7 @@ const pips = {1:[5], 2:[1,9], 3:[1,5,9], 4:[1,3,7,9], 5:[1,3,5,7,9], 6:[1,3,4,6,
 const statusDescription = ids => ids.map(id => statuses[id].name + '. ' + statuses[id].text).join(' ');
 const statusClasses = ids => ids.map(id => ' effect-' + id).join('');
 const statusMarks = ids => ids.map(id =>
-  '<span class="status-mark effect-' + id + '" aria-hidden="true">' + statuses[id].mark + '</span>').join('');
+  '<span class="status-mark effect-' + id + '" aria-hidden="true">' + escapeHtml(statuses[id].mark) + '</span>').join('');
 
 function dieFace(die, slotted = false) {
   const position = diePositions.get(die.id);
@@ -189,7 +190,7 @@ function dieFace(die, slotted = false) {
     (position ? ' parked' : '') +
     (die.id === selectedDie ? ' selected' : '') + '"' + placement + ' data-die="' + die.id +
     '" aria-label="' + (blind ? 'Blind die' : 'Die ' + die.value) + '"' +
-    (description ? ' aria-description="' + description + '" title="' + description + '"' : '') +
+    (description ? ' aria-description="' + escapeHtml(description) + '" title="' + escapeHtml(description) + '"' : '') +
     ' aria-pressed="' + (die.id === selectedDie) + '">' + face +
     '<span class="die-statuses">' + statusMarks(die.statuses.filter(id => id !== 'blind')) + '</span></button>';
 }
@@ -237,10 +238,11 @@ function cardContents(instance,inCombat = false) {
   const reuseTip = Number.isFinite(reuses) ? 'Can be reused ' + (reuses === 1 ? 'once' : reuses + ' times') +
     ' this turn. Discard after the final use or at end of turn if played.' :
     'After use, this card stays in hand until the end of your turn.';
-  return '<div class="card-name">' + spec.name + (upgraded ? '<sup>+</sup>' : '') + '</div>' +
-    '<div class="card-art"><img src="./assets/cards/' + instance.key + '.webp" width="420" height="280" alt="" draggable="false"></div>' +
+  return '<div class="card-name">' + escapeHtml(spec.name) + (upgraded ? '<sup>+</sup>' : '') + '</div>' +
+    '<div class="card-art"><img src="./' + escapeHtml(spec.art ?? 'assets/cards/' + instance.key + '.webp') +
+      '" width="420" height="280" alt="" draggable="false"></div>' +
     '<div class="card-text">' + cardText(instance,inCombat) +
-    (detail && !inCombat ? ' <span>' + detail + '</span>' : '') +
+    (detail && !inCombat ? ' <span>' + escapeHtml(detail) + '</span>' : '') +
     (spec.slots.some(stackableFace) ? ' <strong class="card-keyword" title="Accepts any number of eligible dice in one socket.">Stackable</strong>' : '') +
     (inCombat && game.battle.ghostCards.has(instance.id) && !spec.oncePerBattle && spec.type !== 'power' &&
       instance.key !== 'impervious' ? ' <strong class="card-keyword" title="A Ghost die gave this card Exhaust for this combat.">Exhaust</strong>' : '') +
@@ -277,8 +279,8 @@ function combatCard(hand, index) {
   }
   if (hand.obstruction) {
     const [label,description] = obstructions[hand.obstruction];
-    return '<div class="card skill" aria-label="' + label + '"><div class="card-name">' + label +
-      '</div><p class="card-text">' + description + '</p></div>';
+    return '<div class="card skill" aria-label="' + escapeHtml(label) + '"><div class="card-name">' + escapeHtml(label) +
+      '</div><p class="card-text">' + escapeHtml(description) + '</p></div>';
   }
   const ready = game.ready(hand);
   const stunned = hand.statuses.includes('stunned');
@@ -319,21 +321,21 @@ function combatCard(hand, index) {
     '" data-hand="' + index + '"><button class="card-cast" data-action="' + (pending ? 'discard' : 'play') +
     '" data-value="' + index + '"' + disabled(pending ? !discardable : !ready) +
     (pending ? ' aria-pressed="' + !!picked + '"' : '') + ' aria-label="' +
-    (pending ? 'Discard ' : ready ? castLabel + ' for ' : '') + cards[hand.key].name + '"' +
-    ' aria-description="' + castDescription + '">' +
+    (pending ? 'Discard ' : ready ? castLabel + ' for ' : '') + escapeHtml(cards[hand.key].name) + '"' +
+    ' aria-description="' + escapeHtml(castDescription) + '">' +
     cardContents(hand,true) +
     (hand.key === 'lightning-rod' ? '<span class="card-charge">Charge ' + (game.battle.rodCharge.get(hand.id) ?? 0) + '</span>' : '') +
     (ready && !pending ? '<span class="cast-indicator">' + castLabel + '</span>' : '') +
     '</button><div class="combat-slots">' + sockets + '</div>' +
     (description ? '<span class="card-statuses">' + statusMarks(hand.statuses) +
-      button('<span class="sr-only">' + description + '</span>','status-detail',index,'status-info',false,'question') + '</span>' : '') +
+      button('<span class="sr-only">' + escapeHtml(description) + '</span>','status-detail',index,'status-info',false,'question') + '</span>' : '') +
     '</article>';
 }
 
 function stat(label, value, glyph, color = '', description = label) {
   const accessible = String(value).startsWith(label) ? value : (label + ' ' + value).trim();
   return '<span class="stat ' + color + '" title="' + description + '" aria-label="' + accessible +
-    '">' + icon(glyph) + '<b>' + value + '</b></span>';
+    '">' + icon(glyph) + '<b>' + escapeHtml(String(value)) + '</b></span>';
 }
 
 function powerStats(powers,guide,color) {
@@ -372,13 +374,14 @@ function intentView(move) {
   return {
     description: badges.map(([, label]) => label).join('. '),
     markup: badges.map(([kind,label,glyph,color,value]) =>
-      '<span class="stat ' + color + '" data-intent="' + kind + '" title="' + label + '">' +
+      '<span class="stat ' + color + '" data-intent="' + kind + '" title="' + escapeHtml(label) + '">' +
       icon(glyph) + (value ? '<b>' + value + '</b>' : '') + '</span>').join(''),
   };
 }
 
 function portrait(key) {
-  return '<img alt="" src="./assets/' + key + '.webp" draggable="false">';
+  const path = foes[key]?.portrait ?? 'assets/' + key + '.webp';
+  return '<img alt="" src="./' + escapeHtml(path) + '" draggable="false">';
 }
 
 function healthBar(hp, max, label) {
@@ -428,7 +431,7 @@ function playerUnit(animate) {
   const battle = game.battle;
   const sprites = game.characterIds.map((key,depth) =>
     '<span class="party-member" style="--depth:' + depth + '"><img src="./assets/party/' +
-    key + '.webp" alt="' + playableCharacters[key].name + '" draggable="false"></span>').join('');
+    key + '.webp" alt="' + escapeHtml(playableCharacters[key].name) + '" draggable="false"></span>').join('');
   return '<div class="unit player party' + (animate && battle.lost ? ' hit' : '') +
     '"><span class="intent"></span><span class="sprite party-formation" role="group" aria-label="Party">' +
     sprites + '</span><span class="unit-name">Party</span>' + healthBar(game.hp,game.maxHp,'Player') +
@@ -461,7 +464,7 @@ function combatView(animate) {
     (loose.length ? loose.map(die => dieFace(die)).join('') : '<span class="dice-empty">• • •</span>') + '</div>';
   return '<section class="combat"><div class="arena' + (battle.enemies.length > 1 ? ' elite' : '') + '">' +
     '<div class="turn-label" tabindex="-1">Turn ' + battle.turn +
-    (battle.notice ? ' <span class="combat-notice">' + battle.notice + '</span>' : '') + '</div><div class="units">' + playerUnit(animate) +
+    (battle.notice ? ' <span class="combat-notice">' + escapeHtml(battle.notice) + '</span>' : '') + '</div><div class="units">' + playerUnit(animate) +
     '<div class="enemies">' + battle.enemies.filter(enemy => enemy.hp > 0 || enemy.revive || enemy.fuse || enemy.form).map(enemy => enemyUnit(enemy, animate)).join('') + '</div></div>' +
     '</div><div class="table"><div class="table-top"><div class="piles">' +
     stat('Draw pile',battle.draw.length,'deck') + stat('Discard pile',battle.discard.length,'discard') +
@@ -482,7 +485,7 @@ function combatView(animate) {
 function screen(title, body, footer = '', className = '', description = '', glyph = '') {
   return '<section class="scene ' + className + '"><div class="scene-panel"><div class="scene-heading">' +
     (glyph ? '<div class="scene-glyph">' + icon(glyph) + '</div>' : '') + '<h1 tabindex="-1">' + title + '</h1>' +
-    (description ? '<p>' + description + '</p>' : '') + '</div>' + body +
+    (description ? '<p>' + escapeHtml(description) + '</p>' : '') + '</div>' + body +
     (footer ? '<div class="scene-footer">' + footer + '</div>' : '') + '</div></section>';
 }
 
@@ -496,8 +499,8 @@ function deckChoices(options, preview = false) {
 
 function offer(name, details, glyph, action, value, locked = false, used = false) {
   return '<button class="offer' + (used ? ' spent' : '') + '" data-action="' + action + '" data-value="' + value +
-    '"' + disabled(locked) + '>' + icon(used ? 'check' : glyph) + '<span><strong>' + name +
-    '</strong>' + (details ? '<small>' + details + '</small>' : '') + '</span></button>';
+    '"' + disabled(locked) + '>' + icon(used ? 'check' : glyph) + '<span><strong>' + escapeHtml(name) +
+    '</strong>' + (details ? '<small>' + escapeHtml(details) + '</small>' : '') + '</span></button>';
 }
 
 function offerList(items) { return '<div class="offer-list">' + items.join('') + '</div>'; }
@@ -580,15 +583,15 @@ function openRewardCards(forLevelUp) {
 
 function relicTile(key) {
   const relic = relics[key];
-  return '<div class="relic-tile">' + icon(relic.icon) + '<strong>' + relic.name +
-    '</strong><span>' + relic.text + '</span></div>';
+  return '<div class="relic-tile">' + icon(relic.icon) + '<strong>' + escapeHtml(relic.name) +
+    '</strong><span>' + escapeHtml(relic.text) + '</span></div>';
 }
 
 function shopView() {
   const cardOffers = [];
   const relicOffers = [];
   for (const item of game.shop.options) {
-    const price = item.sold ? 'Sold' : item.price + ' gold' + (item.sale ? ' · Half price' : '');
+    const price = item.sold ? 'Sold' : item.price + ' gold' + (item.sale ? gameData.balance.shop.salePercent === 50 ? ' · Half price' : ' · Sale' : '');
     if (item.kind === 'card') {
       cardOffers.push('<div class="priced-card' + (item.sale ? ' sale' : '') + '">' +
         cardOption({key:item.key},'shop',item.key,!game.canShop(item.key),price) + '</div>');
@@ -608,23 +611,23 @@ function unlockGroup(label, keys) {
     const card = {key,up:false};
     return '<article class="' + cardClasses(card) + '">' + cardContents(card) + previewSlots(card) +
       '<label class="unlock-toggle"><input type="checkbox" data-unlock-id="' + key +
-      '" aria-label="Unlock ' + cards[key].name + '"' + (progression.unlockIds.includes(key) ? ' checked' : '') +
+      '" aria-label="Unlock ' + escapeHtml(cards[key].name) + '"' + (progression.unlockIds.includes(key) ? ' checked' : '') +
       '> Unlock</label></article>';
   });
-  return '<details class="unlock-group"><summary>' + label + '</summary>' + cardGrid(previews,'unlock-grid') + '</details>';
+  return '<details class="unlock-group"><summary>' + escapeHtml(label) + '</summary>' + cardGrid(previews,'unlock-grid') + '</details>';
 }
 
 function progressionView() {
   const rows = Object.entries(progressionOptions).map(([key,{label,steps,checkbox,unit = ''}]) => {
     const value = progression[key];
     if (checkbox) {
-      return '<label class="progression-row">' + label + '<input type="checkbox" data-progression-toggle="' + key + '"' +
+      return '<label class="progression-row">' + escapeHtml(label) + '<input type="checkbox" data-progression-toggle="' + key + '"' +
         (value ? ' checked' : '') + '></label>';
     }
-    return '<div class="progression-row"><span id="' + key + '-label">' + label + '</span>' +
+    return '<div class="progression-row"><span id="' + key + '-label">' + escapeHtml(label) + '</span>' +
       '<div class="stat-stepper" role="group" aria-labelledby="' + key + '-label">' +
       button('−','decrease-stat',key,'button',value === steps[0],'','Decrease ' + label) +
-      '<output>' + value + unit + '</output>' +
+      '<output>' + value + escapeHtml(unit) + '</output>' +
       button('+','increase-stat',key,'button',value === steps.at(-1),'','Increase ' + label) +
       '</div></div>';
   });
@@ -639,8 +642,8 @@ function characterSelectView() {
   const choices = playableIds.map(key => {
     const {name,archetype,icon:glyph,starter} = playableCharacters[key];
     return '<label class="character-choice"><input class="sr-only" type="checkbox" data-character-id="' + key +
-      '" aria-label="' + name + '">' + icon(glyph) + '<span><strong>' + name + '</strong>' +
-      '<small>' + archetype + ' · ' + cards[starter].name + '</small></span></label>';
+      '" aria-label="' + escapeHtml(name) + '">' + icon(glyph) + '<span><strong>' + escapeHtml(name) + '</strong>' +
+      '<small>' + escapeHtml(archetype) + ' · ' + escapeHtml(cards[starter].name) + '</small></span></label>';
   });
   return screen('Choose five characters','<div class="run-characters">' + choices.join('') + '</div>' +
     '<output id="party-count" class="party-count">0 of ' + partySize + ' selected</output>',
@@ -743,12 +746,12 @@ function showStatuses(ids = Object.keys(statuses),includePowers = false) {
     }
   }
   const powers = [...active.values()].map(([name,description]) =>
-    '<div><dt>' + name + '</dt><dd>' + description + '</dd></div>').join('');
+    '<div><dt>' + escapeHtml(name) + '</dt><dd>' + escapeHtml(description) + '</dd></div>').join('');
   inspect.innerHTML = '<div class="dialog-heading"><h2>Combat statuses</h2>' +
     button('', 'close-inspect','','icon-button',false,'close','Close') + '</div>' +
     (includePowers ? '<p>Committed dice stay in their card across turns. Reroll loose dice. Stackable sockets take any number of eligible dice.</p>' : '') +
-    '<dl class="status-guide">' + ids.map(id => '<div class="effect-' + id + '"><dt>' + statuses[id].mark + ' ' + statuses[id].name +
-      '</dt><dd>' + statuses[id].text + '</dd></div>').join('') + '</dl>' +
+    '<dl class="status-guide">' + ids.map(id => '<div class="effect-' + id + '"><dt>' + escapeHtml(statuses[id].mark) + ' ' + escapeHtml(statuses[id].name) +
+      '</dt><dd>' + escapeHtml(statuses[id].text) + '</dd></div>').join('') + '</dl>' +
     (powers ? '<h2>Fight effects</h2><dl class="status-guide power-guide">' + powers + '</dl>' : '');
   inspect.showModal();
 }
@@ -769,7 +772,7 @@ function inspectRun(kind) {
     (deck ? '<label class="upgrade-toggle"><input id="deck-upgrades" type="checkbox"> Show upgrades</label>' +
       cardGrid(deckPreviewCards(),'deck-grid') : game.relics.length ?
       '<div class="treasure-list">' + game.relics.map(key => '<div class="relic-tile">' + icon(relics[key].icon) +
-        '<strong>' + relics[key].name + '</strong><span>' + relics[key].text + '</span></div>').join('') + '</div>' :
+        '<strong>' + escapeHtml(relics[key].name) + '</strong><span>' + escapeHtml(relics[key].text) + '</span></div>').join('') + '</div>' :
       '<p class="inspect-empty">No relics yet.</p>');
   inspect.showModal();
 }
@@ -1192,7 +1195,7 @@ document.addEventListener('keydown', event => {
 
 galleryCharacter.innerHTML = Object.entries(playableCharacters).map(([key,character]) =>
   '<label><input class="sr-only" type="radio" name="gallery-character" value="' + key + '">' +
-  '<span class="button">' + character.name + '</span></label>').join('');
+  '<span class="button">' + escapeHtml(character.name) + '</span></label>').join('');
 galleryCharacter.addEventListener('change',() => {
   renderGallery();
   galleryCards.scrollTop = 0;

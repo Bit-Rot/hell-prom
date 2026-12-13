@@ -5,8 +5,10 @@
     "apply:dialogue": "node tools/apply-dialogue.mjs",
     "build:dialogue": "node tools/build-dialogue.mjs",
     "check:dialogue": "node tools/build-dialogue.mjs --check && node tools/build-dialogue-parser.mjs --check",
-    "test": "npm run check:dialogue && node --test test/*.test.mjs",
-    "build:dialogue-parser": "node tools/build-dialogue-parser.mjs"
+    "test": "npm run check:data && node --test test/*.test.mjs",
+    "build:dialogue-parser": "node tools/build-dialogue-parser.mjs",
+    "build:data": "node tools/build-game-data.mjs",
+    "check:data": "node tools/build-game-data.mjs --check && node tools/build-dialogue-parser.mjs --check"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

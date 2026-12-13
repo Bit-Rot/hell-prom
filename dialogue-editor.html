@@ -5,37 +5,46 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com https://bit-rot.github.io; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>Dialogue Studio · Hell-Prom</title>
+  <title>Game Data Studio · Hell-Prom</title>
   <link rel="icon" href="./assets/favicon.png">
   <link rel="stylesheet" href="./dialogue-editor.css">
   <script type="module" src="./dialogue-editor.mjs"></script>
 </head>
 <body>
   <header class="app-header">
-    <div class="brand"><img src="./assets/favicon.png" alt=""><div><p>Hell-Prom</p><h1>Dialogue Studio</h1></div></div>
+    <div class="brand"><img src="./assets/favicon.png" alt=""><div><p>Hell-Prom</p><h1>Game Data Studio</h1></div></div>
     <div class="header-actions">
       <span id="draft-status" role="status">Loading catalogue…</span>
       <label class="button import">Import edits<input id="import-edits" type="file" accept=".json,application/json"></label>
       <button type="button" id="export-edits" disabled>Export edits</button>
+      <button type="button" id="review-draft" disabled>Review changes</button>
       <button type="button" id="github-settings">GitHub</button>
       <button type="button" class="primary" id="publish-live" disabled>Publish live</button>
     </div>
   </header>
+  <nav class="studio-nav" aria-label="Game data sections">
+    <button type="button" data-section="enemies">Enemies</button>
+    <button type="button" data-section="encounters">Encounters</button>
+    <button type="button" data-section="characters">Characters</button>
+    <button type="button" data-section="scene" aria-pressed="true">Dialogue</button>
+    <button type="button" data-section="cards">Cards, relics &amp; statuses</button>
+    <button type="button" data-section="events">Events &amp; balance</button>
+  </nav>
   <main class="workspace">
     <aside class="library" aria-labelledby="library-title">
-      <div class="pane-heading"><h2 id="library-title">Library</h2><button type="button" id="new-scene">New scene</button></div>
+      <div class="pane-heading"><h2 id="library-title">Dialogue</h2><button type="button" id="new-scene">New scene</button></div>
       <form id="create-scene" hidden>
-        <label>Scene ID<input name="id" required pattern="[a-z][a-z0-9\-]*" placeholder="e.g. camp-after-the-win"></label>
+        <label><span id="create-id-label">Scene ID</span><input name="id" required pattern="[a-z][a-z0-9\-]*" placeholder="e.g. camp-after-the-win"></label>
         <div class="inline"><button class="primary">Create</button><button type="button" id="cancel-create">Cancel</button></div>
       </form>
-      <div class="tabs" role="group" aria-label="Dialogue type">
+      <div id="dialogue-tabs" class="tabs" role="group" aria-label="Dialogue type">
         <button type="button" data-library="scene" aria-pressed="true">Scenes</button>
         <button type="button" data-library="combat" aria-pressed="false">Combat remarks</button>
       </div>
-      <label class="search">Search dialogue<input type="search" id="library-search" placeholder="Scene, pair or encounter"></label>
-      <nav id="library-items" aria-label="Dialogue library"></nav>
+      <label class="search"><span id="search-label">Search dialogue</span><input type="search" id="library-search" placeholder="Scene, pair or encounter"></label>
+      <nav id="library-items" aria-label="Record library"></nav>
     </aside>
-    <section class="editor" aria-label="Dialogue editor">
+    <section class="editor" aria-label="Record editor">
       <p id="draft-error" role="alert" hidden></p>
       <div id="editor-content"></div>
     </section>
@@ -63,9 +72,13 @@
       <section aria-label="Dialogue playback" id="playback" class="playback" aria-live="polite"></section>
     </aside>
   </main>
+  <dialog id="review-dialog" aria-labelledby="review-title">
+    <div class="pane-heading"><h2 id="review-title">Review draft changes</h2><button type="button" id="close-review">Close</button></div>
+    <div id="review-records"></div>
+  </dialog>
   <dialog id="publish-dialog" aria-labelledby="publish-title">
     <div class="pane-heading">
-      <h2 id="publish-title">Publish dialogue</h2>
+      <h2 id="publish-title">Publish game data</h2>
       <button type="button" id="close-publish" aria-label="Close publishing">Close</button>
     </div>
     <p class="hint">Publishes to <strong>Bit-Rot/hell-prom</strong> on <strong>main</strong>.</p>
@@ -93,7 +106,7 @@
       <a id="publish-commit" target="_blank" rel="noopener noreferrer" hidden>View commit</a>
     </div>
   </dialog>
-  <footer><a href="./">Back to Hell-Prom</a><span>Drafts are saved in this browser. Publish to GitHub or export a draft to share.</span><a href="https://github.com/Bit-Rot/hell-prom/blob/main/docs/dialogue.md">Authoring guide</a></footer>
+  <footer><a href="./">Back to Hell-Prom</a><span>Drafts are saved in this browser. Publish to GitHub or export a draft to share.</span><a href="https://github.com/Bit-Rot/hell-prom/blob/main/docs/game-data-studio.md">Authoring guide</a></footer>
   <datalist id="tag-suggestions"></datalist>
 </body>
 </html>

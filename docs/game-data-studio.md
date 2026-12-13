@@ -1,0 +1,65 @@
+# Hell-Prom Game Data Studio
+
+Open [Game Data Studio](https://bit-rot.github.io/hell-prom/dialogue-editor.html).
+Search the library by name or ID. Encounter forms link to their enemies, events,
+scripted scenes, and combat remarks. Character forms link to biographies and
+pair unlocks. Image pickers list artwork committed under `assets/`.
+
+## Drafts and records
+
+The Studio saves edits across sections in one browser draft, including incomplete
+edits. Use **Review changes** to compare each record with its original version.
+Use **Export edits** to back up or share that draft. **Import edits** accepts both
+Game Data Studio and Dialogue Studio exports. Existing Dialogue Studio drafts and
+encrypted GitHub credentials carry over in the same browser.
+
+Choose a permanent ID when creating or duplicating an enemy, encounter, event,
+or standalone scene. Change its display name from the editor. **Retire** keeps
+the ID available to old runs and takes the record out of future selection.
+Resolve references from active records before publishing a retirement.
+
+An encounter can be published with remarks off. **Enable remarks** creates three
+slots for each party member. Fill all fifteen slots with distinct lines per
+speaker before publishing. For scripted scenes, select a trigger and simulate
+run tags, permanent tags, or a completed event. The scene order shows the
+winning scene and the other matching candidates. See the [dialogue guide](dialogue.md)
+for choices, branches, staging, campsite pairs, and priority.
+
+## Publish
+
+Choose **Publish live** and connect GitHub or unlock your saved token. The editor
+loads the latest `main` and merges records that other authors have left alone.
+If both authors changed the same record, the publisher names the affected ID.
+Review the latest record and reconcile those edits before retrying.
+
+The publisher validates the combined catalogue and commits source and runtime
+files together. It keeps your draft through validation errors and deployment
+delays. When GitHub Pages serves the verified file contents, the editor shows
+**Live** and clears the published changes. Use **Check live site** if Pages
+takes longer to deploy.
+
+## Source files and CLI
+
+- `content/enemies.json` holds the enemy and encounter catalogue, including ordered
+  moves, stable move IDs, and formations.
+- `content/game-data.json` holds the character roster, card and relic catalogues,
+  status displays, events, and progression, rewards, shop, and campaign tuning.
+- `content/dialogue/` holds scene YAML. `content/combat-dialogue/` holds remark pools.
+- The engine owns card and relic effects and event actions. The data build validates
+  the supported actions and references.
+
+After editing the source directly, run the same validation and generators as the
+publisher.
+
+```sh
+npm ci
+npm run build:data
+npm run check:data
+npm test
+```
+
+Run the Chromium workflow with a local Chromium and Playwright installation.
+
+```sh
+CHROME_BIN=/path/to/chromium PLAYWRIGHT_CORE=/path/to/playwright-core node test/studio-browser.mjs
+```

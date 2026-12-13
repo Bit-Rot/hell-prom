@@ -5,7 +5,7 @@ import {extname} from 'node:path';
 import {combatDialogue as publishedCombat, dialogueScenes as publishedScenes} from '../dialogue-scenes.mjs';
 
 const require = createRequire(import.meta.url);
-const mime = {'.html':'text/html', '.css':'text/css', '.mjs':'text/javascript', '.webp':'image/webp', '.png':'image/png', '.wav':'audio/wav'};
+const mime = {'.html':'text/html', '.css':'text/css', '.json':'application/json', '.mjs':'text/javascript', '.webp':'image/webp', '.png':'image/png', '.wav':'audio/wav'};
 const root = new URL('../', import.meta.url);
 
 export async function openHarness({dialogueScenes = publishedScenes, combatDialogue = publishedCombat} = {}) {

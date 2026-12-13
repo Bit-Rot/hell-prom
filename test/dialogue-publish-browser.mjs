@@ -25,12 +25,12 @@ try {
         headers:{'Access-Control-Allow-Origin':'*', 'Content-Type':response.headers.get('content-type') ?? 'text/plain'}});
     };
     await page.route('https://api.github.com/**', fulfill);
-    await page.route('https://bit-rot.github.io/hell-prom/dialogue-scenes.mjs?publish=*', fulfill);
+    await page.route('https://bit-rot.github.io/hell-prom/**', fulfill);
 
     const token = 'fake-test-token';
     const passphrase = 'Dialogue studio test passphrase';
     const open = () => page.getByRole('button', {name:'Publish live', exact:true}).click();
-    const dialog = page.getByRole('dialog', {name:'Publish dialogue'});
+    const dialog = page.getByRole('dialog', {name:'Publish game data'});
     const edited = 'I was heading home when the lights went out.';
 
     await page.goto(new URL('dialogue-editor.html', live ?? base).href);

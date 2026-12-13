@@ -1,4 +1,5 @@
 import {createDialogueSource} from './dialogue-source.mjs';
+import {planStudioEdits} from './studio-source.mjs';
 
 export const repository = 'Bit-Rot/hell-prom';
 export const branch = 'main';
@@ -62,7 +63,7 @@ function repoSource(tree, call) {
   const reads = new Map();
 
   return {
-    root, pathOf,
+    root, pathOf, paths:() => [...files.keys()],
     list(directory) {
       const prefix = pathOf(directory);
       return [...files.keys()].filter(path => path.startsWith(prefix))
@@ -85,55 +86,97 @@ function repoSource(tree, call) {
   };
 }
 
-export async function publishDialogue(token, edits, {request = fetch, onStep = () => {}} = {}) {
-  const call = gitHub(token, request);
-  const getHead = async () => requireSHA((await call(repoPath + '/git/ref/heads/' + branch)).object?.sha);
-  onStep('Reading the latest dialogue from GitHub…');
-  const head = await getHead();
+function additionsFor(files) {
+  return [...files].map(([path,content]) => {
+    const bytes = new TextEncoder().encode(content);
+    let binary = '';
+    for (let index = 0; index < bytes.length; index += 16384) {
+      binary += String.fromCharCode(...bytes.subarray(index,index+16384));
+    }
+    return {path,contents:btoa(binary)};
+  });
+}
+
+async function commitFiles(call,head,files,headline) {
+  const response = await call('/graphql','POST',{
+    query:'mutation PublishData($input:CreateCommitOnBranchInput!) {' +
+      'createCommitOnBranch(input:$input) { commit { oid } } }',
+    variables:{input:{
+      branch:{repositoryNameWithOwner:repository,branchName:branch},
+      expectedHeadOid:head,
+      message:{headline},
+      fileChanges:{additions:additionsFor(files)},
+    }},
+  });
+  if (response.errors?.length) throw new Error('GitHub rejected the commit. Check Contents write access and branch rules.');
+  return requireSHA(response.data?.createCommitOnBranch?.commit?.oid);
+}
+
+async function sourceAt(call,head) {
   const parent = await call(repoPath + '/git/commits/' + head);
   const baseTree = requireSHA(parent.tree?.sha);
   const tree = await call(repoPath + '/git/trees/' + baseTree + '?recursive=1');
   if (tree.truncated) throw new Error('GitHub returned an incomplete repository tree. Try again later.');
-  const source = repoSource(tree.tree, call);
-  const {parseDocument} = await import('./vendor/dialogue-yaml.mjs');
-  const plan = await createDialogueSource(source, parseDocument).planDialogueEdits(edits, {requireCurrent:true});
-  const {scenes, combatDialogue} = plan.catalogue;
-  const result = {scenes, combatDialogue, generated:plan.generated};
-  if (!plan.files.size) return {...result, sha:head, alreadyPublished:true};
+  return repoSource(tree.tree,call);
+}
 
-  onStep('Committing the dialogue to main…');
-  const additions = [...plan.files].map(([href, content]) => {
-    const bytes = new TextEncoder().encode(content);
-    let binary = '';
-    for (let index = 0; index < bytes.length; index += 16384) {
-      binary += String.fromCharCode(...bytes.subarray(index, index + 16384));
+const headOf = async call => requireSHA((await call(repoPath + '/git/ref/heads/' + branch)).object?.sha);
+
+export async function publishStudio(token, edits, {request = fetch,onStep = () => {}} = {}) {
+  const call = gitHub(token,request);
+  const {parseDocument} = await import('./vendor/dialogue-yaml.mjs');
+  for (let attempt = 0; attempt < 3; attempt++) {
+    onStep(attempt ? 'Main advanced. Comparing your draft with the new head…' : 'Reading the latest game data from GitHub…');
+    const head = await headOf(call);
+    const source = await sourceAt(call,head);
+    const {files,expected,snapshot} = await planStudioEdits(source,parseDocument,edits);
+    const result = {snapshot,expected:[...expected]};
+    if (!files.size) return {...result,sha:head,alreadyPublished:true};
+    onStep('Committing the validated game data to main…');
+    try {
+      const sha = await commitFiles(call,head,files,'Publish game data from Hell-Prom Game Data Studio');
+      return {...result,sha};
+    } catch (error) {
+      const latest = await headOf(call).catch(() => null);
+      if (!latest || latest === head) throw error;
+      if (attempt === 2) throw new Error('Main kept changing during publishing. Your draft is intact. Try again.');
     }
-    return {path:source.pathOf(new URL(href)), contents:btoa(binary)};
-  });
+  }
+}
+
+export async function studioIsLive({sha,expected},request = fetch) {
+  const results = await Promise.all(expected.map(async ([path,content]) => {
+    const url = new URL(path,pages);
+    url.searchParams.set('publish',requireSHA(sha));
+    url.searchParams.set('check',String(Date.now()));
+    const response = await request(url,{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)});
+    return response.ok && await response.text() === content;
+  }));
+  return results.every(Boolean);
+}
+
+export async function publishDialogue(token, edits, {request = fetch, onStep = () => {}} = {}) {
+  const call = gitHub(token,request);
+  onStep('Reading the latest dialogue from GitHub…');
+  const head = await headOf(call);
+  const source = await sourceAt(call,head);
+  const {parseDocument} = await import('./vendor/dialogue-yaml.mjs');
+  const plan = await createDialogueSource(source,parseDocument).planDialogueEdits(edits,{requireCurrent:true});
+  const {scenes,combatDialogue} = plan.catalogue;
+  const result = {scenes,combatDialogue,generated:plan.generated};
+  if (!plan.files.size) return {...result,sha:head,alreadyPublished:true};
+  onStep('Committing the dialogue to main…');
   try {
-    const response = await call('/graphql', 'POST', {
-      query:'mutation PublishDialogue($input:CreateCommitOnBranchInput!) {' +
-        'createCommitOnBranch(input:$input) { commit { oid } } }',
-      variables:{input:{
-        branch:{repositoryNameWithOwner:repository, branchName:branch},
-        expectedHeadOid:head,
-        message:{headline:'Publish dialogue from Hell-Prom Dialogue Studio'},
-        fileChanges:{additions},
-      }},
-    });
-    if (response.errors?.length) throw new Error('GitHub rejected the commit. Check Contents write access and branch rules.');
-    return {...result, sha:requireSHA(response.data?.createCommitOnBranch?.commit?.oid)};
+    const files = new Map([...plan.files].map(([href,content]) => [source.pathOf(new URL(href)),content]));
+    const sha = await commitFiles(call,head,files,'Publish dialogue from Hell-Prom Dialogue Studio');
+    return {...result,sha};
   } catch (error) {
-    const current = await getHead().catch(() => null);
+    const current = await headOf(call).catch(() => null);
     if (current && current !== head) throw new Error('Main changed during publishing. Your draft is intact. Review it and try again.');
     throw error;
   }
 }
 
-export async function dialogueIsLive({sha, generated}, request = fetch) {
-  const url = new URL('dialogue-scenes.mjs', pages);
-  url.searchParams.set('publish', requireSHA(sha));
-  url.searchParams.set('check', String(Date.now()));
-  const response = await request(url, {cache:'no-store', credentials:'omit', redirect:'error', signal:AbortSignal.timeout(8000)});
-  return response.ok && await response.text() === generated;
+export function dialogueIsLive({sha,generated},request = fetch) {
+  return studioIsLive({sha,expected:[['dialogue-scenes.mjs',generated]]},request);
 }

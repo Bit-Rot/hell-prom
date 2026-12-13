@@ -1,0 +1,3178 @@
+{
+  "schemaVersion": 1,
+  "cards": {
+    "strike": {
+      "name": "Strike",
+      "rarity": "basic",
+      "type": "attack",
+      "slots": [
+        "*"
+      ],
+      "text": "Deal damage equal to the die’s value.",
+      "upgraded": "Deal damage equal to the die’s value plus 2.",
+      "icon": "blade",
+      "upgradedSlots": [
+        "*"
+      ]
+    },
+    "defend": {
+      "name": "Defend",
+      "rarity": "basic",
+      "type": "skill",
+      "slots": [
+        "*"
+      ],
+      "text": "Gain Block equal to the die’s value.",
+      "upgraded": "Gain Block equal to the die’s value plus 2.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "*"
+      ]
+    },
+    "bash": {
+      "name": "Bash",
+      "rarity": "basic",
+      "type": "attack",
+      "slots": [
+        "4+"
+      ],
+      "text": "Deal 6 damage. Apply 2 Vulnerable.",
+      "upgraded": "Deal 8 damage. Apply 3 Vulnerable.",
+      "icon": "hammer",
+      "upgradedSlots": [
+        "4+"
+      ]
+    },
+    "splitter": {
+      "name": "Splitter",
+      "rarity": "common",
+      "type": "skill",
+      "slots": [
+        "2+"
+      ],
+      "text": "Split the die into two dice totaling its value.",
+      "upgraded": "Split the die into two dice totaling its value. Gain 1 reroll.",
+      "icon": "split",
+      "upgradedSlots": [
+        "2+"
+      ]
+    },
+    "hammer": {
+      "name": "Hammer Time",
+      "rarity": "common",
+      "type": "attack",
+      "slots": [
+        "6"
+      ],
+      "text": "Deal 12 damage.",
+      "upgraded": "Deal 15 damage.",
+      "icon": "hammer",
+      "upgradedSlots": [
+        "6"
+      ]
+    },
+    "sand": {
+      "name": "Pocket Sand",
+      "rarity": "common",
+      "type": "skill",
+      "slots": [
+        "*"
+      ],
+      "text": "Gain 2 Block. Roll a die.",
+      "upgraded": "Gain 4 Block. Roll a die.",
+      "icon": "spark",
+      "upgradedSlots": [
+        "*"
+      ]
+    },
+    "balanced": {
+      "name": "Balanced Strike",
+      "rarity": "common",
+      "type": "attack",
+      "slots": [
+        "E"
+      ],
+      "text": "Deal 3 damage. Gain 3 Block.",
+      "upgraded": "Deal 5 damage. Gain 5 Block.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "E"
+      ]
+    },
+    "lucky": {
+      "name": "Lucky Day",
+      "rarity": "common",
+      "type": "skill",
+      "slots": [
+        "*"
+      ],
+      "text": "Roll a die.",
+      "upgraded": "Roll a die. Gain 1 reroll.",
+      "icon": "die",
+      "upgradedSlots": [
+        "*"
+      ]
+    },
+    "uppercut": {
+      "name": "Uppercut",
+      "rarity": "common",
+      "type": "attack",
+      "slots": [
+        "O"
+      ],
+      "text": "Deal 1 damage 3 times.",
+      "upgraded": "Deal 1 damage 4 times.",
+      "icon": "fist",
+      "upgradedSlots": [
+        "O"
+      ]
+    },
+    "jab": {
+      "name": "Jab Jab…",
+      "rarity": "common",
+      "type": "attack",
+      "slots": [
+        "*"
+      ],
+      "text": "Deal 3 damage. Gain 2 Strength this turn.",
+      "upgraded": "Deal 5 damage. Gain 3 Strength this turn.",
+      "icon": "fist",
+      "upgradedSlots": [
+        "*"
+      ]
+    },
+    "quick": {
+      "name": "Quick Strike",
+      "rarity": "common",
+      "type": "attack",
+      "slots": [
+        "4+"
+      ],
+      "text": "Deal 6 damage. Gain 1 reroll.",
+      "upgraded": "Deal 8 damage. Gain 2 rerolls.",
+      "icon": "blade",
+      "upgradedSlots": [
+        "4+"
+      ]
+    },
+    "dash": {
+      "name": "Dash",
+      "rarity": "common",
+      "type": "skill",
+      "slots": [
+        "4+"
+      ],
+      "text": "Gain 6 Block. Gain 1 reroll.",
+      "upgraded": "Gain 8 Block. Gain 2 rerolls.",
+      "icon": "wind",
+      "upgradedSlots": [
+        "4+"
+      ]
+    },
+    "immolate": {
+      "name": "Immolate",
+      "rarity": "common",
+      "type": "attack",
+      "slots": [
+        "(5)"
+      ],
+      "text": "Lose 1 HP. Deal 5 damage to all enemies.",
+      "upgraded": "Lose 1 HP. Deal 7 damage to all enemies.",
+      "icon": "flame",
+      "upgradedSlots": [
+        "(5)"
+      ]
+    },
+    "increment": {
+      "name": "Increment",
+      "rarity": "common",
+      "type": "skill",
+      "slots": [
+        "4-"
+      ],
+      "text": "Increase the die by 1.",
+      "upgraded": "Increase the die by 1.",
+      "icon": "die",
+      "upgradedSlots": [
+        "5-"
+      ]
+    },
+    "whirlwind": {
+      "name": "Whirlwind",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "6*"
+      ],
+      "text": "Deal 6 damage X times to ALL enemies.",
+      "upgraded": "Deal 7 damage X times to ALL enemies.",
+      "icon": "wind",
+      "upgradedSlots": [
+        "6*"
+      ],
+      "detail": "X is the number of committed sixes."
+    },
+    "reset": {
+      "name": "Reset",
+      "rarity": "uncommon",
+      "type": "skill",
+      "slots": [
+        "E"
+      ],
+      "text": "Discard 1 other card. Roll a die.",
+      "upgraded": "Discard up to 2 other cards. Roll a die.",
+      "icon": "split",
+      "upgradedSlots": [
+        "E"
+      ]
+    },
+    "rapid": {
+      "name": "Rapid Fire",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "*",
+        "*"
+      ],
+      "text": "Deal 2 damage 5 times.",
+      "upgraded": "Deal 3 damage 5 times.",
+      "icon": "spark",
+      "upgradedSlots": [
+        "*",
+        "*"
+      ]
+    },
+    "boulder": {
+      "name": "Pocket Boulder",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "(10)"
+      ],
+      "text": "Deal 8 damage. Apply 1 Weak and 1 Vulnerable.",
+      "upgraded": "Deal 12 damage. Apply 1 Weak and 1 Vulnerable.",
+      "icon": "hammer",
+      "upgradedSlots": [
+        "(10)"
+      ]
+    },
+    "angry": {
+      "name": "So Angry",
+      "rarity": "rare",
+      "type": "power",
+      "slots": [
+        "**"
+      ],
+      "text": "Gain 2 Strength at the start of each turn.",
+      "upgraded": "Gain 3 Strength at the start of each turn.",
+      "icon": "flame",
+      "upgradedSlots": [
+        "**"
+      ]
+    },
+    "shields": {
+      "name": "Shields Up",
+      "rarity": "rare",
+      "type": "skill",
+      "slots": [
+        "E",
+        "E"
+      ],
+      "text": "For the rest of combat, Block carries over between turns. Exhaust.",
+      "upgraded": "For the rest of combat, Block carries over between turns. Exhaust.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "E"
+      ],
+      "oncePerBattle": true
+    },
+    "impervious": {
+      "name": "Impervious",
+      "rarity": "rare",
+      "type": "skill",
+      "slots": [
+        "6"
+      ],
+      "text": "Gain 30 Block. Exhaust.",
+      "upgraded": "Gain 40 Block. Exhaust.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "6"
+      ]
+    },
+    "calculus": {
+      "name": "Calculus",
+      "rarity": "rare",
+      "type": "power",
+      "slots": [
+        "(6)"
+      ],
+      "text": "Gain 1 Strength this turn whenever you reroll.",
+      "upgraded": "Gain 2 Strength this turn whenever you reroll.",
+      "icon": "die",
+      "upgradedSlots": [
+        "(6)"
+      ]
+    },
+    "sidewall": {
+      "name": "Sidewall",
+      "rarity": "common",
+      "type": "skill",
+      "slots": [
+        "O"
+      ],
+      "text": "Gain 4 Block. On a 3, advance your closest unfinished Countdown by 2.",
+      "upgraded": "Gain 6 Block. On a 3, advance your closest unfinished Countdown by 2.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "O"
+      ]
+    },
+    "rivet-jab": {
+      "name": "Rivet Jab",
+      "rarity": "common",
+      "type": "attack",
+      "slots": [
+        "3+"
+      ],
+      "text": "Deal 5 damage. Gain 2 Block if you rerolled this turn.",
+      "upgraded": "Deal 7 damage. Gain 2 Block if you rerolled this turn.",
+      "icon": "blade",
+      "upgradedSlots": [
+        "3+"
+      ]
+    },
+    "anvil-feint": {
+      "name": "Anvil Feint",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "O"
+      ],
+      "text": "Deal 6 damage. Gain 3 Block if you completed a Countdown earlier this turn.",
+      "upgraded": "Deal 8 damage. Gain 3 Block if you completed a Countdown earlier this turn.",
+      "icon": "hammer",
+      "upgradedSlots": [
+        "O"
+      ]
+    },
+    "backstep": {
+      "name": "Backstep",
+      "rarity": "uncommon",
+      "type": "skill",
+      "slots": [
+        "3-"
+      ],
+      "text": "Gain 5 Block. On a 1, gain 1 reroll.",
+      "upgraded": "Gain 7 Block. On a 1, gain 1 reroll.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "3-"
+      ]
+    },
+    "tension-bar": {
+      "name": "Tension Bar",
+      "rarity": "uncommon",
+      "type": "skill",
+      "slots": [
+        "5+"
+      ],
+      "text": "If you have an unfinished Countdown, spend up to 4 Block in pairs. Advance your closest unfinished Countdown by the Block spent. Then gain 6 Block.",
+      "upgraded": "If you have an unfinished Countdown, spend up to 4 Block in pairs. Advance your closest unfinished Countdown by the Block spent. Then gain 8 Block.",
+      "icon": "split",
+      "upgradedSlots": [
+        "5+"
+      ]
+    },
+    "return-spring": {
+      "name": "Return Spring",
+      "rarity": "uncommon",
+      "type": "skill",
+      "slots": [
+        "4"
+      ],
+      "text": "Gain 4 Block. Return the die as a 2.",
+      "upgraded": "Gain 6 Block. Return the die as a 2.",
+      "icon": "split",
+      "upgradedSlots": [
+        "4"
+      ],
+      "exert": true
+    },
+    "heat-shield": {
+      "name": "Heat Shield",
+      "rarity": "uncommon",
+      "type": "skill",
+      "slots": [
+        "E"
+      ],
+      "text": "Gain 5 Block, plus 3 if you have temporary Strength.",
+      "upgraded": "Gain 7 Block, plus 3 if you have temporary Strength.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "E"
+      ]
+    },
+    "chisel-burst": {
+      "name": "Chisel Burst",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "6"
+      ],
+      "text": "Deal 4 damage to ALL enemies. Gain 1 reroll.",
+      "upgraded": "Deal 5 damage to ALL enemies. Gain 1 reroll.",
+      "icon": "hammer",
+      "upgradedSlots": [
+        "6"
+      ]
+    },
+    "weight-shift": {
+      "name": "Weight Shift",
+      "rarity": "uncommon",
+      "type": "skill",
+      "slots": [
+        "(7)"
+      ],
+      "text": "Gain 6 Block. Apply 1 Weak.",
+      "upgraded": "Gain 6 Block. Apply 1 Weak.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "(6)"
+      ]
+    },
+    "sledge-barrage": {
+      "name": "Sledge Barrage",
+      "rarity": "rare",
+      "type": "attack",
+      "slots": [
+        "5+",
+        "E"
+      ],
+      "text": "Deal 5 damage three times. Exhaust.",
+      "upgraded": "Deal 6 damage three times. Exhaust.",
+      "icon": "hammer",
+      "upgradedSlots": [
+        "5+",
+        "E"
+      ],
+      "oncePerBattle": true
+    },
+    "forged-mantle": {
+      "name": "Forged Mantle",
+      "rarity": "rare",
+      "type": "skill",
+      "slots": [
+        "(14)"
+      ],
+      "text": "Gain 3 Plating and 5 Block. Exhaust.",
+      "upgraded": "Gain 3 Plating and 5 Block. Exhaust.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "(11)"
+      ],
+      "oncePerBattle": true
+    },
+    "pressure-release": {
+      "name": "Pressure Release",
+      "rarity": "rare",
+      "type": "attack",
+      "slots": [
+        "(10)"
+      ],
+      "text": "Deal 7 damage to ALL enemies. Gain 1 reroll.",
+      "upgraded": "Deal 9 damage to ALL enemies. Gain 1 reroll.",
+      "icon": "spark",
+      "upgradedSlots": [
+        "(8)"
+      ]
+    },
+    "locksmiths-brace": {
+      "name": "Locksmith’s Brace",
+      "rarity": "rare",
+      "type": "skill",
+      "slots": [
+        "5",
+        "2-"
+      ],
+      "text": "Gain 9 Block. Return the lower die as a 6.",
+      "upgraded": "Gain 12 Block. Return the lower die as a 6.",
+      "icon": "hammer",
+      "upgradedSlots": [
+        "5",
+        "2-"
+      ],
+      "exert": true
+    },
+    "piston-engine": {
+      "name": "Piston Engine",
+      "rarity": "rare",
+      "type": "skill",
+      "slots": [
+        "E",
+        "E"
+      ],
+      "text": "For the rest of combat, your first Countdown completion each turn grants 1 reroll and 1 Strength this turn. Exhaust.",
+      "upgraded": "For the rest of combat, your first Countdown completion each turn grants 1 reroll and 2 Strength this turn. Exhaust.",
+      "icon": "split",
+      "upgradedSlots": [
+        "E",
+        "E"
+      ],
+      "oncePerBattle": true
+    },
+    "redline": {
+      "name": "Redline",
+      "rarity": "rare",
+      "type": "skill",
+      "slots": [
+        "E",
+        "O"
+      ],
+      "text": "Gain 6 Block and 2 Strength this turn. Exhaust.",
+      "upgraded": "Gain 6 Block and 3 Strength this turn. Exhaust.",
+      "icon": "flame",
+      "upgradedSlots": [
+        "E",
+        "O"
+      ],
+      "oncePerBattle": true
+    },
+    "sure-footing": {
+      "name": "Sure Footing",
+      "rarity": "common",
+      "type": "skill",
+      "slots": [
+        "3-"
+      ],
+      "text": "Gain 4 Block. Your next reroll this turn has a minimum result of 2.",
+      "upgraded": "Gain 6 Block. Your next reroll this turn has a minimum result of 2.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "3-"
+      ]
+    },
+    "close-the-gap": {
+      "name": "Close the Gap",
+      "rarity": "common",
+      "type": "attack",
+      "slots": [
+        "5-"
+      ],
+      "text": "Deal damage equal to the die’s value plus 1. Apply 1 Weak if you spent Block on a card earlier this turn.",
+      "upgraded": "Deal damage equal to the die’s value plus 3. Apply 1 Weak if you spent Block on a card earlier this turn.",
+      "icon": "blade",
+      "upgradedSlots": [
+        "5-"
+      ]
+    },
+    "true-edge": {
+      "name": "True Edge",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "O"
+      ],
+      "text": "Deal 5 damage. On a 3, apply 1 Vulnerable.",
+      "upgraded": "Deal 7 damage. On a 3, apply 1 Vulnerable.",
+      "icon": "blade",
+      "upgradedSlots": [
+        "O"
+      ]
+    },
+    "coil-clamp": {
+      "name": "Coil Clamp",
+      "rarity": "uncommon",
+      "type": "skill",
+      "slots": [
+        "2-"
+      ],
+      "text": "Gain 3 Block. If an earlier card granted Block this turn, advance your closest unfinished Countdown by the die’s value.",
+      "upgraded": "Gain 3 Block. If an earlier card granted Block this turn, advance your closest unfinished Countdown by the die’s value plus 1.",
+      "icon": "split",
+      "upgradedSlots": [
+        "2-"
+      ]
+    },
+    "quench-plate": {
+      "name": "Quench Plate",
+      "rarity": "uncommon",
+      "type": "skill",
+      "slots": [
+        "4+"
+      ],
+      "text": "Gain 6 Block, plus 2 if you spent Block on a card earlier this turn.",
+      "upgraded": "Gain 8 Block, plus 2 if you spent Block on a card earlier this turn.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "4+"
+      ]
+    },
+    "crimp-and-draw": {
+      "name": "Crimp and Draw",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "(6)"
+      ],
+      "text": "Deal 5 damage. Gain 1 reroll.",
+      "upgraded": "Deal 5 damage. Gain 1 reroll.",
+      "icon": "blade",
+      "upgradedSlots": [
+        "(5)"
+      ]
+    },
+    "calibrated-grip": {
+      "name": "Calibrated Grip",
+      "rarity": "uncommon",
+      "type": "skill",
+      "slots": [
+        "2-"
+      ],
+      "text": "Gain 2 Block. Your next reroll this turn also grants 1 Strength this turn.",
+      "upgraded": "Gain 2 Block. Your next reroll this turn also grants 2 Strength this turn.",
+      "icon": "die",
+      "upgradedSlots": [
+        "2-"
+      ]
+    },
+    "temper-cycle": {
+      "name": "Temper Cycle",
+      "rarity": "uncommon",
+      "type": "skill",
+      "slots": [
+        "6"
+      ],
+      "text": "Gain 4 Block and 1 reroll. Advance your closest unfinished Countdown by 2.",
+      "upgraded": "Gain 4 Block and 1 reroll. Advance your closest unfinished Countdown by 3.",
+      "icon": "split",
+      "upgradedSlots": [
+        "6"
+      ]
+    },
+    "ground-lance": {
+      "name": "Ground Lance",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "4+"
+      ],
+      "text": "Deal 7 damage. If you have temporary Strength, gain 3 Block.",
+      "upgraded": "Deal 9 damage. If you have temporary Strength, gain 3 Block.",
+      "icon": "blade",
+      "upgradedSlots": [
+        "4+"
+      ]
+    },
+    "calibration-press": {
+      "name": "Calibration Press",
+      "rarity": "rare",
+      "type": "skill",
+      "slots": [
+        "E",
+        "O"
+      ],
+      "text": "For the rest of combat, if your first reroll each turn changes the face, advance your closest unfinished Countdown by 2. Exhaust.",
+      "upgraded": "For the rest of combat, if your first reroll each turn changes the face, advance your closest unfinished Countdown by 3. Exhaust.",
+      "icon": "hammer",
+      "upgradedSlots": [
+        "E",
+        "O"
+      ],
+      "oncePerBattle": true
+    },
+    "guardbreak-forge": {
+      "name": "Guardbreak Forge",
+      "rarity": "rare",
+      "type": "attack",
+      "slots": [
+        "E",
+        "E"
+      ],
+      "text": "Spend up to 4 Block. Deal 9 damage plus the Block spent. If you spent 4 Block, apply 2 Vulnerable.",
+      "upgraded": "Spend up to 4 Block. Deal 12 damage plus the Block spent. If you spent 4 Block, apply 2 Vulnerable.",
+      "icon": "hammer",
+      "upgradedSlots": [
+        "E",
+        "E"
+      ]
+    },
+    "iron-shelter": {
+      "name": "Iron Shelter",
+      "rarity": "rare",
+      "type": "skill",
+      "slots": [
+        "5+"
+      ],
+      "text": "Gain 14 Block. If you have temporary Strength, gain 1 Reduce. Exhaust.",
+      "upgraded": "Gain 17 Block. If you have temporary Strength, gain 1 Reduce. Exhaust.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "5+"
+      ],
+      "oncePerBattle": true
+    },
+    "furnace-relay": {
+      "name": "Furnace Relay",
+      "rarity": "rare",
+      "type": "skill",
+      "slots": [
+        "(10)"
+      ],
+      "text": "For the rest of combat, after your first cast each turn that spends a six, gain 2 Block and 1 Strength this turn. Exhaust.",
+      "upgraded": "For the rest of combat, after your first cast each turn that spends a six, gain 2 Block and 1 Strength this turn. Exhaust.",
+      "icon": "flame",
+      "upgradedSlots": [
+        "(8)"
+      ],
+      "oncePerBattle": true
+    },
+    "bellows-guard": {
+      "name": "Bellows Guard",
+      "rarity": "common",
+      "type": "skill",
+      "slots": [
+        "2-"
+      ],
+      "text": "Gain 3 Block and 1 Strength this turn.",
+      "upgraded": "Gain 5 Block and 1 Strength this turn.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "2-"
+      ]
+    },
+    "furnace-pin": {
+      "name": "Furnace Pin",
+      "rarity": "common",
+      "type": "attack",
+      "slots": [
+        "4+"
+      ],
+      "text": "Deal 5 damage. On a 6, gain 5 Block.",
+      "upgraded": "Deal 7 damage. On a 6, gain 5 Block.",
+      "icon": "blade",
+      "upgradedSlots": [
+        "4+"
+      ]
+    },
+    "raking-cut": {
+      "name": "Raking Cut",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "E"
+      ],
+      "text": "Deal 2 damage twice. On a 2, gain 2 Block.",
+      "upgraded": "Deal 3 damage twice. On a 2, gain 2 Block.",
+      "icon": "blade",
+      "upgradedSlots": [
+        "E"
+      ]
+    },
+    "workbench": {
+      "name": "Workbench",
+      "rarity": "uncommon",
+      "type": "skill",
+      "slots": [
+        "2-"
+      ],
+      "text": "Gain 3 Block. You may discard one other uncommitted card.",
+      "upgraded": "Gain 3 Block. You may discard one other uncommitted card.",
+      "icon": "hammer",
+      "upgradedSlots": [
+        "3-"
+      ],
+      "exert": true,
+      "detail": "Cards with committed dice or Countdown progress cannot be discarded."
+    },
+    "forge-tongs": {
+      "name": "Forge Tongs",
+      "rarity": "uncommon",
+      "type": "skill",
+      "slots": [
+        "3-"
+      ],
+      "text": "Spend up to 2 Block. If you spent any, increase the die by that amount and return it. Then gain 3 Block.",
+      "upgraded": "Spend up to 2 Block. If you spent any, increase the die by that amount and return it. Then gain 4 Block.",
+      "icon": "hammer",
+      "upgradedSlots": [
+        "3-"
+      ],
+      "exert": true
+    },
+    "follow-through": {
+      "name": "Follow Through",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "2-"
+      ],
+      "text": "Deal 4 damage. Deal 4 more if you played another card using a six this turn.",
+      "upgraded": "Deal 4 damage. Deal 4 more if you played another card using a six this turn.",
+      "icon": "blade",
+      "upgradedSlots": [
+        "3-"
+      ]
+    },
+    "hilt-check": {
+      "name": "Hilt Check",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "E"
+      ],
+      "text": "Deal 3 damage. Apply 1 Weak.",
+      "upgraded": "Deal 5 damage. Apply 1 Weak.",
+      "icon": "brokenSword",
+      "upgradedSlots": [
+        "E"
+      ]
+    },
+    "safe-roll": {
+      "name": "Safe Roll",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "O"
+      ],
+      "text": "Deal 4 damage. Your next reroll this turn has a minimum result of 3.",
+      "upgraded": "Deal 4 damage. Your next reroll this turn has a minimum result of 4.",
+      "icon": "die",
+      "upgradedSlots": [
+        "O"
+      ]
+    },
+    "counterweight": {
+      "name": "Counterweight",
+      "rarity": "rare",
+      "type": "skill",
+      "slots": [
+        "E"
+      ],
+      "text": "If you have at least 3 Block, spend 3 to gain 1 Strength. Then gain 5 Block.",
+      "upgraded": "If you have at least 3 Block, spend 3 to gain 1 Strength. Then gain 7 Block.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "E"
+      ],
+      "exert": true
+    },
+    "pressure-bell": {
+      "name": "Pressure Bell",
+      "rarity": "rare",
+      "type": "skill",
+      "slots": [
+        "(8)"
+      ],
+      "text": "For the rest of combat, your first Countdown completion each turn applies 1 Vulnerable to your current target. Exhaust.",
+      "upgraded": "For the rest of combat, your first Countdown completion each turn applies 1 Vulnerable to your current target. Exhaust.",
+      "icon": "flame",
+      "upgradedSlots": [
+        "(6)"
+      ],
+      "oncePerBattle": true
+    },
+    "catch-tray": {
+      "name": "Catch Tray",
+      "rarity": "rare",
+      "type": "skill",
+      "slots": [
+        "E",
+        "O"
+      ],
+      "text": "For the rest of combat, your first reroll each turn also gives you a die showing 1. Exhaust.",
+      "upgraded": "For the rest of combat, your first reroll each turn also gives you a die showing 1. Exhaust.",
+      "icon": "die",
+      "upgradedSlots": [
+        "E"
+      ],
+      "oncePerBattle": true
+    },
+    "hot-rivet": {
+      "name": "Hot Rivet",
+      "rarity": "common",
+      "type": "skill",
+      "slots": [
+        "5"
+      ],
+      "text": "Gain 2 Block. Return the die as a 6.",
+      "upgraded": "Gain 4 Block. Return the die as a 6.",
+      "icon": "spark",
+      "upgradedSlots": [
+        "5"
+      ],
+      "exert": true
+    },
+    "fuse-strike": {
+      "name": "Fuse Strike",
+      "rarity": "common",
+      "type": "attack",
+      "slots": [
+        "(4)"
+      ],
+      "text": "Deal 6 damage.",
+      "upgraded": "Deal 8 damage.",
+      "icon": "flame",
+      "upgradedSlots": [
+        "(4)"
+      ]
+    },
+    "shield-hook": {
+      "name": "Shield Hook",
+      "rarity": "common",
+      "type": "attack",
+      "slots": [
+        "3-"
+      ],
+      "text": "Spend up to 3 Block. Deal damage equal to the die’s value plus twice the Block spent.",
+      "upgraded": "Spend up to 3 Block. Deal damage equal to the die’s value plus twice the Block spent.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "4-"
+      ]
+    },
+    "salvage-guard": {
+      "name": "Salvage Guard",
+      "rarity": "common",
+      "type": "skill",
+      "slots": [
+        "2-"
+      ],
+      "text": "Gain 4 Block. Gain 2 more if you rerolled this turn.",
+      "upgraded": "Gain 4 Block. Gain 2 more if you rerolled this turn.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "3-"
+      ]
+    },
+    "wide-arc": {
+      "name": "Wide Arc",
+      "rarity": "common",
+      "type": "attack",
+      "slots": [
+        "E"
+      ],
+      "text": "Deal 4 damage to all enemies.",
+      "upgraded": "Deal 5 damage to all enemies.",
+      "icon": "wind",
+      "upgradedSlots": [
+        "E"
+      ]
+    },
+    "tempered-edge": {
+      "name": "Tempered Edge",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "4+"
+      ],
+      "text": "Deal 6 damage. On a 6, apply 1 Weak.",
+      "upgraded": "Deal 8 damage. On a 6, apply 1 Weak.",
+      "icon": "blade",
+      "upgradedSlots": [
+        "4+"
+      ]
+    },
+    "signal-hammer": {
+      "name": "Signal Hammer",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "O"
+      ],
+      "text": "Deal 4 damage. Deal 5 more if you completed a Countdown this turn.",
+      "upgraded": "Deal 6 damage. Deal 5 more if you completed a Countdown this turn.",
+      "icon": "hammer",
+      "upgradedSlots": [
+        "O"
+      ]
+    },
+    "set-stance": {
+      "name": "Set Stance",
+      "rarity": "uncommon",
+      "type": "skill",
+      "slots": [
+        "O"
+      ],
+      "text": "Gain 4 Block. Gain 4 more if you gained Block from an earlier card play this turn.",
+      "upgraded": "Gain 6 Block. Gain 4 more if you gained Block from an earlier card play this turn.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "O"
+      ]
+    },
+    "riposte": {
+      "name": "Riposte",
+      "rarity": "rare",
+      "type": "skill",
+      "slots": [
+        "E"
+      ],
+      "text": "For the rest of combat, the first time each round you fully block an enemy attack, deal 6 damage to the attacker. Exhaust.",
+      "upgraded": "For the rest of combat, the first time each round you fully block an enemy attack, deal 8 damage to the attacker. Exhaust.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "E"
+      ],
+      "oncePerBattle": true
+    },
+    "second-spark": {
+      "name": "Second Spark",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "3+"
+      ],
+      "text": "Deal 4 damage plus 2 per reroll used this turn, up to 4 bonus damage.",
+      "upgraded": "Deal 6 damage plus 2 per reroll used this turn, up to 4 bonus damage.",
+      "icon": "spark",
+      "upgradedSlots": [
+        "3+"
+      ]
+    },
+    "clockwork-clamp": {
+      "name": "Clockwork Clamp",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "2-"
+      ],
+      "text": "Deal 3 damage. If you rerolled this turn, advance your closest unfinished Countdown by 3.",
+      "upgraded": "Deal 5 damage. If you rerolled this turn, advance your closest unfinished Countdown by 3.",
+      "icon": "split",
+      "upgradedSlots": [
+        "2-"
+      ],
+      "detail": "Targets the socket with the fewest pips remaining, breaking ties from left to right."
+    },
+    "bump": {
+      "name": "Bump",
+      "rarity": "basic",
+      "type": "skill",
+      "slots": [
+        "5-"
+      ],
+      "text": "Increase the die by 1.",
+      "upgraded": "Increase the die by 2, up to 6.",
+      "icon": "die",
+      "upgradedSlots": [
+        "5-"
+      ],
+      "upgradedReusable": 1
+    },
+    "sundering-strike": {
+      "name": "Sundering Strike",
+      "rarity": "basic",
+      "type": "attack",
+      "slots": [
+        "*"
+      ],
+      "text": "Deal damage equal to the die’s value. On a 6, apply 1 Vulnerable.",
+      "upgraded": "Deal damage equal to the die’s value. On a 6, apply 2 Vulnerable.",
+      "icon": "blade",
+      "upgradedSlots": [
+        "*"
+      ]
+    },
+    "anvil-drop": {
+      "name": "Anvil Drop",
+      "rarity": "rare",
+      "type": "attack",
+      "slots": [
+        "6",
+        "6"
+      ],
+      "text": "Deal 32 damage. Gain 6 Block.",
+      "upgraded": "Deal 40 damage. Gain 6 Block.",
+      "icon": "hammer",
+      "upgradedSlots": [
+        "6",
+        "6"
+      ]
+    },
+    "brace": {
+      "name": "Brace",
+      "rarity": "uncommon",
+      "type": "skill",
+      "slots": [
+        "E",
+        "E"
+      ],
+      "text": "Double your current Block. Exhaust.",
+      "upgraded": "Double your current Block. Exhaust.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "E"
+      ],
+      "oncePerBattle": true
+    },
+    "echo-gear": {
+      "name": "Echo Gear",
+      "rarity": "rare",
+      "type": "skill",
+      "slots": [
+        "(18)"
+      ],
+      "text": "For the rest of combat, committing a die to a countdown reduces another random unfinished countdown by the die’s value. Exhaust.",
+      "upgraded": "For the rest of combat, committing a die to a countdown reduces another random unfinished countdown by the die’s value. Exhaust.",
+      "icon": "split",
+      "upgradedSlots": [
+        "(12)"
+      ],
+      "oncePerBattle": true
+    },
+    "flint-wheel": {
+      "name": "Flint Wheel",
+      "rarity": "rare",
+      "type": "skill",
+      "slots": [
+        "**"
+      ],
+      "text": "For the rest of combat, whenever you reroll a die, deal 2 damage to the targeted enemy. Exhaust.",
+      "upgraded": "For the rest of combat, whenever you reroll a die, deal 3 damage to the targeted enemy. Exhaust.",
+      "icon": "spark",
+      "upgradedSlots": [
+        "**"
+      ],
+      "oncePerBattle": true
+    },
+    "furnace-guard": {
+      "name": "Furnace Guard",
+      "rarity": "common",
+      "type": "skill",
+      "slots": [
+        "6"
+      ],
+      "text": "Gain 12 Block.",
+      "upgraded": "Gain 15 Block.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "6"
+      ]
+    },
+    "guarded-cut": {
+      "name": "Guarded Cut",
+      "rarity": "common",
+      "type": "attack",
+      "slots": [
+        "4+"
+      ],
+      "text": "Deal 5 damage. Cast for free while you have at least 10 Block.",
+      "upgraded": "Deal 7 damage. Cast for free while you have at least 10 Block.",
+      "icon": "blade",
+      "upgradedSlots": [
+        "4+"
+      ],
+      "exert": true
+    },
+    "iron-charge": {
+      "name": "Iron Charge",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "(10)"
+      ],
+      "text": "Deal 15 damage. Cast early by paying 1 Block per point remaining.",
+      "upgraded": "Deal 15 damage. Cast early by paying 1 Block per point remaining.",
+      "icon": "blade",
+      "upgradedSlots": [
+        "(8)"
+      ]
+    },
+    "layered-plate": {
+      "name": "Layered Plate",
+      "rarity": "rare",
+      "type": "skill",
+      "slots": [
+        "6",
+        "6"
+      ],
+      "text": "Gain 6 Plating. Exhaust.",
+      "upgraded": "Gain 6 Plating. Exhaust.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "5+",
+        "5+"
+      ],
+      "oncePerBattle": true
+    },
+    "loaded-forge": {
+      "name": "Loaded Forge",
+      "rarity": "rare",
+      "type": "skill",
+      "slots": [
+        "6"
+      ],
+      "text": "For the rest of combat, gain 1 reroll whenever you cast using one or more sixes. Exhaust.",
+      "upgraded": "For the rest of combat, gain 2 rerolls whenever you cast using one or more sixes. Exhaust.",
+      "icon": "flame",
+      "upgradedSlots": [
+        "6"
+      ],
+      "oncePerBattle": true
+    },
+    "ratchet-guard": {
+      "name": "Ratchet Guard",
+      "rarity": "uncommon",
+      "type": "skill",
+      "slots": [],
+      "text": "Gain X Block. Gains 1 Block every time you reroll.",
+      "upgraded": "Gain X Block. Gains 2 Block every time you reroll.",
+      "icon": "shield",
+      "upgradedSlots": [],
+      "detail": "Starts at 0 and resets when cast."
+    },
+    "shieldbreaker": {
+      "name": "Shieldbreaker",
+      "rarity": "common",
+      "type": "attack",
+      "slots": [
+        "*"
+      ],
+      "text": "Deal damage equal to the die’s value plus 2. Gain Block equal to the enemy Block this hit removed.",
+      "upgraded": "Deal damage equal to the die’s value plus 4. Gain Block equal to the enemy Block this hit removed.",
+      "icon": "hammer",
+      "upgradedSlots": [
+        "*"
+      ]
+    },
+    "siege-engine": {
+      "name": "Siege Engine",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "(8)",
+        "(8)"
+      ],
+      "text": "Deal 12 damage. Gain 12 Block.",
+      "upgraded": "Deal 12 damage. Gain 12 Block.",
+      "icon": "hammer",
+      "upgradedSlots": [
+        "(6)",
+        "(6)"
+      ]
+    },
+    "spillover": {
+      "name": "Spillover",
+      "rarity": "rare",
+      "type": "skill",
+      "slots": [
+        "(10)"
+      ],
+      "text": "For the rest of combat, when a die overspends a countdown, deal damage to ALL enemies equal to the excess. Exhaust.",
+      "upgraded": "For the rest of combat, when a die overspends a countdown, deal damage to ALL enemies equal to the excess. Exhaust.",
+      "icon": "flame",
+      "upgradedSlots": [
+        "(6)"
+      ],
+      "oncePerBattle": true
+    },
+    "watchtower": {
+      "name": "Watchtower",
+      "rarity": "uncommon",
+      "type": "skill",
+      "slots": [
+        "(10)"
+      ],
+      "text": "For the rest of combat, gain 3 Block whenever you complete a countdown. Exhaust.",
+      "upgraded": "For the rest of combat, gain 4 Block whenever you complete a countdown. Exhaust.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "(10)"
+      ],
+      "oncePerBattle": true
+    },
+    "battering-ram": {
+      "name": "Battering Ram",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "**"
+      ],
+      "text": "Deal damage equal to twice your Block. Spend all your Block.",
+      "upgraded": "Deal damage equal to twice your Block. Spend all your Block.",
+      "icon": "hammer",
+      "upgradedSlots": [
+        "E"
+      ]
+    },
+    "battle-axe": {
+      "name": "Battle Axe",
+      "rarity": "common",
+      "type": "attack",
+      "slots": [
+        "4-"
+      ],
+      "text": "Deal damage equal to twice the die’s value.",
+      "upgraded": "Deal damage equal to twice the die’s value.",
+      "icon": "blade",
+      "upgradedSlots": [
+        "4-"
+      ]
+    },
+    "broadsword": {
+      "name": "Broadsword",
+      "rarity": "common",
+      "type": "attack",
+      "slots": [
+        "*"
+      ],
+      "text": "Deal damage equal to the die’s value plus 2.",
+      "upgraded": "Deal damage equal to the die’s value plus 3.",
+      "icon": "blade",
+      "upgradedSlots": [
+        "*"
+      ]
+    },
+    "buckler": {
+      "name": "Buckler",
+      "rarity": "common",
+      "type": "skill",
+      "slots": [
+        "(4)"
+      ],
+      "text": "Gain 6 Block.",
+      "upgraded": "Gain 8 Block.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "(4)"
+      ]
+    },
+    "blight": {
+      "name": "Blight",
+      "rarity": "rare",
+      "type": "skill",
+      "slots": [
+        "(24)"
+      ],
+      "text": "Double the enemy’s Poison.",
+      "upgraded": "Double the enemy’s Poison.",
+      "icon": "sap",
+      "upgradedSlots": [
+        "(18)"
+      ]
+    },
+    "candle": {
+      "name": "Candle",
+      "rarity": "uncommon",
+      "type": "skill",
+      "slots": [
+        "2+"
+      ],
+      "text": "Lose 1 HP. Decrease the die by 1.",
+      "upgraded": "Lose 1 HP. Increase the die by 1.",
+      "icon": "flame",
+      "upgradedSlots": [
+        "5-"
+      ],
+      "exert": true,
+      "reusable": true
+    },
+    "chocolate-cookie": {
+      "name": "Chocolate Cookie",
+      "rarity": "rare",
+      "type": "skill",
+      "slots": [
+        "(12)"
+      ],
+      "text": "Gain 1 Fury to repeat your next cast’s effect.",
+      "upgraded": "Gain 1 Fury to repeat your next cast’s effect.",
+      "icon": "fist",
+      "upgradedSlots": [
+        "(9)"
+      ]
+    },
+    "claw": {
+      "name": "Claw",
+      "rarity": "common",
+      "type": "attack",
+      "slots": [
+        "3-"
+      ],
+      "text": "Deal damage equal to the die’s value. Apply 1 Poison.",
+      "upgraded": "Deal damage equal to the die’s value. Apply 1 Poison.",
+      "icon": "blade",
+      "upgradedSlots": [
+        "5-"
+      ]
+    },
+    "copper-shield": {
+      "name": "Copper Shield",
+      "rarity": "rare",
+      "type": "skill",
+      "slots": [
+        "*"
+      ],
+      "text": "Gain Block equal to twice the die’s value. Exhaust.",
+      "upgraded": "Gain Block equal to triple the die’s value. Exhaust.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "*"
+      ],
+      "oncePerBattle": true
+    },
+    "crescent-moon-blade": {
+      "name": "Crescent Moon Blade",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "*"
+      ],
+      "text": "On even turns, deal damage equal to the die’s value. On odd turns, gain that much Block.",
+      "upgraded": "On even turns, deal damage equal to the die’s value plus 2. On odd turns, gain that much Block.",
+      "icon": "blade",
+      "upgradedSlots": [
+        "*"
+      ]
+    },
+    "crystal-sword": {
+      "name": "Crystal Sword",
+      "rarity": "rare",
+      "type": "attack",
+      "slots": [
+        "*"
+      ],
+      "text": "Deal damage equal to twice the die’s value. Exhaust.",
+      "upgraded": "Deal damage equal to triple the die’s value. Exhaust.",
+      "icon": "blade",
+      "upgradedSlots": [
+        "*"
+      ],
+      "oncePerBattle": true
+    },
+    "dagger": {
+      "name": "Dagger",
+      "rarity": "common",
+      "type": "attack",
+      "slots": [
+        "3-"
+      ],
+      "text": "Deal damage equal to the die’s value.",
+      "upgraded": "Deal damage equal to the die’s value plus 1.",
+      "icon": "blade",
+      "upgradedSlots": [
+        "3-"
+      ],
+      "reusable": true
+    },
+    "detonator": {
+      "name": "Detonator",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "E"
+      ],
+      "text": "Deal damage equal to the enemy’s current Poison.",
+      "upgraded": "Deal damage equal to the enemy’s current Poison.",
+      "icon": "spark",
+      "upgradedSlots": [
+        "*"
+      ]
+    },
+    "fireworks": {
+      "name": "Fireworks",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "E"
+      ],
+      "text": "Deal 1 damage per stack of status effects on the enemy.",
+      "upgraded": "Deal 2 damage per stack of status effects on the enemy.",
+      "icon": "spark",
+      "upgradedSlots": [
+        "E"
+      ]
+    },
+    "half-moon-charm": {
+      "name": "Half Moon Charm",
+      "rarity": "uncommon",
+      "type": "skill",
+      "slots": [
+        "(6)"
+      ],
+      "text": "Gain a die showing 6.",
+      "upgraded": "Gain a die showing 6.",
+      "icon": "die",
+      "upgradedSlots": [
+        "(4)"
+      ]
+    },
+    "iron-shield": {
+      "name": "Iron Shield",
+      "rarity": "common",
+      "type": "skill",
+      "slots": [
+        "*"
+      ],
+      "text": "Gain Block equal to the die’s value.",
+      "upgraded": "Gain Block equal to the die’s value plus 1.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "*"
+      ]
+    },
+    "juggling-ball": {
+      "name": "Juggling Ball",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "3-"
+      ],
+      "text": "Deal damage equal to the die’s value. Roll a die.",
+      "upgraded": "Deal damage equal to the die’s value. Roll a die.",
+      "icon": "die",
+      "upgradedSlots": [
+        "4-"
+      ],
+      "exert": true
+    },
+    "kite-shield": {
+      "name": "Kite Shield",
+      "rarity": "uncommon",
+      "type": "skill",
+      "slots": [
+        "(14)"
+      ],
+      "text": "Gain 8 Block.",
+      "upgraded": "Gain 8 Block.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "(10)"
+      ]
+    },
+    "last-stand": {
+      "name": "Last Stand",
+      "rarity": "rare",
+      "type": "skill",
+      "slots": [
+        "(12)"
+      ],
+      "text": "Survive your next lethal hit or HP loss at 1 HP. This protection cannot stack. Exhaust.",
+      "upgraded": "Survive your next lethal hit or HP loss at 1 HP. This protection cannot stack. Exhaust.",
+      "icon": "heart",
+      "upgradedSlots": [
+        "(9)"
+      ],
+      "oncePerBattle": true
+    },
+    "lightning-rod": {
+      "name": "Lightning Rod",
+      "rarity": "rare",
+      "type": "attack",
+      "slots": [
+        "**"
+      ],
+      "text": "While in hand, store HP lost. Deal damage equal to the stored amount, then clear it.",
+      "upgraded": "While in hand, store HP lost. Deal damage equal to the stored amount, then clear it.",
+      "icon": "spark",
+      "upgradedSlots": [
+        "E"
+      ]
+    },
+    "midnight-charm": {
+      "name": "Midnight Charm",
+      "rarity": "rare",
+      "type": "skill",
+      "slots": [
+        "(10)"
+      ],
+      "text": "Gain two dice showing 6.",
+      "upgraded": "Gain two dice showing 6.",
+      "icon": "die",
+      "upgradedSlots": [
+        "(5)"
+      ],
+      "exert": true
+    },
+    "nail-bat": {
+      "name": "Nail Bat",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "*"
+      ],
+      "text": "Deal damage equal to the die’s value plus 3. Lose 2 HP if in hand at the start of your turn.",
+      "upgraded": "Deal damage equal to the die’s value plus 3. Lose 2 HP if in hand at the start of your turn.",
+      "icon": "hammer",
+      "upgradedSlots": [
+        "*"
+      ]
+    },
+    "pea-shooter": {
+      "name": "Pea Shooter",
+      "rarity": "common",
+      "type": "attack",
+      "slots": [
+        "(5)"
+      ],
+      "text": "Deal 2 damage.",
+      "upgraded": "Deal 4 damage.",
+      "icon": "blade",
+      "upgradedSlots": [
+        "(5)"
+      ],
+      "reusable": true
+    },
+    "polar-star": {
+      "name": "Polar Star",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "5-"
+      ],
+      "text": "Deal damage equal to twice the die’s value. Even turns only.",
+      "upgraded": "Deal damage equal to twice the die’s value. Odd turns only.",
+      "icon": "spark",
+      "upgradedSlots": [
+        "5-"
+      ]
+    },
+    "quarterstaff": {
+      "name": "Quarterstaff",
+      "rarity": "common",
+      "type": "attack",
+      "slots": [
+        "E"
+      ],
+      "text": "Deal damage equal to the die’s value. On a 4, return the die.",
+      "upgraded": "Deal damage equal to the die’s value. On a 4, return the die.",
+      "icon": "blade",
+      "upgradedSlots": [
+        "*"
+      ],
+      "exert": true
+    },
+    "rusty-sword": {
+      "name": "Rusty Sword",
+      "rarity": "common",
+      "type": "attack",
+      "slots": [
+        "5-"
+      ],
+      "text": "Deal damage equal to the die’s value. Double it if below half HP.",
+      "upgraded": "Deal damage equal to the die’s value. Double it if below half HP.",
+      "icon": "blade",
+      "upgradedSlots": [
+        "5-"
+      ]
+    },
+    "scissors": {
+      "name": "Scissors",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "6"
+      ],
+      "text": "Deal 6 damage. Split the die into two dice totaling 6.",
+      "upgraded": "Deal 8 damage. Split the die into two dice totaling 6.",
+      "icon": "split",
+      "upgradedSlots": [
+        "6"
+      ],
+      "exert": true
+    },
+    "shield-bash": {
+      "name": "Shield Bash",
+      "rarity": "uncommon",
+      "type": "attack",
+      "slots": [
+        "E"
+      ],
+      "text": "Deal damage equal to your current Block.",
+      "upgraded": "Deal damage equal to your current Block.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "*"
+      ]
+    },
+    "sine-wave": {
+      "name": "Sine Wave",
+      "rarity": "uncommon",
+      "type": "skill",
+      "slots": [
+        "**"
+      ],
+      "text": "Increase the first die by 1. Decrease the second by 1. A 7 splits into a 6 and a 1. A 0 disappears.",
+      "upgraded": "Increase both dice by 1. Each 7 splits into a 6 and a 1.",
+      "icon": "split",
+      "upgradedSlots": [
+        "**"
+      ],
+      "exert": true
+    },
+    "singularity": {
+      "name": "Singularity",
+      "rarity": "uncommon",
+      "type": "skill",
+      "slots": [
+        "3+"
+      ],
+      "text": "Turn the die into a 1.",
+      "upgraded": "Turn the die into a 1.",
+      "icon": "die",
+      "upgradedSlots": [
+        "2+"
+      ],
+      "exert": true,
+      "reusable": true
+    },
+    "slingshot": {
+      "name": "Slingshot",
+      "rarity": "common",
+      "type": "attack",
+      "slots": [
+        "1"
+      ],
+      "text": "Deal 1 damage. Roll a die.",
+      "upgraded": "Deal 1 damage. Roll a die.",
+      "icon": "blade",
+      "upgradedSlots": [
+        "2-"
+      ],
+      "exert": true
+    },
+    "snake-eye-charm": {
+      "name": "Snake Eye Charm",
+      "rarity": "uncommon",
+      "type": "skill",
+      "slots": [
+        "(6)"
+      ],
+      "text": "Gain two dice showing 1.",
+      "upgraded": "Gain two dice showing 1.",
+      "icon": "die",
+      "upgradedSlots": [
+        "(3)"
+      ],
+      "exert": true
+    },
+    "thick-skin": {
+      "name": "Thick Skin",
+      "rarity": "uncommon",
+      "type": "skill",
+      "slots": [
+        "3-"
+      ],
+      "text": "Gain Block equal to the die’s value. Return the die.",
+      "upgraded": "Gain Block equal to the die’s value. Gain 1 Reduce. Return the die.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "3-"
+      ],
+      "exert": true
+    },
+    "toxic-ooze": {
+      "name": "Toxic Ooze",
+      "rarity": "common",
+      "type": "attack",
+      "slots": [
+        "*"
+      ],
+      "text": "Deal damage equal to the die’s value. On a 6, apply 2 Poison.",
+      "upgraded": "Deal damage equal to the die’s value. On a 6, apply 3 Poison.",
+      "icon": "sap",
+      "upgradedSlots": [
+        "*"
+      ]
+    },
+    "square-up": {
+      "name": "Square Up",
+      "rarity": "basic",
+      "type": "skill",
+      "slots": [
+        "*"
+      ],
+      "text": "Gain 3 Block, plus 2 if you already have Block.",
+      "upgraded": "Gain 5 Block, plus 2 if you already have Block.",
+      "icon": "shield",
+      "upgradedSlots": [
+        "*"
+      ]
+    },
+    "wind-up": {
+      "name": "Wind Up",
+      "rarity": "basic",
+      "type": "attack",
+      "slots": [
+        "(4)"
+      ],
+      "text": "Deal 4 damage. Advance your closest other unfinished Countdown by 1.",
+      "upgraded": "Deal 4 damage. Advance your closest other unfinished Countdown by 2.",
+      "icon": "split",
+      "upgradedSlots": [
+        "(4)"
+      ]
+    },
+    "warm-up": {
+      "name": "Warm Up",
+      "rarity": "basic",
+      "type": "attack",
+      "slots": [
+        "3-"
+      ],
+      "text": "Deal 2 damage. Gain 1 Strength this turn.",
+      "upgraded": "Deal 4 damage. Gain 1 Strength this turn.",
+      "icon": "fist",
+      "upgradedSlots": [
+        "3-"
+      ]
+    },
+    "do-over": {
+      "name": "Do Over",
+      "rarity": "basic",
+      "type": "skill",
+      "slots": [
+        "3-"
+      ],
+      "text": "Return the die. Gain 1 reroll.",
+      "upgraded": "Return the die. Gain 1 reroll.",
+      "icon": "reroll",
+      "upgradedSlots": [
+        "4-"
+      ],
+      "exert": true
+    },
+    "flex": {
+      "name": "Flex",
+      "rarity": "uncommon",
+      "type": "skill",
+      "slots": [
+        "5-"
+      ],
+      "text": "If you already have temporary Strength, gain 1 Strength for the rest of combat. Then gain 2 Strength this turn.",
+      "upgraded": "If you already have temporary Strength, gain 1 Strength for the rest of combat. Then gain 3 Strength this turn.",
+      "icon": "fist",
+      "upgradedSlots": [
+        "5-"
+      ]
+    }
+  },
+  "relics": {
+    "chemical": {
+      "name": "Chemical X",
+      "icon": "flame",
+      "rarity": "rare",
+      "text": "Dice in countdown slots count for 2 more."
+    },
+    "iron": {
+      "name": "Forge Seal",
+      "icon": "fist",
+      "rarity": "common",
+      "text": "Start combat with 1 Strength."
+    },
+    "leather": {
+      "name": "Cinder Wrap",
+      "icon": "wind",
+      "rarity": "common",
+      "text": "Start combat with 1 Dexterity."
+    },
+    "heart": {
+      "name": "Basalt Heart",
+      "icon": "heart",
+      "rarity": "rare",
+      "text": "Gain 10 maximum and current HP."
+    },
+    "spark": {
+      "name": "Ash Bell",
+      "icon": "spark",
+      "rarity": "rare",
+      "text": "Deal 3 damage to all enemies at the start of every turn."
+    },
+    "thorns": {
+      "name": "Briar Clasp",
+      "icon": "blade",
+      "rarity": "uncommon",
+      "text": "Start combat with 3 Thorns."
+    },
+    "cycle": {
+      "name": "Winding Key",
+      "icon": "split",
+      "rarity": "uncommon",
+      "text": "Gain 1 extra reroll every third turn."
+    },
+    "dice": {
+      "name": "Kiln Die",
+      "icon": "die",
+      "rarity": "uncommon",
+      "text": "Roll 1 extra die every third turn."
+    },
+    "bulwark": {
+      "name": "Doorplate",
+      "icon": "shield",
+      "rarity": "common",
+      "text": "Start combat with 5 Block."
+    },
+    "balm": {
+      "name": "Mallow Salve",
+      "icon": "heart",
+      "rarity": "common",
+      "text": "Heal 2 HP at the start of combat."
+    },
+    "bramble": {
+      "name": "Bramble Cuff",
+      "icon": "blade",
+      "rarity": "common",
+      "text": "Start combat with 2 Thorns."
+    },
+    "volley": {
+      "name": "Flash Powder",
+      "icon": "spark",
+      "rarity": "uncommon",
+      "text": "Deal 4 damage to all enemies at combat opening."
+    },
+    "scales": {
+      "name": "Tin Scales",
+      "icon": "shield",
+      "rarity": "uncommon",
+      "text": "Start combat with 2 Plating. Gain Block equal to Plating each turn. Lose 1 Plating per enemy hit that costs HP."
+    },
+    "hush": {
+      "name": "Mute Chime",
+      "icon": "wind",
+      "rarity": "common",
+      "text": "Apply 1 Weak to all enemies at combat opening."
+    },
+    "fracture": {
+      "name": "Glass Awl",
+      "icon": "sap",
+      "rarity": "common",
+      "text": "Apply 1 Vulnerable to all enemies at combat opening."
+    },
+    "footing": {
+      "name": "Creekstone",
+      "icon": "wind",
+      "rarity": "common",
+      "text": "Start combat with 1 Dexterity."
+    },
+    "tendon": {
+      "name": "Drawspring",
+      "icon": "fist",
+      "rarity": "common",
+      "text": "Start combat with 1 Strength."
+    },
+    "opening": {
+      "name": "Knucklebone",
+      "icon": "die",
+      "rarity": "uncommon",
+      "text": "Roll 1 extra die on the first turn of combat."
+    },
+    "polish": {
+      "name": "Sun Polish",
+      "icon": "spark",
+      "rarity": "rare",
+      "text": "Temporarily upgrade the first hand of each combat."
+    },
+    "rhythm": {
+      "name": "Triplet Drum",
+      "icon": "die",
+      "rarity": "uncommon",
+      "text": "Roll 1 extra die every third turn."
+    },
+    "patience": {
+      "name": "Stillwater Bowl",
+      "icon": "die",
+      "rarity": "uncommon",
+      "text": "Roll 1 extra die after a turn without an attack."
+    },
+    "ricochet": {
+      "name": "Skipping Flint",
+      "icon": "blade",
+      "rarity": "uncommon",
+      "text": "Every third attack played in one turn deals 3 damage to a random living enemy."
+    },
+    "reserve": {
+      "name": "Dice Satchel",
+      "icon": "deck",
+      "rarity": "rare",
+      "text": "Carry all unused dice into the next turn with their pips. Their statuses clear."
+    },
+    "marrow": {
+      "name": "Marrow Seed",
+      "icon": "heart",
+      "rarity": "uncommon",
+      "text": "Gain 7 maximum and current HP."
+    },
+    "stitches": {
+      "name": "Silverspun Thread",
+      "icon": "split",
+      "rarity": "common",
+      "text": "Upgrade two random eligible skills on pickup."
+    },
+    "whetstone": {
+      "name": "Emery Wheel",
+      "icon": "blade",
+      "rarity": "common",
+      "text": "Upgrade two random eligible attacks on pickup."
+    },
+    "windfall": {
+      "name": "Bailiff’s Purse",
+      "icon": "relic",
+      "rarity": "rare",
+      "text": "Gain 150 gold on pickup."
+    },
+    "bounty": {
+      "name": "Tally Bead",
+      "icon": "relic",
+      "rarity": "common",
+      "text": "Gain 5 extra gold on normal and elite wins."
+    },
+    "bedroll": {
+      "name": "Wool Roll",
+      "icon": "flame",
+      "rarity": "common",
+      "text": "Heal 5 extra HP when resting at a campfire."
+    },
+    "emberCore": {
+      "name": "Ember Core",
+      "icon": "die",
+      "rarity": "boss",
+      "text": "Roll 1 extra die in every opening roll."
+    },
+    "forgeCore": {
+      "name": "Forge Core",
+      "icon": "die",
+      "rarity": "boss",
+      "text": "Roll 1 extra die in every opening roll."
+    }
+  },
+  "statuses": {
+    "cursed": {
+      "name": "Cursed",
+      "target": "card",
+      "mark": "✦",
+      "text": "This card has a 50% chance to fizzle when cast. Committed dice are spent."
+    },
+    "cardBurn": {
+      "name": "Card Burn",
+      "target": "card",
+      "mark": "♨",
+      "text": "Take 2 damage when you play this card."
+    },
+    "stunned": {
+      "name": "Stunned",
+      "target": "card",
+      "mark": "⚡",
+      "text": "Spend any die in the overlay socket to unlock this card."
+    },
+    "frozen": {
+      "name": "Frozen",
+      "target": "die",
+      "mark": "❄",
+      "text": "This die was turned into a visible 1. Reroll to clear Frozen."
+    },
+    "blind": {
+      "name": "Blind",
+      "target": "die",
+      "mark": "?",
+      "text": "Pips are hidden. An attempted commitment that fails the socket rule discards the card and its committed dice."
+    },
+    "dieBurn": {
+      "name": "Die Burn",
+      "target": "die",
+      "mark": "♨",
+      "text": "Take 2 damage when you commit this die. Block absorbs it first."
+    },
+    "ghost": {
+      "name": "Ghost",
+      "target": "die",
+      "mark": "◇",
+      "text": "Committing this die to a card gives it Exhaust for this combat, even through a reshuffle."
+    }
+  },
+  "enemyPowers": {
+    "artifact": [
+      "Ward",
+      "Negates an incoming debuff per stack."
+    ],
+    "asleep": [
+      "Asleep",
+      "Wakes on HP loss or when the timer ends."
+    ],
+    "dampen": [
+      "Dampening",
+      "Your card upgrades are suppressed until this foe is defeated."
+    ],
+    "burrowed": [
+      "Burrowed",
+      "Keeps Block. Breaking the Block interrupts its next move."
+    ],
+    "curl": [
+      "Curl Up",
+      "Gains Block the first time it is hurt."
+    ],
+    "crabRage": [
+      "Rage",
+      "Gains Strength and Block when its partner falls."
+    ],
+    "enrage": [
+      "Enrage",
+      "Gains Strength when you cast a Skill."
+    ],
+    "flutter": [
+      "Flutter",
+      "Takes half attack damage. Attack hits remove stacks. Losing the last stack interrupts its move."
+    ],
+    "hardened": [
+      "Hard Shell",
+      "Caps total HP loss each player turn."
+    ],
+    "hive": [
+      "Hive",
+      "An attack hit puts a temporary obstruction in your draw pile."
+    ],
+    "hatched": [
+      "Hatched",
+      "The hatchling attacks each turn."
+    ],
+    "imbalance": [
+      "Off Balance",
+      "Blocking every hit of its move interrupts its next attack."
+    ],
+    "intangible": [
+      "Intangible",
+      "Limits damage and HP loss to 1 per instance."
+    ],
+    "minion": [
+      "Minion",
+      "Leaves when its leader is defeated."
+    ],
+    "plating": [
+      "Plating",
+      "Gains Block each turn. Plating wears away over time."
+    ],
+    "ravenous": [
+      "Ravenous",
+      "Gains Strength and loses its next move when an ally dies."
+    ],
+    "reattach": [
+      "Reattach",
+      "Returns after two enemy turns while another segment survives."
+    ],
+    "illusion": [
+      "Illusion",
+      "Reappears on the next enemy turn while its summoner survives."
+    ],
+    "ritual": [
+      "Ritual",
+      "Gains Strength at the end of its turn."
+    ],
+    "strengthOnReroll": [
+      "Strength on Reroll",
+      "Gains this much Strength each time you reroll a die. This Strength lasts through its next turn."
+    ],
+    "loseStrength": [
+      "Lose Strength",
+      "Loses this much Strength at the end of its turn.",
+      "hex"
+    ],
+    "capHit": [
+      "Chitin",
+      "Caps each instance of damage or HP loss."
+    ],
+    "skittish": [
+      "Skittish",
+      "Gains Block when first attacked each turn."
+    ],
+    "slippery": [
+      "Slippery",
+      "The next HP losses are reduced to 1."
+    ],
+    "slow": [
+      "Slow",
+      "Takes more damage from attacks for each card cast this turn."
+    ],
+    "soar": [
+      "Soaring",
+      "Takes half damage from attacks until it lands."
+    ],
+    "steam": [
+      "Steam",
+      "On defeat, explodes at the end of your next turn."
+    ],
+    "stock": [
+      "Stock",
+      "A reserve takes its place when it falls."
+    ],
+    "suck": [
+      "Siphon",
+      "Gains Strength when an attack makes you lose HP."
+    ],
+    "thorns": [
+      "Thorns",
+      "Deals damage back when hit by an attack."
+    ],
+    "vigor": [
+      "Vigor",
+      "Adds damage to its next attack."
+    ],
+    "rampart": [
+      "Rampart",
+      "Gives its partner Block at the start of your turn."
+    ],
+    "plow": [
+      "Break Point",
+      "Loses its Strength and is interrupted below half HP."
+    ],
+    "shriek": [
+      "Break Point",
+      "Its next move is interrupted below half HP."
+    ],
+    "shrinkAura": [
+      "Shrinking",
+      "Your attacks deal 30% less damage while this foe is alive."
+    ],
+    "nemesis": [
+      "Phase Shift",
+      "Becomes Intangible after alternating enemy turns."
+    ],
+    "woundOnHit": [
+      "Barbs",
+      "Adds an obstruction when an attack makes you lose HP."
+    ],
+    "slumber": [
+      "Slumber",
+      "Wakes after a set number of turns or hits that cost HP."
+    ],
+    "hex": [
+      "Hex",
+      "Unspent cards are exhausted at the end of your turn."
+    ],
+    "galvanic": [
+      "Galvanic",
+      "Casting a Power while this foe lives costs HP."
+    ],
+    "vital": [
+      "Tainted Skills",
+      "Casting a Skill adds damage to incoming enemy attacks until your next turn."
+    ],
+    "infestation": [
+      "Infested",
+      "Summons a parasite when defeated."
+    ],
+    "countdown": [
+      "Escape Artist",
+      "The foe plans to escape."
+    ],
+    "thievery": [
+      "Thievery",
+      "Can steal gold until it is defeated."
+    ],
+    "flank": [
+      "Flanking",
+      "Its attacks hit harder while you target its partner."
+    ],
+    "paperCuts": [
+      "Paper Cuts",
+      "Unblocked attacks reduce your maximum HP."
+    ],
+    "sandpit": [
+      "Sinkhole",
+      "Defeat this foe before the countdown ends."
+    ],
+    "intensity": [
+      "Intensity",
+      "The next decay attack affects more dice."
+    ]
+  },
+  "playerPowers": {
+    "frail": [
+      "Frail",
+      "Cards grant 25% less Block."
+    ],
+    "vulnerable": [
+      "Vulnerable",
+      "Enemy attacks deal 50% more damage."
+    ],
+    "ringing": [
+      "Ringing",
+      "Limits the number of cards you can cast each turn."
+    ],
+    "smog": [
+      "Smog",
+      "Limits the number of Skills you can cast each turn."
+    ],
+    "tender": [
+      "Tender",
+      "Casting a card reduces your Strength and Dexterity for this turn."
+    ],
+    "bound": [
+      "Bound",
+      "The next cards drawn each turn need a die to unlock."
+    ],
+    "tainted": [
+      "Tainted",
+      "Enemy attacks deal extra damage until your next turn."
+    ]
+  },
+  "obstructions": {
+    "debris": [
+      "Debris",
+      "Occupies a hand slot for this turn, then goes to your discard pile."
+    ],
+    "cinders": [
+      "Cinders",
+      "Deals damage at the end of your turn, then goes to your discard pile."
+    ],
+    "infection": [
+      "Infection",
+      "Deals 1 damage at the end of your turn, then goes to your discard pile."
+    ],
+    "hex": [
+      "Hexed Scrawl",
+      "Occupies a hand slot for this turn, then disappears."
+    ]
+  },
+  "characters": {
+    "brock": {
+      "name": "Brock",
+      "archetype": "Block",
+      "traitTag": "hearty",
+      "icon": "shield",
+      "starter": "square-up",
+      "relics": [],
+      "base": [
+        "close-the-gap",
+        "shield-hook",
+        "guarded-cut",
+        "shieldbreaker",
+        "return-spring",
+        "workbench",
+        "forge-tongs",
+        "set-stance",
+        "guardbreak-forge",
+        "riposte",
+        "copper-shield"
+      ],
+      "unlocks": [
+        "brace",
+        "quench-plate",
+        "shield-bash",
+        "shields"
+      ]
+    },
+    "candice": {
+      "name": "Candice",
+      "archetype": "Countdown",
+      "traitTag": "composed",
+      "icon": "split",
+      "starter": "wind-up",
+      "relics": [],
+      "base": [
+        "fuse-strike",
+        "buckler",
+        "weight-shift",
+        "forged-mantle",
+        "pressure-bell",
+        "spillover",
+        "last-stand"
+      ],
+      "unlocks": [
+        "signal-hammer",
+        "siege-engine",
+        "boulder",
+        "echo-gear"
+      ]
+    },
+    "max": {
+      "name": "Max",
+      "archetype": "Strength",
+      "traitTag": "resourceful",
+      "icon": "fist",
+      "starter": "warm-up",
+      "relics": [],
+      "base": [
+        "bellows-guard",
+        "wide-arc",
+        "battle-axe",
+        "true-edge",
+        "hilt-check",
+        "sledge-barrage",
+        "crystal-sword",
+        "jab",
+        "uppercut"
+      ],
+      "unlocks": [
+        "raking-cut",
+        "rapid",
+        "flex",
+        "angry"
+      ]
+    },
+    "felix": {
+      "name": "Felix",
+      "archetype": "Sixes",
+      "traitTag": "analytical",
+      "icon": "die",
+      "starter": "bump",
+      "relics": [],
+      "base": [
+        "furnace-guard",
+        "hammer",
+        "half-moon-charm",
+        "whirlwind",
+        "layered-plate"
+      ],
+      "unlocks": [
+        "follow-through",
+        "tempered-edge",
+        "scissors",
+        "anvil-drop"
+      ]
+    },
+    "riley": {
+      "name": "Riley",
+      "archetype": "Rerolls",
+      "traitTag": "empathetic",
+      "icon": "reroll",
+      "starter": "do-over",
+      "relics": [],
+      "base": [
+        "slingshot",
+        "quick",
+        "dash",
+        "backstep",
+        "catch-tray"
+      ],
+      "unlocks": [
+        "safe-roll",
+        "second-spark",
+        "juggling-ball",
+        "flint-wheel"
+      ]
+    }
+  },
+  "pairs": {
+    "brock-candice": {
+      "ids": [
+        "brock",
+        "candice"
+      ],
+      "cards": [
+        "sidewall",
+        "anvil-feint",
+        "tension-bar",
+        "coil-clamp",
+        "iron-charge",
+        "watchtower"
+      ]
+    },
+    "brock-max": {
+      "ids": [
+        "brock",
+        "max"
+      ],
+      "cards": [
+        "heat-shield",
+        "ground-lance",
+        "iron-shelter",
+        "counterweight",
+        "redline"
+      ]
+    },
+    "brock-felix": {
+      "ids": [
+        "brock",
+        "felix"
+      ],
+      "cards": [
+        "furnace-pin",
+        "hot-rivet",
+        "locksmiths-brace"
+      ]
+    },
+    "brock-riley": {
+      "ids": [
+        "brock",
+        "riley"
+      ],
+      "cards": [
+        "rivet-jab",
+        "sure-footing",
+        "salvage-guard",
+        "ratchet-guard"
+      ]
+    },
+    "candice-max": {
+      "ids": [
+        "candice",
+        "max"
+      ],
+      "cards": [
+        "piston-engine"
+      ]
+    },
+    "candice-felix": {
+      "ids": [
+        "candice",
+        "felix"
+      ],
+      "cards": [
+        "midnight-charm",
+        "temper-cycle"
+      ]
+    },
+    "candice-riley": {
+      "ids": [
+        "candice",
+        "riley"
+      ],
+      "cards": [
+        "clockwork-clamp",
+        "calibration-press",
+        "crimp-and-draw",
+        "pressure-release"
+      ]
+    },
+    "max-felix": {
+      "ids": [
+        "max",
+        "felix"
+      ],
+      "cards": [
+        "furnace-relay"
+      ]
+    },
+    "max-riley": {
+      "ids": [
+        "max",
+        "riley"
+      ],
+      "cards": [
+        "calibrated-grip"
+      ]
+    },
+    "felix-riley": {
+      "ids": [
+        "felix",
+        "riley"
+      ],
+      "cards": [
+        "chisel-burst",
+        "loaded-forge"
+      ]
+    }
+  },
+  "party": {
+    "sharedDeck": [
+      "strike",
+      "strike",
+      "strike",
+      "defend",
+      "defend",
+      "defend"
+    ],
+    "sharedRelics": [
+      "chemical",
+      "iron",
+      "leather",
+      "heart",
+      "spark",
+      "thorns",
+      "cycle",
+      "dice",
+      "bulwark",
+      "balm",
+      "bramble",
+      "volley",
+      "scales",
+      "hush",
+      "fracture",
+      "footing",
+      "tendon",
+      "opening",
+      "polish",
+      "rhythm",
+      "patience",
+      "ricochet",
+      "reserve",
+      "marrow",
+      "stitches",
+      "whetstone",
+      "windfall",
+      "bounty",
+      "bedroll"
+    ]
+  },
+  "legacyCharacters": {
+    "knight": {
+      "name": "Ember Knight",
+      "icon": "flame",
+      "starters": [
+        "strike",
+        "strike",
+        "strike",
+        "strike",
+        "defend",
+        "defend",
+        "defend",
+        "defend",
+        "bash"
+      ],
+      "offers": [
+        "splitter",
+        "hammer",
+        "sand",
+        "balanced",
+        "lucky",
+        "uppercut",
+        "jab",
+        "quick",
+        "dash",
+        "immolate",
+        "increment",
+        "whirlwind",
+        "reset",
+        "rapid",
+        "boulder",
+        "angry",
+        "shields",
+        "impervious",
+        "calculus"
+      ]
+    },
+    "warrior": {
+      "name": "Warrior",
+      "icon": "shield",
+      "starters": [
+        "strike",
+        "strike",
+        "strike",
+        "strike",
+        "defend",
+        "defend",
+        "defend",
+        "defend",
+        "bump",
+        "sundering-strike"
+      ],
+      "offers": [
+        "sidewall",
+        "rivet-jab",
+        "anvil-feint",
+        "backstep",
+        "tension-bar",
+        "return-spring",
+        "heat-shield",
+        "chisel-burst",
+        "weight-shift",
+        "sledge-barrage",
+        "forged-mantle",
+        "pressure-release",
+        "locksmiths-brace",
+        "piston-engine",
+        "redline",
+        "sure-footing",
+        "close-the-gap",
+        "true-edge",
+        "coil-clamp",
+        "quench-plate",
+        "crimp-and-draw",
+        "calibrated-grip",
+        "temper-cycle",
+        "ground-lance",
+        "calibration-press",
+        "guardbreak-forge",
+        "iron-shelter",
+        "furnace-relay",
+        "bellows-guard",
+        "furnace-pin",
+        "raking-cut",
+        "workbench",
+        "forge-tongs",
+        "follow-through",
+        "hilt-check",
+        "safe-roll",
+        "counterweight",
+        "pressure-bell",
+        "catch-tray",
+        "hot-rivet",
+        "fuse-strike",
+        "shield-hook",
+        "salvage-guard",
+        "wide-arc",
+        "tempered-edge",
+        "signal-hammer",
+        "set-stance",
+        "riposte",
+        "second-spark",
+        "clockwork-clamp",
+        "anvil-drop",
+        "brace",
+        "echo-gear",
+        "flint-wheel",
+        "furnace-guard",
+        "guarded-cut",
+        "iron-charge",
+        "layered-plate",
+        "loaded-forge",
+        "ratchet-guard",
+        "shieldbreaker",
+        "siege-engine",
+        "spillover",
+        "watchtower",
+        "battle-axe",
+        "buckler",
+        "copper-shield",
+        "crystal-sword",
+        "half-moon-charm",
+        "juggling-ball",
+        "last-stand",
+        "midnight-charm",
+        "scissors",
+        "shield-bash",
+        "slingshot",
+        "quick",
+        "dash",
+        "hammer",
+        "whirlwind",
+        "shields"
+      ]
+    }
+  },
+  "events": {
+    "toll-furnace": {
+      "name": "The Toll Furnace",
+      "text": "An iron furnace still burns. A card lies beyond its mouth.",
+      "options": [
+        [
+          "Reach in",
+          "Lose 6 HP. Choose an upgraded uncommon.",
+          "event-uncommon"
+        ],
+        [
+          "Pass by",
+          "",
+          "leave"
+        ]
+      ]
+    },
+    "ashen-cistern": {
+      "name": "An Ashen Cistern",
+      "text": "A basin holds rainwater beneath a blanket of ash.",
+      "options": [
+        [
+          "Drink",
+          "Heal 12 HP.",
+          "heal"
+        ],
+        [
+          "Search the drain",
+          "Choose a common card.",
+          "event-common"
+        ]
+      ]
+    },
+    "hungry-mold": {
+      "name": "The Hungry Mold",
+      "text": "Two halves of a casting mold chatter in the draft.",
+      "options": [
+        [
+          "Feed it",
+          "Transform one card.",
+          "event-transform"
+        ],
+        [
+          "Pass by",
+          "",
+          "leave"
+        ]
+      ]
+    },
+    "hammer-in-the-wall": {
+      "name": "A Hammer in the Wall",
+      "text": "A smith’s hammer hangs from a chain bolted into cracked stone.",
+      "options": [
+        [
+          "Use the hammer",
+          "Upgrade one card.",
+          "event-upgrade"
+        ],
+        [
+          "Break the chain",
+          "Lose 3 HP. Upgrade two random cards.",
+          "event-double"
+        ]
+      ]
+    },
+    "thin-bridge": {
+      "name": "The Thin Bridge",
+      "text": "An old bridge sags over the warm dark.",
+      "options": [
+        [
+          "Lighten your pack",
+          "Remove one card.",
+          "event-remove"
+        ],
+        [
+          "Take the stairs",
+          "Heal 7 HP.",
+          "small-heal"
+        ]
+      ]
+    },
+    "silent-broker": {
+      "name": "The Silent Broker",
+      "text": "A masked broker places three objects on a slab.",
+      "options": [
+        [
+          "Make a trade",
+          "Lose 5 HP. Choose a relic.",
+          "event-relic"
+        ],
+        [
+          "Pass by",
+          "",
+          "leave"
+        ]
+      ]
+    },
+    "cinders-in-the-wall": {
+      "name": "Cinders in the Wall",
+      "text": "Three etched cards turn in the heat above a cracked vent.",
+      "options": [
+        [
+          "Take a card",
+          "Choose a card.",
+          "event-reward"
+        ],
+        [
+          "Seal the vent",
+          "Heal 8 HP.",
+          "vent-heal"
+        ]
+      ]
+    },
+    "parish-recover-the-cloth": {
+      "name": "Recover the Cloth",
+      "act": 1,
+      "text": "Something moves beneath the parish flood. A dry stair offers a way around.",
+      "options": [
+        [
+          "Enter combat",
+          "Fight the awaiting creature or formation.",
+          "fight:parish-recover-the-cloth"
+        ],
+        [
+          "Walk away",
+          "",
+          "leave"
+        ]
+      ]
+    },
+    "parish-escort-the-litter": {
+      "name": "Escort the Litter",
+      "act": 1,
+      "text": "Something moves beneath the parish flood. A dry stair offers a way around.",
+      "options": [
+        [
+          "Enter combat",
+          "Fight the awaiting creature or formation.",
+          "fight:parish-escort-the-litter"
+        ],
+        [
+          "Walk away",
+          "",
+          "leave"
+        ]
+      ]
+    },
+    "archive-oath-fired": {
+      "name": "Oath Fired",
+      "act": 2,
+      "text": "An open record names you as the next witness. The aisle beside it is clear.",
+      "options": [
+        [
+          "Enter combat",
+          "Fight the awaiting creature or formation.",
+          "fight:archive-oath-fired"
+        ],
+        [
+          "Walk away",
+          "",
+          "leave"
+        ]
+      ]
+    },
+    "archive-seat-by-choice": {
+      "name": "Seat by Choice",
+      "act": 2,
+      "text": "An open record names you as the next witness. The aisle beside it is clear.",
+      "options": [
+        [
+          "Enter combat",
+          "Fight the awaiting creature or formation.",
+          "fight:archive-seat-by-choice"
+        ],
+        [
+          "Walk away",
+          "",
+          "leave"
+        ]
+      ]
+    },
+    "moon-the-cup-wager": {
+      "name": "The Cup Wager",
+      "act": 3,
+      "text": "A silhouette pulls against the tide. You can stay on higher ground.",
+      "options": [
+        [
+          "Enter combat",
+          "Fight the awaiting creature or formation.",
+          "fight:moon-the-cup-wager"
+        ],
+        [
+          "Walk away",
+          "",
+          "leave"
+        ]
+      ]
+    },
+    "moon-trial-of-the-ill-knot": {
+      "name": "Trial of the Ill Knot",
+      "act": 3,
+      "text": "A silhouette pulls against the tide. You can stay on higher ground.",
+      "options": [
+        [
+          "Enter combat",
+          "Fight the awaiting creature or formation.",
+          "fight:moon-trial-of-the-ill-knot"
+        ],
+        [
+          "Walk away",
+          "",
+          "leave"
+        ]
+      ]
+    }
+  },
+  "balance": {
+    "progression": {
+      "options": {
+        "growth": {
+          "label": "Growth",
+          "steps": [
+            0,
+            20,
+            40,
+            60,
+            80,
+            100
+          ],
+          "unit": "%"
+        },
+        "skips": {
+          "label": "Skips",
+          "steps": [
+            0,
+            2,
+            4,
+            6,
+            8,
+            10
+          ]
+        },
+        "infiniteSkips": {
+          "label": "Infinite Skips",
+          "steps": [
+            false,
+            true
+          ],
+          "checkbox": true
+        },
+        "rerolls": {
+          "label": "Rerolls",
+          "steps": [
+            0,
+            2,
+            4,
+            6,
+            8,
+            10
+          ]
+        },
+        "bans": {
+          "label": "Bans",
+          "steps": [
+            0,
+            2,
+            4,
+            6,
+            8,
+            10
+          ]
+        },
+        "maxHpBonus": {
+          "label": "Additional Max HP",
+          "steps": [
+            0,
+            5,
+            10,
+            15,
+            20,
+            25
+          ]
+        },
+        "handSizeBonus": {
+          "label": "Additional Hand Slots",
+          "steps": [
+            0,
+            1,
+            2
+          ]
+        },
+        "victoryHeal": {
+          "label": "HP gained after combat",
+          "steps": [
+            0,
+            2,
+            4,
+            6
+          ]
+        },
+        "goldGain": {
+          "label": "Gold Gain",
+          "steps": [
+            0,
+            20,
+            40,
+            60,
+            80,
+            100
+          ],
+          "unit": "%"
+        }
+      },
+      "fightXp": [
+        {
+          "normal": 40,
+          "elite": 65,
+          "boss": 105
+        },
+        {
+          "normal": 60,
+          "elite": 90,
+          "boss": 155
+        },
+        {
+          "normal": 80,
+          "elite": 115,
+          "boss": 0
+        }
+      ],
+      "levelGrowth": 1.0253678,
+      "baseXp": 5,
+      "xpGrowthScale": 10,
+      "skipXpPercent": 20
+    },
+    "campaign": {
+      "radius": 6,
+      "bossTurns": [
+        16,
+        32,
+        48
+      ],
+      "chestTurns": [
+        5,
+        21,
+        37
+      ],
+      "mountains": 6,
+      "openingEvents": [
+        1,
+        2
+      ],
+      "earlyDistance": 3,
+      "earlyCamps": 2,
+      "earlyShops": 1,
+      "earlyElites": 1,
+      "camps": 10,
+      "shops": 6,
+      "elites": 12,
+      "events": 28,
+      "chestDistance": [
+        3,
+        5
+      ],
+      "chestsPerWave": 3,
+      "baseHp": 48,
+      "openingDice": 3,
+      "baseHandSize": 4,
+      "easyFights": 4,
+      "campHealPercent": 30
+    },
+    "rewards": {
+      "openingGold": 99,
+      "cardOdds": {
+        "normal": [
+          3,
+          37
+        ],
+        "elite": [
+          10,
+          40
+        ],
+        "event": [
+          3,
+          34
+        ]
+      },
+      "gold": {
+        "normal": [
+          10,
+          20
+        ],
+        "elite": [
+          25,
+          35
+        ],
+        "event": [
+          10,
+          20
+        ]
+      },
+      "relicOdds": {
+        "elite": [
+          55,
+          85
+        ],
+        "shop": [
+          55,
+          85
+        ]
+      },
+      "treasureCommon": [
+        80,
+        70,
+        60
+      ],
+      "cardChoices": 3,
+      "rareOffset": -5,
+      "rareOffsetCap": 40
+    },
+    "shop": {
+      "cardPrices": {
+        "common": 50,
+        "uncommon": 75,
+        "rare": 150
+      },
+      "relicPrices": {
+        "common": 175,
+        "uncommon": 225,
+        "rare": 275
+      },
+      "cardTypes": [
+        "attack",
+        "attack",
+        "skill",
+        "skill",
+        "power"
+      ],
+      "cardVariance": 5,
+      "relicVariance": 15,
+      "salePercent": 50,
+      "relicCount": 3,
+      "removalPrice": 75,
+      "removalIncrease": 25
+    }
+  }
+}

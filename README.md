@@ -19,8 +19,9 @@ Each of the ten character pairs has three campsite conversations. A run
 rotates through the pairs on successive visits. Before a fight, up to two
 randomly chosen party members comment on the enemies they see.
 Bosses always open with two longer remarks. Use **Continue** to finish the
-current line or advance. Open [Dialogue Studio](https://bit-rot.github.io/hell-prom/dialogue-editor.html)
-to edit, preview, and publish dialogue. See the [authoring guide](docs/dialogue.md).
+current line or advance. Open [Game Data Studio](https://bit-rot.github.io/hell-prom/dialogue-editor.html)
+to edit game data, preview dialogue, and publish to GitHub Pages. See the
+[Studio guide](docs/game-data-studio.md) and [dialogue guide](docs/dialogue.md).
 
 ## Campaign
 
@@ -97,8 +98,7 @@ Select or drag a loose die to commit it to a socket. Committed dice stay in the 
 
 ## Edit enemies and encounters
 
-[content/enemies.json](content/enemies.json) is the editable source for both Ember
-games. Its `enemies` list holds combat rules, and its `encounters` list places
+[content/enemies.json](content/enemies.json) is the editable enemy and encounter source. Its `enemies` list holds combat rules, and its `encounters` list places
 enemies in formations. Each encounter specifies an `act`, a `tier`, and an
 ordered list of enemy IDs. Each act needs at least one easy, hard, elite, and boss
 encounter. Event encounters are optional. Keep an ID when renaming an enemy, an
@@ -114,12 +114,12 @@ encounter, or a move. An enemy’s portrait lives at `assets/<enemy-id>.webp`.
 | `phase`, `leader`, `summon` | Reference enemy IDs for the replacement form, a minion’s leader, or the list of enemies a move can summon. |
 | `notes` | Optional text for the person editing the file. |
 
-Run the build from Ember Lite after editing. It validates IDs, rules, references,
-and portraits before writing the game module.
+Run the game data build after editing. It validates IDs, rules, references,
+and portraits before writing the game modules.
 
 ```sh
-node tools/build-enemies.mjs
-node tools/build-enemies.mjs --check
+npm run build:data
+npm run check:data
 ```
 
 To preview a specific fight, create a JSON fixture containing
@@ -127,16 +127,6 @@ To preview a specific fight, create a JSON fixture containing
 
 ```sh
 node tools/playtest.mjs play --seed enemy-preview --fixture path/to/fixture.json
-```
-
-To build for both games, run this from Ember Lite with the path to the Ember Odds
-checkout. It builds the runtime module for both checkouts and mirrors the editable
-JSON into Ember Odds so both sites publish the same file. Copy any new portraits
-into that checkout’s `assets` folder as well. Add `--check` to verify both
-checkouts against the source.
-
-```sh
-node tools/build-enemies.mjs --mirror /path/to/ember-odds
 ```
 
 ## Validate
@@ -151,7 +141,8 @@ The browser checks in `test/browser.mjs` and `test/dialogue-browser.mjs` use Nod
 and a local Chromium installation referenced by `CHROME_BIN`. Each starts its own
 server. Set `PLAYWRIGHT_CORE` to the absolute module path if needed. Set
 `EMBER_ODDS_EVIDENCE` to an existing directory to retain screenshots from the existing browser suite. Use
-`DIALOGUE_EVIDENCE` for dialogue screenshots.
+`DIALOGUE_EVIDENCE` for dialogue screenshots and `STUDIO_EVIDENCE` for the
+cross-section Studio check in `test/studio-browser.mjs`.
 
 ## References
 

@@ -1,72 +1,8 @@
 import {statuses} from './statuses.mjs';
 
-export const enemyPowers = {
-  artifact:['Ward','Negates an incoming debuff per stack.'],
-  asleep:['Asleep','Wakes on HP loss or when the timer ends.'],
-  dampen:['Dampening','Your card upgrades are suppressed until this foe is defeated.'],
-  burrowed:['Burrowed','Keeps Block. Breaking the Block interrupts its next move.'],
-  curl:['Curl Up','Gains Block the first time it is hurt.'],
-  crabRage:['Rage','Gains Strength and Block when its partner falls.'],
-  enrage:['Enrage','Gains Strength when you cast a Skill.'],
-  flutter:['Flutter','Takes half attack damage. Attack hits remove stacks. Losing the last stack interrupts its move.'],
-  hardened:['Hard Shell','Caps total HP loss each player turn.'],
-  hive:['Hive','An attack hit puts a temporary obstruction in your draw pile.'],
-  hatched:['Hatched','The hatchling attacks each turn.'],
-  imbalance:['Off Balance','Blocking every hit of its move interrupts its next attack.'],
-  intangible:['Intangible','Limits damage and HP loss to 1 per instance.'],
-  minion:['Minion','Leaves when its leader is defeated.'],
-  plating:['Plating','Gains Block each turn. Plating wears away over time.'],
-  ravenous:['Ravenous','Gains Strength and loses its next move when an ally dies.'],
-  reattach:['Reattach','Returns after two enemy turns while another segment survives.'],
-  illusion:['Illusion','Reappears on the next enemy turn while its summoner survives.'],
-  ritual:['Ritual','Gains Strength at the end of its turn.'],
-  strengthOnReroll:['Strength on Reroll','Gains this much Strength each time you reroll a die. This Strength lasts through its next turn.'],
-  loseStrength:['Lose Strength','Loses this much Strength at the end of its turn.','hex'],
-  capHit:['Chitin','Caps each instance of damage or HP loss.'],
-  skittish:['Skittish','Gains Block when first attacked each turn.'],
-  slippery:['Slippery','The next HP losses are reduced to 1.'],
-  slow:['Slow','Takes more damage from attacks for each card cast this turn.'],
-  soar:['Soaring','Takes half damage from attacks until it lands.'],
-  steam:['Steam','On defeat, explodes at the end of your next turn.'],
-  stock:['Stock','A reserve takes its place when it falls.'],
-  suck:['Siphon','Gains Strength when an attack makes you lose HP.'],
-  thorns:['Thorns','Deals damage back when hit by an attack.'],
-  vigor:['Vigor','Adds damage to its next attack.'],
-  rampart:['Rampart','Gives its partner Block at the start of your turn.'],
-  plow:['Break Point','Loses its Strength and is interrupted below half HP.'],
-  shriek:['Break Point','Its next move is interrupted below half HP.'],
-  shrinkAura:['Shrinking','Your attacks deal 30% less damage while this foe is alive.'],
-  nemesis:['Phase Shift','Becomes Intangible after alternating enemy turns.'],
-  woundOnHit:['Barbs','Adds an obstruction when an attack makes you lose HP.'],
-  slumber:['Slumber','Wakes after a set number of turns or hits that cost HP.'],
-  hex:['Hex','Unspent cards are exhausted at the end of your turn.'],
-  galvanic:['Galvanic','Casting a Power while this foe lives costs HP.'],
-  vital:['Tainted Skills','Casting a Skill adds damage to incoming enemy attacks until your next turn.'],
-  infestation:['Infested','Summons a parasite when defeated.'],
-  countdown:['Escape Artist','The foe plans to escape.'],
-  thievery:['Thievery','Can steal gold until it is defeated.'],
-  flank:['Flanking','Its attacks hit harder while you target its partner.'],
-  paperCuts:['Paper Cuts','Unblocked attacks reduce your maximum HP.'],
-  sandpit:['Sinkhole','Defeat this foe before the countdown ends.'],
-  intensity:['Intensity','The next decay attack affects more dice.'],
-};
+import {gameData} from './game-data.mjs';
 
-export const obstructions = {
-  debris:['Debris','Occupies a hand slot for this turn, then goes to your discard pile.'],
-  cinders:['Cinders','Deals damage at the end of your turn, then goes to your discard pile.'],
-  infection:['Infection','Deals 1 damage at the end of your turn, then goes to your discard pile.'],
-  hex:['Hexed Scrawl','Occupies a hand slot for this turn, then disappears.'],
-};
-
-export const playerPowers = {
-  frail:['Frail','Cards grant 25% less Block.'],
-  vulnerable:['Vulnerable','Enemy attacks deal 50% more damage.'],
-  ringing:['Ringing','Limits the number of cards you can cast each turn.'],
-  smog:['Smog','Limits the number of Skills you can cast each turn.'],
-  tender:['Tender','Casting a card reduces your Strength and Dexterity for this turn.'],
-  bound:['Bound','The next cards drawn each turn need a die to unlock.'],
-  tainted:['Tainted','Enemy attacks deal extra damage until your next turn.'],
-};
+export const {enemyPowers, obstructions, playerPowers} = gameData;
 
 const effectIntentKinds = {
   allyBlock:'block',

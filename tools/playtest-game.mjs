@@ -466,7 +466,7 @@ export class PlaySession {
   enterFight(game, encounter) {
     const {tier} = encounters[encounter];
     const kind = ['easy', 'hard'].includes(tier) ? 'normal' : tier;
-    this.activeFight = {encounter, kind, tier, act:actAt(game.map.turn), mapTurn:game.map.turn,
+    this.activeFight = {encounter, kind, tier, act:actAt(game.map.turn,game.map), mapTurn:game.map.turn,
       startHp:game.hp, relics:[...game.relics], enemies:[], hpLost:0, hpRecovered:0};
     this.metrics.fights.push(this.activeFight);
   }

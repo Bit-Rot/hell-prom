@@ -4,8 +4,9 @@ import {playableCharacters} from './roster.mjs';
 export const castLimits = {left:5, right:2};
 export const expressions = ['neutral', 'happy', 'angry', 'surprised'];
 export const dialogueSounds = {'lantern-rattle':'./assets/dialogue/lantern-rattle.wav'};
-export const portraitPath = (character, expression) => Object.hasOwn(playableCharacters, character) ?
-  './assets/dialogue/' + character + '/' + expression + '.webp' : './assets/' + character + '.webp';
+export const portraitPath = (character, expression, enemies = foes) => Object.hasOwn(playableCharacters, character) ?
+  './assets/dialogue/' + character + '/' + expression + '.webp' :
+  './' + (enemies[character]?.portrait ?? 'assets/' + character + '.webp');
 
 function castSides(cast) {
   // Earlier fixture traces embed their scene with the original four position keys.
@@ -100,7 +101,7 @@ export function activeDialogueScene(game) {
 function pickCombatLines(game, encounter, pool) {
   const available = game.characterIds?.filter(id => Object.hasOwn(pool, id)) ?? [];
   if (!available.length) return [];
-  const boss = encounters[encounter].tier === 'boss';
+  const boss = (game.previewEncounters ?? encounters)[encounter]?.tier === 'boss';
   const roll = boss ? 1 : game.dialogueRng();
   // Leave one in five ordinary fights uninterrupted, and split the rest evenly.
   const count = Math.min(available.length, roll < .2 ? 0 : roll < .6 ? 1 : 2);
@@ -136,8 +137,8 @@ function pickCampConversation(game, scenes) {
 export function dialogueCandidates(game, on, encounter) {
   const pool = on === 'battle' ? game.combatDialogue[encounter] : undefined;
   const unranked = Number.MIN_SAFE_INTEGER - 1;
-  return game.dialogueScenes.filter(({trigger, combatFallback}) =>
-    trigger.on === on && trigger.encounter === encounter && !(pool && combatFallback))
+  return game.dialogueScenes.filter(({trigger, combatFallback, retired}) =>
+    !retired && trigger.on === on && trigger.encounter === encounter && !(pool && combatFallback))
     .sort((a, b) => (b.priority ?? unranked) - (a.priority ?? unranked));
 }
 

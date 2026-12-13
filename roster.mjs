@@ -1,55 +1,17 @@
 import {characters, rarityPool} from './content.mjs';
 import {ordinaryRelics} from './relics.mjs';
+import {gameData} from './game-data.mjs';
 
 export const partySize = 5;
-const sharedStarters = ['strike','strike','strike','defend','defend','defend'];
+const sharedStarters = gameData.party.sharedDeck;
 
 export const characterTraitTags = Object.freeze([
   'strong','quick','small','hearty','sharp-eyed','dextrous',
   'analytical','curious','composed','empathetic','resourceful',
 ]);
 
-export const playableCharacters = {
-  brock: {
-    name:'Brock', archetype:'Block', traitTag:'hearty', icon:'shield', starter:'square-up', relics:[],
-    base:['close-the-gap','shield-hook','guarded-cut','shieldbreaker','return-spring','workbench',
-      'forge-tongs','set-stance','guardbreak-forge','riposte','copper-shield'],
-    unlocks:['brace','quench-plate','shield-bash','shields'],
-  },
-  candice: {
-    name:'Candice', archetype:'Countdown', traitTag:'composed', icon:'split', starter:'wind-up', relics:[],
-    base:['fuse-strike','buckler','weight-shift','forged-mantle','pressure-bell','spillover','last-stand'],
-    unlocks:['signal-hammer','siege-engine','boulder','echo-gear'],
-  },
-  max: {
-    name:'Max', archetype:'Strength', traitTag:'resourceful', icon:'fist', starter:'warm-up', relics:[],
-    base:['bellows-guard','wide-arc','battle-axe','true-edge','hilt-check','sledge-barrage','crystal-sword','jab','uppercut'],
-    unlocks:['raking-cut','rapid','flex','angry'],
-  },
-  felix: {
-    name:'Felix', archetype:'Sixes', traitTag:'analytical', icon:'die', starter:'bump', relics:[],
-    base:['furnace-guard','hammer','half-moon-charm','whirlwind','layered-plate'],
-    unlocks:['follow-through','tempered-edge','scissors','anvil-drop'],
-  },
-  riley: {
-    name:'Riley', archetype:'Rerolls', traitTag:'empathetic', icon:'reroll', starter:'do-over', relics:[],
-    base:['slingshot','quick','dash','backstep','catch-tray'],
-    unlocks:['safe-roll','second-spark','juggling-ball','flint-wheel'],
-  },
-};
-
-export const pairUnlocks = [
-  {ids:['brock','candice'], cards:['sidewall','anvil-feint','tension-bar','coil-clamp','iron-charge','watchtower']},
-  {ids:['brock','max'], cards:['heat-shield','ground-lance','iron-shelter','counterweight','redline']},
-  {ids:['brock','felix'], cards:['furnace-pin','hot-rivet','locksmiths-brace']},
-  {ids:['brock','riley'], cards:['rivet-jab','sure-footing','salvage-guard','ratchet-guard']},
-  {ids:['candice','max'], cards:['piston-engine']},
-  {ids:['candice','felix'], cards:['midnight-charm','temper-cycle']},
-  {ids:['candice','riley'], cards:['clockwork-clamp','calibration-press','crimp-and-draw','pressure-release']},
-  {ids:['max','felix'], cards:['furnace-relay']},
-  {ids:['max','riley'], cards:['calibrated-grip']},
-  {ids:['felix','riley'], cards:['chisel-burst','loaded-forge']},
-];
+export const playableCharacters = gameData.characters;
+export const pairUnlocks = Object.values(gameData.pairs);
 
 export const playableIds = Object.keys(playableCharacters);
 export const unlockCardIds = [...Object.values(playableCharacters).flatMap(character => character.unlocks),

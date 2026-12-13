@@ -1,7 +1,8 @@
 // Board placement and visibility adapted from Reedmark Five (see README).
-export const RADIUS = 6;
-export const BOSS_TURNS = [16, 32, 48];
-export const CHEST_TURNS = [5, 21, 37];
+import {gameData} from './game-data.mjs';
+
+const campaign = gameData.balance.campaign;
+export const {radius:RADIUS, bossTurns:BOSS_TURNS, chestTurns:CHEST_TURNS} = campaign;
 export const CENTER = '0,0';
 
 const directions = [[1,0], [1,-1], [0,-1], [-1,0], [-1,1], [0,1]];
@@ -9,9 +10,13 @@ const key = (q,r) => q + ',' + r;
 const distance = (a,b = {q:0,r:0}) =>
   Math.max(Math.abs(a.q-b.q),Math.abs(a.r-b.r),Math.abs(a.q+a.r-b.q-b.r));
 const neighbors = ({q,r}) => directions.map(([x,y]) => key(q+x,r+y));
-export const nextBoss = map => BOSS_TURNS.find(turn => turn > map.turn);
+export const bossSchedule = map => map?.bossTurns ?? BOSS_TURNS;
+export const nextBoss = map => bossSchedule(map).find(turn => turn > map.turn);
 export const bossDue = map => nextBoss(map) === map.turn + 1;
-export const actAt = turn => Math.min(3,1 + Math.floor(Math.max(0,turn-1)/16));
+export function actAt(turn,map) {
+  const schedule = bossSchedule(map);
+  return Math.min(schedule.length,1 + schedule.filter(deadline => turn > deadline).length);
+}
 
 function randomFrom(seed) {
   let value = seed >>> 0;
@@ -50,21 +55,24 @@ export function createCampaign(seed) {
   const map = {tiles,turn:0,last:CENTER,wave:0,sectorDrops:Array(6).fill(0),dropRng:(seed ^ 0xab13ef47) >>> 0};
   let mountains = 0;
   for (const tile of shuffle(tiles.filter(tile => distance(tile) >= 2 && distance(tile) < RADIUS),random)) {
+    if (mountains === campaign.mountains) break;
     tile.kind = 'mountain';
     if (explorationDistance(map).size !== tiles.length - mountains - 1) {
       tile.kind = 'normal';
       continue;
     }
-    if (++mountains === 6) break;
+    mountains++;
   }
-  if (mountains !== 6) throw new Error('Campaign cannot fit all mountains');
+  if (mountains !== campaign.mountains) throw new Error('Campaign cannot fit all mountains');
 
   const opening = shuffle(tiles.filter(tile => distance(tile) === 1),random);
-  const openingEvents = 1 + random.pick(2);
+  const [minEvents,maxEvents] = campaign.openingEvents;
+  const openingEvents = minEvents + random.pick(maxEvents - minEvents + 1);
   for (const tile of opening.slice(0,openingEvents)) tile.kind = 'event';
   const order = shuffle(tiles.filter(tile => tile.kind === 'normal' && distance(tile) >= 2),random);
   const paths = explorationDistance(map);
   function place(kind,count,maxDistance = Infinity) {
+    if (!count) return;
     for (const tile of order) {
       if (tile.kind !== 'normal' || paths.get(tile.id) > maxDistance) continue;
       tile.kind = kind;
@@ -72,13 +80,13 @@ export function createCampaign(seed) {
     }
     throw new Error('Campaign cannot fit ' + kind);
   }
-  place('camp',2,3);
-  place('shop',1,3);
-  place('elite',1,3);
-  place('camp',8);
-  place('shop',5);
-  place('elite',11);
-  place('event',28-openingEvents);
+  place('camp',campaign.earlyCamps,campaign.earlyDistance);
+  place('shop',campaign.earlyShops,campaign.earlyDistance);
+  place('elite',campaign.earlyElites,campaign.earlyDistance);
+  place('camp',campaign.camps-campaign.earlyCamps);
+  place('shop',campaign.shops-campaign.earlyShops);
+  place('elite',campaign.elites-campaign.earlyElites);
+  place('event',campaign.events-openingEvents);
   return map;
 }
 
@@ -113,13 +121,14 @@ export function revealTreasureWave(map) {
   const random = randomFrom(map.dropRng);
   const explored = map.tiles.filter(tile => tile.visited);
   const paths = explorationDistance(map);
+  const [minimum,maximum] = campaign.chestDistance;
   const candidates = shuffle(map.tiles.filter(tile => {
     const moves = paths.get(tile.id);
-    return moves >= 3 && moves <= 5 && tile.chest === undefined &&
-      ['normal','event'].includes(tile.kind) && explored.every(other => distance(tile,other) >= 3);
+    return moves >= minimum && moves <= maximum && tile.chest === undefined &&
+      ['normal','event'].includes(tile.kind) && explored.every(other => distance(tile,other) >= minimum);
   }),random);
   const placed = map.tiles.filter(tile => tile.chest !== undefined);
-  for (let i = 0; i < 3 && candidates.length; i++) {
+  for (let i = 0; i < campaign.chestsPerWave && candidates.length; i++) {
     const spacing = tile => placed.length ? Math.min(...placed.map(other => distance(tile,other))) : 0;
     const sharedSector = tile => Number(placed.some(other => other.sector === tile.sector));
     candidates.sort((a,b) => spacing(b)-spacing(a) || sharedSector(a)-sharedSector(b) ||

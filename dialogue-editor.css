@@ -138,3 +138,36 @@ footer { padding: 1rem clamp(1rem, 3vw, 2.25rem); border-top: 1px solid var(--bo
 #publish-message[data-error] { color: #ffb9bf; }
 #publish-message[data-live] { color: #a8dec0; }
 .publish-actions { min-height: 36px; }
+
+.studio-nav {
+  display: flex; flex-wrap: wrap; gap: .4rem; padding: .65rem clamp(1rem, 3vw, 2.25rem);
+  border-bottom: 1px solid var(--border); background: #1d1724;
+}
+.studio-nav button { background: transparent; border-color: transparent; }
+.studio-nav button:hover, .studio-nav [aria-pressed="true"] { color: var(--accent); background: var(--pale); }
+.studio-nav [aria-pressed="true"] { border-color: #8967a0; }
+.data-workspace { grid-template-columns: clamp(220px, 24vw, 360px) minmax(0,1fr); }
+.data-workspace #editor-content { max-width: 68rem; }
+.data-workspace .search { margin-top: .85rem; }
+.studio-block + .studio-block { margin-top: .65rem; }
+.studio-block .studio-block { background: #282030; }
+.studio-block > button { justify-self: start; }
+.studio-portrait { max-height: 126px; max-width: 100%; object-fit: contain; grid-column: 1 / -1; }
+.reference-row { display: flex; gap: .55rem; align-items: end; flex-wrap: wrap; }
+.reference-row label { flex: 1 1 12rem; min-width: 0; }
+.reference-row button { white-space: normal; }
+.draft-actions { flex-wrap: wrap; gap: .45rem; }
+#review-dialog {
+  width: min(62rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem);
+  padding: 1.15rem; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--paper); color: var(--ink);
+}
+#review-dialog::backdrop { background: #0b0710b8; }
+#review-records > details { padding: .75rem; margin-top: .55rem; border: 1px solid var(--border); border-radius: 6px; }
+.review-values { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .75rem; margin-top: .65rem; }
+.review-values pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .82rem; }
+@media (max-width: 620px) {
+  .studio-nav { padding: .6rem 1rem; }
+  .studio-nav button { white-space: normal; padding-inline: .5rem; }
+  .review-values { grid-template-columns: 1fr; }
+}

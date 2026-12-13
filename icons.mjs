@@ -26,6 +26,8 @@ const paths = {
   sap:'M12 3v13m-4-4 4 4 4-4M6 21h12',
 };
 
+export const iconIds = Object.keys(paths);
+
 export function icon(key, extra = '') {
   return '<svg class="glyph ' + extra + '" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + paths[key] + '"/></svg>';
 }

@@ -2,6 +2,7 @@ import {applyDialogueEdits, makeDialogueEdits} from './dialogue-edits.mjs';
 import {dialogueSounds, expressions, portraitPath} from './dialogue.mjs';
 import {mapping, validateCombatPool, validateDialogueScenes, validateScene} from './dialogue-schema.mjs';
 import {eldritchEncounters} from './eldritch-catalogue.mjs';
+import {encounters, foes} from './encounters.mjs';
 import {playableIds} from './roster.mjs';
 
 export function generateCatalogue({scenes, combatDialogue}) {
@@ -10,7 +11,9 @@ export function generateCatalogue({scenes, combatDialogue}) {
     'export const combatDialogue = ' + JSON.stringify(combatDialogue, null, 2) + ';\n';
 }
 
-export function createDialogueSource(source, parseDocument) {
+export function createDialogueSource(source, parseDocument, {
+  context = {encounters,foes}, combatEncounters = eldritchEncounters,
+} = {}) {
   const {root} = source;
   const sceneDirectory = new URL('content/dialogue/', root);
   const catalogueUrl = new URL('dialogue-scenes.mjs', root);
@@ -25,13 +28,13 @@ export function createDialogueSource(source, parseDocument) {
   async function checkPortraits(cast) {
     for (const character of Object.values(cast).flat()) {
       for (const expression of playableIds.includes(character) ? expressions : ['neutral']) {
-        await source.check(new URL(portraitPath(character, expression), root));
+        await source.check(new URL(portraitPath(character, expression, context.foes), root));
       }
     }
   }
 
   async function readScene(file, overrides) {
-    const scene = validateScene(await readYaml(file, overrides), String(file));
+    const scene = validateScene(await readYaml(file, overrides), String(file),context);
     await checkPortraits(scene.cast);
     return scene;
   }
@@ -60,7 +63,7 @@ export function createDialogueSource(source, parseDocument) {
         const {when, ...content} = draft ?? {};
         const trigger = when === undefined ? {on:'camp'} : {on:'camp', when};
         const scene = {...content, trigger, skippable:true, campPair:true, cast};
-        scenes.push(validateScene(scene, file + ': ' + draft?.id));
+        scenes.push(validateScene(scene, file + ': ' + draft?.id,context));
         sources.set(scene.id, {url, path:['scenes', index]});
       }
       await checkPortraits(cast);
@@ -77,44 +80,45 @@ export function createDialogueSource(source, parseDocument) {
 
   async function readCombatDialogue(overrides, sources) {
     const directory = new URL('content/combat-dialogue/', root);
-    const files = (await source.list(directory)).filter(file => /\.ya?ml$/.test(file)).sort();
-    const dialogue = {};
+    const files = await yamlFiles(directory, overrides);
+    const dialogue = Object.create(null);
     for (const file of files) {
-      const url = new URL(file, directory);
+      const url = new URL(file);
       const entries = await readYaml(url, overrides);
       if (!mapping(entries)) throw new Error(file + ': expected a mapping of encounters to speakers');
       for (const [id, pool] of Object.entries(entries)) {
         const label = file + ': ' + id;
-        if (!Object.hasOwn(eldritchEncounters, id)) throw new Error(label + ' is not a campaign encounter');
+        if (!Object.hasOwn(combatEncounters, id)) throw new Error(label + ' is not a campaign encounter');
         if (Object.hasOwn(dialogue, id)) throw new Error(label + ' has another dialogue entry');
         validateCombatPool(pool, label);
         sources.set(id, {url, path:[id]});
         dialogue[id] = pool;
       }
     }
-    for (const id of Object.keys(eldritchEncounters)) {
-      if (!Object.hasOwn(dialogue, id)) throw new Error('Missing combat dialogue for ' + id);
-    }
-    return dialogue;
+    return {...dialogue};
   }
 
-  async function readCatalogue(overrides = new Map()) {
-    const directory = new URL('content/dialogue/', root);
+  async function yamlFiles(directory, overrides) {
     const files = (await source.list(directory)).filter(file => /\.ya?ml$/.test(file)).map(file => new URL(file, directory).href);
     for (const href of overrides.keys()) {
       if (new URL('.', href).href === directory.href && !files.includes(href)) files.push(href);
     }
+    return files.sort();
+  }
+
+  async function readCatalogue(overrides = new Map()) {
+    const files = await yamlFiles(sceneDirectory, overrides);
     const sceneSources = new Map();
     const combatSources = new Map();
     const scenes = [];
-    for (const href of files.sort()) {
+    for (const href of files) {
       const url = new URL(href);
       const scene = await readScene(url, overrides);
       sceneSources.set(scene.id, {url, path:[]});
       scenes.push(scene);
     }
     scenes.push(...await readCampConversations(overrides, sceneSources));
-    validateDialogueScenes(scenes);
+    validateDialogueScenes(scenes,context);
     for (const sound of Object.values(dialogueSounds)) await source.check(new URL(sound, root));
     const combatDialogue = await readCombatDialogue(overrides, combatSources);
     return {scenes, combatDialogue, sceneSources, combatSources};
@@ -127,7 +131,10 @@ export function createDialogueSource(source, parseDocument) {
     if (requireCurrent && originalCatalogue !== generateCatalogue(current)) {
       throw new Error('The dialogue catalogue on main is out of date. Rebuild it before publishing.');
     }
-    const changes = makeDialogueEdits(current, updated);
+    return writeDialogueChanges(current, makeDialogueEdits(current, updated), originalCatalogue);
+  }
+
+  async function writeDialogueChanges(current, changes, originalCatalogue) {
     const documents = new Map();
     const originals = new Map();
     async function writeEntry({url, path}, content, isNew = false) {
@@ -139,7 +146,8 @@ export function createDialogueSource(source, parseDocument) {
         documents.set(url.href, parseDocument(original ?? ''));
       }
       const doc = documents.get(url.href);
-      if (path.length) doc.setIn(path, content);
+      if (content === null) doc.deleteIn(path);
+      else if (path.length) doc.setIn(path, content);
       else doc.contents = doc.createNode(content);
     }
 
@@ -151,10 +159,12 @@ export function createDialogueSource(source, parseDocument) {
       await writeEntry(source ?? {url:new URL(id + '.yml', sceneDirectory), path:[]}, content, !source);
     }
     for (const {encounter, after} of changes.combat) {
-      await writeEntry(current.combatSources.get(encounter), after);
+      const existing = current.combatSources.get(encounter);
+      const url = new URL('content/combat-dialogue/studio.yml', root);
+      await writeEntry(existing ?? {url,path:[encounter]}, after, !existing && await source.read(url) === null);
     }
     const files = new Map([...documents].map(([href, doc]) => [href, doc.toString({lineWidth:0})]));
-    const catalogue = files.size ? await readCatalogue(files) : current;
+    const catalogue = await readCatalogue(files);
     const generated = generateCatalogue(catalogue);
     if (files.size) {
       originals.set(catalogueUrl.href, originalCatalogue);
@@ -163,5 +173,5 @@ export function createDialogueSource(source, parseDocument) {
     return {files, originals, catalogue, generated};
   }
 
-  return {catalogueUrl, planDialogueEdits, readCatalogue, readScene};
+  return {catalogueUrl, planDialogueEdits, readCatalogue, readScene, writeDialogueChanges};
 }
