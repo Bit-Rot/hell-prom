@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {combatDialogue} from '../dialogue-scenes.mjs';
-import {sealToken} from '../dialogue-token.mjs';
 import {openHarness} from '../tools/browser-harness.mjs';
 import {dialogueGitHubFixture} from './fixtures/dialogue-publish.mjs';
 
@@ -10,8 +9,7 @@ const {browser,server,base} = await openHarness();
 const evidence = process.env.STUDIO_EVIDENCE;
 if (evidence) await mkdir(evidence,{recursive:true});
 const token = 'fixture-token';
-const passphrase = 'Existing Dialogue Studio passphrase';
-const vault = await sealToken(token,passphrase);
+const oldVault = JSON.stringify({encrypted:'legacy-ciphertext-fixture'});
 const before = combatDialogue['parish-candlewater'];
 const old = {version:1,scenes:[],combat:[{
   encounter:'parish-candlewater',before,after:{...before,brock:['The flooded steps look slippery.',...before.brock.slice(1)]},
@@ -190,13 +188,13 @@ async function exercise(width,height) {
   };
   await page.route('https://api.github.com/**',fulfill);
   await page.route('https://bit-rot.github.io/hell-prom/**',fulfill);
-  await page.addInitScript(({vault,old}) => {
+  await page.addInitScript(({oldVault,old}) => {
     if (!localStorage.getItem('studio-browser-initialized')) {
       localStorage.setItem('studio-browser-initialized','1');
-      localStorage.setItem('hell-prom.dialogue-studio.github-token.1',JSON.stringify(vault));
+      localStorage.setItem('hell-prom.dialogue-studio.github-token.1',oldVault);
       localStorage.setItem('hell-prom.dialogue-studio.draft.1',JSON.stringify(old));
     }
-  },{vault,old});
+  },{oldVault,old});
   const editor = page.locator('#editor-content');
   const nav = page.getByRole('navigation',{name:'Game data sections'});
   const section = name => nav.getByRole('link',{name,exact:true}).click();
@@ -377,9 +375,12 @@ async function exercise(width,height) {
 
   await page.getByRole('button',{name:'Publish live',exact:true}).click();
   const publish = page.getByRole('dialog',{name:'Publish game data'});
-  await publish.getByLabel('Passphrase',{exact:true}).fill(passphrase);
-  await publish.getByRole('button',{name:'Unlock token'}).click();
+  assert.equal(await publish.getByLabel('GitHub access token').inputValue(),'');
+  assert.equal(await publish.getByRole('button',{name:'Unlock token',exact:true}).count(),0);
+  await publish.getByLabel('GitHub access token').fill(token);
+  await publish.getByRole('button',{name:'Connect GitHub',exact:true}).click();
   await publish.getByText('Connected as hell-prom-test').waitFor();
+  assert.equal(await page.evaluate(() => localStorage.getItem('hell-prom.dialogue-studio.github-token.1')),oldVault);
   await publish.getByRole('button',{name:'Publish to GitHub'}).click();
   await publish.getByText('Committed to main. Checking GitHub Pages…',{exact:true}).waitFor();
   assert.equal(await publish.getByText('Live on GitHub Pages.',{exact:true}).isVisible(),false);
@@ -389,8 +390,13 @@ async function exercise(width,height) {
     'content/combat-dialogue/parish.yml','content/enemies.json','content/game-data.json',
     'dialogue-scenes.mjs','eldritch-catalogue.mjs','game-data.mjs',
   ]);
+  await page.reload();
+  await page.getByRole('button',{name:'GitHub',exact:true}).click();
+  assert.equal(await publish.getByLabel('GitHub access token').inputValue(),'');
   deploy();
   await publish.getByText('Live on GitHub Pages.',{exact:true}).waitFor();
+  await publish.getByRole('button',{name:'Remove previously saved token',exact:true}).click();
+  assert.equal(await page.evaluate(() => localStorage.getItem('hell-prom.dialogue-studio.github-token.1')),null);
   assert.equal(await page.evaluate(() => localStorage.getItem('hell-prom.game-data-studio.draft.2')),null);
   if (evidence) await page.screenshot({path:join(evidence,'published-' + width + '.png')});
   assert.deepEqual(errors,[]);

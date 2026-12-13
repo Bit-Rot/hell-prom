@@ -19,8 +19,8 @@ under `assets/`. The enemy editor shows what each starting effect does while you
 The Studio saves edits across sections in one browser draft, including incomplete
 edits. Use **Review changes** to compare each record with its original version.
 Use **Export edits** to back up or share that draft. **Import edits** accepts both
-Game Data Studio and Dialogue Studio exports. Existing Dialogue Studio drafts and
-encrypted GitHub credentials carry over in the same browser.
+Game Data Studio and Dialogue Studio exports. Existing Dialogue Studio drafts
+carry over in the same browser.
 
 Choose a permanent ID when creating or duplicating an enemy, encounter, event,
 or standalone scene. Change its display name from the editor. **Disable** keeps
@@ -64,8 +64,9 @@ If you have write access as a collaborator and GitHub does not offer
 with only the `public_repo` scope. That scope applies to the public repositories
 your account can access. See [GitHub’s documentation on token types](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#about-personal-access-tokens).
 
-Choose **Publish live** and unlock your saved token if prompted. The editor
-loads the latest `main` and merges records that other authors have left alone.
+The GitHub connection lasts until you reload or close the tab. Choose
+**Publish live** when you’re ready. The editor loads the latest `main` and
+merges records that other authors have left alone.
 If both authors changed the same record, the publisher names the affected ID.
 Review the latest record and reconcile those edits before retrying.
 

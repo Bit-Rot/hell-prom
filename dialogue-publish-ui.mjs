@@ -1,28 +1,22 @@
 import {connectGitHub, studioIsLive, publishStudio, repository} from './dialogue-github.mjs';
-import {sealToken, unlockToken} from './dialogue-token.mjs';
 
 const $ = id => document.getElementById(id);
 const pendingKey = 'hell-prom.game-data-studio.pending.1';
-const vaultKey = 'hell-prom.dialogue-studio.github-token.1';
+const legacyTokenKey = 'hell-prom.dialogue-studio.github-token.1';
 
 export function mountDialoguePublisher({getEdits, acceptPublished}) {
   const dialog = $('publish-dialog');
   const connect = $('connect-github');
-  const unlock = $('unlock-github');
+  const tokenInput = connect.elements.namedItem('token');
   const message = $('publish-message');
   const launch = $('publish-live');
-  let vault;
   let connection = null;
-  let useNewToken = false;
+  let hasLegacyToken = false;
   let busy = false;
   let count = 0;
   let pending = null;
 
-  try {
-    vault = JSON.parse(localStorage.getItem(vaultKey));
-  } catch {
-    vault = null;
-  }
+  try { hasLegacyToken = localStorage.getItem(legacyTokenKey) !== null; } catch {}
 
   try {
     pending = JSON.parse(localStorage.getItem(pendingKey));
@@ -37,38 +31,18 @@ export function mountDialoguePublisher({getEdits, acceptPublished}) {
   }
 
   function render() {
-    connect.hidden = Boolean(connection || (vault && !useNewToken));
-    unlock.hidden = Boolean(connection || !vault || useNewToken);
+    connect.hidden = Boolean(connection);
     $('github-connected').hidden = !connection;
     $('github-account').textContent = connection ? 'Connected as ' + connection.login : '';
     $('publish-count').textContent = count === 1 ? '1 record ready to publish.' :
       count ? count + ' records ready to publish.' : 'No unpublished edits.';
     $('confirm-publish').disabled = busy || (Boolean(pending) && $('check-live').hidden) || !connection || !count;
-    $('forget-token').hidden = !vault && !connection;
-    $('forget-token').textContent = connection ? 'Disconnect and forget token' : 'Forget saved token';
-    $('close-publish').disabled = busy;
-    for (const element of [...connect.elements, ...unlock.elements, $('forget-token')]) element.disabled = busy;
+    $('disconnect-github').hidden = !connection;
+    $('forget-token').hidden = !hasLegacyToken;
+    for (const element of [...connect.elements,$('disconnect-github'),$('forget-token'),$('close-publish')]) {
+      element.disabled = busy;
+    }
     launch.disabled = busy || !count && !pending;
-  }
-
-  function clearFields() {
-    connect.elements.namedItem('token').value = '';
-    connect.elements.namedItem('passphrase').value = '';
-    unlock.elements.namedItem('passphrase').value = '';
-  }
-
-  function setVault(value) {
-    if (value) localStorage.setItem(vaultKey, JSON.stringify(value));
-    else localStorage.removeItem(vaultKey);
-    vault = value;
-  }
-
-  function setRemember() {
-    const remember = connect.elements.namedItem('remember').checked;
-    const passphrase = connect.elements.namedItem('passphrase');
-    $('save-passphrase').hidden = !remember;
-    passphrase.required = remember;
-    if (!remember) passphrase.value = '';
   }
 
   function open() {
@@ -94,61 +68,36 @@ export function mountDialoguePublisher({getEdits, acceptPublished}) {
   launch.addEventListener('click', open);
   $('close-publish').addEventListener('click', () => dialog.close());
   dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
-  dialog.addEventListener('close', clearFields);
-  connect.elements.namedItem('remember').addEventListener('change', setRemember);
-  $('replace-token').addEventListener('click', () => {
-    useNewToken = true;
-    clearFields();
+  dialog.addEventListener('close', () => { tokenInput.value = ''; });
+  $('disconnect-github').addEventListener('click', () => {
+    connection = null;
+    show('Disconnected from GitHub.');
     render();
-    connect.elements.namedItem('token').focus();
+    tokenInput.focus();
   });
   $('forget-token').addEventListener('click', () => {
-    connection = null;
-    useNewToken = false;
-    clearFields();
     try {
-      setVault(null);
-      show('Disconnected. The saved token was removed.');
+      localStorage.removeItem(legacyTokenKey);
+      hasLegacyToken = false;
+      show('Previously saved token removed from this browser.');
+      render();
     } catch {
-      show('Disconnected. This browser could not remove the saved token.', 'error');
+      show('This browser could not remove the saved token.', 'error');
     }
-    render();
   });
 
   connect.addEventListener('submit', event => {
     event.preventDefault();
-    const token = connect.elements.namedItem('token').value.trim();
-    const remember = connect.elements.namedItem('remember').checked;
-    const passphrase = connect.elements.namedItem('passphrase').value;
-    clearFields();
+    const token = tokenInput.value.trim();
+    tokenInput.value = '';
     if (!token) {
       show('Paste a GitHub access token to connect.', 'error');
       return;
     }
     void work(async () => {
       show('Connecting to GitHub…');
-      const encrypted = remember ? await sealToken(token, passphrase) : null;
-      const login = await connectGitHub(token);
-      connection = {token, login};
-      useNewToken = false;
-      try {
-        if (encrypted || vault) setVault(encrypted);
-        show(remember ? 'Token saved encrypted. Unlock it next time with your passphrase.' : 'Connected for this tab.');
-      } catch {
-        show('Connected for this tab. Browser storage is unavailable.', 'error');
-      }
-    });
-  });
-
-  unlock.addEventListener('submit', event => {
-    event.preventDefault();
-    const passphrase = unlock.elements.namedItem('passphrase').value;
-    clearFields();
-    void work(async () => {
-      show('Unlocking the saved token…');
-      const token = await unlockToken(vault, passphrase);
-      connection = {token, login:await connectGitHub(token)};
-      show('Connected to GitHub.');
+      connection = {token,login:await connectGitHub(token)};
+      show('Connected for this tab.');
     });
   });
 

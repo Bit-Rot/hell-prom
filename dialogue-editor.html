@@ -98,16 +98,8 @@
         </details>
       </details>
       <label>GitHub access token<input type="password" name="token" required autocomplete="off" spellcheck="false" maxlength="512"></label>
-      <label class="check"><input type="checkbox" name="remember"> Remember this token on this browser</label>
-      <label id="save-passphrase" hidden>Passphrase to unlock<input type="password" name="passphrase" autocomplete="new-password" minlength="12" maxlength="256"></label>
+      <p class="hint">Studio keeps the token in this tab until you reload or close it.</p>
       <button type="submit">Connect GitHub</button>
-    </form>
-    <form method="dialog" id="unlock-github" hidden>
-      <label>Passphrase<input type="password" name="passphrase" required autocomplete="current-password" maxlength="256"></label>
-      <div class="inline">
-        <button type="submit">Unlock token</button>
-        <button type="button" id="replace-token">Use another token</button>
-      </div>
     </form>
     <div id="github-connected" class="pane-heading" hidden><p id="github-account"></p></div>
     <p id="publish-count" class="hint"></p>
@@ -115,7 +107,8 @@
     <div class="inline publish-actions">
       <button type="button" class="primary" id="confirm-publish" disabled>Publish to GitHub</button>
       <button type="button" id="check-live" hidden>Check live site</button>
-      <button type="button" id="forget-token" hidden>Forget saved token</button>
+      <button type="button" id="disconnect-github" hidden>Disconnect</button>
+      <button type="button" id="forget-token" hidden>Remove previously saved token</button>
       <a id="publish-commit" target="_blank" rel="noopener noreferrer" hidden>View commit</a>
     </div>
   </dialog>

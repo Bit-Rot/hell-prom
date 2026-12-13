@@ -13,10 +13,9 @@ buttons to move ranked scenes. The editor saves valid drafts in this browser. A 
    **Contents · Read and write**. GitHub may require a classic token with
    public repository access for outside collaborators.
    [GitHub token setup](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)
-2. Select **Remember this token on this browser** and set a passphrase to
-   keep it for future visits. The browser stores the encrypted token.
-   Unlock it with your passphrase when you reopen the Studio. Use
-   **Disconnect and forget token** to remove it from this browser.
+2. Paste the token into **GitHub access token** and choose **Connect GitHub**.
+   Reloading or closing the tab ends the connection. You can also use
+   **Disconnect** in the GitHub dialog.
 3. After editing, choose **Publish live** and confirm **Publish to GitHub**.
    The Studio checks your draft against the latest source and commits the
    YAML and game catalogue together. A branch change during publishing

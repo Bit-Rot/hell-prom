@@ -28,7 +28,6 @@ try {
     await page.route('https://bit-rot.github.io/hell-prom/**', fulfill);
 
     const token = 'fake-test-token';
-    const passphrase = 'Dialogue studio test passphrase';
     const open = () => page.getByRole('button', {name:'Publish live', exact:true}).click();
     const dialog = page.getByRole('dialog', {name:'Publish game data'});
     const edited = 'I was heading home when the lights went out.';
@@ -55,26 +54,27 @@ try {
       'https://github.com/settings/tokens/new');
     await setup.getByText('public_repo',{exact:true}).waitFor();
     if (evidence) await dialog.screenshot({path:join(evidence,'token-setup-' + width + '.png')});
-    await dialog.getByLabel('GitHub access token').fill(token);
-    await dialog.getByLabel('Remember this token on this browser').check();
-    await dialog.getByLabel('Passphrase to unlock').fill(passphrase);
-    await dialog.getByRole('button', {name:'Connect GitHub'}).click();
+    assert.equal(await dialog.locator('input[name=passphrase]').count(),0);
+    assert.equal(await dialog.locator('input[name=remember]').count(),0);
+    const connect = async () => {
+      await dialog.getByLabel('GitHub access token').fill(token);
+      await dialog.getByRole('button',{name:'Connect GitHub',exact:true}).click();
+      await dialog.getByText('Connected as hell-prom-test').waitFor();
+    };
+    await connect();
+    assert.equal(pushes.length,0);
+    assert.equal(await page.evaluate(secret =>
+      [localStorage,sessionStorage].some(storage => JSON.stringify(storage).includes(secret)),token),false);
+    await dialog.getByRole('button',{name:'Close publishing'}).click();
+    await open();
     await dialog.getByText('Connected as hell-prom-test').waitFor();
-    assert.equal(pushes.length, 0);
-    assert.equal(await page.evaluate(secret => JSON.stringify(localStorage).includes(secret), token), false);
-    assert.equal(await page.evaluate(secret => JSON.stringify(localStorage).includes(secret), passphrase), false);
-    assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem(
-      'hell-prom.dialogue-studio.github-token.1')).encrypted));
     await page.reload();
 
     await open();
-    assert.equal(await dialog.getByLabel('GitHub access token').isVisible(), false);
-    await dialog.getByLabel('Passphrase', {exact:true}).fill('wrong test passphrase');
-    await dialog.getByRole('button', {name:'Unlock token'}).click();
-    await dialog.getByText('Could not unlock the saved token', {exact:false}).waitFor();
-    await dialog.getByLabel('Passphrase', {exact:true}).fill(passphrase);
-    await dialog.getByRole('button', {name:'Unlock token'}).click();
-    await dialog.getByText('Connected as hell-prom-test').waitFor();
+    assert.equal(await dialog.getByLabel('GitHub access token').inputValue(),'');
+    assert.equal(await dialog.getByRole('button',{name:'Publish to GitHub'}).isDisabled(),true);
+    assert.equal(await dialog.getByRole('button',{name:'Unlock token'}).count(),0);
+    await connect();
     await dialog.getByRole('button', {name:'Publish to GitHub'}).click();
     await dialog.getByText('Live on GitHub Pages.', {exact:true}).waitFor();
     assert.equal(await dialog.getByRole('link', {name:'View commit'}).getAttribute('href'),
@@ -86,8 +86,9 @@ try {
       Buffer.from(file.contents, 'base64').toString('utf8').includes(edited)));
     assert.equal(await page.getByRole('button', {name:'Publish live', exact:true}).isDisabled(), true);
     if (evidence) await page.screenshot({path:join(evidence, 'published-' + width + '.png')});
-    await dialog.getByRole('button', {name:'Disconnect', exact:false}).click();
-    assert.equal(await page.evaluate(() => localStorage.getItem('hell-prom.dialogue-studio.github-token.1')), null);
+    await dialog.getByRole('button',{name:'Disconnect',exact:true}).click();
+    assert.equal(await dialog.getByLabel('GitHub access token').inputValue(),'');
+    assert.equal(await page.evaluate(() => localStorage.getItem('hell-prom.dialogue-studio.github-token.1')),null);
     await dialog.getByRole('button', {name:'Close publishing'}).click();
     if (evidence) {
       await page.evaluate(() => window.scrollTo(0, 0));
