@@ -169,10 +169,42 @@ try {
     await page.getByRole('button', {name:'Preview selected scene', exact:true}).click();
     await preview.getByText('We brought the cloth back too.', {exact:true}).waitFor();
 
+    await search.fill('lantern and tape');
+    await page.locator('#library-items').getByRole('button',{name:/^Lantern and tape/}).click();
+    await openBeat('rattle');
+    const rattle = editor.locator('[data-beat-id="rattle"] .cue-list');
+    assert.equal(await rattle.first().locator('[data-cue]').count(),0);
+    assert.equal(await rattle.last().locator('[data-cue]').count(),4);
+    assert.equal(await rattle.last().locator('[data-cue="expression:riley"]').getByRole('combobox',{name:'Expression',exact:true}).inputValue(),'surprised');
+    assert.equal(await rattle.last().getByLabel('Pause in milliseconds').inputValue(),'280');
+
     await search.fill('east exit');
     await page.getByRole('button', {name:/^East exit/}).click();
     await openBeat('count-me');
     await editor.getByLabel('Text', {exact:true}).first().fill('Give me somebody to trade watch with.');
+    const cues = editor.locator('[data-beat-id="count-me"] .cue-list');
+    const cue = key => cues.locator('[data-cue="' + key + '"]');
+    async function addCue(type) {
+      await cues.locator('summary').click();
+      await cues.getByRole('button',{name:type,exact:true}).click();
+    }
+    assert.equal(await cues.locator('[data-cue]').count(),0);
+    await addCue('Change expression');
+    await cue('expression:brock').getByRole('combobox',{name:'Character',exact:true}).selectOption('candice');
+    await cue('expression:candice').getByRole('combobox',{name:'Expression',exact:true}).selectOption('happy');
+    await addCue('Change expression');
+    await cue('expression:brock').getByRole('combobox',{name:'Expression',exact:true}).selectOption('angry');
+    await addCue('Sound');
+    assert.equal(await cue('sound').getByRole('combobox',{name:'Sound',exact:true}).inputValue(),'lantern-rattle');
+    await addCue('Focus');
+    await cue('focus').getByRole('combobox',{name:'Focus',exact:true}).selectOption('');
+    await addCue('Pause');
+    await cue('pause').getByLabel('Pause in milliseconds').fill('320');
+    assert.equal(await cues.locator('[data-cue]').count(),5);
+    await cue('sound').getByRole('button',{name:'Remove sound',exact:true}).click();
+    assert.equal(await cue('sound').count(),0);
+    await addCue('Sound');
+    if (evidence) await cues.screenshot({path:join(evidence,'cues-' + width + '.png')});
     await page.getByRole('button', {name:'Preview selected scene', exact:true}).click();
     await preview.getByText('Give me somebody to trade watch with.', {exact:true}).waitFor();
     if (evidence) await page.screenshot({path:join(evidence, 'studio-' + width + '.png'), fullPage:true});
@@ -187,6 +219,12 @@ try {
     const data = JSON.parse(await readFile(await download.path(), 'utf8'));
     assert.equal(data.scenes.length, 3);
     assert.equal(data.combat.length, 1);
+    const edited = data.scenes.find(change => change.after.id === 'camp-east-exit').after;
+    const segment = edited.beats.find(beat => beat.id === 'count-me').segments[0];
+    assert.deepEqual(segment.expressions,{candice:'happy',brock:'angry'});
+    assert.equal(segment.sound,'lantern-rattle');
+    assert.equal(segment.focus,null);
+    assert.equal(segment.pause,320);
     assert.equal(data.scenes.find(change => change.after.id === 'studio-test-general').after.priority, 20);
     if (evidence) await download.saveAs(join(evidence, 'studio-edits-' + width + '.json'));
 
@@ -196,6 +234,8 @@ try {
     assert.equal(await expanded(),0);
     await openBeat('count-me');
     assert.equal(await editor.getByLabel('Text', {exact:true}).first().inputValue(), 'Give me somebody to trade watch with.');
+    assert.equal(await cue('pause').getByLabel('Pause in milliseconds').inputValue(),'320');
+    assert.equal(await cue('expression:candice').getByRole('combobox',{name:'Expression',exact:true}).inputValue(),'happy');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await page.evaluate(() => localStorage.removeItem('hell-prom.game-data-studio.draft.2'));
     await page.reload();

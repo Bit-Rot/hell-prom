@@ -81,6 +81,15 @@ label > :is(input, select, textarea) { font-size: .92rem; font-weight: 400; }
 .beat, .pool { margin-bottom: .65rem; }
 .beat { border-left: 3px solid #9872b0; }
 .beat h4, .option-row h4 { color: var(--accent); }
+.cue-list, .cue-rows { display: grid; gap: .4rem; }
+.cue-list > .card-heading { align-items: flex-start; }
+.cue-list strong { font-size: .85rem; }
+.cue-rows { list-style: none; margin: 0; padding: 0; }
+.cue-row { display: grid; gap: .5rem; padding: .6rem; border: 1px solid var(--border); border-radius: 6px; background: #201a26; }
+.cue-row button { min-height: 32px; }
+.cue-single-control { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: .55rem; }
+.cue-add summary { color: var(--accent); }
+.cue-types button { font-size: .83rem; }
 .condition { display: grid; grid-template-columns: minmax(6rem,.85fr) minmax(7rem,1.4fr) auto; align-items: end; gap: .4rem; }
 .condition button { padding-inline: .45rem; }
 .order-controls { display: flex; gap: .3rem; }

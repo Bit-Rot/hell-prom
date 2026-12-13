@@ -115,7 +115,10 @@ path through the scene.
   ID. `runTag` checks both GameplayTag scopes, `notRunTag` requires the tag to
   be absent from both scopes. `permanentTag` and `notPermanentTag` check only
   the permanent scope for presence or absence, respectively.
-- Each segment adds its `text` exactly as written. Quote leading spaces
+- Use **Add cue** beneath a segment to choose **Change expression**, **Sound**,
+  **Focus**, or **Pause**. Add a change for each character who needs a new
+  expression. Each segment can also have one sound, focus, and pause.
+  Each segment adds its `text` exactly as written. Quote leading spaces
   between phrases. A segment can pause in milliseconds before applying its
   `expressions`, changing `focus`, or playing `sound`. Use `focus: null` to
   clear emphasis. Choose from `neutral`, `happy`, `angry`, and `surprised`.

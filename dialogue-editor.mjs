@@ -246,32 +246,86 @@ function nextId(prefix, items) {
   return prefix + '-' + index;
 }
 
-function renderSegments(segments, scene) {
+function renderCues(segment, scene, id) {
+  const panel = group('cue-list');
+  panel.id = id;
+  const actors = castIds(scene);
+  const expressionActors = actors.filter(actor => playableIds.includes(actor));
+  const soundOptions = Object.keys(dialogueSounds).map(sound => [sound,title(sound)]);
+  const expressionOptions = expressions.map(expression => [expression,title(expression)]);
+  const unusedActors = expressionActors.filter(actor => !Object.hasOwn(segment.expressions ?? {},actor));
+  const rows = el('ul',undefined,'cue-rows');
+
+  function updateCues(change, cueKey) {
+    structure(change);
+    const current = $(id);
+    const cue = [...current.querySelectorAll('[data-cue]')].find(row => row.dataset.cue === cueKey);
+    (cue?.querySelector('select, input') ?? current.querySelector('summary'))?.focus();
+  }
+
+  function addRow(key, label, controls, remove, name) {
+    const row = el('li',undefined,'cue-row');
+    row.dataset.cue = key;
+    const removeButton = button('Remove',() => updateCues(remove),'Remove ' + name);
+    if (label) row.append(group('card-heading',el('strong',label),removeButton),controls);
+    else row.append(group('cue-single-control',controls,removeButton));
+    rows.append(row);
+  }
+
+  for (const [actor,expression] of Object.entries(segment.expressions ?? {})) {
+    const key = 'expression:' + actor;
+    const options = [[actor,nameOf(actor)],...unusedActors.map(candidate => [candidate,nameOf(candidate)])];
+    addRow(key,'Change expression',group('fields',
+      select('Character',actor,options,member => updateCues(() => {
+        segment.expressions = Object.fromEntries(Object.entries(segment.expressions)
+          .map(([character,expression]) => [character === actor ? member : character,expression]));
+      },'expression:' + member)),
+      select('Expression',expression,playableIds.includes(actor) ? expressionOptions : [['neutral','Neutral']],
+        value => { segment.expressions[actor] = value; })),() => {
+      delete segment.expressions[actor];
+      if (!Object.keys(segment.expressions).length) delete segment.expressions;
+    },'expression cue for ' + nameOf(actor));
+  }
+
+  const addMenu = el('details',undefined,'cue-add');
+  const summary = el('summary','+ Add cue');
+  const choices = group('inline cue-types');
+  choices.setAttribute('role','group');
+  choices.setAttribute('aria-label','Cue type');
+  addMenu.append(summary,choices);
+  panel.append(group('card-heading',el('strong','Staging cues'),addMenu),rows);
+
+  if (unusedActors.length) choices.append(button('Change expression',() => updateCues(() => {
+    (segment.expressions ??= {})[unusedActors[0]] = 'neutral';
+  },'expression:' + unusedActors[0])));
+
+  function singleton(key,label,value,control) {
+    if (Object.hasOwn(segment,key)) addRow(key,null,control(),() => { delete segment[key]; },key);
+    else choices.append(button(label,() => updateCues(() => { segment[key] = value; },key)));
+  }
+
+  singleton('sound','Sound',soundOptions[0]?.[0] ?? '',() =>
+    select('Sound',segment.sound,soundOptions,value => { segment.sound = value; }));
+  singleton('focus','Focus',actors[0] ?? null,() => {
+    const options = [['','Clear focus'],...actors.map(actor => [actor,nameOf(actor)])];
+    if (segment.focus && !actors.includes(segment.focus)) options.push([segment.focus,nameOf(segment.focus)]);
+    return select('Focus',segment.focus ?? '',options,value => { segment.focus = value || null; });
+  });
+  singleton('pause','Pause',250,() =>
+    field('Pause in milliseconds',segment.pause,value => { segment.pause = value === '' ? null : Number(value); },
+      {type:'number',min:'0',max:'5000',step:'1'}));
+
+  addMenu.hidden = !choices.childElementCount;
+  rows.hidden = !rows.childElementCount;
+  return panel;
+}
+
+function renderSegments(segments, scene, segmentGroup) {
   const groupNode = el('div');
   for (const [index, segment] of segments.entries()) {
     const card = group('option-row', field(segments.length === 1 ? 'Text' : 'Text ' + (index + 1),
       segment.text, value => { segment.text = value; }, withText));
-    const cues = el('details');
-    const actorIds = castIds(scene);
-    cues.append(el('summary', 'Staging cues'), group('fields',
-      select('Focus', segment.focus === null ? 'none' : segment.focus,
-        [['','Keep current focus'], ['none','Clear focus'], ...actorIds.map(id => [id, nameOf(id)])],
-        value => optional(segment, 'focus', value === 'none' ? null : value)),
-      field('Pause in milliseconds', segment.pause,
-        value => optional(segment, 'pause', value === '' ? '' : Number(value)), {type:'number', min:'0', max:'5000'}),
-      select('Sound', segment.sound, [['','No sound'], ...Object.keys(dialogueSounds).map(id => [id, title(id)])],
-        value => optional(segment, 'sound', value)),
-      ...actorIds.filter(id => playableIds.includes(id)).map(id =>
-        select(nameOf(id) + ' expression', segment.expressions?.[id],
-          [['','Keep expression'], ...expressions.map(value => [value, title(value)])], value => {
-            if (value) (segment.expressions ??= {})[id] = value;
-            else if (segment.expressions) {
-              delete segment.expressions[id];
-              if (!Object.keys(segment.expressions).length) delete segment.expressions;
-            }
-          })),
-    ));
-    card.append(cues);
+    card.append(renderCues(segment,scene,'cues:' + segmentGroup + ':' + index));
     if (segments.length > 1) card.append(listButtons(segments, index, 'segment ' + (index + 1), true));
     groupNode.append(card);
   }
@@ -354,13 +408,13 @@ function renderBeat(scene, beat, index, active, selectBeat) {
   if (beat.type === 'line') fields.append(select('Speaker', beat.speaker, castIds(scene).map(id => [id, nameOf(id)]),
     id => { beat.speaker = id; }));
   if (beat.segments) {
-    fields.append(renderSegments(beat.segments, scene), button('Add random variant', () => structure(() => {
+    fields.append(renderSegments(beat.segments,scene,beat.id), button('Add random variant', () => structure(() => {
       beat.variants = [{id:'variant-1', segments:beat.segments}, {id:'variant-2', segments:[{text:''}]}];
       delete beat.segments;
     })));
   } else if (beat.variants) {
     for (const [position, variant] of beat.variants.entries()) {
-      fields.append(group('option-row', el('h4', variant.id), conditions(variant), renderSegments(variant.segments, scene),
+      fields.append(group('option-row', el('h4', variant.id), conditions(variant), renderSegments(variant.segments,scene,beat.id + ':' + variant.id),
         listButtons(beat.variants, position, variant.id, beat.variants.length > 1)));
     }
     fields.append(button('Add random variant', () => structure(() => {
