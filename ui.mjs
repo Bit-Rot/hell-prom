@@ -56,6 +56,10 @@ const savedRunNotice = 'This save could not be continued. Start a new Hell-Prom 
 const profileSaveNotice = 'Progression could not be saved to this browser.';
 const gallery = document.querySelector('#card-gallery');
 const galleryClose = document.querySelector('#gallery-close');
+const tagViewer = document.querySelector('#tag-viewer');
+const tagViewerScroll = tagViewer.querySelector('.tag-viewer-scroll');
+const permanentTagGroup = tagViewer.querySelector('[aria-labelledby="permanent-tags-title"]');
+const runTagGroup = tagViewer.querySelector('#run-tags');
 const galleryCharacter = document.querySelector('#gallery-character');
 const galleryUpgrades = document.querySelector('#gallery-upgrades');
 const galleryCards = document.querySelector('#gallery-cards');
@@ -687,6 +691,7 @@ function render({animate = false, focus = null} = {}) {
     drag = null;
   }
   renderHud();
+  if (tagViewer.open) renderTagViewer();
   const phase = game?.phase ?? menuScreen;
   if (phase !== 'reward' && rewards.open) {
     if (rewardPicker.open) rewardPicker.close();
@@ -795,6 +800,33 @@ function openGallery() {
   gallery.showModal();
   option.focus({preventScroll:true});
   galleryCards.scrollTop = 0;
+}
+
+function renderTagList(group, tags) {
+  const list = group.querySelector('ul');
+  const empty = group.querySelector('.inspect-empty');
+  const entries = Array.from(tags).sort();
+  list.replaceChildren(...entries.map(tag => {
+    const item = document.createElement('li');
+    item.textContent = tag;
+    return item;
+  }));
+  list.hidden = entries.length === 0;
+  empty.hidden = entries.length !== 0;
+}
+
+function renderTagViewer() {
+  renderTagList(permanentTagGroup,new Set([...progression.permanentTags,...pendingPermanentTags]));
+  const inRun = isActiveRun(game);
+  runTagGroup.hidden = !inRun;
+  renderTagList(runTagGroup,inRun ? game.tags.runEntries() : []);
+}
+
+function openTagViewer() {
+  runMenu.open = false;
+  renderTagViewer();
+  tagViewer.showModal();
+  tagViewerScroll.scrollTop = 0;
 }
 
 function selectDie(id) {
@@ -979,6 +1011,7 @@ document.addEventListener('click', event => {
     return;
   }
   if (action === 'card-gallery') { openGallery(); return; }
+  if (action === 'tag-viewer') { openTagViewer(); return; }
   if (action === 'inspect') { inspectRun(value); return; }
   if (action === 'status-detail') { showStatuses(game.battle.hand[Number(value)].statuses); return; }
   if (action === 'close-inspect') { inspect.close(); return; }
@@ -1135,7 +1168,7 @@ room.addEventListener('pointerup', event => stopDrag(event,true));
 room.addEventListener('pointercancel', event => stopDrag(event,false));
 room.addEventListener('lostpointercapture', event => stopDrag(event,false));
 document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || inspect.open || gallery.open || rewards.open) return;
+  if (event.key !== 'Escape' || inspect.open || gallery.open || tagViewer.open || rewards.open) return;
   if (runMenu.open) {
     runMenu.open = false;
     menuButton.focus();
@@ -1164,6 +1197,9 @@ gallery.addEventListener('keydown',event => {
   }
 });
 galleryClose.innerHTML = icon('close');
+tagViewer.querySelector('#tag-viewer-close').innerHTML = icon('close');
+tagViewer.addEventListener('click',event => { if (event.target === tagViewer) tagViewer.close(); });
+tagViewer.addEventListener('close',() => menuButton.focus({preventScroll:true}));
 
 document.querySelector('.brand-mark').innerHTML = icon('flame');
 try {
@@ -1177,6 +1213,7 @@ window.addEventListener('storage',event => {
   if (event.key === PROFILE_KEY || event.key === null) {
     progression = decodeProfile(event.newValue);
     if (gallery.open) renderGallery();
+    if (tagViewer.open) renderTagViewer();
   }
   if (event.key === RUN_KEY || event.key === null) {
     const stored = localStorage.getItem(RUN_KEY);

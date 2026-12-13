@@ -20,6 +20,7 @@
         <summary class="hud-button" aria-label="Game menu"></summary>
         <div class="run-menu-panel">
           <button type="button" class="button" data-action="card-gallery" aria-haspopup="dialog">Card Gallery</button>
+          <button type="button" class="button" data-action="tag-viewer" aria-haspopup="dialog">Tag Viewer</button>
           <button type="button" class="button" id="pause-run" data-action="main-menu" data-value="run" hidden>Main Menu</button>
         </div>
       </details>
@@ -68,6 +69,24 @@
     <footer class="gallery-footer">
       <label class="upgrade-toggle"><input id="gallery-upgrades" type="checkbox"> Show upgrades</label>
     </footer>
+  </dialog>
+  <dialog id="tag-viewer" aria-labelledby="tag-viewer-title">
+    <div class="dialog-heading">
+      <h2 id="tag-viewer-title">Tag Viewer</h2>
+      <form method="dialog"><button type="submit" class="icon-button" id="tag-viewer-close" aria-label="Close" autofocus></button></form>
+    </div>
+    <div class="tag-viewer-scroll" role="region" aria-label="Gameplay tags" tabindex="0">
+      <section class="tag-group" aria-labelledby="permanent-tags-title">
+        <h3 id="permanent-tags-title">Permanent</h3>
+        <p class="inspect-empty">No permanent tags.</p>
+        <ul class="tag-list" hidden></ul>
+      </section>
+      <section class="tag-group" id="run-tags" aria-labelledby="run-tags-title" hidden>
+        <h3 id="run-tags-title">Run</h3>
+        <p class="inspect-empty">No run tags.</p>
+        <ul class="tag-list" hidden></ul>
+      </section>
+    </div>
   </dialog>
 </body>
 </html>

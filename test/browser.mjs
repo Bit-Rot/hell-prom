@@ -198,6 +198,73 @@ async function checkGalleryPool(dialog,character) {
   assert.equal(all.length,new Set(groups.flatMap(([,keys]) => keys)).size);
 }
 
+async function checkTagViewer(width,height) {
+  const page = await openMenu('browser-tag-viewer',width,height);
+  const menu = page.locator('#run-menu summary');
+  const dialog = page.getByRole('dialog',{name:'Tag Viewer'});
+  const permanent = dialog.getByRole('region',{name:'Permanent'});
+  const run = dialog.getByRole('region',{name:'Run'});
+  const close = dialog.getByRole('button',{name:'Close'});
+  const go = (key,value) => activate(page,action(page,key,value));
+  const open = async () => {
+    await activate(page,menu);
+    await activate(page,page.getByRole('button',{name:'Tag Viewer',exact:true}));
+    await dialog.waitFor();
+  };
+  const dismiss = async () => {
+    if (width >= 600) await page.keyboard.press('Escape');
+    else await activate(page,close);
+    await dialog.waitFor({state:'hidden'});
+    await page.waitForFunction(() => document.activeElement === document.querySelector('#run-menu summary'));
+  };
+  await open();
+  assert.ok(await permanent.getByText('No permanent tags.').isVisible());
+  assert.equal(await run.count(),0);
+  await dismiss();
+
+  await page.evaluate(([key,value]) => localStorage.setItem(key,value),[
+    PROFILE_KEY,encodeProfile({permanentTags:['seen-signal','hearty','<field-note>']}),
+  ]);
+  await page.reload();
+  await open();
+  assert.deepEqual(await permanent.getByRole('listitem').allTextContents(),['<field-note>','hearty','seen-signal']);
+  assert.equal(await run.count(),0);
+  await dismiss();
+
+  await go('new-game');
+  await chooseParty(page);
+  await open();
+  assert.deepEqual(await permanent.getByRole('listitem').allTextContents(),['<field-note>','hearty','seen-signal']);
+  assert.deepEqual(await run.getByRole('listitem').allTextContents(),['analytical','composed','empathetic','hearty','resourceful']);
+  const bounds = await dialog.boundingBox();
+  assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width);
+  assert.ok(await close.isVisible());
+  await capture(page,'tag-viewer-' + width);
+  await dismiss();
+
+  await activate(page,menu);
+  await go('main-menu','run');
+  await open();
+  assert.equal(await run.count(),0);
+  assert.ok(await permanent.getByText('seen-signal').isVisible());
+  await dismiss();
+  await go('continue-run');
+  await open();
+  assert.ok(await run.getByText('resourceful').isVisible());
+  await close.click();
+  await dialog.waitFor({state:'hidden'});
+
+  const oldGame = new Game(seededRandom('tag-viewer-old-run'));
+  const oldRun = JSON.parse(encodeRun(oldGame));
+  delete oldRun.state.runTags;
+  await page.evaluate(([key,value]) => localStorage.setItem(key,value),[RUN_KEY,JSON.stringify(oldRun)]);
+  await page.reload();
+  await go('continue-run');
+  await open();
+  assert.ok(await run.getByText('No run tags.').isVisible());
+  await page.close();
+}
+
 async function checkGallery(width,height) {
   const seed = 'browser-gallery';
   const page = await open(seed,width,height,{picker:width === 390});
@@ -221,7 +288,7 @@ async function checkGallery(width,height) {
   const run = await roomMarkup();
   const hud = await page.locator('#hud-stats').innerHTML();
   await (desktop ? menu.press('Enter') : menu.tap());
-  assert.deepEqual(await page.locator('.run-menu-panel button').allTextContents(),['Card Gallery','Main Menu']);
+  assert.deepEqual(await page.locator('.run-menu-panel button').allTextContents(),['Card Gallery','Tag Viewer','Main Menu']);
   await (desktop ? openButton.press('Enter') : openButton.tap());
   const dialog = page.getByRole('dialog',{name:'Card Gallery'});
   const character = dialog.getByRole('radiogroup',{name:'Character'});
@@ -841,6 +908,7 @@ try {
   }
 
   for (const [width,height] of [[1280,720],[390,844],[320,568]]) await checkGallery(width,height);
+  for (const [width,height] of [[1280,720],[320,568]]) await checkTagViewer(width,height);
 
   for (const [width,height] of [[1280,720],[390,844],[320,568]]) {
     const {seed,game,opening,option,shop} = shopFixture();
@@ -968,11 +1036,15 @@ try {
       const galleryEntry = page.getByRole('button',{name:'Card Gallery',exact:true});
       assert.equal(await galleryEntry.evaluate(button => button === document.activeElement),true);
       await page.keyboard.press('Tab');
+      const tagViewerEntry = page.getByRole('button',{name:'Tag Viewer',exact:true});
+      assert.equal(await tagViewerEntry.evaluate(button => button === document.activeElement),true);
+      await page.keyboard.press('Tab');
       assert.equal(await mainMenu.evaluate(button => button === document.activeElement),true);
       await page.keyboard.press('Escape');
       assert.equal(await mainMenu.isVisible(),false);
       assert.equal(await menu.evaluate(summary => summary === document.activeElement),true);
       await menu.press('Enter');
+      await page.keyboard.press('Tab');
       await page.keyboard.press('Tab');
       await page.keyboard.press('Tab');
       await page.keyboard.press('Enter');

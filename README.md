@@ -56,7 +56,8 @@ Gameplay code reads and writes tags through `game.tags`. Use
 only the progression profile. Tags match the entire case-sensitive string.
 Browser saves persist tags after the gameplay action that granted them. Each selected
 character contributes their [trait](docs/characters/README.md) as a run tag when
-a new run starts.
+a new run starts. Open **Tag Viewer** from the game menu to see permanent tags
+and, during play, the tags saved in the current run.
 
 ## Card Gallery
 

@@ -691,13 +691,18 @@ dialog::backdrop { background: #080708c4; backdrop-filter: blur(3px); }
 
 .inspect-empty { color: #d8c4a6; }
 
-#card-gallery[open] {
+#card-gallery[open], #tag-viewer[open] {
   display: flex;
   flex-direction: column;
   padding: clamp(12px,3vw,21px);
   overflow: hidden;
 }
-#card-gallery .dialog-heading { flex: none; margin-bottom: 10px; }
+#card-gallery .dialog-heading, #tag-viewer .dialog-heading { flex: none; margin-bottom: 10px; }
+#tag-viewer { width: min(94vw,420px); }
+.tag-group + .tag-group { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.tag-group h3 { margin: 0 0 6px; color: var(--gold); font: 700 16px var(--serif); }
+.tag-group .inspect-empty { margin: 0; }
+.tag-list { margin: 0; padding-inline-start: 1.4em; line-height: 1.6; overflow-wrap: anywhere; }
 .gallery-characters { display: flex; flex: none; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .gallery-characters .button { min-height: 35px; padding: 5px 11px; cursor: pointer; }
 .gallery-characters input:checked + .button { border-color: #e6a66d; background: #4a3024; color: #ffe2b9; }
@@ -717,13 +722,13 @@ dialog::backdrop { background: #080708c4; backdrop-filter: blur(3px); }
   cursor: pointer;
 }
 .upgrade-toggle input { margin: 0; accent-color: var(--amber); }
-.gallery-scroll {
+.gallery-scroll, .tag-viewer-scroll {
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
   padding: 0 4px 8px;
 }
-.gallery-scroll:focus-visible {
+.gallery-scroll:focus-visible, .tag-viewer-scroll:focus-visible {
   outline: 2px solid #ffce85;
   outline-offset: -2px;
 }
