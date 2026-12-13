@@ -25,7 +25,7 @@ body:has(#dialogue:not([hidden])) { overflow: hidden; }
 }
 
 .dialogue-cast {
-  --portrait-step: .62;
+  --portrait-step: .5;
   --portrait-width: min(320px, 66.666cqh, calc(var(--cast-width) / (1 + var(--cast-steps) * var(--portrait-step))));
   position: absolute;
   inset-block-end: 0;
