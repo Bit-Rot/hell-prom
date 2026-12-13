@@ -4,7 +4,7 @@ trigger:
   when:
     - party: max
     - party: felix
-    - notRunTag: seen-scene:camp-cart-jam
+    - notRunTag: scene-completed:camp-cart-jam
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-cart-jam
+    tag: scene-completed:camp-cart-jam
   - id: before-the-judge
     type: line
     speaker: max

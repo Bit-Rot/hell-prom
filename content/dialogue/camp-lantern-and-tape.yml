@@ -4,7 +4,7 @@ trigger:
   when:
     - party: max
     - party: riley
-    - notRunTag: seen-scene:camp-lantern-and-tape
+    - notRunTag: scene-completed:camp-lantern-and-tape
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-lantern-and-tape
+    tag: scene-completed:camp-lantern-and-tape
   - id: set-it-down
     type: line
     speaker: max

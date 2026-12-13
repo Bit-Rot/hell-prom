@@ -4,7 +4,7 @@ trigger:
   when:
     - party: candice
     - party: max
-    - notRunTag: seen-scene:camp-the-spare-jug
+    - notRunTag: scene-completed:camp-the-spare-jug
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-the-spare-jug
+    tag: scene-completed:camp-the-spare-jug
   - id: gone
     type: line
     speaker: candice

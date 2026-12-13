@@ -21,6 +21,7 @@ export function dialogueMatches(game, conditions = []) {
     if (condition.party) return game.characterIds?.includes(condition.party);
     if (condition.runTag) return game.tags.hasRunTag(condition.runTag);
     if (condition.notRunTag) return !game.tags.hasRunTag(condition.notRunTag);
+    if (condition.notPermanentTag) return !game.tags.hasPermanentTag(condition.notPermanentTag);
     return game.tags.hasPermanentTag(condition.permanentTag);
   });
 }

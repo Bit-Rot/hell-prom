@@ -33,7 +33,7 @@ export function validateScene(scene, source = 'scene', {
     if (when === undefined) return;
     list(when, 'when');
     for (const condition of when) {
-      fields(condition, ['party', 'runTag', 'notRunTag', 'permanentTag'], 'condition');
+      fields(condition, ['party', 'runTag', 'notRunTag', 'permanentTag', 'notPermanentTag'], 'condition');
       require(Object.keys(condition).length === 1, 'condition needs exactly one test');
       if ('party' in condition) require(playableIds.includes(condition.party), 'unknown party member ' + condition.party);
       else {

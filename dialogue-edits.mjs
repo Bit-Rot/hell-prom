@@ -1,3 +1,4 @@
+import {normalizeDialogueTags} from './dialogue-conditions.mjs';
 import {upgradeLegacyCampChange} from './dialogue-camp-migration.mjs';
 import {mapping, validateCombatPool, validateDialogueScenes, validateScene} from './dialogue-schema.mjs';
 
@@ -32,7 +33,7 @@ export function applyDialogueEdits(base, edits) {
   const combatDialogue = {...base.combatDialogue};
   const touched = new Set();
 
-  for (const change of edits.scenes.map(upgradeLegacyCampChange)) {
+  for (const change of edits.scenes.map(normalizeDialogueTags).map(upgradeLegacyCampChange)) {
     const {before, after} = change ?? {};
     const id = after?.id;
     validateScene(after, id ?? 'New scene');
@@ -44,7 +45,7 @@ export function applyDialogueEdits(base, edits) {
     if (!equal(current, before)) throw new Error(id + ' changed since this draft was exported. Reopen the current catalogue.');
     scenes.set(id, after);
   }
-  for (const change of edits.combat) {
+  for (const change of edits.combat.map(normalizeDialogueTags)) {
     const {encounter, before, after} = change ?? {};
     if (!Object.hasOwn(combatDialogue, encounter)) throw new Error('Unknown combat pool ' + encounter);
     if (touched.has('combat/' + encounter)) throw new Error('Duplicate edit to combat ' + encounter);

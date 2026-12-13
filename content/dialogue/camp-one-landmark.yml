@@ -4,7 +4,7 @@ trigger:
   when:
     - party: max
     - party: felix
-    - notRunTag: seen-scene:camp-one-landmark
+    - notRunTag: scene-completed:camp-one-landmark
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-one-landmark
+    tag: scene-completed:camp-one-landmark
   - id: would-stay
     type: line
     speaker: max

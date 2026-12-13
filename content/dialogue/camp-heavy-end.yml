@@ -4,7 +4,7 @@ trigger:
   when:
     - party: brock
     - party: max
-    - notRunTag: seen-scene:camp-heavy-end
+    - notRunTag: scene-completed:camp-heavy-end
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-heavy-end
+    tag: scene-completed:camp-heavy-end
   - id: one-end
     type: line
     speaker: brock

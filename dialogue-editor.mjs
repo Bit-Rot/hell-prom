@@ -1,4 +1,5 @@
-import {oncePerRun, sceneSeenTag} from './dialogue-conditions.mjs';
+import {enableBeatDrag} from './dialogue-beat-order.mjs';
+import {normalizeSceneTag, oncePerRun, sceneCompletedTag} from './dialogue-conditions.mjs';
 import {combatDialogue, dialogueScenes} from './dialogue-scenes.mjs';
 import {currentDialogue, dialogueAction, dialogueCandidates, dialogueMatches,
   dialogueSounds, enterDialogue, expressions, portraitPath} from './dialogue.mjs';
@@ -17,7 +18,8 @@ const $ = id => document.getElementById(id);
 const triggers = {opening:'Run opening', camp:'Campsite', battle:'Before combat', victory:'After victory'};
 const beatTypes = {line:'Dialogue line', narration:'Narration', branch:'Conditional branch',
   choice:'Player choice', grant:'Grant a run tag', end:'End scene'};
-const conditionTypes = {party:'Party member', runTag:'Run tag', notRunTag:'Run tag absent', permanentTag:'Permanent tag'};
+const conditionTypes = {party:'Party member', runTag:'Run tag', notRunTag:'Run tag absent', permanentTag:'Permanent tag',
+  notPermanentTag:'Permanent tag absent'};
 const nameOf = id => draft.gameData.characters[id]?.name ?? draftFoes()[id]?.name ?? id;
 const draftEncounters = () => ({...legacyEncounters,...recordsIn(draft,'encounters')});
 const draftFoes = () => ({...legacyFoes,...recordsIn(draft,'enemies')});
@@ -226,7 +228,7 @@ function conditions(owner) {
         owner.when[index] = {[type]:type === 'party' ? playableIds[0] : ''};
       })),
       kind === 'party' ? select('Character', value, playableIds.map(id => [id, nameOf(id)]), id => { condition.party = id; }) :
-        field('Tag', value, tag => { condition[kind] = tag.trim(); }, withTags),
+        field('Tag', value, tag => { condition[kind] = normalizeSceneTag(tag.trim()); }, withTags),
       button('Remove', () => structure(() => {
         owner.when.splice(index, 1);
         if (!owner.when.length) delete owner.when;
@@ -304,8 +306,15 @@ function renderRoutes(card, scene, beat) {
 }
 
 function renderBeat(scene, beat, index) {
-  const card = group('beat', group('card-heading', el('h4', beatTypes[beat.type] + ' · ' + beat.id),
-    listButtons(scene.beats, index, beat.id, scene.beats.length > 1)));
+  const canReorder = scene.beats.length > 1;
+  const handle = el('button','⠿','beat-drag-handle');
+  handle.type = 'button';
+  handle.title = 'Drag or use the Up and Down arrow keys to reorder.';
+  handle.setAttribute('aria-label','Drag beat ' + beat.id);
+  handle.setAttribute('aria-keyshortcuts','ArrowUp ArrowDown');
+  const title = group('beat-title', ...(canReorder ? [handle] : []), el('h4', beatTypes[beat.type] + ' · ' + beat.id));
+  const card = group('beat', group('card-heading', title,listButtons(scene.beats,index,beat.id,canReorder)));
+  card.dataset.beatId = beat.id;
   if (beat.type === 'line') card.append(select('Speaker', beat.speaker, castIds(scene).map(id => [id, nameOf(id)]),
     id => { beat.speaker = id; }));
   if (beat.segments) {
@@ -323,7 +332,7 @@ function renderBeat(scene, beat, index) {
     })));
   }
   if (['choice','branch'].includes(beat.type)) renderRoutes(card, scene, beat);
-  if (beat.type === 'grant') card.append(field('Run tag to grant', beat.tag, value => { beat.tag = value.trim(); }, withTags));
+  if (beat.type === 'grant') card.append(field('Run tag to grant', beat.tag, value => { beat.tag = normalizeSceneTag(value.trim()); }, withTags));
   if (['line','narration','grant'].includes(beat.type)) {
     card.append(destination('After this beat', beat.next, scene, beat, value => optional(beat, 'next', value), true));
   }
@@ -381,7 +390,7 @@ function renderScene(scene, root) {
   settings.append(hint('Cast positions run from the edge toward the center.'),
     ...['left','right'].map(side => forms.castList(title(side) + ' cast',scene.cast,side,[...castOptions])),
     conditions(trigger));
-  if (trigger.on === 'camp' && !trigger.when?.some(condition => condition.notRunTag === sceneSeenTag(scene.id))) {
+  if (trigger.on === 'camp' && !trigger.when?.some(condition => condition.notRunTag === sceneCompletedTag(scene.id))) {
     settings.append(button('Play once per run',() => structure(() => Object.assign(scene,oncePerRun(scene)))));
   }
   root.append(settings);
@@ -392,8 +401,17 @@ function renderScene(scene, root) {
     option.value = key;
     add.append(option);
   }
-  root.append(heading('Beats', group('inline', add, button('Add beat', () => structure(() => addBeat(scene, add.value))))),
-    ...scene.beats.map((beat, index) => renderBeat(scene, beat, index)));
+  const beats = group('beat-list',...scene.beats.map((beat,index) => renderBeat(scene,beat,index)));
+  enableBeatDrag(beats,(from,to) => {
+    const moved = scene.beats[from];
+    structure(() => {
+      scene.beats.splice(from,1);
+      scene.beats.splice(to,0,moved);
+    });
+    [...root.querySelectorAll('[data-beat-id]')].find(card => card.dataset.beatId === moved.id)
+      ?.querySelector('.beat-drag-handle').focus({preventScroll:true});
+  });
+  root.append(heading('Beats',group('inline',add,button('Add beat',() => structure(() => addBeat(scene,add.value))))),beats);
 }
 
 function renderCombat(id, root) {
@@ -415,7 +433,7 @@ function renderCombat(id, root) {
       card.append(field(nameOf(speaker) + ' remark ' + (index + 1), alternate ? line.text : line,
         value => { if (alternate) line.text = value; else lines[index] = value; }, withText));
       if (alternate) {
-        card.append(field('Callback run tag', line.runTag, value => { line.runTag = value.trim(); }, withTags),
+        card.append(field('Callback run tag', line.runTag, value => { line.runTag = normalizeSceneTag(value.trim()); }, withTags),
           field('Text with tag', line.taggedText, value => { line.taggedText = value; }, withText),
           button('Remove callback', () => structure(() => { lines[index] = line.text; })));
       } else card.append(button('Add callback', () => structure(() => {
@@ -655,7 +673,7 @@ function refreshPreviewOptions() {
   tags.replaceChildren();
   for (const tag of ['won-this-run','won-a-run','heard-lantern-rattle',
     ...new Set([...partyTraitTags(playableIds,draft.gameData.characters),...events.map(([id]) => 'event-completed:' + id),
-      ...draft.scenes.filter(scene => scene.trigger.on === 'camp').map(scene => sceneSeenTag(scene.id))])]) {
+      ...draft.scenes.filter(scene => scene.trigger.on === 'camp').map(scene => sceneCompletedTag(scene.id))])]) {
     const option = el('option');
     option.value = tag;
     tags.append(option);
@@ -726,8 +744,8 @@ $('create-scene').addEventListener('submit',event => {
     record = duplicateSource ? {...structuredClone(duplicateSource),id,priority,trigger} :
       {id,trigger,priority,cast:{left:['candice']},beats:[{id:'line-1',type:'line',speaker:'candice',segments:[{text:''}]}]};
     if (duplicateSource) {
-      const from = sceneSeenTag(duplicateSource.id);
-      const to = sceneSeenTag(id);
+      const from = sceneCompletedTag(duplicateSource.id);
+      const to = sceneCompletedTag(id);
       for (const condition of record.trigger.when ?? []) if (condition.notRunTag === from) condition.notRunTag = to;
       for (const beat of record.beats) if (beat.type === 'grant' && beat.tag === from) beat.tag = to;
     }

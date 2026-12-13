@@ -28,7 +28,7 @@ try {
     assert.equal(await editor.getByLabel('Trigger').isEnabled(),true);
     await page.getByRole('button',{name:'Run preview',exact:true}).click();
     await page.locator('#scene-order [data-winner]').getByText('Lantern and tape',{exact:false}).waitFor();
-    await page.getByLabel('Run tags',{exact:true}).fill('seen-scene:camp-lantern-and-tape');
+    await page.getByLabel('Run tags',{exact:true}).fill('scene-completed:camp-lantern-and-tape');
     await page.getByRole('button',{name:'Run preview',exact:true}).click();
     await page.locator('#scene-order [data-winner]').getByText('East exit',{exact:false}).waitFor();
 
@@ -38,14 +38,57 @@ try {
     await editor.getByLabel('Text',{exact:true}).fill('I found the spare key.');
     await editor.getByRole('button',{name:'Add condition',exact:true}).click();
     await editor.getByLabel('Tag',{exact:true}).fill('studio-found-the-key');
+    await editor.getByRole('button',{name:'Add condition',exact:true}).click();
+    await editor.getByRole('combobox',{name:'Condition',exact:true}).last().selectOption('notPermanentTag');
+    await editor.getByLabel('Tag',{exact:true}).last().fill('studio-key-recorded');
     await editor.getByRole('button',{name:'Play once per run',exact:true}).click();
     assert.equal(await editor.getByRole('combobox',{name:'Condition',exact:true}).last().inputValue(),'notRunTag');
-    await page.getByLabel('Run tags',{exact:true}).fill('studio-found-the-key');
+    await page.getByLabel('Run tags',{exact:true}).fill('studio-found-the-key, studio-key-recorded');
     await page.getByRole('button',{name:'Run preview',exact:true}).click();
     await preview.getByText('I found the spare key.',{exact:true}).waitFor();
-    await page.getByLabel('Run tags',{exact:true}).fill('studio-found-the-key, seen-scene:studio-test-campsite');
+    await page.getByLabel('Permanent tags',{exact:true}).fill('studio-key-recorded');
     await page.getByRole('button',{name:'Run preview',exact:true}).click();
     await page.locator('#scene-order [data-winner]').getByText('Lantern and tape',{exact:false}).waitFor();
+    await page.getByLabel('Permanent tags',{exact:true}).clear();
+    await page.getByLabel('Run tags',{exact:true}).fill('studio-found-the-key, scene-completed:studio-test-campsite');
+    await page.getByRole('button',{name:'Run preview',exact:true}).click();
+    await page.locator('#scene-order [data-winner]').getByText('Lantern and tape',{exact:false}).waitFor();
+
+    await editor.getByRole('combobox',{name:'New beat type'}).selectOption('narration');
+    await editor.getByRole('button',{name:'Add beat',exact:true}).click();
+    const nextBeat = editor.locator('[data-beat-id="narration-1"]');
+    await nextBeat.getByLabel('Text',{exact:true}).fill('The door is open.');
+    const firstBeat = editor.locator('[data-beat-id="line-1"]');
+    const grab = nextBeat.getByRole('button',{name:'Drag beat narration-1'});
+    await nextBeat.scrollIntoViewIfNeeded();
+    await firstBeat.scrollIntoViewIfNeeded();
+    const source = await grab.boundingBox();
+    const target = await firstBeat.boundingBox();
+    const x = Math.round(source.x + source.width / 2);
+    const y = Math.round(source.y + source.height / 2);
+    const destination = Math.round(target.y + target.height / 4);
+    if (width < 500) {
+      const client = await page.context().newCDPSession(page);
+      await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+      await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:destination}]});
+      await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      await client.detach();
+    } else {
+      await page.mouse.move(x,y);
+      await page.mouse.down();
+      await page.mouse.move(x,destination,{steps:5});
+      await page.mouse.up();
+    }
+    const order = () => editor.locator('[data-beat-id]').evaluateAll(cards => cards.map(card => card.dataset.beatId));
+    assert.deepEqual(await order(),['mark-scene-seen','narration-1','line-1']);
+    await page.getByRole('button',{name:'Preview selected scene',exact:true}).click();
+    await preview.getByText('The door is open.',{exact:true}).waitFor();
+    await page.reload();
+    await search.fill('studio test campsite');
+    await page.locator('#library-items').getByRole('button',{name:/^Studio test campsite/}).click();
+    assert.deepEqual(await order(),['mark-scene-seen','narration-1','line-1']);
+    await nextBeat.getByRole('button',{name:'Drag beat narration-1'}).press('ArrowDown');
+    assert.deepEqual(await order(),['mark-scene-seen','line-1','narration-1']);
     page.once('dialog',dialog => dialog.accept());
     await editor.getByRole('button',{name:'Discard new scene',exact:true}).click();
     await page.getByLabel('Run tags',{exact:true}).clear();

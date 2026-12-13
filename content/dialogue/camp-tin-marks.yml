@@ -4,7 +4,7 @@ trigger:
   when:
     - party: max
     - party: felix
-    - notRunTag: seen-scene:camp-tin-marks
+    - notRunTag: scene-completed:camp-tin-marks
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-tin-marks
+    tag: scene-completed:camp-tin-marks
   - id: tick
     type: line
     speaker: max

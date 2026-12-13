@@ -4,7 +4,7 @@ trigger:
   when:
     - party: brock
     - party: felix
-    - notRunTag: seen-scene:camp-away-bleachers
+    - notRunTag: scene-completed:camp-away-bleachers
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-away-bleachers
+    tag: scene-completed:camp-away-bleachers
   - id: clatter
     type: line
     speaker: felix

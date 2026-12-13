@@ -4,7 +4,7 @@ trigger:
   when:
     - party: brock
     - party: riley
-    - notRunTag: seen-scene:camp-cut-list
+    - notRunTag: scene-completed:camp-cut-list
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-cut-list
+    tag: scene-completed:camp-cut-list
   - id: one-summer
     type: line
     speaker: brock

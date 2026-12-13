@@ -4,7 +4,7 @@ trigger:
   when:
     - party: candice
     - party: riley
-    - notRunTag: seen-scene:camp-from-the-wing
+    - notRunTag: scene-completed:camp-from-the-wing
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-from-the-wing
+    tag: scene-completed:camp-from-the-wing
   - id: three-minutes
     type: line
     speaker: riley

@@ -4,7 +4,7 @@ trigger:
   when:
     - party: candice
     - party: felix
-    - notRunTag: seen-scene:camp-moth-radio
+    - notRunTag: scene-completed:camp-moth-radio
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-moth-radio
+    tag: scene-completed:camp-moth-radio
   - id: sound-first
     type: line
     speaker: candice

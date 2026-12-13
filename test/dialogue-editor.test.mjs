@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {oncePerRun, sceneSeenTag} from '../dialogue-conditions.mjs';
+import {oncePerRun, sceneCompletedTag} from '../dialogue-conditions.mjs';
 import {eventsById} from '../content.mjs';
 import {currentDialogue, dialogueAction, enterDialogue} from '../dialogue.mjs';
 import {applyDialogueEdits, makeDialogueEdits} from '../dialogue-edits.mjs';
@@ -81,9 +81,39 @@ test('a designer can reorder overlapping rules and campsite scenes respect their
   enterDialogue(game, 'camp');
   assert.equal(currentDialogue(game).scene, rankedCamp.id);
   assert.ok(dialogueAction(game, 'dialogue-skip'));
-  assert.ok(game.tags.hasRunTag(sceneSeenTag(rankedCamp.id)));
+  assert.ok(game.tags.hasRunTag(sceneCompletedTag(rankedCamp.id)));
   enterDialogue(game, 'camp');
   assert.equal(currentDialogue(game).scene, otherCamp.id);
+});
+
+test('an absent permanent tag ignores a run-only tag of the same name', () => {
+  const tag = 'key-returned';
+  const firstVisit = victoryScene('victory-first-key',20,[{notPermanentTag:tag}]);
+  validateDialogueScenes([firstVisit,general]);
+  const game = new Game(seededRandom('first-key'),undefined,undefined,undefined,
+    {dialogueScenes:[firstVisit,general]});
+  game.tags.addRunTag(tag);
+  game.tags.addRunTag('won-this-run');
+  assert.equal(enterDialogue(game,'victory'),firstVisit.id);
+  assert.ok(dialogueAction(game,'dialogue-advance'));
+  game.tags.grantPermanentTag(tag);
+  assert.equal(enterDialogue(game,'victory'),general.id);
+});
+
+test('pre-rename exports rebase their old seen tag onto the canonical completion tag', async () => {
+  const scene = dialogueScenes.find(entry => entry.id === 'camp-east-exit');
+  const toOld = value => value.replace(/^scene-completed:/,'seen-scene:');
+  const before = structuredClone(scene);
+  const rule = before.trigger.when.find(condition => condition.notRunTag);
+  rule.notRunTag = toOld(rule.notRunTag);
+  before.beats[0].tag = toOld(before.beats[0].tag);
+  const after = structuredClone(before);
+  after.beats[1].segments[0].text = 'The old prefix is seen-scene: in dialogue text.';
+  const plan = await planDialogueEdits({version:1,scenes:[{before,after}],combat:[]});
+  const migrated = plan.catalogue.scenes.find(entry => entry.id === scene.id);
+  assert.deepEqual(migrated.trigger,scene.trigger);
+  assert.equal(migrated.beats[0].tag,sceneCompletedTag(scene.id));
+  assert.equal(migrated.beats[1].segments[0].text,after.beats[1].segments[0].text);
 });
 
 test('event menus only grant completion after committing the event result', () => {

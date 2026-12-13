@@ -4,7 +4,7 @@ trigger:
   when:
     - party: brock
     - party: max
-    - notRunTag: seen-scene:camp-bent-stool
+    - notRunTag: scene-completed:camp-bent-stool
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-bent-stool
+    tag: scene-completed:camp-bent-stool
   - id: stall
     type: line
     speaker: brock

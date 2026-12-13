@@ -4,7 +4,7 @@ trigger:
   when:
     - party: brock
     - party: felix
-    - notRunTag: seen-scene:camp-one-real-guess
+    - notRunTag: scene-completed:camp-one-real-guess
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-one-real-guess
+    tag: scene-completed:camp-one-real-guess
   - id: underlined
     type: line
     speaker: brock

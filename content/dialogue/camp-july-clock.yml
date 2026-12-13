@@ -4,7 +4,7 @@ trigger:
   when:
     - party: candice
     - party: max
-    - notRunTag: seen-scene:camp-july-clock
+    - notRunTag: scene-completed:camp-july-clock
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-july-clock
+    tag: scene-completed:camp-july-clock
   - id: dress-code
     type: line
     speaker: candice

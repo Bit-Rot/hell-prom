@@ -4,7 +4,7 @@ trigger:
   when:
     - party: candice
     - party: riley
-    - notRunTag: seen-scene:camp-back-row
+    - notRunTag: scene-completed:camp-back-row
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-back-row
+    tag: scene-completed:camp-back-row
   - id: one-request
     type: line
     speaker: riley

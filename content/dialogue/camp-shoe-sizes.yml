@@ -4,7 +4,7 @@ trigger:
   when:
     - party: brock
     - party: felix
-    - notRunTag: seen-scene:camp-shoe-sizes
+    - notRunTag: scene-completed:camp-shoe-sizes
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-shoe-sizes
+    tag: scene-completed:camp-shoe-sizes
   - id: kid-night
     type: line
     speaker: brock

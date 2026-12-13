@@ -4,7 +4,7 @@ trigger:
   when:
     - party: candice
     - party: riley
-    - notRunTag: seen-scene:camp-under-the-table
+    - notRunTag: scene-completed:camp-under-the-table
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-under-the-table
+    tag: scene-completed:camp-under-the-table
   - id: board
     type: line
     speaker: riley

@@ -4,7 +4,7 @@ trigger:
   when:
     - party: candice
     - party: max
-    - notRunTag: seen-scene:camp-key-ring
+    - notRunTag: scene-completed:camp-key-ring
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-key-ring
+    tag: scene-completed:camp-key-ring
   - id: key
     type: line
     speaker: candice

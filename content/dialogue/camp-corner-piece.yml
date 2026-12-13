@@ -4,7 +4,7 @@ trigger:
   when:
     - party: brock
     - party: candice
-    - notRunTag: seen-scene:camp-corner-piece
+    - notRunTag: scene-completed:camp-corner-piece
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-corner-piece
+    tag: scene-completed:camp-corner-piece
   - id: cake-pan
     type: line
     speaker: brock

@@ -4,7 +4,7 @@ trigger:
   when:
     - party: brock
     - party: candice
-    - notRunTag: seen-scene:camp-east-exit
+    - notRunTag: scene-completed:camp-east-exit
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-east-exit
+    tag: scene-completed:camp-east-exit
   - id: count-me
     type: line
     speaker: brock

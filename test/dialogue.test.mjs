@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {test} from 'node:test';
 import {legacyCampIds} from '../dialogue-camp-migration.mjs';
-import {sceneSeenTag} from '../dialogue-conditions.mjs';
+import {sceneCompletedTag} from '../dialogue-conditions.mjs';
 import {frontier} from '../campaign-map.mjs';
 import {combatDialogue, dialogueScenes} from '../dialogue-scenes.mjs';
 import {eldritchEncounters} from '../eldritch-catalogue.mjs';
@@ -361,7 +361,7 @@ test('campsites select the highest eligible scene without consuming dialogue RNG
     .sort((a,b) => b.priority - a.priority);
   for (const scene of ranked) {
     assert.equal(enterDialogue(game,'camp'),scene.id);
-    assert.ok(game.tags.hasRunTag(sceneSeenTag(scene.id)));
+    assert.ok(game.tags.hasRunTag(sceneCompletedTag(scene.id)));
     finish(game);
   }
   assert.equal(enterDialogue(game,'camp'),undefined);
@@ -381,12 +381,12 @@ test('a campsite save restores the current conversation and migrates previously 
   advance(game);
   assert.equal(currentDialogue(game).beat, 'rattle');
   const legacy = JSON.parse(encodeRun(game));
-  legacy.state.runTags = legacy.state.runTags.filter(tag => tag !== sceneSeenTag('camp-lantern-and-tape'));
+  legacy.state.runTags = legacy.state.runTags.filter(tag => tag !== sceneCompletedTag('camp-lantern-and-tape'));
   legacy.state.campConversationsSeen = ['camp-lantern-and-tape'];
   legacy.state.dialogue.path = legacy.state.dialogue.path.filter(step => step.beat !== 'mark-scene-seen');
   const loaded = decodeRun(JSON.stringify(legacy));
   assert.deepEqual(currentDialogue(loaded),currentDialogue(game));
-  assert.ok(loaded.tags.hasRunTag(sceneSeenTag('camp-lantern-and-tape')));
+  assert.ok(loaded.tags.hasRunTag(sceneCompletedTag('camp-lantern-and-tape')));
 
   for (const model of [game, loaded]) {
     finish(model);
@@ -398,5 +398,18 @@ test('a campsite save restores the current conversation and migrates previously 
   const next = currentDialogue(loaded);
   assert.deepEqual(next, currentDialogue(game));
   assert.notDeepEqual(next.cast, {left:['max'], right:['riley']});
-  assert.equal(loaded.tags.runEntries().filter(tag => tag.startsWith('seen-scene:')).length,2);
+  assert.equal(loaded.tags.runEntries().filter(tag => tag.startsWith('scene-completed:')).length,2);
+});
+
+test('run and permanent save tags use the canonical completion prefix after reload', () => {
+  const game = start('campsite-completion-format',dialogueScenes);
+  finish(game);
+  const label = 'camp-lantern-and-tape';
+  const saved = JSON.parse(encodeRun(game));
+  saved.state.runTags.push('seen-scene:' + label);
+  const profile = new Set(['seen-scene:previous-campaign']);
+  const restored = decodeRun(JSON.stringify(saved),{permanentTags:profile});
+  assert.ok(restored.tags.runEntries().includes(sceneCompletedTag(label)));
+  assert.ok(profile.has(sceneCompletedTag('previous-campaign')));
+  assert.equal(enterDialogue(restored,'camp'),'camp-east-exit');
 });

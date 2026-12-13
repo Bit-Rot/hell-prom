@@ -90,7 +90,8 @@ beats:
     tag: heard-lantern-rattle
 ```
 
-Order the beats as they should play. A line, narration, or grant can use
+Drag a beat by its handle to reorder it. Use the handle's Up and Down arrow
+keys or the move buttons for keyboard reordering. A line, narration, or grant can use
 `next` to jump to a specific beat. The last beat falls through to the end.
 An `end` beat provides an explicit jump target. Jumps must form an acyclic
 path through the scene.
@@ -110,7 +111,8 @@ path through the scene.
   battle triggers are checked on each entry.
 - A `when` list requires every condition to match. `party` checks a character
   ID. `runTag` checks both GameplayTag scopes, `notRunTag` requires the tag to
-  be absent from both scopes, and `permanentTag` checks the permanent scope.
+  be absent from both scopes. `permanentTag` and `notPermanentTag` check only
+  the permanent scope for presence or absence, respectively.
 - Each segment adds its `text` exactly as written. Quote leading spaces
   between phrases. A segment can pause in milliseconds before applying its
   `expressions`, changing `focus`, or playing `sound`. Use `focus: null` to
@@ -138,7 +140,7 @@ match plays. Party member conditions gate who must be present. Run and
 permanent tag conditions gate what must have happened.
 
 Choose **Play once per run** to add a **Run tag absent** condition and a first
-beat that grants the same `seen-scene:<scene-id>` tag. The scene becomes
+beat that grants the same `scene-completed:<scene-id>` tag. The scene becomes
 ineligible as soon as it starts, even if the player skips the dialogue.
 To try the next eligible scene in **Run preview**, add that tag to
 **Simulated run → Run tags**.

@@ -4,7 +4,7 @@ trigger:
   when:
     - party: felix
     - party: riley
-    - notRunTag: seen-scene:camp-quiet-end
+    - notRunTag: scene-completed:camp-quiet-end
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-quiet-end
+    tag: scene-completed:camp-quiet-end
   - id: take-a-turn
     type: line
     speaker: riley

@@ -1,10 +1,10 @@
 import {legacyCampGroups, legacyCampIds, legacyCampfireId} from '../dialogue-camp-migration.mjs';
-import {sceneSeenTag} from '../dialogue-conditions.mjs';
+import {sceneCompletedTag} from '../dialogue-conditions.mjs';
 
 function legacyScene(scene) {
   if (legacyCampIds.has(scene.id)) {
     const {priority,...original} = scene;
-    const tag = sceneSeenTag(scene.id);
+    const tag = sceneCompletedTag(scene.id);
     const required = new Set([...scene.cast.left,...scene.cast.right]);
     const when = (scene.trigger.when ?? []).filter(condition => condition.notRunTag !== tag && !required.has(condition.party));
     return {...original,campPair:true,trigger:when.length ? {on:'camp',when} : {on:'camp'},
@@ -12,7 +12,7 @@ function legacyScene(scene) {
   }
   if (scene.id === legacyCampfireId) {
     const {priority,...original} = scene;
-    const tag = sceneSeenTag(scene.id);
+    const tag = sceneCompletedTag(scene.id);
     return {...original,trigger:{on:'camp'},beats:scene.beats.filter(beat => beat.type !== 'grant' || beat.tag !== tag)};
   }
   return scene;
@@ -28,7 +28,7 @@ export function withLegacyCampsite(scenes, includePairs) {
 
 // Historic CLI traces consumed one dialogue RNG value when a campsite conversation was drawn.
 export function selectLegacyCamp(game, candidates) {
-  const available = scene => !game.tags.hasRunTag(sceneSeenTag(scene.id)) &&
+  const available = scene => !game.tags.hasRunTag(sceneCompletedTag(scene.id)) &&
     [...scene.cast.left,...scene.cast.right].every(id => game.characterIds?.includes(id));
   let scene = candidates.find(entry => entry.priority !== undefined && (!entry.campPair || available(entry)));
   if (!scene) {
@@ -49,6 +49,6 @@ export function selectLegacyCamp(game, candidates) {
         (!game.dialogueScenes.some(candidate => candidate.campPair) || entry.trigger.when));
     }
   }
-  if (scene?.campPair) game.tags.addRunTag(sceneSeenTag(scene.id));
+  if (scene?.campPair) game.tags.addRunTag(sceneCompletedTag(scene.id));
   return scene;
 }

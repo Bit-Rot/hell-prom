@@ -4,7 +4,7 @@ import {enemyMoveIds} from './eldritch-catalogue.mjs';
 import {legacyEventIds, legacyMoveIds, legacySlotRules} from './save-compat.mjs';
 import {encounterPools, encounters, foes} from './encounters.mjs';
 import {restoreDialogue} from './dialogue.mjs';
-import {sceneSeenTag} from './dialogue-conditions.mjs';
+import {sceneCompletedTag} from './dialogue-conditions.mjs';
 import {combatDialogue as publishedCombatDialogue, dialogueScenes as publishedScenes} from './dialogue-scenes.mjs';
 import {eventId, Game, randomFromState, seededRandom} from './game.mjs';
 import {GameplayTags, normalizeTags} from './gameplay-tags.mjs';
@@ -192,7 +192,7 @@ export function decodeRun(json, {
       combatDialogue,
       dialogueRng:saved.dialogueRng === undefined ? seededRandom(state.map.dropRng + ':dialogue') : decodeRandom(saved.dialogueRng),
       dialogue:state.dialogue ?? null,
-      tags:new GameplayTags({runTags:[...normalizeTags(runTags),...normalizeTags(campConversationsSeen).map(sceneSeenTag)],permanentTags}),
+      tags:new GameplayTags({runTags:[...normalizeTags(runTags),...normalizeTags(campConversationsSeen).map(sceneCompletedTag)],permanentTags}),
       stats:{...state.stats, infiniteSkips:state.stats.infiniteSkips === true},
       battle,
       event,

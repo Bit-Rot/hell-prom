@@ -2,7 +2,7 @@ id: campfire-lantern
 trigger:
   on: camp
   when:
-    - notRunTag: seen-scene:campfire-lantern
+    - notRunTag: scene-completed:campfire-lantern
 skippable: true
 cast:
   left:
@@ -12,7 +12,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:campfire-lantern
+    tag: scene-completed:campfire-lantern
   - id: set-it-down
     type: line
     speaker: max

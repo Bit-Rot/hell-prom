@@ -4,7 +4,7 @@ trigger:
   when:
     - party: max
     - party: riley
-    - notRunTag: seen-scene:camp-floor-mic
+    - notRunTag: scene-completed:camp-floor-mic
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-floor-mic
+    tag: scene-completed:camp-floor-mic
   - id: practice
     type: line
     speaker: riley

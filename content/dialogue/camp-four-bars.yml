@@ -4,7 +4,7 @@ trigger:
   when:
     - party: brock
     - party: riley
-    - notRunTag: seen-scene:camp-four-bars
+    - notRunTag: scene-completed:camp-four-bars
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-four-bars
+    tag: scene-completed:camp-four-bars
   - id: cake-song
     type: line
     speaker: riley

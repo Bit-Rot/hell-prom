@@ -12,7 +12,7 @@ export const dialogueScenes = [
           "party": "felix"
         },
         {
-          "notRunTag": "seen-scene:camp-away-bleachers"
+          "notRunTag": "scene-completed:camp-away-bleachers"
         }
       ]
     },
@@ -29,7 +29,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-away-bleachers"
+        "tag": "scene-completed:camp-away-bleachers"
       },
       {
         "id": "clatter",
@@ -96,7 +96,7 @@ export const dialogueScenes = [
           "party": "riley"
         },
         {
-          "notRunTag": "seen-scene:camp-back-row"
+          "notRunTag": "scene-completed:camp-back-row"
         }
       ]
     },
@@ -113,7 +113,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-back-row"
+        "tag": "scene-completed:camp-back-row"
       },
       {
         "id": "one-request",
@@ -180,7 +180,7 @@ export const dialogueScenes = [
           "party": "max"
         },
         {
-          "notRunTag": "seen-scene:camp-bent-stool"
+          "notRunTag": "scene-completed:camp-bent-stool"
         }
       ]
     },
@@ -197,7 +197,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-bent-stool"
+        "tag": "scene-completed:camp-bent-stool"
       },
       {
         "id": "stall",
@@ -264,7 +264,7 @@ export const dialogueScenes = [
           "party": "felix"
         },
         {
-          "notRunTag": "seen-scene:camp-cart-jam"
+          "notRunTag": "scene-completed:camp-cart-jam"
         }
       ]
     },
@@ -281,7 +281,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-cart-jam"
+        "tag": "scene-completed:camp-cart-jam"
       },
       {
         "id": "before-the-judge",
@@ -348,7 +348,7 @@ export const dialogueScenes = [
           "party": "candice"
         },
         {
-          "notRunTag": "seen-scene:camp-corner-piece"
+          "notRunTag": "scene-completed:camp-corner-piece"
         }
       ]
     },
@@ -365,7 +365,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-corner-piece"
+        "tag": "scene-completed:camp-corner-piece"
       },
       {
         "id": "cake-pan",
@@ -432,7 +432,7 @@ export const dialogueScenes = [
           "party": "riley"
         },
         {
-          "notRunTag": "seen-scene:camp-cut-list"
+          "notRunTag": "scene-completed:camp-cut-list"
         }
       ]
     },
@@ -449,7 +449,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-cut-list"
+        "tag": "scene-completed:camp-cut-list"
       },
       {
         "id": "one-summer",
@@ -516,7 +516,7 @@ export const dialogueScenes = [
           "party": "candice"
         },
         {
-          "notRunTag": "seen-scene:camp-east-exit"
+          "notRunTag": "scene-completed:camp-east-exit"
         }
       ]
     },
@@ -533,7 +533,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-east-exit"
+        "tag": "scene-completed:camp-east-exit"
       },
       {
         "id": "count-me",
@@ -600,7 +600,7 @@ export const dialogueScenes = [
           "party": "riley"
         },
         {
-          "notRunTag": "seen-scene:camp-floor-mic"
+          "notRunTag": "scene-completed:camp-floor-mic"
         }
       ]
     },
@@ -617,7 +617,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-floor-mic"
+        "tag": "scene-completed:camp-floor-mic"
       },
       {
         "id": "practice",
@@ -684,7 +684,7 @@ export const dialogueScenes = [
           "party": "riley"
         },
         {
-          "notRunTag": "seen-scene:camp-four-bars"
+          "notRunTag": "scene-completed:camp-four-bars"
         }
       ]
     },
@@ -701,7 +701,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-four-bars"
+        "tag": "scene-completed:camp-four-bars"
       },
       {
         "id": "cake-song",
@@ -768,7 +768,7 @@ export const dialogueScenes = [
           "party": "riley"
         },
         {
-          "notRunTag": "seen-scene:camp-from-the-wing"
+          "notRunTag": "scene-completed:camp-from-the-wing"
         }
       ]
     },
@@ -785,7 +785,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-from-the-wing"
+        "tag": "scene-completed:camp-from-the-wing"
       },
       {
         "id": "three-minutes",
@@ -852,7 +852,7 @@ export const dialogueScenes = [
           "party": "max"
         },
         {
-          "notRunTag": "seen-scene:camp-heavy-end"
+          "notRunTag": "scene-completed:camp-heavy-end"
         }
       ]
     },
@@ -869,7 +869,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-heavy-end"
+        "tag": "scene-completed:camp-heavy-end"
       },
       {
         "id": "one-end",
@@ -936,7 +936,7 @@ export const dialogueScenes = [
           "party": "max"
         },
         {
-          "notRunTag": "seen-scene:camp-july-clock"
+          "notRunTag": "scene-completed:camp-july-clock"
         }
       ]
     },
@@ -953,7 +953,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-july-clock"
+        "tag": "scene-completed:camp-july-clock"
       },
       {
         "id": "dress-code",
@@ -1020,7 +1020,7 @@ export const dialogueScenes = [
           "party": "max"
         },
         {
-          "notRunTag": "seen-scene:camp-key-ring"
+          "notRunTag": "scene-completed:camp-key-ring"
         }
       ]
     },
@@ -1037,7 +1037,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-key-ring"
+        "tag": "scene-completed:camp-key-ring"
       },
       {
         "id": "key",
@@ -1104,7 +1104,7 @@ export const dialogueScenes = [
           "party": "riley"
         },
         {
-          "notRunTag": "seen-scene:camp-lantern-and-tape"
+          "notRunTag": "scene-completed:camp-lantern-and-tape"
         }
       ]
     },
@@ -1121,7 +1121,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-lantern-and-tape"
+        "tag": "scene-completed:camp-lantern-and-tape"
       },
       {
         "id": "set-it-down",
@@ -1201,7 +1201,7 @@ export const dialogueScenes = [
           "party": "riley"
         },
         {
-          "notRunTag": "seen-scene:camp-last-shift"
+          "notRunTag": "scene-completed:camp-last-shift"
         }
       ]
     },
@@ -1218,7 +1218,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-last-shift"
+        "tag": "scene-completed:camp-last-shift"
       },
       {
         "id": "same-hour",
@@ -1285,7 +1285,7 @@ export const dialogueScenes = [
           "party": "felix"
         },
         {
-          "notRunTag": "seen-scene:camp-last-stop"
+          "notRunTag": "scene-completed:camp-last-stop"
         }
       ]
     },
@@ -1302,7 +1302,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-last-stop"
+        "tag": "scene-completed:camp-last-stop"
       },
       {
         "id": "empty-seats",
@@ -1369,7 +1369,7 @@ export const dialogueScenes = [
           "party": "felix"
         },
         {
-          "notRunTag": "seen-scene:camp-minutes"
+          "notRunTag": "scene-completed:camp-minutes"
         }
       ]
     },
@@ -1386,7 +1386,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-minutes"
+        "tag": "scene-completed:camp-minutes"
       },
       {
         "id": "silence",
@@ -1453,7 +1453,7 @@ export const dialogueScenes = [
           "party": "felix"
         },
         {
-          "notRunTag": "seen-scene:camp-moth-radio"
+          "notRunTag": "scene-completed:camp-moth-radio"
         }
       ]
     },
@@ -1470,7 +1470,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-moth-radio"
+        "tag": "scene-completed:camp-moth-radio"
       },
       {
         "id": "sound-first",
@@ -1537,7 +1537,7 @@ export const dialogueScenes = [
           "party": "felix"
         },
         {
-          "notRunTag": "seen-scene:camp-one-landmark"
+          "notRunTag": "scene-completed:camp-one-landmark"
         }
       ]
     },
@@ -1554,7 +1554,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-one-landmark"
+        "tag": "scene-completed:camp-one-landmark"
       },
       {
         "id": "would-stay",
@@ -1621,7 +1621,7 @@ export const dialogueScenes = [
           "party": "candice"
         },
         {
-          "notRunTag": "seen-scene:camp-one-lane"
+          "notRunTag": "scene-completed:camp-one-lane"
         }
       ]
     },
@@ -1638,7 +1638,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-one-lane"
+        "tag": "scene-completed:camp-one-lane"
       },
       {
         "id": "paper",
@@ -1705,7 +1705,7 @@ export const dialogueScenes = [
           "party": "felix"
         },
         {
-          "notRunTag": "seen-scene:camp-one-real-guess"
+          "notRunTag": "scene-completed:camp-one-real-guess"
         }
       ]
     },
@@ -1722,7 +1722,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-one-real-guess"
+        "tag": "scene-completed:camp-one-real-guess"
       },
       {
         "id": "underlined",
@@ -1789,7 +1789,7 @@ export const dialogueScenes = [
           "party": "riley"
         },
         {
-          "notRunTag": "seen-scene:camp-page-twelve"
+          "notRunTag": "scene-completed:camp-page-twelve"
         }
       ]
     },
@@ -1806,7 +1806,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-page-twelve"
+        "tag": "scene-completed:camp-page-twelve"
       },
       {
         "id": "witness",
@@ -1873,7 +1873,7 @@ export const dialogueScenes = [
           "party": "riley"
         },
         {
-          "notRunTag": "seen-scene:camp-parking-lot-lesson"
+          "notRunTag": "scene-completed:camp-parking-lot-lesson"
         }
       ]
     },
@@ -1890,7 +1890,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-parking-lot-lesson"
+        "tag": "scene-completed:camp-parking-lot-lesson"
       },
       {
         "id": "ground",
@@ -1957,7 +1957,7 @@ export const dialogueScenes = [
           "party": "max"
         },
         {
-          "notRunTag": "seen-scene:camp-pinsetter"
+          "notRunTag": "scene-completed:camp-pinsetter"
         }
       ]
     },
@@ -1974,7 +1974,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-pinsetter"
+        "tag": "scene-completed:camp-pinsetter"
       },
       {
         "id": "listen-up",
@@ -2041,7 +2041,7 @@ export const dialogueScenes = [
           "party": "riley"
         },
         {
-          "notRunTag": "seen-scene:camp-purple-stitch"
+          "notRunTag": "scene-completed:camp-purple-stitch"
         }
       ]
     },
@@ -2058,7 +2058,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-purple-stitch"
+        "tag": "scene-completed:camp-purple-stitch"
       },
       {
         "id": "thread",
@@ -2125,7 +2125,7 @@ export const dialogueScenes = [
           "party": "riley"
         },
         {
-          "notRunTag": "seen-scene:camp-quiet-end"
+          "notRunTag": "scene-completed:camp-quiet-end"
         }
       ]
     },
@@ -2142,7 +2142,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-quiet-end"
+        "tag": "scene-completed:camp-quiet-end"
       },
       {
         "id": "take-a-turn",
@@ -2209,7 +2209,7 @@ export const dialogueScenes = [
           "party": "felix"
         },
         {
-          "notRunTag": "seen-scene:camp-shoe-sizes"
+          "notRunTag": "scene-completed:camp-shoe-sizes"
         }
       ]
     },
@@ -2226,7 +2226,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-shoe-sizes"
+        "tag": "scene-completed:camp-shoe-sizes"
       },
       {
         "id": "kid-night",
@@ -2293,7 +2293,7 @@ export const dialogueScenes = [
           "party": "max"
         },
         {
-          "notRunTag": "seen-scene:camp-the-spare-jug"
+          "notRunTag": "scene-completed:camp-the-spare-jug"
         }
       ]
     },
@@ -2310,7 +2310,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-the-spare-jug"
+        "tag": "scene-completed:camp-the-spare-jug"
       },
       {
         "id": "gone",
@@ -2377,7 +2377,7 @@ export const dialogueScenes = [
           "party": "felix"
         },
         {
-          "notRunTag": "seen-scene:camp-tin-marks"
+          "notRunTag": "scene-completed:camp-tin-marks"
         }
       ]
     },
@@ -2394,7 +2394,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-tin-marks"
+        "tag": "scene-completed:camp-tin-marks"
       },
       {
         "id": "tick",
@@ -2461,7 +2461,7 @@ export const dialogueScenes = [
           "party": "riley"
         },
         {
-          "notRunTag": "seen-scene:camp-under-the-table"
+          "notRunTag": "scene-completed:camp-under-the-table"
         }
       ]
     },
@@ -2478,7 +2478,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:camp-under-the-table"
+        "tag": "scene-completed:camp-under-the-table"
       },
       {
         "id": "board",
@@ -2539,7 +2539,7 @@ export const dialogueScenes = [
       "on": "camp",
       "when": [
         {
-          "notRunTag": "seen-scene:campfire-lantern"
+          "notRunTag": "scene-completed:campfire-lantern"
         }
       ]
     },
@@ -2556,7 +2556,7 @@ export const dialogueScenes = [
       {
         "id": "mark-scene-seen",
         "type": "grant",
-        "tag": "seen-scene:campfire-lantern"
+        "tag": "scene-completed:campfire-lantern"
       },
       {
         "id": "set-it-down",

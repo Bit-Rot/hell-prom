@@ -173,3 +173,13 @@ footer { padding: 1rem clamp(1rem, 3vw, 2.25rem); border-top: 1px solid var(--bo
   .studio-nav button { white-space: normal; padding-inline: .5rem; }
   .review-values { grid-template-columns: 1fr; }
 }
+
+.beat-title { display: flex; align-items: center; gap: .55rem; min-width: 0; }
+.beat-drag-handle { cursor: grab; touch-action: none; user-select: none; min-width: 36px; font-size: 1.3rem; }
+.beat-drag-handle:active { cursor: grabbing; }
+.beat[data-beat-dragging] { opacity: .55; }
+.beat[data-beat-drop="before"] { box-shadow: 0 -3px var(--accent); }
+.beat[data-beat-drop="after"] { box-shadow: 0 3px var(--accent); }
+@media (pointer: coarse) {
+  .beat-drag-handle { min-width: 44px; min-height: 44px; }
+}

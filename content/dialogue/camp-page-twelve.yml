@@ -4,7 +4,7 @@ trigger:
   when:
     - party: felix
     - party: riley
-    - notRunTag: seen-scene:camp-page-twelve
+    - notRunTag: scene-completed:camp-page-twelve
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-page-twelve
+    tag: scene-completed:camp-page-twelve
   - id: witness
     type: line
     speaker: riley

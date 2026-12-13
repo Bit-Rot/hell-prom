@@ -4,7 +4,7 @@ trigger:
   when:
     - party: candice
     - party: felix
-    - notRunTag: seen-scene:camp-last-stop
+    - notRunTag: scene-completed:camp-last-stop
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-last-stop
+    tag: scene-completed:camp-last-stop
   - id: empty-seats
     type: line
     speaker: felix

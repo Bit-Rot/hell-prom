@@ -4,7 +4,7 @@ trigger:
   when:
     - party: max
     - party: riley
-    - notRunTag: seen-scene:camp-purple-stitch
+    - notRunTag: scene-completed:camp-purple-stitch
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-purple-stitch
+    tag: scene-completed:camp-purple-stitch
   - id: thread
     type: line
     speaker: max

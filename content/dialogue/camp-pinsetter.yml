@@ -4,7 +4,7 @@ trigger:
   when:
     - party: brock
     - party: max
-    - notRunTag: seen-scene:camp-pinsetter
+    - notRunTag: scene-completed:camp-pinsetter
 skippable: true
 cast:
   left:
@@ -14,7 +14,7 @@ cast:
 beats:
   - id: mark-scene-seen
     type: grant
-    tag: seen-scene:camp-pinsetter
+    tag: scene-completed:camp-pinsetter
   - id: listen-up
     type: line
     speaker: brock
