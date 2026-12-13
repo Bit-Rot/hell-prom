@@ -33,8 +33,10 @@ async function openMenu(seed,width,height,openingEncounter) {
   return page;
 }
 
+const characterChoice = (page,key) => page.locator('.character-choice:has([data-character-id="' + key + '"])');
+
 async function chooseParty(page,selection = playableIds) {
-  for (const key of selection) await activate(page,page.locator('[data-character-id="' + key + '"]'));
+  for (const key of selection) await activate(page,characterChoice(page,key));
   await activate(page,action(page,'start-run'));
 }
 
@@ -434,7 +436,7 @@ async function checkPartySetup(width,height) {
   assert.equal(await choices.count(),5);
   assert.deepEqual(await choices.evaluateAll(nodes => nodes.map(node => node.dataset.characterId)),playableIds);
   for (const key of playableIds) {
-    assert.match(await page.locator('[data-character-id="' + key + '"]').locator('xpath=ancestor::label').innerText(),
+    assert.match(await characterChoice(page,key).innerText(),
       new RegExp(cards[playableCharacters[key].starter].name));
   }
   const count = page.locator('#party-count');
@@ -442,13 +444,15 @@ async function checkPartySetup(width,height) {
   assert.equal(await choices.and(page.locator(':checked')).count(),0);
   assert.ok(await action(page,'start-run').isDisabled());
   const riley = page.getByRole('checkbox',{name:'Riley'});
-  await activate(page,riley);
-  await activate(page,riley);
+  assert.equal(await riley.evaluate(input => getComputedStyle(input).clipPath),'inset(50%)');
+  await activate(page,characterChoice(page,'riley'));
+  assert.equal(await count.innerText(),'1 of 5 selected');
+  await riley.press('Space');
   assert.equal(await count.innerText(),'0 of 5 selected');
-  for (const key of playableIds.slice(0,4)) await activate(page,page.locator('[data-character-id="' + key + '"]'));
+  for (const key of playableIds.slice(0,4)) await activate(page,characterChoice(page,key));
   assert.equal(await count.innerText(),'4 of 5 selected');
   assert.ok(await action(page,'start-run').isDisabled());
-  await activate(page,riley);
+  await activate(page,characterChoice(page,'riley'));
   assert.equal(await count.innerText(),'5 of 5 selected');
   const startBox = await action(page,'start-run').boundingBox();
   assert.ok(startBox.y + startBox.height <= height);

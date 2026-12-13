@@ -628,7 +628,7 @@ function progressionView() {
 function characterSelectView() {
   const choices = playableIds.map(key => {
     const {name,archetype,icon:glyph,starter} = playableCharacters[key];
-    return '<label class="character-choice"><input type="checkbox" data-character-id="' + key +
+    return '<label class="character-choice"><input class="sr-only" type="checkbox" data-character-id="' + key +
       '" aria-label="' + name + '">' + icon(glyph) + '<span><strong>' + name + '</strong>' +
       '<small>' + archetype + ' · ' + cards[starter].name + '</small></span></label>';
   });

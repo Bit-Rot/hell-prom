@@ -224,13 +224,13 @@ h1 { font-size: clamp(30px, 5vw, 52px); line-height: 1.05; letter-spacing: -.024
   font-size: 13px;
 }
 .unlock-toggle { cursor: pointer; }
-.unlock-toggle input, .character-choice input { width: 18px; height: 18px; margin: 0; accent-color: var(--gold); }
+.unlock-toggle input { width: 18px; height: 18px; margin: 0; accent-color: var(--gold); }
 
 .character-select .scene-panel { max-width: 480px; }
 .run-characters { display: grid; gap: 8px; }
 .character-choice {
   display: grid;
-  grid-template-columns: auto auto 1fr;
+  grid-template-columns: auto 1fr;
   gap: 12px;
   align-items: center;
   padding: 9px 12px;
