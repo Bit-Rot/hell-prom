@@ -71,6 +71,16 @@
       "timeout_ms": 120000
     },
     {
+      "id": "dialogue-editor-rules",
+      "script": "test/dialogue-editor.test.mjs",
+      "timeout_ms": 10000
+    },
+    {
+      "id": "dialogue-editor-chromium",
+      "script": "test/dialogue-editor-browser.mjs",
+      "timeout_ms": 120000
+    },
+    {
       "id": "chromium",
       "script": "test/browser.mjs",
       "timeout_ms": 120000

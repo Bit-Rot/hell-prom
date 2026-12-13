@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dialogue Studio · Hell-Prom</title>
+  <link rel="icon" href="./assets/favicon.png">
+  <link rel="stylesheet" href="./dialogue-editor.css">
+  <script type="module" src="./dialogue-editor.mjs"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand"><img src="./assets/favicon.png" alt=""><div><p>Hell-Prom</p><h1>Dialogue Studio</h1></div></div>
+    <div class="header-actions">
+      <span id="draft-status" role="status">Loading catalogue…</span>
+      <label class="button import">Import edits<input id="import-edits" type="file" accept=".json,application/json"></label>
+      <button type="button" class="primary" id="export-edits" disabled>Export edits</button>
+    </div>
+  </header>
+  <main class="workspace">
+    <aside class="library" aria-labelledby="library-title">
+      <div class="pane-heading"><h2 id="library-title">Library</h2><button type="button" id="new-scene">New scene</button></div>
+      <form id="create-scene" hidden>
+        <label>Scene ID<input name="id" required pattern="[a-z][a-z0-9\-]*" placeholder="e.g. camp-after-the-win"></label>
+        <div class="inline"><button class="primary">Create</button><button type="button" id="cancel-create">Cancel</button></div>
+      </form>
+      <div class="tabs" role="group" aria-label="Dialogue type">
+        <button type="button" data-library="scene" aria-pressed="true">Scenes</button>
+        <button type="button" data-library="combat" aria-pressed="false">Combat remarks</button>
+      </div>
+      <label class="search">Search dialogue<input type="search" id="library-search" placeholder="Scene, pair or encounter"></label>
+      <nav id="library-items" aria-label="Dialogue library"></nav>
+    </aside>
+    <section class="editor" aria-label="Dialogue editor">
+      <p id="draft-error" role="alert" hidden></p>
+      <div id="editor-content"></div>
+    </section>
+    <aside class="preview" aria-labelledby="preview-title">
+      <div class="pane-heading"><h2 id="preview-title">Playtest dialogue</h2></div>
+      <div class="context">
+        <p id="preview-trigger"></p>
+        <details open>
+          <summary>Simulated run</summary>
+          <label class="check"><input type="checkbox" id="prior-win"> Has won a previous run</label>
+          <label>Completed ? event<select id="preview-event"><option value="">Choose an event</option></select></label>
+          <label>Run tags<input id="preview-run-tags" placeholder="Comma-separated tags"></label>
+          <label>Permanent tags<input id="preview-permanent-tags" placeholder="Comma-separated tags"></label>
+        </details>
+        <div class="inline">
+          <button type="button" class="primary" id="run-preview">Run preview</button>
+          <button type="button" id="preview-selected">Preview selected scene</button>
+        </div>
+      </div>
+      <section aria-labelledby="order-title" class="preview-section">
+        <h3 id="order-title">Scene order</h3>
+        <p class="hint">The first matching ranked scene plays. Larger priorities run first.</p>
+        <ol id="scene-order"></ol>
+      </section>
+      <section aria-label="Dialogue playback" id="playback" class="playback" aria-live="polite"></section>
+    </aside>
+  </main>
+  <footer><a href="./">Back to Hell-Prom</a><span>Edits are drafted in this browser. Export a file to apply them to the project.</span><a href="https://github.com/Bit-Rot/hell-prom/blob/main/docs/dialogue.md">Authoring guide</a></footer>
+  <datalist id="tag-suggestions"></datalist>
+</body>
+</html>

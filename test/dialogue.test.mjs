@@ -245,10 +245,12 @@ test('every campaign fight can pick two distinct speakers and stage them on the 
     const first = currentDialogue(game);
     assert.equal(first.scene, 'combat-' + id);
     assert.deepEqual(first.cast, {left:['riley', 'felix'], right:[]});
-    assert.equal(first.text, combatDialogue[id].riley[2]);
+    const riley = combatDialogue[id].riley[2];
+    assert.equal(first.text, riley.text ?? riley);
     assert.equal(game.endTurn(), false);
     advance(game);
-    assert.equal(currentDialogue(game).text, combatDialogue[id].felix[2]);
+    const felix = combatDialogue[id].felix[2];
+    assert.equal(currentDialogue(game).text, felix.text ?? felix);
     advance(game);
     assert.equal(currentDialogue(game), null);
     assert.equal(game.battle.turn, 1);

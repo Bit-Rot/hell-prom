@@ -270,22 +270,22 @@ export const characters = {
   },
 };
 
-export const events = [
-  {name:'The Toll Furnace', text:'An iron furnace still burns. A card lies beyond its mouth.',
+const ordinaryEvents = {
+  'toll-furnace':{name:'The Toll Furnace', text:'An iron furnace still burns. A card lies beyond its mouth.',
     options:[['Reach in','Lose 6 HP. Choose an upgraded uncommon.', 'event-uncommon'], ['Pass by','', 'leave']]},
-  {name:'An Ashen Cistern', text:'A basin holds rainwater beneath a blanket of ash.',
+  'ashen-cistern':{name:'An Ashen Cistern', text:'A basin holds rainwater beneath a blanket of ash.',
     options:[['Drink','Heal 12 HP.', 'heal'], ['Search the drain','Choose a common card.', 'event-common']]},
-  {name:'The Hungry Mold', text:'Two halves of a casting mold chatter in the draft.',
+  'hungry-mold':{name:'The Hungry Mold', text:'Two halves of a casting mold chatter in the draft.',
     options:[['Feed it','Transform one card.', 'event-transform'], ['Pass by','', 'leave']]},
-  {name:'A Hammer in the Wall', text:'A smith’s hammer hangs from a chain bolted into cracked stone.',
+  'hammer-in-the-wall':{name:'A Hammer in the Wall', text:'A smith’s hammer hangs from a chain bolted into cracked stone.',
     options:[['Use the hammer','Upgrade one card.', 'event-upgrade'], ['Break the chain','Lose 3 HP. Upgrade two random cards.', 'event-double']]},
-  {name:'The Thin Bridge', text:'An old bridge sags over the warm dark.',
+  'thin-bridge':{name:'The Thin Bridge', text:'An old bridge sags over the warm dark.',
     options:[['Lighten your pack','Remove one card.', 'event-remove'], ['Take the stairs','Heal 7 HP.', 'small-heal']]},
-  {name:'The Silent Broker', text:'A masked broker places three objects on a slab.',
+  'silent-broker':{name:'The Silent Broker', text:'A masked broker places three objects on a slab.',
     options:[['Make a trade','Lose 5 HP. Choose a relic.', 'event-relic'], ['Pass by','', 'leave']]},
-  {name:'Cinders in the Wall', text:'Three etched cards turn in the heat above a cracked vent.',
+  'cinders-in-the-wall':{name:'Cinders in the Wall', text:'Three etched cards turn in the heat above a cracked vent.',
     options:[['Take a card','Choose a card.', 'event-reward'], ['Seal the vent','Heal 8 HP.', 'vent-heal']]},
-];
+};
 
 const challengeScenes = [
   'Something moves beneath the parish flood. A dry stair offers a way around.',
@@ -293,10 +293,14 @@ const challengeScenes = [
   'A silhouette pulls against the tide. You can stay on higher ground.',
 ];
 
-events.push(...Object.entries(eldritchEncounters)
+const challengeEvents = Object.fromEntries(Object.entries(eldritchEncounters)
   .filter(([,encounter]) => encounter.tier === 'event')
-  .map(([key,{name,act}]) => ({
+  .map(([key,{name,act}]) => [key, {
     name, act, text:challengeScenes[act - 1],
     options:[['Enter combat','Fight the awaiting creature or formation.','fight:' + key],
       ['Walk away','','leave']],
-  })));
+  }]));
+
+export const eventsById = {...ordinaryEvents, ...challengeEvents};
+export const events = Object.values(eventsById);
+export const eventIds = Object.keys(eventsById);

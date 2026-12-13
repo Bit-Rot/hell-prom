@@ -19,7 +19,9 @@ Each of the ten character pairs has three campsite conversations. A run
 rotates through the pairs on successive visits. Before a fight, up to two
 randomly chosen party members comment on the enemies they see.
 Bosses always open with two longer remarks. Use **Continue** to finish the
-current line or advance. See the [dialogue authoring guide](docs/dialogue.md).
+current line or advance. Open [Dialogue Studio](https://bit-rot.github.io/hell-prom/dialogue-editor.html)
+to edit and preview dialogue. The [authoring guide](docs/dialogue.md) covers
+applying drafts to the project.
 
 ## Campaign
 

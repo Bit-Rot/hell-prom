@@ -1,4 +1,4 @@
-import {cards, events} from './content.mjs';
+import {cards, eventIds, events} from './content.mjs';
 import {actAt, BOSS_TURNS, bossDue, createCampaign, frontier, nextBoss, revealTreasureWave} from './campaign-map.mjs';
 import {encounterPools, encounters, enemyHealth, foes} from './encounters.mjs';
 import {eldritchFoes} from './eldritch-catalogue.mjs';
@@ -1706,7 +1706,8 @@ export class Game {
   }
 
   resolveBattleVictory() {
-    const {kind} = this.battle;
+    const {kind, encounter} = this.battle;
+    if (kind === 'event') this.markEventCompleted(encounter);
     this.rewardRelic = undefined;
     this.rewardGold = 0;
     this.rewardGoldClaimed = false;
@@ -1719,6 +1720,9 @@ export class Game {
     if (kind === 'boss') {
       if (this.map.turn === BOSS_TURNS.at(-1)) {
         this.phase = 'victory';
+        this.tags.addRunTag('won-this-run');
+        this.tags.grantPermanentTag('won-a-run');
+        enterDialogue(this, 'victory');
         return true;
       }
       this.heal(this.maxHp);
@@ -1768,6 +1772,10 @@ export class Game {
     return true;
   }
 
+  markEventCompleted(id = eventIds[events.indexOf(this.event)]) {
+    if (id) this.tags.addRunTag('event-completed:' + id);
+  }
+
   takeEvent(action) {
     if (this.phase !== 'event' || !this.canEvent(action) || !this.event.options.some(option => option[2] === action)) return false;
     if (action.startsWith('fight:')) return this.startBattle(action.slice(6));
@@ -1783,6 +1791,7 @@ export class Game {
       case 'event-relic': this.openChoice('event','relic',null,false,5); return true;
       case 'event-double': this.hp -= 3; this.randomUpgrades(2); break;
     }
+    if (action !== 'leave') this.markEventCompleted();
     this.advance();
     return true;
   }
@@ -1832,6 +1841,7 @@ export class Game {
       this.choice = null;
     } else {
       this.hp -= cost;
+      if (origin === 'event') this.markEventCompleted();
       this.advance();
     }
     return true;

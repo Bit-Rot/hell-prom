@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import {mkdir, readFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {openHarness} from '../tools/browser-harness.mjs';
+
+const {browser, server, base} = await openHarness();
+const live = process.env.EDITOR_URL;
+const evidence = process.env.EDITOR_EVIDENCE;
+if (evidence) await mkdir(evidence, {recursive:true});
+try {
+  for (const [width, height] of [[1536,900], [390,844]]) {
+    const page = await browser.newPage({viewport:{width,height}, hasTouch:width < 500, acceptDownloads:true});
+    page.setDefaultTimeout(5000);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('response', response => {
+      if (response.status() >= 400) errors.push(response.status() + ' ' + response.url());
+    });
+    await page.goto(new URL('dialogue-editor.html', live ?? base).href);
+    const editor = page.locator('#editor-content');
+    const preview = page.locator('#playback');
+    const search = page.getByLabel('Search dialogue');
+    await preview.getByText('The gym was here', {exact:false}).waitFor();
+
+    const add = async (id, body, tag) => {
+      await page.getByRole('button', {name:'New scene', exact:true}).click();
+      await page.getByLabel('Scene ID').fill(id);
+      await page.getByRole('button', {name:'Create', exact:true}).click();
+      await editor.getByLabel('Trigger').selectOption('victory');
+      await editor.getByLabel('Text', {exact:true}).fill(body);
+      await editor.getByRole('button', {name:'Add condition', exact:true}).click();
+      await editor.getByLabel('Tag', {exact:true}).fill(tag);
+      await page.getByRole('button', {name:'Run preview', exact:true}).click();
+    };
+    await add('studio-test-general', 'We made it home.', 'won-this-run');
+    await add('studio-test-event', 'We brought the cloth back too.', 'event-completed:parish-recover-the-cloth');
+    await preview.getByText('We made it home.', {exact:true}).waitFor();
+    await page.getByLabel('Completed ? event').selectOption('parish-recover-the-cloth');
+    await page.getByRole('button', {name:'Run preview', exact:true}).click();
+    await preview.getByText('We brought the cloth back too.', {exact:true}).waitFor();
+    assert.match(await page.locator('#scene-order [data-winner]').innerText(), /20 · Selected/);
+    await page.getByRole('button', {name:'Lower studio-test-event', exact:true}).click();
+    await preview.getByText('We made it home.', {exact:true}).waitFor();
+    await page.getByRole('button', {name:'Preview selected scene', exact:true}).click();
+    await preview.getByText('We brought the cloth back too.', {exact:true}).waitFor();
+
+    await search.fill('east exit');
+    await page.getByRole('button', {name:/^East exit/}).click();
+    await editor.getByLabel('Text', {exact:true}).first().fill('Give me somebody to trade watch with.');
+    await page.getByRole('button', {name:'Preview selected scene', exact:true}).click();
+    await preview.getByText('Give me somebody to trade watch with.', {exact:true}).waitFor();
+    if (evidence) await page.screenshot({path:join(evidence, 'studio-' + width + '.png'), fullPage:true});
+
+    await page.getByRole('button', {name:'Combat remarks', exact:true}).click();
+    await search.fill('Candlewater');
+    await page.getByRole('button', {name:/^Candlewater/}).click();
+    await editor.getByLabel('Brock remark 1', {exact:true}).fill('Stay on the high stones.');
+    const downloadReady = page.waitForEvent('download');
+    await page.getByRole('button', {name:'Export edits', exact:true}).click();
+    const download = await downloadReady;
+    const data = JSON.parse(await readFile(await download.path(), 'utf8'));
+    assert.equal(data.scenes.length, 3);
+    assert.equal(data.combat.length, 1);
+    assert.equal(data.scenes.find(change => change.after.id === 'studio-test-general').after.priority, 20);
+    if (evidence) await download.saveAs(join(evidence, 'studio-edits-' + width + '.json'));
+
+    await page.reload();
+    await search.fill('east exit');
+    await page.getByRole('button', {name:/^East exit/}).click();
+    assert.equal(await editor.getByLabel('Text', {exact:true}).first().inputValue(), 'Give me somebody to trade watch with.');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await page.evaluate(() => localStorage.removeItem('hell-prom.dialogue-studio.draft.1'));
+    await page.reload();
+    await page.locator('#import-edits').setInputFiles({
+      name:'hell-prom-dialogue-edits.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(data)),
+    });
+    await page.getByRole('status').filter({hasText:'4 draft items saved'}).waitFor();
+    await search.fill('studio test general');
+    await page.getByRole('button', {name:/^Studio test general/}).click();
+    assert.equal(await editor.getByLabel('Priority').inputValue(), '20');
+    assert.deepEqual(errors, []);
+    await page.close();
+    console.log('Dialogue Studio passed at ' + width + ' × ' + height + (live ? ' on GitHub Pages.' : ' in local Chromium.'));
+  }
+} finally {
+  await browser.close();
+  await new Promise(resolve => server.close(resolve));
+}

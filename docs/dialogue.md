@@ -1,6 +1,47 @@
 # Author dialogue
 
-Keep each opening or battle scene in its own YAML file under
+Open [Dialogue Studio](https://bit-rot.github.io/hell-prom/dialogue-editor.html)
+to edit scenes, campsite conversations, and combat remarks. Use **Run preview**
+to test the current trigger with simulated tags, or **Preview selected scene**
+to read the scene you're editing. In **Scene order**, use the up and down
+buttons to move ranked scenes. The editor saves valid drafts in this browser. A draft file can be imported on another device.
+
+Export a draft as JSON to hand it off or apply it in the repository.
+
+```sh
+npm ci
+npm run apply:dialogue -- path/to/hell-prom-dialogue-edits.json
+npm test
+```
+
+The apply command verifies the draft against the current source, updates the
+YAML, and rebuilds the game catalogue. Review and commit those files to publish
+the edits. Append `--check` to validate an export before writing files.
+
+## Scene priority
+
+Set a unique whole-number priority within a trigger (and within each encounter
+for battle triggers). The game checks ranked scenes from largest to smallest
+and plays the first one whose conditions all match. An unranked scene or the
+usual rotation can provide a fallback. Inside a branch, the game checks the
+rules from top to bottom and takes the first match.
+
+For example, create two **After victory** scenes. Give the scene for finishing
+*Recover the Cloth* priority 20 and the general win scene priority 10. Add a
+run-tag condition of `event-completed:parish-recover-the-cloth` to the first
+scene. Give the general scene no conditions. In the preview, choose
+**Recover the Cloth** under **Completed ? event** to make both scenes eligible.
+The event scene wins until you swap their priorities.
+
+| Game fact | When it is available |
+| --- | --- |
+| `won-this-run` run tag | At final victory, including during an **After victory** scene. |
+| `won-a-run` permanent tag | From final victory onward, including on subsequent runs. |
+| `event-completed:<event-id>` run tag | After a successful event action or victory in an event fight. Leaving or backing out leaves the tag unset. |
+
+## YAML scenes
+
+Keep each scripted opening, battle, or victory scene in its own YAML file under
 [content/dialogue](../content/dialogue/). Campsite scenes are grouped by pair.
 Keep scene, beat, variant, and choice IDs stable across edits. A save keeps its
 current beat, resolved path, and revealed history by scene and beat ID.
@@ -40,9 +81,10 @@ path through the scene.
 | `grant` | A `tag` written to the run scope. |
 | `end` | Ends the scene. |
 
-- Triggers are `opening`, `camp`, or `battle`. A battle trigger also needs
-  an `encounter` ID. When several opening or battle scenes match, the first
-  in filename order plays. Camp and battle triggers are checked on each entry.
+- Triggers are `opening`, `camp`, `battle`, and `victory`. A battle trigger also needs
+  an `encounter` ID. Use `victory` for the end of a completed run. Unranked
+  opening, battle, and victory scenes fall back to file order. Camp and
+  battle triggers are checked on each entry.
 - A `when` list requires every condition to match. `party` checks a character
   ID. `runTag` checks both GameplayTag scopes, and `permanentTag` checks the
   permanent scope.
@@ -70,7 +112,8 @@ path through the scene.
 Keep one file per pair under [content/dialogue/camp](../content/dialogue/camp/).
 List the two speakers in `pair`, from left to right, and give the pair three
 scenes. Each entry has its own stable `id` and the usual `beats`. The compiler
-sets the camp trigger and uses the two speakers as the cast. Use the
+sets the camp trigger and uses the two speakers as the cast. Set an optional
+`when` list or `priority` on an entry to make it conditional or ranked. Use the
 [character bios](characters/README.md) for their shared history and give
 each scene a different reason for the characters to talk.
 

@@ -18,7 +18,7 @@ const ACTIVE_PHASES = ['map','battle','reward','event','shop','choice','treasure
 const RNG_KEYS = ['rng','enemyRng','shopRng','lootRng','draftRng'];
 
 export function isActiveRun(game) {
-  return ACTIVE_PHASES.includes(game?.phase);
+  return ACTIVE_PHASES.includes(game?.phase) || (game?.phase === 'victory' && Boolean(game.dialogue));
 }
 
 function profileSettings(settings) {
@@ -139,7 +139,7 @@ export function decodeRun(json, {
         !Array.isArray(state.deck) || !state.deck.every(card => Object.hasOwn(cards,card.key)) ||
         !Array.isArray(state.map?.tiles) || !(state.bannedCards instanceof Set) ||
         !Array.isArray(state.levelUpRewards) || !state.stats ||
-        (['battle','reward'].includes(state.phase) && !combat) ||
+        (['battle','reward','victory'].includes(state.phase) && !combat) ||
         (state.phase === 'choice' && !Array.isArray(state.choice?.options)) ||
         (state.phase === 'shop' && !Array.isArray(state.shop?.options))) return null;
     const storedEvent = events[saved.event];
@@ -174,7 +174,7 @@ export function decodeRun(json, {
     if (game.phase === 'reward' && battle.kind === 'boss') game.rewardRelic = undefined;
     restoreCardReferences(game);
     restoreDialogue(game);
-    return game;
+    return isActiveRun(game) ? game : null;
   } catch {
     return null;
   }
