@@ -1,0 +1,12 @@
+{
+  "name": "hell-prom",
+  "private": true,
+  "scripts": {
+    "build:dialogue": "node tools/build-dialogue.mjs",
+    "check:dialogue": "node tools/build-dialogue.mjs --check",
+    "test": "npm run check:dialogue && node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "yaml": "2.9.1"
+  }
+}

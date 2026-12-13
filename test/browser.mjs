@@ -5,10 +5,17 @@ import {Game,enemyIntent,seededRandom} from '../game.mjs';
 import {decodeProfile, encodeProfile, encodeRun, PROFILE_KEY, RUN_KEY} from '../run-storage.mjs';
 import {pairUnlocks, playableCharacters, playableIds} from '../roster.mjs';
 
-import {action, activate, die, openHarness, phase} from '../tools/browser-harness.mjs';
+import {action, activate as press, die, openHarness, phase} from '../tools/browser-harness.mjs';
 
 const {browser, server, base:localBase} = await openHarness();
 const base = process.env.EMBER_ODDS_URL ?? localBase;
+
+async function activate(page, locator) {
+  await press(page, locator);
+  const skip = action(page, 'dialogue-skip');
+  if (await skip.isVisible()) await press(page, skip);
+}
+
 const errors = [];
 const capture = (page,name) => process.env.EMBER_ODDS_EVIDENCE ?
   page.screenshot({path:process.env.EMBER_ODDS_EVIDENCE + '/' + name + '.png'}) : undefined;

@@ -61,6 +61,16 @@
       "timeout_ms": 30000
     },
     {
+      "id": "dialogue-rules",
+      "script": "test/dialogue.test.mjs",
+      "timeout_ms": 10000
+    },
+    {
+      "id": "dialogue-chromium",
+      "script": "test/dialogue-browser.mjs",
+      "timeout_ms": 120000
+    },
+    {
       "id": "chromium",
       "script": "test/browser.mjs",
       "timeout_ms": 120000

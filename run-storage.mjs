@@ -1,7 +1,9 @@
 import {cards, events} from './content.mjs';
 import {actAt} from './campaign-map.mjs';
 import {encounterPools, encounters, foes, legacyEncounterPools} from './encounters.mjs';
-import {Game, randomFromState} from './game.mjs';
+import {restoreDialogue} from './dialogue.mjs';
+import {dialogueScenes as publishedScenes} from './dialogue-scenes.mjs';
+import {Game, randomFromState, seededRandom} from './game.mjs';
 import {GameplayTags, normalizeTags} from './gameplay-tags.mjs';
 import {normalizeProgression} from './progression.mjs';
 import {buildRunContent, normalizeUnlockIds} from './roster.mjs';
@@ -91,7 +93,7 @@ function decodeEncounterStream(saved, items, legacyItems) {
 const eventIndex = event => event === undefined ? undefined : events.indexOf(event);
 
 export function encodeRun(game) {
-  const {pool, relicPool, battle, encounterStreams, eventStream, event, tags, ...state} = game;
+  const {pool, relicPool, battle, encounterStreams, eventStream, event, tags, dialogueScenes, dialogueRng, ...state} = game;
   state.runTags = tags.runEntries();
   const rngs = Object.fromEntries(RNG_KEYS.map(key => {
     const random = state[key];
@@ -105,7 +107,7 @@ export function encodeRun(game) {
   if (combat) delete combat.aiRng;
   return JSON.stringify({
     version:game.characterIds ? PARTY_RUN_VERSION : LEGACY_RUN_VERSION,
-    state, rngs, encounters:savedEncounters, combat,
+    state, rngs, dialogueRng:dialogueRng.getState(), encounters:savedEncounters, combat,
     event: eventIndex(event), eventStream:encodeStream(eventStream,eventIndex),
   },encodeCollections);
 }
@@ -125,7 +127,7 @@ function restoreCardReferences(game) {
   }
 }
 
-export function decodeRun(json, {permanentTags} = {}) {
+export function decodeRun(json, {permanentTags, dialogueScenes = publishedScenes} = {}) {
   try {
     const saved = JSON.parse(json,decodeCollections);
     if (saved?.version !== PARTY_RUN_VERSION) return null;
@@ -152,6 +154,9 @@ export function decodeRun(json, {permanentTags} = {}) {
     }
     const {starters, ...content} = buildRunContent(state.characterIds,state.unlockIds);
     const game = Object.assign(Object.create(Game.prototype),state,random,content,{
+      dialogueScenes,
+      dialogueRng:saved.dialogueRng === undefined ? seededRandom(state.map.dropRng + ':dialogue') : decodeRandom(saved.dialogueRng),
+      dialogue:state.dialogue ?? null,
       tags:new GameplayTags({runTags,permanentTags}),
       stats:{...state.stats, infiniteSkips:state.stats.infiniteSkips === true},
       battle,
@@ -163,6 +168,7 @@ export function decodeRun(json, {permanentTags} = {}) {
     });
     if (game.phase === 'reward' && battle.kind === 'boss') game.rewardRelic = undefined;
     restoreCardReferences(game);
+    restoreDialogue(game);
     return game;
   } catch {
     return null;

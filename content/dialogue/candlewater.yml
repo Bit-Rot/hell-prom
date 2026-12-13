@@ -1,0 +1,28 @@
+id: candlewater
+trigger: {on: battle, encounter: parish-candlewater}
+skippable: true
+cast: {left-inner: brock, right-inner: felix}
+beats:
+  - id: listen
+    type: branch
+    branches:
+      - when: [{runTag: heard-lantern-rattle}]
+        to: heard
+      - to: first-time
+  - id: heard
+    type: line
+    speaker: felix
+    segments:
+      - text: That's the rattle from our lantern. Listen. It gets louder when this thing moves.
+        expressions: {felix: surprised}
+    next: feet
+  - id: first-time
+    type: line
+    speaker: felix
+    segments:
+      - text: The flame keeps moving against the current. Watch where it goes.
+  - id: feet
+    type: line
+    speaker: brock
+    segments:
+      - text: I see it. Stay on the stones with me.

@@ -3,6 +3,8 @@ import {BOSS_TURNS, actAt, frontier, visibleTile} from '../campaign-map.mjs';
 import {cards} from '../content.mjs';
 import {buildRunContent, normalizeUnlockIds, playableIds, unlockCardIds} from '../roster.mjs';
 import {encounters} from '../encounters.mjs';
+import {currentDialogue, dialogueAction} from '../dialogue.mjs';
+import {dialogueScenes} from '../dialogue-scenes.mjs';
 import {enemyIntentKinds, intentDetails} from '../enemy-rules.mjs';
 import {Game, canUpgrade, countdownCost, enemyIntent, seededRandom, slotRules} from '../game.mjs';
 import {relics} from '../relics.mjs';
@@ -22,10 +24,17 @@ export function gameSpec(seed, stats = {}, fixture = null, unlockIds = []) {
   for (const id of unlockIds) {
     if (!unlockCardIds.includes(id)) throw new Error('Unknown unlock ID ' + JSON.stringify(id));
   }
-  return {seed, characterIds:[...playableIds], unlockIds:normalizeUnlockIds(unlockIds), stats:startingStats(stats), fixture};
+  return {seed, characterIds:[...playableIds], unlockIds:normalizeUnlockIds(unlockIds), stats:startingStats(stats), fixture, dialogue:true};
 }
 
 export function legalMoves(game) {
+  const dialogue = currentDialogue(game);
+  if (dialogue) {
+    const moves = dialogue.choices.length ?
+      dialogue.choices.map(({id}) => ['dialogue-choose', id]) : [['dialogue-advance']];
+    if (dialogue.skippable) moves.push(['dialogue-skip']);
+    return moves;
+  }
   const moves = [];
   switch (game.phase) {
     case 'battle': {
@@ -106,6 +115,7 @@ function uiFor(game, move) {
 // GUI-only inputs (e.g. selecting a die or opening the regular reward picker) are
 // expanded by browser replay. These operations all change the game model.
 export function applyMove(game, [name, value, cardId, socket]) {
+  if (game.dialogue) return dialogueAction(game, name, value);
   switch (name) {
     case 'place': return game.placeDie(value, handIndex(game, cardId), socket);
     case 'reroll': return game.reroll(value);
@@ -190,6 +200,13 @@ function battleObservation(game) {
   };
 }
 
+function dialogueCheckpoint(game) {
+  const view = currentDialogue(game);
+  if (!view) return null;
+  return {scene:view.scene, beat:view.beat, speaker:view.name, text:view.text, skippable:view.skippable,
+    choices:view.choices.map(({id, text}) => [id, text])};
+}
+
 export function observe(game) {
   const {phase, hp, maxHp, gold, act, bossDeadline, level, xp} = game;
   const state = {phase, hp, maxHp, gold, act, mapTurn:game.map.turn, bossDeadline, level, xp,
@@ -221,6 +238,7 @@ export function observe(game) {
     case 'treasure': state.treasure = game.treasure; break;
     case 'camp': state.restHp = Math.min(game.restAmount(), game.maxHp - game.hp); break;
   }
+  if (game.dialogue) state.dialogue = {...dialogueCheckpoint(game), history:game.dialogue.history};
   return state;
 }
 
@@ -234,6 +252,7 @@ function checkpoint(game) {
     checkpoint.dice = battle.dice.map(die => [die.id, visibleDie(die).face]).sort(([a], [b]) => a - b);
     checkpoint.enemies = visibleEnemies(battle).map(enemy => [enemy.id, enemy.hp, enemy.id === battle.target]);
   }
+  if (game.dialogue) checkpoint.dialogue = dialogueCheckpoint(game);
   return checkpoint;
 }
 
@@ -415,7 +434,9 @@ export class PlaySession {
   constructor(spec, revision, collectMetrics = false) {
     const selection = spec.characterIds ?? spec.character;
     if (selection === undefined) throw new Error('Playtest specification is missing its character selection');
-    this.game = new RecordedGame(seededRandom(spec.seed), selection, spec.stats, spec.unlockIds);
+    const scenes = spec.dialogue !== true ? [] : spec.dialogueFixture ? [spec.dialogueFixture] :
+      spec.fixture ? dialogueScenes.filter(scene => scene.trigger.on !== 'opening') : dialogueScenes;
+    this.game = new RecordedGame(seededRandom(spec.seed), selection, spec.stats, spec.unlockIds, {dialogueScenes:scenes});
     const {characterIds,unlockIds} = this.game;
     const runSpec = characterIds ? {...spec,characterIds,unlockIds} : spec;
     this.trace = {schema, driver:playDriver, variant, revision, spec:runSpec, steps:[]};

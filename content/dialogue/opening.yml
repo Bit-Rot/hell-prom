@@ -1,0 +1,39 @@
+id: run-opening
+trigger: {on: opening}
+skippable: true
+cast: {left-outer: candice, left-inner: brock, right-inner: riley, right-outer: max}
+beats:
+  - id: roll-call
+    type: line
+    speaker: candice
+    segments:
+      - text: The gym was here when I locked up.
+      - text: " Brock, do you see a door?"
+        focus: brock
+        pause: 240
+  - id: door
+    type: line
+    speaker: brock
+    segments:
+      - text: "I see a door. It's breathing."
+        expressions: {brock: surprised}
+      - text: " Everybody got their shoes tied?"
+  - id: dress-code
+    type: line
+    speaker: riley
+    variants:
+      - id: formalwear
+        segments:
+          - text: "If we're going through the breathing door, I'd like the record to show I wore formal shoes."
+            expressions: {riley: happy}
+      - id: corsage
+        segments:
+          - text: "I saved you a corsage. It was a flower when I put it in my pocket."
+            expressions: {riley: happy}
+  - id: hinge
+    type: line
+    speaker: max
+    segments:
+      - text: Give me a second with the hinge.
+      - text: " Okay. Go while it's exhaling."
+        expressions: {max: surprised}

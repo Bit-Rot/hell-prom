@@ -4,6 +4,7 @@ import {isDeepStrictEqual} from 'node:util';
 import {action, activate, die, openHarness} from './browser-harness.mjs';
 import {checkTrace} from './playtest-results.mjs';
 import {statsOptions} from './playtest-variant.mjs';
+import {DIALOGUE_SETTINGS_KEY} from '../dialogue-view.mjs';
 import {RUN_KEY} from '../run-storage.mjs';
 
 const viewports = {desktop:{width:1280, height:720}, mobile:{width:390, height:844}};
@@ -11,7 +12,7 @@ const gameplayInputs = new Set([
   'boss', 'explore', 'die', 'slot', 'reroll', 'target', 'play', 'discard', 'confirm-discard', 'skip-discard', 'end-turn',
   'reward', 'reward-gold', 'reward-relic', 'open-level-up-cards', 'take-level-up', 'skip-level-up',
   'banish-level-up', 'reroll-level-up', 'leave-rewards', 'event', 'shop', 'leave-shop', 'choose-id',
-  'choose-key', 'cancel-choice', 'treasure', 'camp',
+  'choose-key', 'cancel-choice', 'treasure', 'camp', 'dialogue-advance', 'dialogue-skip', 'dialogue-choose',
 ]);
 
 function readCheckpoint(page) {
@@ -38,6 +39,17 @@ function readCheckpoint(page) {
         Number(element.dataset.value), Number(element.querySelector('[role="meter"]').getAttribute('aria-valuenow')),
         element.getAttribute('aria-pressed') === 'true',
       ]);
+    }
+    const dialogue = document.querySelector('#dialogue');
+    if (dialogue?.open) {
+      state.dialogue = {
+        scene:dialogue.dataset.scene, beat:dialogue.dataset.beat,
+        speaker:dialogue.querySelector('.dialogue-speaker').textContent || null,
+        text:dialogue.querySelector('.dialogue-line').textContent,
+        skippable:!dialogue.querySelector('.dialogue-skip').hidden,
+        choices:[...dialogue.querySelectorAll('[data-action="dialogue-choose"]')].map(button =>
+          [button.dataset.value, button.textContent]),
+      };
     }
     return state;
   });
@@ -67,7 +79,7 @@ async function startCampaign(page, base, {seed, characterIds, stats, unlockIds =
   }
   await click('new-game');
   for (const key of characterIds) {
-    await activate(page,page.locator('[data-character-id=' + JSON.stringify(key) + ']'));
+    await activate(page,page.locator('.character-choice').filter({has:page.locator('[data-character-id=' + JSON.stringify(key) + ']')}));
   }
   await click('start-run');
   const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)).state,RUN_KEY);
@@ -98,7 +110,9 @@ export async function replayBrowser(trace, {viewport, evidence}) {
   if (trace.spec.fixture) throw new Error('Browser replay requires a campaign trace');
   if (!trace.spec.characterIds) throw new Error('Browser replay requires a Hell-Prom party trace. Use engine replay for older solo traces.');
   if (!Object.hasOwn(viewports, viewport)) throw new Error('Use desktop or mobile for --viewport');
-  const {browser, server, base} = await openHarness();
+  const dialogueScenes = trace.spec.dialogue !== true ? [] :
+    trace.spec.dialogueFixture ? [trace.spec.dialogueFixture] : undefined;
+  const {browser, server, base} = await openHarness({dialogueScenes});
   const errors = [];
   let page;
   let step = 0;
@@ -107,6 +121,7 @@ export async function replayBrowser(trace, {viewport, evidence}) {
   try {
     page = await browser.newPage({viewport:viewports[viewport], hasTouch:viewport === 'mobile', reducedMotion:'reduce'});
     page.setDefaultTimeout(3500);
+    await page.addInitScript(key => localStorage.setItem(key,JSON.stringify({instant:true, muted:true})), DIALOGUE_SETTINGS_KEY);
     page.on('pageerror', error => errors.push({type:'exception', message:error.message}));
     page.on('console', message => {
       if (message.type() === 'error') errors.push({type:'console', message:message.text()});

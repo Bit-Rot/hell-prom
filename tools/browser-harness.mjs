@@ -4,15 +4,20 @@ import {createRequire} from 'node:module';
 import {extname} from 'node:path';
 
 const require = createRequire(import.meta.url);
-const mime = {'.html':'text/html', '.css':'text/css', '.mjs':'text/javascript', '.webp':'image/webp', '.png':'image/png'};
+const mime = {'.html':'text/html', '.css':'text/css', '.mjs':'text/javascript', '.webp':'image/webp', '.png':'image/png', '.wav':'audio/wav'};
 const root = new URL('../', import.meta.url);
 
-export async function openHarness() {
+export async function openHarness({dialogueScenes} = {}) {
   const {chromium} = require(process.env.PLAYWRIGHT_CORE ?? 'playwright-core');
   const browser = await chromium.launch({executablePath:process.env.CHROME_BIN});
   const server = createServer(async (request, response) => {
     try {
       const path = new URL(request.url, 'http://localhost').pathname;
+      if (path === '/dialogue-scenes.mjs' && dialogueScenes !== undefined) {
+        response.writeHead(200, {'content-type':'text/javascript'})
+          .end('export const dialogueScenes = ' + JSON.stringify(dialogueScenes));
+        return;
+      }
       const file = new URL('.' + (path === '/' ? '/index.html' : path), root);
       const type = mime[extname(file.pathname)];
       if (!file.href.startsWith(root.href) || !type) throw new Error('Not a static asset');

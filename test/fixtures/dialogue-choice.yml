@@ -1,0 +1,44 @@
+id: lantern-choice
+trigger: {on: opening}
+cast: {left-inner: max, right-inner: riley}
+beats:
+  - id: question
+    type: line
+    speaker: riley
+    segments:
+      - text: Should we take the lantern?
+  - id: decide
+    type: choice
+    options:
+      - id: take
+        text: Take it.
+        when: [{party: max}]
+        to: take-lantern
+      - id: inspect
+        text: Check the flame first.
+        when: [{permanentTag: lantern-keeper}, {runTag: saw-the-flame}]
+        to: take-lantern
+      - id: leave
+        text: Leave it here.
+        to: leave-lantern
+  - id: take-lantern
+    type: grant
+    tag: took-lantern
+    next: carry
+  - id: leave-lantern
+    type: grant
+    tag: left-lantern
+    next: empty-handed
+  - id: carry
+    type: line
+    speaker: max
+    segments:
+      - text: I'll carry it.
+    next: done
+  - id: empty-handed
+    type: line
+    speaker: riley
+    segments:
+      - text: Leave a mark so we can find it later.
+  - id: done
+    type: end

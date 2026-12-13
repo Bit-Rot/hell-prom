@@ -65,7 +65,7 @@ function chooseDiscard(game, report) {
 }
 
 export function playCombatStep(game, report) {
-  if (game.phase !== 'battle') return false;
+  if (game.dialogue || game.phase !== 'battle') return false;
   if (game.battle.pending) return chooseDiscard(game,report);
   if (!game.battle.enemies.some(enemy => enemy.hp > 0)) return finishTurn(game,report);
   const plan = planCombatAction(game);

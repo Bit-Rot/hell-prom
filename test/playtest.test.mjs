@@ -5,11 +5,17 @@ import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {PlaySession, gameSpec} from '../tools/playtest-game.mjs';
+import {PlaySession, gameSpec as newGameSpec} from '../tools/playtest-game.mjs';
 import {OfferMetrics, metricsDriver, metricsSchema, summarizeMetrics} from '../tools/playtest-metrics.mjs';
 import {replayEngine} from '../tools/playtest-results.mjs';
 import {variant} from '../tools/playtest-variant.mjs';
 import {playableIds} from '../roster.mjs';
+
+// The legacy replay and combat contracts use traces without the dialogue marker.
+function gameSpec(...args) {
+  const {dialogue, ...spec} = newGameSpec(...args);
+  return spec;
+}
 
 function act(session, id) {
   const {actions, seq} = session.state();

@@ -7,13 +7,13 @@ import {summarizeMetrics} from './playtest-metrics.mjs';
 import {replayEngine, sourceRevision} from './playtest-results.mjs';
 
 const help = `Usage: node tools/playtest.mjs <command>
-  play --seed SEED [--fixture FILE] [--stats JSON] [--unlocks ID,ID] [--trace FILE] [--metrics FILE]
+  play --seed SEED [--fixture FILE | --dialogue-fixture YAML] [--stats JSON] [--unlocks ID,ID] [--trace FILE] [--metrics FILE]
   metrics FILE [--out FILE]
   replay TRACE [--browser] [--viewport desktop|mobile] [--evidence DIR]
 See docs/playtest.md for the interactive protocol and fixtures.`;
 
 const commandOptions = {
-  play:['seed', 'fixture', 'stats', 'unlocks', 'trace', 'metrics'],
+  play:['seed', 'fixture', 'dialogue-fixture', 'stats', 'unlocks', 'trace', 'metrics'],
   metrics:['out'],
   replay:['browser', 'viewport', 'evidence'],
 };
@@ -57,7 +57,9 @@ function settings(json = '{}') {
 
 async function play(options) {
   if (options.seed?.length !== 1) throw new Error('play requires exactly one --seed');
-  requireSeparatePaths(options.trace, options.metrics, options.fixture);
+  const dialogueFile = options['dialogue-fixture'];
+  if (options.fixture && dialogueFile) throw new Error('Use one fixture type per run');
+  requireSeparatePaths(options.trace, options.metrics, options.fixture, dialogueFile);
   const fixture = options.fixture ? await parseJson(options.fixture) : null;
   if (options.fixture && (!fixture || typeof fixture !== 'object' || Array.isArray(fixture) ||
       typeof fixture.encounter !== 'string')) {
@@ -65,6 +67,10 @@ async function play(options) {
   }
   const unlockIds = options.unlocks ? options.unlocks.split(',').map(id => id.trim()) : [];
   const spec = gameSpec(options.seed[0], settings(options.stats), fixture, unlockIds);
+  if (dialogueFile) {
+    const {readScene} = await import('./build-dialogue.mjs');
+    spec.dialogueFixture = await readScene(resolve(dialogueFile));
+  }
   const session = new PlaySession(spec, sourceRevision(), !!options.metrics);
   const input = createInterface({input:process.stdin, crlfDelay:Infinity});
   emit(session.state());

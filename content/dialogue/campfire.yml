@@ -1,0 +1,27 @@
+id: campfire-lantern
+trigger: {on: camp}
+skippable: true
+cast: {left-inner: max, right-inner: riley}
+beats:
+  - id: set-it-down
+    type: line
+    speaker: max
+    segments:
+      - text: Set the lantern down here. I'll check the handle.
+  - id: rattle
+    type: narration
+    segments:
+      - text: Max sets the lantern by the fire.
+      - text: " Something rattles inside the glass."
+        pause: 280
+        sound: lantern-rattle
+        expressions: {riley: surprised}
+        focus: riley
+  - id: leave-it
+    type: line
+    speaker: riley
+    segments:
+      - text: Let's leave it where we can see it.
+  - id: remember-rattle
+    type: grant
+    tag: heard-lantern-rattle

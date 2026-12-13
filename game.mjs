@@ -2,6 +2,7 @@ import {cards, events} from './content.mjs';
 import {actAt, BOSS_TURNS, bossDue, createCampaign, frontier, nextBoss, revealTreasureWave} from './campaign-map.mjs';
 import {encounterPools, encounters, enemyHealth, foes} from './encounters.mjs';
 import {eldritchFoes} from './eldritch-catalogue.mjs';
+import {enterDialogue} from './dialogue.mjs';
 import {GameplayTags} from './gameplay-tags.mjs';
 import {relics} from './relics.mjs';
 import {buildRunContent, partyTraitTags, playableIds} from './roster.mjs';
@@ -125,7 +126,7 @@ export function canUpgrade(card) {
 }
 
 export class Game {
-  constructor(rng = Math.random, selection = playableIds, startingStats = {}, unlocks = [], {permanentTags} = {}) {
+  constructor(rng = Math.random, selection = playableIds, startingStats = {}, unlocks = [], {permanentTags, dialogueScenes = []} = {}) {
     const {starters, ...content} = buildRunContent(selection,unlocks);
     this.tags = new GameplayTags({permanentTags, runTags:partyTraitTags(content.characterIds)});
     Object.assign(this,content);
@@ -133,6 +134,9 @@ export class Game {
     this.rng = rng;
     const seed = Math.floor(rng() * 4294967296);
     this.enemyRng = seededRandom(seed + ':enemy-moves');
+    this.dialogueRng = seededRandom(seed + ':dialogue');
+    this.dialogueScenes = dialogueScenes;
+    this.dialogue = null;
     this.map = createCampaign(seed);
     this.encounterStreams = encounterPools.map((pools,act) => Object.fromEntries(
       Object.entries(pools).map(([tier,items]) => [tier,{items,bag:[],rng:seededRandom(seed + ':' + act + ':' + tier)}]),
@@ -156,6 +160,7 @@ export class Game {
     this.deck = starters.map(key => this.makeCard(key));
     this.relics = [];
     this.advance();
+    enterDialogue(this,'opening');
   }
 
   makeCard(key, up = false) { return {id: ++this.id, key, up}; }
@@ -285,7 +290,7 @@ export class Game {
   }
 
   explore(id) {
-    if (this.phase !== 'map' || this.bossReady || !nextBoss(this.map) || !frontier(this.map).has(id)) return false;
+    if (this.dialogue || this.phase !== 'map' || this.bossReady || !nextBoss(this.map) || !frontier(this.map).has(id)) return false;
     const tile = this.map.tiles.find(entry => entry.id === id);
     tile.visited = true;
     this.map.last = id;
@@ -309,11 +314,12 @@ export class Game {
       this.eventOffers = new Map();
     }
     if (this.phase === 'shop') this.stockShop();
+    if (this.phase === 'camp') enterDialogue(this,'camp');
     return true;
   }
 
   startBoss() {
-    if (!this.bossReady) return false;
+    if (this.dialogue || !this.bossReady) return false;
     this.map.turn++;
     for (const tile of this.map.tiles) delete tile.chest;
     return this.startBattle(this.bagDraw(this.encounterStreams[actAt(this.map.turn) - 1].boss));
@@ -328,6 +334,7 @@ export class Game {
   }
 
   startBattle(key) {
+    if (this.dialogue) return false;
     const encounter = encounters[key];
     const enemies = encounter.enemies.map((foe,i) => {
       const enemy = this.makeEnemy(foe,i,encounter.enemies.slice(0,i).filter(other => other === foe).length);
@@ -367,7 +374,10 @@ export class Game {
       if (this.has('fracture')) this.debuffEnemy(enemy,'vulnerable',1);
       if (this.has('volley')) this.damageEnemy(enemy,4);
     }
-    if (!this.clearBattleIfDone()) this.startTurn();
+    if (!this.clearBattleIfDone()) {
+      this.startTurn();
+      if (this.phase === 'battle') enterDialogue(this,'battle',key);
+    }
     return true;
   }
 
@@ -488,7 +498,7 @@ export class Game {
   }
 
   targetEnemy(id) {
-    if (this.phase !== 'battle' || !this.battle.enemies.find(e => e.id === id && e.hp > 0)) return false;
+    if (this.dialogue || this.phase !== 'battle' || !this.battle.enemies.find(e => e.id === id && e.hp > 0)) return false;
     this.battle.target = id;
     return true;
   }
@@ -530,7 +540,7 @@ export class Game {
   }
 
   canPlace(id,index,socketIndex) {
-    if (this.phase !== 'battle' || this.battle.pending) return false;
+    if (this.dialogue || this.phase !== 'battle' || this.battle.pending) return false;
     const hand = this.battle.hand[index];
     const die = this.battle.dice.find(entry => entry.id === id);
     if (!hand || !die || hand.obstruction) return false;
@@ -646,7 +656,7 @@ export class Game {
 
   reroll(id) {
     const battle = this.battle;
-    if (this.phase !== 'battle' || battle.pending || battle.rerolls <= 0) return false;
+    if (this.dialogue || this.phase !== 'battle' || battle.pending || battle.rerolls <= 0) return false;
     const index = battle.dice.findIndex(die => die.id === id);
     if (index < 0) return false;
     const [die] = battle.dice.splice(index,1);
@@ -940,7 +950,7 @@ export class Game {
   }
 
   play(index) {
-    if (this.phase !== 'battle' || this.battle.pending) return false;
+    if (this.dialogue || this.phase !== 'battle' || this.battle.pending) return false;
     const battle = this.battle;
     const hand = battle.hand[index];
     if (!this.ready(hand)) return false;
@@ -1376,7 +1386,7 @@ export class Game {
 
   toggleDiscard(index) {
     const discard = this.battle?.pending;
-    if (!discard?.candidates.includes(index)) return false;
+    if (this.dialogue || !discard?.candidates.includes(index)) return false;
     if (discard.selected.delete(index)) return true;
     if (discard.selected.size >= discard.max) {
       if (discard.max !== 1) return false;
@@ -1389,7 +1399,7 @@ export class Game {
   confirmDiscard(skip = false) {
     const battle = this.battle;
     const pending = battle?.pending;
-    if (!pending) return false;
+    if (this.dialogue || !pending) return false;
     const workbench = pending.kind === 'workbench';
     if (skip ? !workbench : pending.selected.size < (workbench ? 1 : pending.min)) return false;
     const selected = skip ? [] : pending.selected;
@@ -1605,7 +1615,7 @@ export class Game {
 
   endTurn() {
     const battle = this.battle;
-    if (this.phase !== 'battle' || battle.pending) return false;
+    if (this.dialogue || this.phase !== 'battle' || battle.pending) return false;
     battle.hit = [];
     battle.notice = '';
     battle.lost = 0;
@@ -1681,7 +1691,7 @@ export class Game {
   }
 
   winFight() {
-    if (this.phase !== 'battle' || this.hp <= 0) return false;
+    if (this.dialogue || this.phase !== 'battle' || this.hp <= 0) return false;
     for (const enemy of this.battle.enemies) {
       if (enemy.hp > 0 && !enemy.escaped) this.gold += enemy.stolenGold ?? 0;
       enemy.hp = 0;
@@ -1927,7 +1937,7 @@ export class Game {
   restAmount() { return Math.floor(this.maxHp * 0.3) + 5 * Number(this.has('bedroll')); }
 
   camp(rest) {
-    if (this.phase !== 'camp') return false;
+    if (this.dialogue || this.phase !== 'camp') return false;
     if (rest) {
       this.heal(this.restAmount());
       this.advance();

@@ -39,6 +39,20 @@ as `--unlocks brace,sidewall` to enable selected solo and pair unlocks. Traces a
 metrics record the roster and unlock IDs. Keep runs with changed settings out of
 the zero-progression cohort.
 
+## Play dialogue
+
+While a scene is open, the observation includes its full line, speaker,
+history, and eligible choices. Send one of the listed
+`dialogue-advance`, `dialogue-skip`, or `dialogue-choose:<id>` actions.
+In the CLI one advance consumes the whole line.
+
+To test a YAML scene in isolation, run `npm ci` and supply its path. The
+fixture supplies the campaign's scene catalogue for this run.
+
+```sh
+node tools/playtest.mjs play --seed choice-preview --dialogue-fixture test/fixtures/dialogue-choice.yml --trace out/playtest/choice-preview.json
+```
+
 ## Play a single matchup
 
 Save one explicit setup in a JSON file. Use the same seed and equal deck
@@ -69,7 +83,9 @@ node tools/playtest.mjs metrics out/playtest/agent.jsonl
 The engine can replay campaign and fixture traces, including older solo runs.
 Chromium replay supports Hell-Prom party campaigns and uses `CHROME_BIN` and
 `PLAYWRIGHT_CORE` as in the browser tests. It checks the recorded actions
-against the visible game state.
+against the visible game state. New traces record dialogue actions and
+checkpoints. Traces recorded before dialogue replay with their original
+dialogue-free rules.
 Keep the trace and metrics together with the source revision and pilot’s
 decision notes. Current traces and metrics use schema 2 and the
 `direct-cli` driver. The driver identifies the interface. The pilot notes

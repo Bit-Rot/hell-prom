@@ -1,0 +1,210 @@
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {mkdtemp, rm, writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {test} from 'node:test';
+import {frontier} from '../campaign-map.mjs';
+import {dialogueScenes} from '../dialogue-scenes.mjs';
+import {currentDialogue, dialogueAction} from '../dialogue.mjs';
+import {Game, seededRandom} from '../game.mjs';
+import {decodeRun, encodeRun} from '../run-storage.mjs';
+import {readScene, validateScene} from '../tools/build-dialogue.mjs';
+import {gameSpec, PlaySession} from '../tools/playtest-game.mjs';
+import {replayEngine} from '../tools/playtest-results.mjs';
+
+const choice = await readScene(new URL('./fixtures/dialogue-choice.yml', import.meta.url));
+const start = (seed = 'lantern-route-30', scenes = dialogueScenes, permanentTags) =>
+  new Game(seededRandom(seed), undefined, undefined, undefined, {dialogueScenes:scenes, permanentTags});
+const advance = game => assert.equal(dialogueAction(game, 'dialogue-advance'), true);
+const finish = game => {
+  while (game.dialogue) advance(game);
+};
+
+test('the checked-in catalogue is current and YAML rejects duplicate keys', async () => {
+  const compiler = fileURLToPath(new URL('../tools/build-dialogue.mjs', import.meta.url));
+  execFileSync(process.execPath, [compiler, '--check']);
+  const directory = await mkdtemp(join(tmpdir(), 'hell-prom-dialogue-'));
+  try {
+    const file = join(directory, 'duplicate.yml');
+    await writeFile(file, 'id: first\nid: duplicate\n');
+    await assert.rejects(readScene(file), /Map keys must be unique/);
+  } finally {
+    await rm(directory, {recursive:true});
+  }
+});
+
+test('dialogue validation rejects broken references, cues, cycles and missing fallbacks', () => {
+  function invalid(scene, change, message) {
+    const draft = structuredClone(scene);
+    change(draft);
+    assert.throws(() => validateScene(draft), message);
+  }
+  const battle = dialogueScenes.find(scene => scene.trigger.on === 'battle');
+  const camp = dialogueScenes.find(scene => scene.trigger.on === 'camp');
+  const opening = dialogueScenes.find(scene => scene.trigger.on === 'opening');
+  invalid(battle, scene => { scene.trigger.encounter = 'missing'; }, /invalid trigger encounter/);
+  invalid(battle, scene => { scene.beats[0].branches[0].to = 'missing'; }, /unknown beat missing/);
+  invalid(battle, scene => { scene.beats[0].branches.pop(); }, /unconditional branch/);
+  invalid(battle, scene => { scene.beats.at(-1).next = 'listen'; }, /cycle/);
+  invalid(camp, scene => { scene.beats[1].segments[1].sound = 'missing'; }, /unknown sound/);
+  invalid(camp, scene => { scene.beats[1].segments[1].focus = 'brock'; }, /focus must be in the cast/);
+  invalid(opening, scene => { scene.beats[2].variants.forEach(v => { v.when = [{party:'riley'}]; }); }, /unconditional variant/);
+  invalid(choice, scene => { scene.skippable = true; }, /skippable scene/);
+  invalid(choice, scene => { scene.beats[1].options.pop(); }, /unconditional choice/);
+  invalid(choice, scene => { scene.trigger.when = [{party:'missing'}]; }, /unknown party member/);
+  invalid(choice, scene => { scene.cast['upper-left'] = 'felix'; }, /unknown field/);
+});
+
+test('opening snapshots and restores the random line without perturbing campaign RNG', () => {
+  const games = [start(), start(), start('lantern-route-30', [])];
+  const [game, duplicate, control] = games;
+  assert.equal(game.phase, 'map');
+  assert.equal(currentDialogue(game).scene, 'run-opening');
+  assert.equal(game.explore('1,0'), false);
+  for (const model of [game, duplicate]) {
+    advance(model);
+    advance(model);
+  }
+  const view = currentDialogue(game);
+  const step = game.dialogue.path.at(-1);
+  assert.equal(step.variant, duplicate.dialogue.path.at(-1).variant);
+  assert.match(step.variant, /^(corsage|formalwear)$/);
+  assert.equal(view.history.length, 2);
+  assert.equal(view.beat, 'dress-code');
+  const save = encodeRun(game);
+  const loaded = decodeRun(save);
+  assert.deepEqual(currentDialogue(loaded), view);
+  assert.equal(loaded.dialogueRng.getState(), game.dialogueRng.getState());
+  finish(loaded);
+  assert.equal(loaded.dialogue, null);
+  assert.deepEqual(loaded.map, control.map);
+  assert.equal(loaded.rng.getState(), control.rng.getState());
+  for (const model of [loaded, control]) assert.ok(model.explore('1,0'));
+  assert.deepEqual(loaded.battle, {...control.battle, aiRng:loaded.battle.aiRng});
+  assert.equal(loaded.rng.getState(), control.rng.getState());
+
+  const updated = dialogueScenes.map(scene => scene.id === view.scene ?
+    {...scene, beats:scene.beats.filter(beat => beat.id !== view.beat)} : scene);
+  const fallback = decodeRun(save, {dialogueScenes:updated});
+  assert.equal(fallback.dialogue, null);
+  assert.equal(fallback.phase, 'map');
+  assert.ok(fallback.explore('1,0'));
+});
+
+test('camp and Candlewater run on each matching entry and return control to their phase', () => {
+  const game = start();
+  finish(game);
+  assert.ok(game.explore('-1,0'));
+  assert.ok(game.takeEvent('leave'));
+  assert.ok(game.explore('-2,0'));
+  assert.equal(currentDialogue(game).scene, 'campfire-lantern');
+  assert.equal(game.camp(true), false);
+  assert.equal(game.tags.hasRunTag('heard-lantern-rattle'), false);
+  advance(game);
+  assert.equal(currentDialogue(game).segments[1].sound, 'lantern-rattle');
+  const camp = decodeRun(encodeRun(game));
+  assert.equal(currentDialogue(camp).beat, 'rattle');
+  finish(camp);
+  assert.equal(camp.tags.hasRunTag('heard-lantern-rattle'), true);
+  assert.ok(camp.camp(true));
+
+  assert.ok(camp.explore('1,0'));
+  assert.equal(camp.battle.encounter, 'parish-candlewater');
+  assert.equal(currentDialogue(camp).beat, 'heard');
+  assert.equal(camp.battle.turn, 1);
+  assert.equal(camp.endTurn(), false);
+  assert.equal(camp.winFight(), false);
+  assert.equal(camp.targetEnemy(camp.battle.target), false);
+  assert.ok(dialogueAction(camp, 'dialogue-skip'));
+  assert.equal(camp.battle.turn, 1);
+  assert.ok(camp.endTurn());
+  camp.advance();
+  assert.ok(camp.startBattle('parish-candlewater'));
+  assert.equal(currentDialogue(camp).beat, 'heard');
+  finish(camp);
+  assert.equal(camp.phase, 'battle');
+
+  camp.advance();
+  assert.ok(camp.explore('-3,1'));
+  assert.ok(camp.takeEvent('leave'));
+  const secondCamp = camp.map.tiles.find(tile => frontier(camp.map).has(tile.id) && tile.kind === 'camp');
+  assert.ok(secondCamp);
+  assert.ok(camp.explore(secondCamp.id));
+  assert.equal(currentDialogue(camp).scene, 'campfire-lantern');
+  finish(camp);
+  assert.equal(camp.tags.runEntries().filter(tag => tag === 'heard-lantern-rattle').length, 1);
+  assert.ok(camp.camp(false));
+  assert.equal(camp.phase, 'choice');
+});
+
+test('skipping a camp does not grant the tag and an older save can enter future scenes', () => {
+  const saved = JSON.parse(encodeRun(start('lantern-route-30', [])));
+  delete saved.state.dialogue;
+  delete saved.dialogueRng;
+  const game = decodeRun(JSON.stringify(saved));
+  assert.equal(game.dialogue, null);
+  assert.ok(game.explore('-1,0'));
+  assert.ok(game.takeEvent('leave'));
+  assert.ok(game.explore('-2,0'));
+  assert.ok(dialogueAction(game, 'dialogue-skip'));
+  assert.equal(game.tags.hasRunTag('heard-lantern-rattle'), false);
+  assert.ok(game.camp(true));
+  assert.ok(game.explore('1,0'));
+  assert.equal(currentDialogue(game).beat, 'first-time');
+});
+
+test('pending choices persist, filter by party and both tag scopes, and have two outcomes', () => {
+  const game = start('choice', [choice]);
+  game.tags.addRunTag('lantern-keeper');
+  game.tags.addRunTag('saw-the-flame');
+  advance(game);
+  assert.deepEqual(currentDialogue(game).choices.map(option => option.id), ['take', 'leave']);
+  assert.equal(dialogueAction(game, 'dialogue-skip'), false);
+  assert.equal(dialogueAction(game, 'dialogue-advance'), false);
+  assert.equal(dialogueAction(game, 'dialogue-choose', 'inspect'), false);
+  const snapshot = encodeRun(game);
+  for (const id of ['take', 'leave']) {
+    const loaded = decodeRun(snapshot, {dialogueScenes:[choice]});
+    assert.deepEqual(currentDialogue(loaded), currentDialogue(game));
+    assert.ok(dialogueAction(loaded, 'dialogue-choose', id));
+    assert.equal(loaded.tags.hasRunTag(id === 'take' ? 'took-lantern' : 'left-lantern'), true);
+    const line = decodeRun(encodeRun(loaded), {dialogueScenes:[choice]});
+    assert.deepEqual(currentDialogue(line), currentDialogue(loaded));
+    finish(line);
+    assert.equal(line.phase, 'map');
+    assert.equal(line.tags.runEntries().filter(tag => tag.endsWith('-lantern')).length, 1);
+  }
+
+  const tagged = start('choice', [choice], new Set(['lantern-keeper', 'saw-the-flame']));
+  tagged.characterIds = tagged.characterIds.filter(id => id !== 'max');
+  advance(tagged);
+  assert.deepEqual(currentDialogue(tagged).choices.map(option => option.id), ['inspect', 'leave']);
+  const fallback = start('choice', [choice]);
+  fallback.characterIds = fallback.characterIds.filter(id => id !== 'max');
+  advance(fallback);
+  assert.deepEqual(currentDialogue(fallback).choices.map(option => option.id), ['leave']);
+});
+
+test('line groups filter eligible variants before drawing', () => {
+  const opening = structuredClone(dialogueScenes.find(scene => scene.trigger.on === 'opening'));
+  opening.beats[2].variants[0].when = [{runTag:'unearned'}];
+  for (let i = 0; i < 12; i++) {
+    const game = start(i, [opening]);
+    advance(game);
+    advance(game);
+    assert.equal(game.dialogue.path.at(-1).variant, 'corsage');
+  }
+});
+
+test('campaign traces contain dialogue steps and the CLI exposes eligible choices', () => {
+  const session = new PlaySession({...gameSpec('cli-choice'),dialogueFixture:choice}, null);
+  assert.deepEqual(session.state().actions, ['dialogue-advance']);
+  const response = session.act('dialogue-advance', 0);
+  assert.deepEqual(response.actions, ['dialogue-choose:take', 'dialogue-choose:leave']);
+  assert.deepEqual(response.state.dialogue.choices, [['take', 'Take it.'], ['leave', 'Leave it here.']]);
+  assert.equal(session.act('dialogue-choose:leave', 1).state.dialogue.text, 'Leave a mark so we can find it later.');
+  assert.equal(session.trace.steps[1].visible.dialogue.beat, 'empty-handed');
+  assert.equal(replayEngine(session.trace).ok, true);
+});

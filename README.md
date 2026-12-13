@@ -12,6 +12,13 @@ Serve this directory with any static HTTP server. For example, use
 
 The game opens on the **Main Menu**. Select **New Game** to choose your five characters or **Continue** to resume the active run. Saves are stored in this browser and survive reloading. On first launch, Hell-Prom can copy Ember Lite progression settings. Campaign saves are separate, and existing Hell-Prom party runs can continue. Return to the main menu from the in-run menu or combat rewards. **Abandon Run** clears the active run after confirmation. **Achievements** is currently empty.
 
+## Dialogue
+
+The opening, campfires, and Candlewater have short scenes. Use **Continue**
+to finish the current line or advance, **History** to review the scene, and
+**Skip Scene** to return to play. **Instant text** and **Mute** are saved in
+this browser. To add or edit a scene, see the [dialogue authoring guide](docs/dialogue.md).
+
 ## Campaign
 
 - Choose Brock (Block), Candice (Countdown), Max (Strength), Felix (Sixes), and Riley (Rerolls) to start. They share one deck, health bar, and set of dice. The opening deck has three Strikes, three Defends, and one starter from each character.
@@ -136,11 +143,12 @@ single-fight fixtures, telemetry, and replay through Chromium. Agents choose
 each action. Hell-Prom balance evaluation defaults to zero permanent bonuses
 and card unlocks off.
 
-Run `node --test test/*.test.mjs` for rules, encounters, relics, and the CLI.
-The browser check in `test/browser.mjs` uses Node 18 or newer, `playwright-core@1.56.1`,
-and a local Chromium installation referenced by `CHROME_BIN`. It starts its own
+Run `npm ci` and `npm test` for rules, dialogue, encounters, relics, and the CLI.
+The browser checks in `test/browser.mjs` and `test/dialogue-browser.mjs` use Node 18 or newer, `playwright-core@1.56.1`,
+and a local Chromium installation referenced by `CHROME_BIN`. Each starts its own
 server. Set `PLAYWRIGHT_CORE` to the absolute module path if needed. Set
-`EMBER_ODDS_EVIDENCE` to an existing directory to retain screenshots.
+`EMBER_ODDS_EVIDENCE` to an existing directory to retain screenshots from the existing browser suite. Use
+`DIALOGUE_EVIDENCE` for dialogue screenshots.
 
 ## References
 

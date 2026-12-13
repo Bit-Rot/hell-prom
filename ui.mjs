@@ -1,3 +1,6 @@
+import {dialogueAction} from './dialogue.mjs';
+import {dialogueScenes} from './dialogue-scenes.mjs';
+import {mountDialogue} from './dialogue-view.mjs';
 import {cards, rarityPool} from './content.mjs';
 import {encounters, foes} from './encounters.mjs';
 import {relics} from './relics.mjs';
@@ -14,7 +17,7 @@ import {PROFILE_KEY,RUN_KEY,decodeProfile,decodeRun,encodeProfile,encodeRun,isAc
 const seed = new URLSearchParams(location.search).get('seed');
 const newGame = selection => new Game(
   seededRandom(seed ?? crypto.getRandomValues(new Uint32Array(1))[0]),
-  selection,normalizeProgression(progression),progression.unlockIds,{permanentTags:profileTags},
+  selection,normalizeProgression(progression),progression.unlockIds,{permanentTags:profileTags, dialogueScenes},
 );
 let game = null;
 let menuScreen = 'main-menu';
@@ -51,6 +54,13 @@ const rewardOptions = document.querySelector('#reward-cards');
 const rewardTitle = document.querySelector('#reward-cards-title');
 const levelUpActions = document.querySelector('#level-up-actions');
 const abandonDialog = document.querySelector('#abandon-run');
+const dialogue = mountDialogue(document.querySelector('#dialogue'), (action, value) => {
+  if (!dialogueAction(game,action,value) || !saveGameplay()) return;
+  dialogue.update(game);
+  if (!game.dialogue) {
+    room.querySelector(game.phase === 'battle' ? '.turn-label' : 'h1')?.focus({preventScroll:true});
+  }
+});
 const inspect = document.querySelector('#inspect');
 const savedRunNotice = 'This save could not be continued. Start a new Hell-Prom run.';
 const profileSaveNotice = 'Progression could not be saved to this browser.';
@@ -684,7 +694,7 @@ function roomView(phase,animate) {
   }
 }
 
-function render({animate = false, focus = null} = {}) {
+function render({animate = false, focus = null, restoreDialogue = false} = {}) {
   const previous = room.dataset.phase;
   if (drag) {
     drag.ghost?.remove();
@@ -713,6 +723,7 @@ function render({animate = false, focus = null} = {}) {
   } else if (focus) {
     room.querySelector(focus)?.focus({preventScroll:true});
   }
+  dialogue.update(game,{restore:restoreDialogue});
 }
 
 function showStatuses(ids = Object.keys(statuses),includePowers = false) {
@@ -852,7 +863,7 @@ function handleMenuAction(action, value) {
     goToMainMenu();
   } else if (action === 'continue-run' && activeRun && !game && menuScreen === 'main-menu') {
     game = activeRun;
-    render();
+    render({restoreDialogue:true});
   } else if (action === 'new-game' && !activeRun && !game && menuScreen === 'main-menu') {
     selectedCharacters.clear();
     menuScreen = 'character-select';
@@ -982,6 +993,7 @@ function runBattleControl(action) {
 }
 
 document.addEventListener('click', event => {
+  if (game?.dialogue || event.target.closest('#dialogue')) return;
   if (suppressClick && event.detail > 0) return;
   if (runMenu.open && !runMenu.contains(event.target)) runMenu.open = false;
   const die = event.target.closest('[data-die]');
