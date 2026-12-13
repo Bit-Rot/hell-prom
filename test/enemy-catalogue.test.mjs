@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {eldritchEncounters, eldritchFoes} from '../eldritch-catalogue.mjs';
-import {foes} from '../encounters.mjs';
+import {encounters, foes} from '../encounters.mjs';
+import {eventsById} from '../content.mjs';
+import {bossSchedule,frontier} from '../campaign-map.mjs';
+import {currentDialogue} from '../dialogue.mjs';
+import {decodeRun,encodeRun} from '../run-storage.mjs';
 import {enemyIntentKinds, intentDetails} from '../enemy-rules.mjs';
 import {Game, enemyIntent, seededRandom} from '../game.mjs';
 import {compileCatalogue, renderCatalogue} from '../tools/build-enemies.mjs';
@@ -176,6 +180,108 @@ test('formation minions flee after the last non-minion while summons follow thei
   assert.equal(minion.escaped,true);
 });
 
+test('victory tags unlock queued encounters, gate event choices and persist in saves', () => {
+  const data = source();
+  const unlock = 'studio-lantern-lit';
+  const blocked = 'studio-lantern-used';
+  const permanent = 'studio-met-the-warden';
+  const fallback = 'parish-candlewater';
+  const gated = 'parish-hare-step';
+  const fromEvent = 'moon-the-cup-wager';
+  const fightData = id => data.encounters.find(fight => fight.id === id);
+  fightData(fallback).grantRunTags = [unlock];
+  fightData(gated).when = [{runTag:unlock},{notRunTag:blocked},{permanentTag:permanent}];
+  fightData(fromEvent).when = [{runTag:unlock},{notPermanentTag:blocked}];
+  fightData(fromEvent).grantRunTags = [blocked];
+  const compiled = compileCatalogue(data);
+  const keys = [fallback,gated,fromEvent];
+  const originals = keys.map(id => [id,encounters[id]]);
+  for (const id of keys) encounters[id] = compiled.encounters[id];
+  const complete = game => {
+    for (const enemy of game.battle.enemies) game.loseEnemyHp(enemy,enemy.hp);
+    assert.equal(game.clearBattleIfDone(),true);
+  };
+  try {
+    const game = new Game(seededRandom('encounter tag rotation'));
+    const stream = game.encounterStreams[0].easy;
+    stream.bag = [fallback,gated];
+    const eligible = key => game.canEncounter(key);
+    assert.equal(game.startBattle(gated),false);
+    assert.equal(game.bagDraw(stream,eligible),fallback);
+    assert.deepEqual(stream.bag,[gated]);
+    assert.ok(game.startBattle(fallback));
+    assert.equal(game.tags.hasRunTag(unlock),false);
+    complete(game);
+    assert.equal(game.tags.hasRunTag(unlock),true);
+    assert.equal(game.tags.hasPermanentTag(unlock),false);
+    assert.equal(game.canEncounter(gated),false);
+    game.tags.grantPermanentTag(permanent);
+    const resumed = decodeRun(encodeRun(game),{permanentTags:new Set([permanent])});
+    assert.ok(resumed.canEncounter(gated));
+    assert.equal(resumed.bagDraw(resumed.encounterStreams[0].easy,key => resumed.canEncounter(key)),gated);
+
+    const action = 'fight:' + fromEvent;
+    game.phase = 'event';
+    game.event = eventsById[fromEvent];
+    assert.ok(game.canEvent(action));
+    assert.ok(game.takeEvent(action));
+    complete(game);
+    assert.equal(game.tags.hasRunTag(blocked),true);
+    assert.equal(game.tags.hasRunTag('event-completed:' + fromEvent),true);
+    assert.equal(game.canEncounter(gated),false);
+
+    const locked = new Game(seededRandom('locked event only'));
+    locked.phase = 'event';
+    locked.event = eventsById[fromEvent];
+    assert.equal(locked.canEvent(action),false);
+    assert.equal(locked.takeEvent(action),false);
+    locked.phase = 'map';
+    const tile = locked.map.tiles.find(tile => frontier(locked.map).has(tile.id));
+    tile.kind = 'event';
+    locked.eventStream = {items:[{act:1,options:[['Fight','',action]]}],bag:[],rng:locked.rng};
+    assert.ok(locked.explore(tile.id));
+    assert.equal(locked.phase,'map');
+    assert.equal(locked.battle,null);
+  } finally {
+    for (const [id,fight] of originals) encounters[id] = fight;
+  }
+});
+
+test('boss selection honors tags and victory dialogue can use the tags granted by the boss', () => {
+  const lockedBoss = 'moon-the-harbor-closes';
+  const fallback = 'moon-tide-by-another-clock';
+  const victoryTag = 'harbor-open';
+  const original = encounters[lockedBoss];
+  encounters[lockedBoss] = {...original,when:[{runTag:'open-the-gate'}],grantRunTags:[victoryTag]};
+  const victoryScene = {
+    id:'harbor-victory',trigger:{on:'victory',when:[{runTag:victoryTag}]},cast:{left:['brock']},
+    beats:[{id:'line',type:'line',speaker:'brock',segments:[{text:'The harbor is open.'}]}],
+  };
+  function atBoss() {
+    const game = new Game(seededRandom('gated boss'),undefined,{},[],{dialogueScenes:[victoryScene]});
+    game.map.turn = bossSchedule(game.map).at(-1) - 1;
+    game.encounterStreams[2].boss.bag = [fallback,lockedBoss];
+    return game;
+  }
+  try {
+    const locked = atBoss();
+    assert.ok(locked.startBoss());
+    assert.equal(locked.battle.encounter,fallback);
+
+    const unlocked = atBoss();
+    unlocked.tags.addRunTag('open-the-gate');
+    assert.ok(unlocked.startBoss());
+    assert.equal(unlocked.battle.encounter,lockedBoss);
+    const [boss] = unlocked.battle.enemies;
+    unlocked.loseEnemyHp(boss,boss.hp);
+    assert.ok(unlocked.clearBattleIfDone());
+    assert.equal(unlocked.phase,'victory');
+    assert.equal(currentDialogue(unlocked).text,'The harbor is open.');
+  } finally {
+    encounters[lockedBoss] = original;
+  }
+});
+
 test('invalid content identifies the failing enemy, move, or encounter', () => {
   const data = source();
   const enemy = data.enemies[0];
@@ -198,4 +304,20 @@ test('invalid content identifies the failing enemy, move, or encounter', () => {
   const encounter = data.encounters[0];
   encounter.enemies = ['missing-enemy'];
   assert.throws(() => compileCatalogue(data),new RegExp(encounter.id + '\\.enemies: unknown enemy missing-enemy'));
+});
+
+test('encounter tag validation keeps each required pool available and rejects malformed tags', () => {
+  const data = source();
+  const [fight] = data.encounters;
+  fight.grantRunTags = ['marked','marked '];
+  assert.throws(() => compileCatalogue(data),/grantRunTags: duplicate tag/);
+  delete fight.grantRunTags;
+  fight.when = [{unknown:'x'}];
+  assert.throws(() => compileCatalogue(data),/when.*unknown field/);
+  fight.when = [{runTag:'x',notRunTag:'y'}];
+  assert.throws(() => compileCatalogue(data),/choose exactly one tag condition/);
+  for (const entry of data.encounters) {
+    if (entry.act === 1 && entry.tier === 'easy') entry.when = [{runTag:'marked'}];
+  }
+  assert.throws(() => compileCatalogue(data),/act 1 needs at least one enabled normal encounter without tag conditions/);
 });

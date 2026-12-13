@@ -1,4 +1,5 @@
 import {encounters, foes} from './encounters.mjs';
+import {matchesGameplayConditions as dialogueMatches} from './gameplay-tags.mjs';
 import {playableCharacters} from './roster.mjs';
 
 export const castLimits = {left:5, right:2};
@@ -16,15 +17,7 @@ function castSides(cast) {
   };
 }
 
-export function dialogueMatches(game, conditions = []) {
-  return conditions.every(condition => {
-    if (condition.party) return game.characterIds?.includes(condition.party);
-    if (condition.runTag) return game.tags.hasRunTag(condition.runTag);
-    if (condition.notRunTag) return !game.tags.hasRunTag(condition.notRunTag);
-    if (condition.notPermanentTag) return !game.tags.hasPermanentTag(condition.notPermanentTag);
-    return game.tags.hasPermanentTag(condition.permanentTag);
-  });
-}
+export {dialogueMatches};
 
 function findBeat(scene, id) {
   return scene?.beats.find(beat => beat.id === id);

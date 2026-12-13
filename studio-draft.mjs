@@ -69,6 +69,9 @@ function recordShape(section,id,value) {
       Array.isArray(move.effects) && move.effects.every(effect => plain(effect) &&
         (effect.alternatives === undefined || Array.isArray(effect.alternatives))));
   }
+  if (section === 'encounters') return (value.when === undefined ||
+    Array.isArray(value.when) && value.when.every(condition => plain(condition) && Object.keys(condition).length === 1)) &&
+    (value.grantRunTags === undefined || Array.isArray(value.grantRunTags) && value.grantRunTags.every(tag => typeof tag === 'string'));
   if (section === 'events') return value.options.every(choice => Array.isArray(choice) &&
     choice.length === 3 && typeof choice[2] === 'string');
   if (section === 'scenes') return plain(value.trigger) && plain(value.cast) && value.beats.every(plain);

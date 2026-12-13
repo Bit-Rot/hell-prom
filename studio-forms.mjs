@@ -1,6 +1,7 @@
 import {
   tiers, startingEffectTypes, startingEffectIds, startingDebuffs, moveTypes, moveBuffs, moveDebuffs, moveObstructions,
 } from './enemy-source.mjs';
+import {normalizeSceneTag} from './dialogue-conditions.mjs';
 import {enableBeatDrag} from './dialogue-beat-order.mjs';
 import {acts, cardTypes, rarities} from './game-data-source.mjs';
 import {eventActions} from './game.mjs';
@@ -35,7 +36,7 @@ function displayName(snapshot, section, id, record) {
 export function studioEntries(snapshot, group) {
   return sectionGroups[group].flatMap(section => Object.entries(recordsIn(snapshot,section)).map(([id,record]) => ({
     id,section,name:displayName(snapshot,section,id,record),category:recordSections[section],
-    note:record.retired ? 'Retired · ' + id : id,
+    note:record.retired ? 'Disabled · ' + id : id,
   })));
 }
 
@@ -48,14 +49,14 @@ export function encounterEntries(snapshot, showRemarks) {
     id:fight.id, section:showRemarks ? undefined : 'encounters', name:fight.name,
     category:'Act ' + fight.act, tier:encounterTierLabel(fight.tier),
     order:encounterTiers.length * (fight.act - 1) + encounterTiers.indexOf(fight.tier),
-    note:fight.retired ? 'Retired · ' + fight.id : showRemarks ?
+    note:fight.retired ? 'Disabled · ' + fight.id : showRemarks ?
       snapshot.combatDialogue[fight.id] ? fight.enemies.map(id => enemies[id]?.name ?? id).join(', ') :
         'Remarks off' : fight.id,
   })).sort((a,b) => a.order - b.order || a.name.localeCompare(b.name));
 }
 
 export function makeStudioForms({
-  snapshot, el, group, hint, button, removeButton, addPlaceholder, field, select, structure, listButtons, navigate, nextId, renderEditor,
+  snapshot, el, group, hint, button, removeButton, addPlaceholder, field, select, structure, listButtons, navigate, nextId, renderEditor, encounterConditions,
 }) {
   const selectedMoveByEnemy = new Map();
   const choices = values => values.map(value => [String(value),labelOf(value)]);
@@ -361,11 +362,93 @@ export function makeStudioForms({
     root.append(block('Moves',group('move-order',list,adder)));
   }
 
+  function formationSlots(fight,root) {
+    const slots = fight.enemies;
+    const options = pick('enemies');
+    const enemies = table('enemies');
+    const focus = (index,selector) => root.querySelectorAll('.formation-slot')[index]?.querySelector(selector)?.focus();
+    const rows = slots.map((id,index) => {
+      const slot = index + 1;
+      const enemyName = enemies[id]?.name;
+      const fields = group('formation-slot-fields',
+        pickValue('Formation slots ' + slot,id,[...empty(),...options],value => {
+          structure(() => { slots[index] = value; });
+          focus(index,'select');
+        }),
+        removeButton('formation slot ' + slot,() => {
+          structure(() => slots.splice(index,1));
+          if (slots.length) focus(Math.min(index,slots.length - 1),'select');
+          else root.querySelector('.formation-slots .add-placeholder').focus();
+        }));
+      const body = group('formation-slot-body',fields);
+      if (enemyName) {
+        const link = el('a','Go to ' + enemyName + ' page');
+        link.href = '?enemy=' + encodeURIComponent(id) + '#editor-content';
+        link.addEventListener('click',event => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          navigate('enemies',id);
+        });
+        body.append(link);
+      }
+      const row = group('formation-slot beat scene-beat',body);
+      row.dataset.beatId = String(index);
+      if (slots.length > 1) {
+        const drag = el('button','⠿','beat-drag-handle');
+        drag.type = 'button';
+        drag.title = 'Drag or use the Up and Down arrow keys to reorder.';
+        drag.setAttribute('aria-label','Drag formation slot ' + slot);
+        drag.setAttribute('aria-keyshortcuts','ArrowUp ArrowDown');
+        row.prepend(drag);
+      }
+      return row;
+    });
+    const list = group('formation-slot-list',...rows);
+    const adder = addPlaceholder('Add formation slot',() => {
+      structure(() => slots.push(options[0]?.[0] ?? ''));
+      focus(slots.length - 1,'select');
+    });
+    adder.querySelector('button').disabled = slots.length >= 4;
+    enableBeatDrag(list,adder,(from,to,dragged) => {
+      structure(() => { const [id] = slots.splice(from,1); slots.splice(to,0,id); });
+      focus(to,'.beat-drag-handle');
+      if (dragged) root.querySelectorAll('.formation-slot')[to]?.classList.add('beat-just-dropped');
+    },source => {
+      const index = Number(source.dataset.beatId);
+      return el('span',enemies[slots[index]]?.name ?? ('Formation slot ' + (index + 1)),'beat-label');
+    });
+    return group('settings studio-block formation-slots',el('h3','Formation slots'),group('formation-order',list,adder));
+  }
+
+  function victoryTags(fight,root) {
+    const tags = fight.grantRunTags ?? [];
+    const focus = index => {
+      const control = root.querySelectorAll('.victory-tags input')[index] ??
+        root.querySelector('.victory-tags .add-placeholder');
+      control?.focus();
+    };
+    const rows = tags.map((tag,index) => group('effect-controls',
+      field('Run tag ' + (index + 1),tag,value => { tags[index] = normalizeSceneTag(value.trim()); },{list:'tag-suggestions'}),
+      removeButton('victory tag ' + (index + 1),() => {
+        structure(() => {
+          tags.splice(index,1);
+          if (!tags.length) delete fight.grantRunTags;
+        });
+        focus(Math.min(index,tags.length - 1));
+      })));
+    return group('settings studio-block victory-tags',el('h3','Victory tags'),
+      hint('Grant these run tags when the party wins this encounter.'),
+      ...rows,addPlaceholder('Add victory tag',() => {
+        structure(() => { (fight.grantRunTags ??= []).push(''); });
+        focus(fight.grantRunTags.length - 1);
+      }));
+  }
+
   function encounter(fight,root) {
     root.append(block('Encounter',group('fields',string(fight,'name'),
       pickValue('Act',fight.act,choices(acts),value => structure(() => { fight.act = Number(value); })),
       pickValue('Tier',fight.tier,encounterTiers.map(tier => [tier,encounterTierLabel(tier)]),tier => structure(() => { fight.tier = tier; }))),optionalText(fight,'notes')),
-      references('Formation slots',fight.enemies,'enemies'));
+      formationSlots(fight,root),encounterConditions(fight),victoryTags(fight,root));
     const events = Object.entries(table('events')).filter(([,event]) =>
       event.options.some(option => option[2] === 'fight:' + fight.id));
     related(root,'Linked events',events.map(([id]) => labelLink('events',id)));
@@ -490,7 +573,7 @@ export function makeStudioForms({
     render(section,id,root) {
       const record = table(section)[id];
       if (!record) return;
-      root.append(el('h2',name(section,id),'scene-title'),el('p',id + (record.retired ? ' · Retired' : ''),'meta'));
+      root.append(el('h2',name(section,id),'scene-title'),el('p',id + (record.retired ? ' · Disabled' : ''),'meta'));
       switch (section) {
         case 'enemies': enemy(record,root); break;
         case 'encounters': encounter(record,root); break;

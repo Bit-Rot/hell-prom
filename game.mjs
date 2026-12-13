@@ -4,7 +4,7 @@ import {actAt, bossSchedule, bossDue, createCampaign, frontier, nextBoss, reveal
 import {encounterPools, encounters, enemyHealth, foes} from './encounters.mjs';
 import {eldritchFoes} from './eldritch-catalogue.mjs';
 import {enterDialogue} from './dialogue.mjs';
-import {GameplayTags} from './gameplay-tags.mjs';
+import {GameplayTags,matchesGameplayConditions} from './gameplay-tags.mjs';
 import {relics} from './relics.mjs';
 import {buildRunContent, partyTraitTags, playableIds} from './roster.mjs';
 import {statuses} from './statuses.mjs';
@@ -278,15 +278,24 @@ export class Game {
   }
   get openingDice() { return campaign.openingDice + OPENING_DIE_RELICS.filter(key => this.has(key)).length; }
 
-  bagDraw(stream) {
-    if (!stream.bag.length) {
+  bagDraw(stream,eligible = () => true) {
+    let index = stream.bag.findLastIndex(eligible);
+    if (index < 0) {
+      if (!stream.items.some(eligible)) return undefined;
       stream.bag = shuffled(stream.items,stream.rng);
-      if (stream.bag.length > 1 && stream.bag.at(-1) === stream.last) {
-        [stream.bag[0],stream.bag[stream.bag.length-1]] = [stream.bag.at(-1),stream.bag[0]];
+      index = stream.bag.findLastIndex(eligible);
+      if (stream.bag[index] === stream.last) {
+        const first = stream.bag.findIndex(eligible);
+        [stream.bag[first],stream.bag[index]] = [stream.bag[index],stream.bag[first]];
       }
     }
-    stream.last = stream.bag.pop();
+    [stream.last] = stream.bag.splice(index,1);
     return stream.last;
+  }
+
+  canEncounter(key) {
+    const encounter = Object.hasOwn(encounters,key) && encounters[key];
+    return Boolean(encounter && !encounter.retired && matchesGameplayConditions(this,encounter.when));
   }
 
   advance() {
@@ -299,6 +308,14 @@ export class Game {
   explore(id) {
     if (this.dialogue || this.phase !== 'map' || this.bossReady || !nextBoss(this.map) || !frontier(this.map).has(id)) return false;
     const tile = this.map.tiles.find(entry => entry.id === id);
+    const act = actAt(this.map.turn + 1,this.map) - 1;
+    let tier;
+    if (tile.chest === undefined) {
+      if (tile.kind === 'elite') tier = 'elite';
+      if (tile.kind === 'normal') tier = this.normalFights[act] < campaign.easyFights ? 'easy' : 'hard';
+    }
+    const encounter = tier && this.bagDraw(this.encounterStreams[act][tier],key => this.canEncounter(key));
+    if (tier && !encounter) return false;
     tile.visited = true;
     this.map.last = id;
     this.map.turn++;
@@ -308,16 +325,23 @@ export class Game {
       this.phase = 'treasure';
       return true;
     }
-    const act = actAt(this.map.turn,this.map) - 1;
-    if (tile.kind === 'normal' || tile.kind === 'elite') {
-      const tier = tile.kind === 'elite' ? 'elite' : this.normalFights[act]++ < campaign.easyFights ? 'easy' : 'hard';
-      return this.startBattle(this.bagDraw(this.encounterStreams[act][tier]));
+    if (encounter) {
+      if (tile.kind === 'normal') this.normalFights[act]++;
+      return this.startBattle(encounter);
     }
     this.phase = tile.kind;
     if (this.phase === 'event') {
+      const available = event => (!event.act || event.act === act + 1) && event.options.some(([, ,action]) =>
+        !action.startsWith('fight:') || this.canEncounter(action.slice(6)));
+      const {items,bag} = this.eventStream;
+      if (!items.some(available) && !bag.some(available)) {
+        this.event = null;
+        this.advance();
+        return true;
+      }
       do {
         this.event = this.bagDraw(this.eventStream);
-      } while (this.event.act && this.event.act !== act + 1);
+      } while (this.event && !available(this.event));
       this.eventOffers = new Map();
     }
     if (this.phase === 'shop') this.stockShop();
@@ -327,9 +351,12 @@ export class Game {
 
   startBoss() {
     if (this.dialogue || !this.bossReady) return false;
+    const stream = this.encounterStreams[actAt(this.map.turn + 1,this.map) - 1].boss;
+    const encounter = this.bagDraw(stream,key => this.canEncounter(key));
+    if (!encounter) return false;
     this.map.turn++;
     for (const tile of this.map.tiles) delete tile.chest;
-    return this.startBattle(this.bagDraw(this.encounterStreams[actAt(this.map.turn,this.map) - 1].boss));
+    return this.startBattle(encounter);
   }
 
   makeEnemy(key,id,offset = 0) {
@@ -341,7 +368,7 @@ export class Game {
   }
 
   startBattle(key, fromEvent) {
-    if (this.dialogue) return false;
+    if (this.dialogue || !this.canEncounter(key)) return false;
     const encounter = encounters[key];
     const enemies = encounter.enemies.map((foe,i) => {
       const enemy = this.makeEnemy(foe,i,encounter.enemies.slice(0,i).filter(other => other === foe).length);
@@ -1709,6 +1736,7 @@ export class Game {
 
   resolveBattleVictory() {
     const {kind, encounter} = this.battle;
+    for (const tag of encounters[encounter]?.grantRunTags ?? []) this.tags.addRunTag(tag);
     if (kind === 'event') this.markEventCompleted(this.battle.eventId ?? encounter);
     this.rewardRelic = undefined;
     this.rewardGold = 0;
@@ -1766,6 +1794,8 @@ export class Game {
   }
 
   canEvent(action) {
+    if (typeof action !== 'string') return false;
+    if (action.startsWith('fight:')) return this.canEncounter(action.slice(6));
     const threshold = {'event-uncommon':6, 'event-double':3, 'event-relic':5}[action];
     if (threshold && this.hp <= threshold) return false;
     if (action === 'event-upgrade' || action === 'event-double') return this.deck.some(canUpgrade);

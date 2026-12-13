@@ -17,31 +17,16 @@ const old = {version:1,scenes:[],combat:[{
   encounter:'parish-candlewater',before,after:{...before,brock:['The flooded steps look slippery.',...before.brock.slice(1)]},
 }]};
 
-async function editMoves(page,editor,width) {
-  const moves = editor.locator('.enemy-move');
-  const order = () => moves.evaluateAll(cards => cards.map(card => card.dataset.beatId));
-  const expanded = () => moves.locator('[aria-expanded=true]').count();
-  const first = editor.locator('[data-beat-id="seal-the-wax"]');
-  const last = editor.locator('[data-beat-id="drag-the-rim"]');
-  const initial = ['seal-the-wax','peel-and-gouge','drag-the-rim'];
-  assert.deepEqual(await order(),initial);
-  assert.equal(await expanded(),0);
-  await first.getByText('5 Block',{exact:true}).waitFor();
-  await last.getByText('3 damage',{exact:true}).waitFor();
-  await last.scrollIntoViewIfNeeded();
-  await first.scrollIntoViewIfNeeded();
-  const handle = last.getByRole('button',{name:'Drag move Drag the Rim',exact:true});
+async function dragBefore(page,handle,target,checkDrag) {
+  await page.waitForFunction(() => document.querySelector('#draft-status').textContent !== 'Checking draft…');
+  await handle.scrollIntoViewIfNeeded();
+  await target.evaluate(node => node.scrollIntoView({block:'center'}));
   const source = await handle.boundingBox();
-  const target = await first.boundingBox();
+  const box = await target.boundingBox();
   const x = Math.round(source.x + source.width / 2);
   const y = Math.round(source.y + source.height / 2);
-  const destination = Math.round(target.y + target.height / 4);
-  const checkDrag = async () => {
-    await page.locator('.beat-drag-preview').getByText('3 damage',{exact:true}).waitFor();
-    await first.locator('.beat-drop-guide').waitFor();
-    if (evidence) await page.screenshot({path:join(evidence,'move-drag-' + width + '.png')});
-  };
-  if (width < 500) {
+  const destination = Math.round(box.y + box.height / 4);
+  if (page.viewportSize().width < 500) {
     const client = await page.context().newCDPSession(page);
     await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
     await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:destination}]});
@@ -55,6 +40,25 @@ async function editMoves(page,editor,width) {
     await checkDrag();
     await page.mouse.up();
   }
+}
+
+async function editMoves(page,editor,width) {
+  const moves = editor.locator('.enemy-move');
+  const order = () => moves.evaluateAll(cards => cards.map(card => card.dataset.beatId));
+  const expanded = () => moves.locator('[aria-expanded=true]').count();
+  const first = editor.locator('[data-beat-id="seal-the-wax"]');
+  const last = editor.locator('[data-beat-id="drag-the-rim"]');
+  const initial = ['seal-the-wax','peel-and-gouge','drag-the-rim'];
+  assert.deepEqual(await order(),initial);
+  assert.equal(await expanded(),0);
+  await first.getByText('5 Block',{exact:true}).waitFor();
+  await last.getByText('3 damage',{exact:true}).waitFor();
+  const handle = last.getByRole('button',{name:'Drag move Drag the Rim',exact:true});
+  await dragBefore(page,handle,first,async () => {
+    await page.locator('.beat-drag-preview').getByText('3 damage',{exact:true}).waitFor();
+    await first.locator('.beat-drop-guide').waitFor();
+    if (evidence) await page.screenshot({path:join(evidence,'move-drag-' + width + '.png')});
+  });
   assert.equal(await page.locator('.beat-drag-preview').count(),0);
   assert.deepEqual(await order(),['drag-the-rim','seal-the-wax','peel-and-gouge']);
   await handle.press('ArrowDown');
@@ -179,10 +183,11 @@ async function exercise(width,height) {
   assert.equal(await field('Maximum HP').inputValue(),'79');
   await editor.getByRole('button',{name:'Catch on the Beam',exact:true}).waitFor();
   await record('Wicklimpet');
-  await editor.getByRole('button',{name:'Retire',exact:true}).click();
-  await page.locator('#draft-error').getByText('active record references retired enemy',{exact:false}).waitFor();
+  await editor.getByRole('button',{name:'Disable',exact:true}).click();
+  await page.locator('#library-items').getByText('Disabled · parish-wicklimpet',{exact:true}).waitFor();
+  await page.locator('#draft-error').getByText('active record references disabled enemy',{exact:false}).waitFor();
   assert.equal(await page.getByRole('button',{name:'Publish live',exact:true}).isDisabled(),true);
-  await editor.getByRole('button',{name:'Restore',exact:true}).click();
+  await editor.getByRole('button',{name:'Enable',exact:true}).click();
   const starting = editor.locator('.starting-effects');
   const plus = starting.getByRole('button',{name:'Add starting effect',exact:true});
   const types = starting.getByRole('group',{name:'Starting effect type',exact:true});
@@ -228,19 +233,49 @@ async function exercise(width,height) {
   await page.getByLabel('Encounter ID').fill('studio-browser-encounter');
   await page.getByRole('button',{name:'Create',exact:true}).click();
   await field('Name').fill('Studio Foundry');
-  const addSlot = editor.getByRole('button',{name:'Add formation slot',exact:true});
+  const formation = editor.locator('.formation-slots');
+  const addSlot = formation.getByRole('button',{name:'Add formation slot',exact:true});
+  const slot = index => formation.getByRole('combobox',{name:'Formation slots ' + index,exact:true});
   assert.equal(await addSlot.innerText(),'+');
   await addSlot.click();
-  await editor.getByRole('combobox',{name:'Formation slots 1',exact:true}).selectOption('parish-wicklimpet');
+  await slot(1).selectOption('parish-wicklimpet');
   await addSlot.click();
-  const removeSlot = editor.getByRole('button',{name:'Remove formation slots 2',exact:true});
+  await slot(2).selectOption('parish-weirhare');
+  assert.equal(await formation.locator('.order-controls').count(),0);
+  const rows = formation.locator('.formation-slot');
+  const handle = index => formation.getByRole('button',{name:'Drag formation slot ' + index,exact:true});
+  await dragBefore(page,handle(2),rows.first(),async () => {
+    await page.locator('.beat-drag-preview').getByText('Weir Hare',{exact:true}).waitFor();
+    await rows.first().locator('.beat-drop-guide').waitFor();
+    if (evidence) await page.screenshot({path:join(evidence,'formation-drag-' + width + '.png')});
+  });
+  assert.equal(await slot(1).inputValue(),'parish-weirhare');
+  assert.equal(await slot(2).inputValue(),'parish-wicklimpet');
+  await handle(1).press('ArrowDown');
+  assert.equal(await slot(1).inputValue(),'parish-wicklimpet');
+  await handle(2).press('ArrowUp');
+  assert.equal(await slot(1).inputValue(),'parish-weirhare');
+  await addSlot.click();
+  const removeSlot = formation.getByRole('button',{name:'Remove formation slot 3',exact:true});
   assert.equal(await removeSlot.innerText(),'×');
   await removeSlot.click();
+  assert.equal(await rows.count(),2);
+  const enemyPage = formation.getByRole('link',{name:'Go to Studio Wicklimpet page',exact:true});
+  assert.equal(await enemyPage.getAttribute('href'),'?enemy=parish-wicklimpet#editor-content');
+
+  const conditions = editor.locator('#encounter-conditions');
+  await conditions.getByRole('button',{name:'Add condition',exact:true}).click();
+  await conditions.getByRole('group',{name:'Condition type',exact:true})
+    .getByRole('button',{name:'Run tag',exact:true}).click();
+  await conditions.getByLabel('Tag',{exact:true}).fill('studio-furnace-open');
+  const victoryTags = editor.locator('.victory-tags');
+  await victoryTags.getByRole('button',{name:'Add victory tag',exact:true}).click();
+  await field('Run tag 1').fill('studio-defeated-the-warden');
   await editor.getByRole('button',{name:'Combat remarks',exact:true}).click();
   await editor.getByRole('button',{name:'Enable remarks'}).waitFor();
   assert.equal(await editor.getByRole('heading',{name:'Studio Foundry'}).count(),1);
   await editor.getByRole('button',{name:'Open encounter'}).click();
-  await editor.getByRole('button',{name:'Studio Wicklimpet'}).click();
+  await enemyPage.click();
   assert.equal(await field('Minimum HP').inputValue(),'21');
 
   await section('Characters');
@@ -263,6 +298,11 @@ async function exercise(width,height) {
 
   await page.reload();
   await page.getByText('9 draft items saved',{exact:true}).waitFor();
+  await section('Encounters');
+  await record('Studio Foundry','studio-browser-encounter');
+  assert.equal(await field('Run tag 1').inputValue(),'studio-defeated-the-warden');
+  assert.equal(await conditions.getByLabel('Tag',{exact:true}).inputValue(),'studio-furnace-open');
+  assert.equal(await slot(1).inputValue(),'parish-weirhare');
   await section('Enemies');
   await record('Studio Wicklimpet','wicklimpet');
   assert.deepEqual(await editor.locator('.enemy-move').evaluateAll(cards => cards.map(card => card.dataset.beatId)),

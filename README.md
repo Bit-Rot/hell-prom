@@ -111,6 +111,8 @@ encounter, or a move. An enemy’s portrait lives at `assets/<enemy-id>.webp`.
 | `moves` | The enemy cycles through these in order. In Studio, drag a move’s grip or focus it and use the Up and Down arrow keys. Select its title to edit it. |
 | `effects` | Each move has a list of effects. Use the **+** below the move’s effects in Studio and choose a category. See the examples below. |
 | `startingEffects` | Effects the enemy has when it enters battle. Use **+**, choose **Buff** or **Debuff**, then set the effect and stacks. For example, `{"type":"buff","id":"strength","stacks":2}` starts the enemy with 2 Strength. `{"type":"debuff","id":"weak","stacks":1}` starts it with 1 Weak. |
+| `when` | Optional encounter tag conditions. Every condition must pass. Choose run or permanent tag presence or absence, such as `[{"runTag":"bell-rung"}]`. |
+| `grantRunTags` | Run tags granted immediately on encounter victory, such as `["bell-rung"]`. |
 | `minion` | The **Minion** checkbox marks a formation enemy that leaves when the last non-minion enemy is defeated. Summoned minions leave when their summoner is defeated. |
 | `notes` | Optional text for the person editing the file. |
 

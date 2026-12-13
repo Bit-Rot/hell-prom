@@ -216,7 +216,7 @@ export function validateGameData(data, encounters, assets) {
         const id = action.slice(6);
         const fight = Object.hasOwn(encounters,id) && encounters[id];
         need(fight,path,'unknown encounter ' + id);
-        need(event.retired || !fight.retired,path,'active event references retired encounter ' + id);
+        need(event.retired || !fight.retired,path,'active event references disabled encounter ' + id);
         need(event.retired || fight.tier === 'event' && fight.act === event.act,path,'fight must be an event encounter in the same act');
       } else need(eventActions.includes(action),path,'unsupported action ' + action);
       actions.push(action);

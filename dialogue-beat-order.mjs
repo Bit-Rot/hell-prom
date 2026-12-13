@@ -1,4 +1,4 @@
-export function enableBeatDrag(list, endTarget, moveBeat) {
+export function enableBeatDrag(list, endTarget, moveBeat, previewLabel = source => source.querySelector('.beat-label').cloneNode(true)) {
   let drag;
 
   function markDropSlot() {
@@ -47,7 +47,7 @@ export function enableBeatDrag(list, endTarget, moveBeat) {
     const grip = document.createElement('span');
     grip.className = 'beat-preview-grip';
     grip.textContent = source.querySelector('.beat-drag-handle').textContent;
-    preview.append(grip,source.querySelector('.beat-label').cloneNode(true));
+    preview.append(grip,previewLabel(source));
     document.body.append(preview);
     const guide = document.createElement('span');
     guide.className = 'beat-drop-guide';

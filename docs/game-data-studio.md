@@ -3,9 +3,11 @@
 Open [Game Data Studio](https://bit-rot.github.io/hell-prom/dialogue-editor.html).
 Search the library by name or ID. Encounters and combat remarks are grouped by
 act, then by Normal, Hard, Elite, Boss, and Event. Encounter forms link to their
-enemies, events, scripted scenes, and combat remarks. Character forms link to biographies and
-pair unlocks. Image pickers list artwork committed under `assets/`. The enemy editor shows
-what each starting buff does while you choose it.
+enemies, events, scripted scenes, and combat remarks. Drag a formation slot by
+its handle to set the combat order, or focus the handle and use Up and Down.
+Each slot has an **×** to remove it and a link to the selected enemy. Character
+forms link to biographies and pair unlocks. Image pickers list artwork committed
+under `assets/`. The enemy editor shows what each starting effect does while you choose it.
 
 ## Drafts and records
 
@@ -16,9 +18,20 @@ Game Data Studio and Dialogue Studio exports. Existing Dialogue Studio drafts an
 encrypted GitHub credentials carry over in the same browser.
 
 Choose a permanent ID when creating or duplicating an enemy, encounter, event,
-or standalone scene. Change its display name from the editor. **Retire** keeps
+or standalone scene. Change its display name from the editor. **Disable** keeps
 the ID available to old runs and takes the record out of future selection.
-Resolve references from active records before publishing a retirement.
+Resolve references from enabled records before publishing. Use **Enable** to
+bring the record back.
+
+Under **Availability**, use **+** to add tag conditions. Every condition must
+match before the encounter can be drawn or started from an event. Run-tag checks
+also see permanent tags. Permanent-tag checks look only at the permanent scope.
+Keep at least one enabled encounter without conditions in each Normal, Hard,
+Elite, and Boss pool so the campaign can progress.
+
+Under **Victory tags**, use **+** to add the run tags a win grants. Other
+encounters and dialogue can use those tags immediately, including in final
+victory dialogue.
 
 An encounter can be published with remarks off. **Enable remarks** creates three
 slots for each party member. Fill all fifteen slots with distinct lines per

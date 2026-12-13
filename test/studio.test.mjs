@@ -23,7 +23,10 @@ const edits = draft => bundleEdits(currentEdits(base,draft));
 const token = 'fixture-token';
 const newEnemy = {id:'studio-test-enemy',name:'Test Moth',portrait:'assets/parish-wicklimpet.webp',
   hp:[9,11],moves:[{id:'sweep',label:'Sweep',damage:3}]};
-const newEncounter = {id:'studio-test-fight',name:'Moth Parade',act:1,tier:'event',enemies:[newEnemy.id]};
+const newEncounter = {
+  id:'studio-test-fight',name:'Moth Parade',act:1,tier:'event',enemies:[newEnemy.id],
+  when:[{runTag:'studio-found-the-moths'}],grantRunTags:['studio-won-the-moth-fight'],
+};
 const pool = Object.fromEntries(Object.keys(gameData.characters).map(id => [id,['First.','Second.','Third.']]));
 
 test('a single draft validates cross-references and publishes sources with their generated files', async () => {
@@ -44,6 +47,10 @@ test('a single draft validates cross-references and publishes sources with their
   const {request,pushes,deploy} = await dialogueGitHubFixture({autoDeploy:false});
   const release = await publishStudio(token,edits(draft),{request});
   assert.equal(pushes.length,1);
+  const generated = pushes[0].fileChanges.additions.find(file => file.path === 'eldritch-catalogue.mjs');
+  const {eldritchEncounters} = await import('data:text/javascript;base64,' + generated.contents);
+  assert.deepEqual(eldritchEncounters[newEncounter.id].when,newEncounter.when);
+  assert.deepEqual(eldritchEncounters[newEncounter.id].grantRunTags,newEncounter.grantRunTags);
   assert.deepEqual(pushes[0].fileChanges.additions.map(file => file.path).sort(),[
     'content/combat-dialogue/studio.yml','content/dialogue/studio-test-scene.yml','content/enemies.json',
     'content/game-data.json','dialogue-scenes.mjs','eldritch-catalogue.mjs','game-data.mjs',
@@ -105,16 +112,16 @@ test('retirement blocks live references and preserves retired records and IDs', 
   const encounter = draft.enemyData.encounters.find(fight => fight.id === 'parish-candlewater');
   const enemy = draft.enemyData.enemies.find(enemy => enemy.id === encounter.enemies[0]);
   enemy.retired = true;
-  assert.throws(() => validateStudio(draft),/active record references retired enemy/);
+  assert.throws(() => validateStudio(draft),/active record references disabled enemy/);
   delete enemy.retired;
   encounter.retired = true;
-  assert.throws(() => validateStudio(draft),/active scene references retired encounter/);
+  assert.throws(() => validateStudio(draft),/active scene references disabled encounter/);
   draft.scenes.find(scene => scene.trigger.encounter === encounter.id).retired = true;
   validateStudio(draft);
   assert.ok(draft.combatDialogue[encounter.id]);
   const event = draft.gameData.events['parish-recover-the-cloth'];
   draft.enemyData.encounters.find(fight => fight.id === 'parish-recover-the-cloth').retired = true;
-  assert.throws(() => validateStudio(draft),/active event references retired encounter/);
+  assert.throws(() => validateStudio(draft),/active event references disabled encounter/);
   event.retired = true;
   validateStudio(draft);
   assert.equal(draft.gameData.events['parish-recover-the-cloth'].retired,true);

@@ -1,4 +1,6 @@
 import {encounters as retiredEncounters, foes as retiredFoes} from './legacy-encounters.mjs';
+import {normalizeSceneTag} from './dialogue-conditions.mjs';
+import {tagConditionTypes} from './gameplay-tags.mjs';
 import {gameData} from './game-data.mjs';
 
 export const tiers = ['easy','hard','elite','boss'];
@@ -292,7 +294,7 @@ function compileEnemy(enemy,path,statuses) {
 }
 
 function compileEncounter(encounter,path) {
-  object(encounter,['id','name','retired','act','tier','enemies','notes'],path);
+  object(encounter,['id','name','retired','act','tier','enemies','when','grantRunTags','notes'],path);
   requireAt(!Object.hasOwn(retiredEncounters,encounter.id),path,'ID is reserved by a retired encounter');
   string(encounter.name,path + '.name');
   if ('retired' in encounter) requireAt(encounter.retired === true,path,'retired must be true');
@@ -301,7 +303,27 @@ function compileEncounter(encounter,path) {
   array(encounter.enemies,1,4,path + '.enemies');
   encounter.enemies.forEach((enemy,index) => id(enemy,path + '.enemies[' + index + ']'));
   if (Object.hasOwn(encounter,'notes')) string(encounter.notes,path + '.notes');
-  const {id:encounterId, notes, ...runtime} = encounter;
+  const {id:encounterId,notes,when,grantRunTags,...runtime} = encounter;
+  if ('when' in encounter) {
+    array(when,0,Infinity,path + '.when');
+    runtime.when = when.map((condition,index) => {
+      const where = path + '.when[' + index + ']';
+      object(condition,Object.keys(tagConditionTypes),where);
+      const entries = Object.entries(condition);
+      requireAt(entries.length === 1,where,'choose exactly one tag condition');
+      const [[kind,tag]] = entries;
+      string(tag,where + '.' + kind);
+      return {[kind]:normalizeSceneTag(tag.trim())};
+    });
+  }
+  if ('grantRunTags' in encounter) {
+    array(grantRunTags,0,Infinity,path + '.grantRunTags');
+    runtime.grantRunTags = grantRunTags.map((tag,index) => {
+      string(tag,path + '.grantRunTags[' + index + ']');
+      return normalizeSceneTag(tag.trim());
+    });
+    requireAt(new Set(runtime.grantRunTags).size === runtime.grantRunTags.length,path + '.grantRunTags','duplicate tag');
+  }
   return runtime;
 }
 
@@ -312,7 +334,7 @@ export function compileEnemies(data, {hasAsset, statuses}) {
   const encounters = records(data.encounters,'encounters',compileEncounter);
   const known = (value,path,owner) => {
     requireAt(Object.hasOwn(foes,value),path,'unknown enemy ' + value);
-    requireAt(owner.retired || !foes[value].retired,path,'active record references retired enemy ' + value);
+    requireAt(owner.retired || !foes[value].retired,path,'active record references disabled enemy ' + value);
   };
   for (const enemy of data.enemies) {
     const path = 'enemies.' + enemy.id;
@@ -328,8 +350,10 @@ export function compileEnemies(data, {hasAsset, statuses}) {
     for (const enemy of encounter.enemies) known(enemy,'encounters.' + encounter.id + '.enemies',encounter);
   }
   for (const act of [1,2,3]) {
-    for (const tier of tiers) requireAt(data.encounters.some(entry => !entry.retired && entry.act === act && entry.tier === tier),
-      'encounters','act ' + act + ' needs at least one ' + tier + ' encounter');
+    for (const tier of tiers) requireAt(Object.values(encounters).some(entry =>
+      !entry.retired && entry.act === act && entry.tier === tier && !entry.when?.length),
+      'encounters','act ' + act + ' needs at least one enabled ' + (tier === 'easy' ? 'normal' : tier) +
+        ' encounter without tag conditions');
   }
   const moveIds = Object.fromEntries(data.enemies.map(enemy => [enemy.id,enemy.moves.map(move => move.id)]));
   return {foes,encounters,moveIds};

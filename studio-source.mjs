@@ -27,7 +27,7 @@ function compileStudio(snapshot) {
     ['Event',publishedData.events,snapshot.gameData.events],
   ]) {
     for (const id of Object.keys(published)) {
-      if (!Object.hasOwn(draft,id)) throw new Error(label + ' ' + id + ' was removed. Retire the record to keep existing saves playable.');
+      if (!Object.hasOwn(draft,id)) throw new Error(label + ' ' + id + ' was removed. Disable the record to keep existing saves playable.');
     }
   }
   const context = {
@@ -40,7 +40,7 @@ function compileStudio(snapshot) {
 function checkCallback(value, events, owner) {
   if (typeof value !== 'string' || !value.startsWith('event-completed:')) return;
   const id = value.slice('event-completed:'.length);
-  if (!Object.hasOwn(events,id) || events[id].retired) throw new Error(owner + ' references unknown or retired event ' + id);
+  if (!Object.hasOwn(events,id) || events[id].retired) throw new Error(owner + ' references unknown or disabled event ' + id);
 }
 
 export function validateStudio(snapshot) {

@@ -11,15 +11,14 @@ import {newRecordId} from './game-data-source.mjs';
 import {mountDialoguePublisher} from './dialogue-publish-ui.mjs';
 import {encounters as legacyEncounters, foes as legacyFoes} from './legacy-encounters.mjs';
 import {seededRandom} from './game.mjs';
-import {GameplayTags} from './gameplay-tags.mjs';
+import {GameplayTags,tagConditionTypes} from './gameplay-tags.mjs';
 import {partyTraitTags, playableIds} from './roster.mjs';
 
 const $ = id => document.getElementById(id);
 const triggers = {opening:'Run opening', camp:'Campsite', battle:'Before combat', victory:'After victory'};
 const beatTypes = {line:'Dialogue line', narration:'Narration', branch:'Conditional branch',
   choice:'Player choice', grant:'Grant a run tag', end:'End scene'};
-const conditionTypes = {party:'Party member', runTag:'Run tag', notRunTag:'Run tag absent', permanentTag:'Permanent tag',
-  notPermanentTag:'Permanent tag absent'};
+const conditionTypes = {party:'Party member',...tagConditionTypes};
 const nameOf = id => draft.gameData.characters[id]?.name ?? draftFoes()[id]?.name ?? id;
 const draftEncounters = () => ({...legacyEncounters,...recordsIn(draft,'encounters')});
 const draftFoes = () => ({...legacyFoes,...recordsIn(draft,'enemies')});
@@ -262,20 +261,20 @@ function listButtons(items, index, description, remove = false, last = items.len
   return row;
 }
 
-function conditions(owner,id) {
+function conditions(owner,id,{label = 'Conditions',types = conditionTypes,empty = 'Always matches.'} = {}) {
   const newCondition = type => ({[type]:type === 'party' ? playableIds[0] : ''});
-  const node = group('conditions',heading('Conditions'));
+  const node = group('conditions',heading(label));
   node.id = id;
   const focus = index => {
     const current = $(id);
     (current.querySelectorAll('.condition')[index]?.querySelector('label:nth-child(2) :is(input, select)') ??
       current.querySelector('.add-placeholder'))?.focus();
   };
-  if (!owner.when?.length) node.append(hint('Always matches.'));
+  if (!owner.when?.length) node.append(hint(empty));
   for (const [index, condition] of (owner.when ?? []).entries()) {
     const [kind, value] = Object.entries(condition)[0];
     node.append(group('condition',
-      select('Condition', kind, Object.entries(conditionTypes), type => {
+      select('Condition', kind, Object.entries(types), type => {
         structure(() => { owner.when[index] = newCondition(type); });
         focus(index);
       }),
@@ -290,7 +289,7 @@ function conditions(owner,id) {
       }),
     ));
   }
-  node.append(addPlaceholder('Add condition',Object.entries(conditionTypes).map(([type,label]) =>
+  node.append(addPlaceholder('Add condition',Object.entries(types).map(([type,label]) =>
     [label,() => {
       structure(() => { (owner.when ??= []).push(newCondition(type)); });
       focus(owner.when.length - 1);
@@ -604,7 +603,9 @@ function renderCombat(id, root) {
 }
 
 const forms = makeStudioForms({snapshot:() => draft,el,group,hint,button,removeButton,addPlaceholder,field,select,
-  structure,listButtons,navigate,nextId,renderEditor});
+  structure,listButtons,navigate,nextId,renderEditor,encounterConditions:fight =>
+    conditions(fight,'encounter-conditions',{label:'Availability',types:tagConditionTypes,empty:'Available without tag conditions.'}),
+});
 
 function renderEditor() {
   const root = $('editor-content');
@@ -630,7 +631,7 @@ function renderDraftActions(changes) {
   const current = changes.find(change => change.section === section && change.id === selected);
   if (creatable[section] && record) {
     actions.append(button('Duplicate',() => showCreate(record)),
-      button(record.retired ? 'Restore' : 'Retire',() => structure(() => {
+      button(record.retired ? 'Enable' : 'Disable',() => structure(() => {
         if (record.retired) delete record.retired;
         else record.retired = true;
       })));
@@ -651,7 +652,7 @@ function libraryEntries() {
   if (library === 'scene') return draft.scenes.map(scene => ({
     id:scene.id,name:title(scene.id),category:triggers[scene.trigger.on],
     priority:scene.trigger.on === 'camp' ? scene.priority : undefined,
-    note:scene.retired ? 'Retired · ' + scene.id : scene.trigger.on === 'camp' ?
+    note:scene.retired ? 'Disabled · ' + scene.id : scene.trigger.on === 'camp' ?
       scene.priority + ' · ' + castIds(scene).map(nameOf).join(' & ') : scene.trigger.encounter,
   }));
   if (library === 'encounters' || library === 'combat') return encounterEntries(draft,library === 'combat');
@@ -832,7 +833,8 @@ function refreshPreviewOptions() {
   tags.replaceChildren();
   for (const tag of ['won-this-run','won-a-run','heard-lantern-rattle',
     ...new Set([...partyTraitTags(playableIds,draft.gameData.characters),...events.map(([id]) => 'event-completed:' + id),
-      ...draft.scenes.filter(scene => scene.trigger.on === 'camp').map(scene => sceneCompletedTag(scene.id))])]) {
+      ...draft.scenes.filter(scene => scene.trigger.on === 'camp').map(scene => sceneCompletedTag(scene.id)),
+      ...draft.enemyData.encounters.flatMap(fight => (fight.grantRunTags ?? []).filter(Boolean))])]) {
     const option = el('option');
     option.value = tag;
     tags.append(option);
@@ -952,7 +954,8 @@ $('review-draft').addEventListener('click',() => {
   const changes = currentEdits(base,draft,origins);
   root.replaceChildren(...changes.map(({section,id,before,after}) => {
     const details = el('details');
-    const state = after?.retired && !before?.retired ? 'Retired' : !before ? 'New' : !after ? 'Disabled' : 'Edited';
+    const state = after?.retired && !before?.retired || !after ? 'Disabled' :
+      !before ? 'New' : before.retired && !after.retired ? 'Enabled' : 'Edited';
     const label = recordSections[section] ?? (section === 'scenes' ? 'Dialogue scene' : 'Combat remarks');
     details.append(el('summary',state + ' · ' + label + ' · ' + id),
       button('Open record',() => {
@@ -966,5 +969,8 @@ $('review-draft').addEventListener('click',() => {
   $('review-dialog').showModal();
 });
 $('close-review').addEventListener('click',() => $('review-dialog').close());
-selectEntry(library,selected);
+const linkedEnemy = new URLSearchParams(location.search).get('enemy');
+if (linkedEnemy && Object.hasOwn(recordsIn(draft,'enemies'),linkedEnemy)) {
+  navigate('enemies',linkedEnemy);
+} else selectEntry(library,selected);
 $('import-edits').disabled = false;

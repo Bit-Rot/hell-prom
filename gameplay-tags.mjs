@@ -6,6 +6,20 @@ export function normalizeTags(tags) {
   return Array.isArray(tags) ? [...new Set(tags.filter(isTag).map(normalizeSceneTag))] : [];
 }
 
+export const tagConditionTypes = {
+  runTag:'Run tag', notRunTag:'Run tag absent', permanentTag:'Permanent tag', notPermanentTag:'Permanent tag absent',
+};
+
+export function matchesGameplayConditions({tags,characterIds}, conditions = []) {
+  return conditions.every(condition => {
+    if (condition.party) return characterIds?.includes(condition.party);
+    if (condition.runTag) return tags.hasRunTag(condition.runTag);
+    if (condition.notRunTag) return !tags.hasRunTag(condition.notRunTag);
+    if (condition.notPermanentTag) return !tags.hasPermanentTag(condition.notPermanentTag);
+    return tags.hasPermanentTag(condition.permanentTag);
+  });
+}
+
 export class GameplayTags {
   #run;
   #permanent;

@@ -41,7 +41,7 @@ export function validateScene(scene, source = 'scene', {
         require(hasText(tag), 'condition needs a tag');
         if (events && tag.startsWith('event-completed:')) {
           const id = tag.slice('event-completed:'.length);
-          require(Object.hasOwn(events,id) && (scene.retired || !events[id].retired), 'unknown or retired event ' + id);
+          require(Object.hasOwn(events,id) && (scene.retired || !events[id].retired), 'unknown or disabled event ' + id);
         }
       }
     }
@@ -54,7 +54,7 @@ export function validateScene(scene, source = 'scene', {
   const {on, encounter, when} = scene.trigger;
   require(['opening', 'camp', 'battle', 'victory'].includes(on), 'unknown trigger ' + on);
   require(on === 'battle' ? Object.hasOwn(encounters, encounter) : encounter === undefined, 'invalid trigger encounter');
-  if (on === 'battle') require(scene.retired || !encounters[encounter].retired, 'active scene references retired encounter ' + encounter);
+  if (on === 'battle') require(scene.retired || !encounters[encounter].retired, 'active scene references disabled encounter ' + encounter);
   conditions(when);
   require((scene.priority === undefined && on !== 'camp') || Number.isSafeInteger(scene.priority),
     'priority must be a whole number');
@@ -69,7 +69,7 @@ export function validateScene(scene, source = 'scene', {
   const cast = Object.values(scene.cast).flat();
   require(cast.length > 0 && new Set(cast).size === cast.length &&
     cast.every(id => typeof id === 'string' && (playableIds.includes(id) || Object.hasOwn(foes, id))), 'invalid cast');
-  require(scene.retired || cast.every(id => !foes[id]?.retired), 'active scene casts a retired enemy');
+  require(scene.retired || cast.every(id => !foes[id]?.retired), 'active scene casts a disabled enemy');
   const beatIds = ids(scene.beats, 'beat');
   const edges = new Map();
   const target = (id, label) => require(beatIds.has(id), label + ' references unknown beat ' + id);
