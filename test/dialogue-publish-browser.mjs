@@ -38,6 +38,7 @@ try {
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), 'dark');
     await page.getByLabel('Search dialogue').fill('east exit');
     await page.getByRole('button', {name:/^East exit/}).click();
+    await page.locator('#editor-content').getByRole('button',{name:'Dialogue line · count-me',exact:true}).click();
     await page.locator('#editor-content').getByLabel('Text', {exact:true}).first().fill(edited);
     await open();
     await dialog.getByLabel('GitHub access token').fill(token);

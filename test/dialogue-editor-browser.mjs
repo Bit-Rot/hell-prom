@@ -20,7 +20,13 @@ try {
     const editor = page.locator('#editor-content');
     const preview = page.locator('#playback');
     const search = page.getByLabel('Search dialogue');
+    const expanded = () => editor.locator('.beat-toggle[aria-expanded="true"]').count();
+    const openBeat = async id => {
+      const control = editor.locator('[data-beat-id="' + id + '"] .beat-toggle');
+      if (await control.getAttribute('aria-expanded') === 'false') await control.click();
+    };
     await preview.getByText('The gym was here', {exact:false}).waitFor();
+    assert.equal(await expanded(),0);
 
     await search.fill('east exit');
     await page.getByRole('button',{name:/^East exit/}).click();
@@ -35,6 +41,8 @@ try {
     await page.getByRole('button',{name:'New scene',exact:true}).click();
     await page.getByLabel('Scene ID').fill('studio-test-campsite');
     await page.getByRole('button',{name:'Create',exact:true}).click();
+    assert.equal(await expanded(),0);
+    await openBeat('line-1');
     await editor.getByLabel('Text',{exact:true}).fill('I found the spare key.');
     await editor.getByRole('button',{name:'Add condition',exact:true}).click();
     await editor.getByLabel('Tag',{exact:true}).fill('studio-found-the-key');
@@ -62,6 +70,9 @@ try {
     await addBeat.click();
     await adder.getByRole('button',{name:'Narration',exact:true}).click();
     const nextBeat = beats.locator('[data-beat-id="narration-1"]');
+    assert.equal(await nextBeat.locator('.beat-toggle').getAttribute('aria-expanded'),'false');
+    assert.equal(await expanded(),1);
+    await openBeat('narration-1');
     await nextBeat.getByLabel('Text',{exact:true}).fill('The door is open.');
     assert.equal(await beats.locator('[data-beat-id]').last().getAttribute('data-beat-id'),'narration-1');
     const firstBeat = beats.locator('[data-beat-id="line-1"]');
@@ -117,8 +128,18 @@ try {
     await search.fill('studio test campsite');
     await page.locator('#library-items').getByRole('button',{name:/^Studio test campsite/}).click();
     assert.deepEqual(await order(),['mark-scene-seen','narration-1','line-1']);
+    assert.equal(await expanded(),0);
     await nextBeat.getByRole('button',{name:'Drag beat narration-1'}).press('ArrowDown');
     assert.deepEqual(await order(),['mark-scene-seen','line-1','narration-1']);
+    assert.equal(await expanded(),0);
+    await openBeat('narration-1');
+    await nextBeat.getByRole('button',{name:'Remove narration-1',exact:true}).click();
+    assert.deepEqual(await order(),['mark-scene-seen','line-1']);
+    assert.equal(await expanded(),0);
+    await addBeat.click();
+    await adder.getByRole('button',{name:'Narration',exact:true}).click();
+    assert.deepEqual(await order(),['mark-scene-seen','line-1','narration-1']);
+    assert.equal(await expanded(),0);
     page.once('dialog',dialog => dialog.accept());
     await editor.getByRole('button',{name:'Discard new scene',exact:true}).click();
     await page.getByLabel('Run tags',{exact:true}).clear();
@@ -130,6 +151,7 @@ try {
       await page.getByLabel('Scene ID').fill(id);
       await page.getByRole('button', {name:'Create', exact:true}).click();
       await editor.getByLabel('Trigger').selectOption('victory');
+      await openBeat('line-1');
       await editor.getByLabel('Text', {exact:true}).fill(body);
       await editor.getByRole('button', {name:'Add condition', exact:true}).click();
       await editor.getByLabel('Tag', {exact:true}).fill(tag);
@@ -149,6 +171,7 @@ try {
 
     await search.fill('east exit');
     await page.getByRole('button', {name:/^East exit/}).click();
+    await openBeat('count-me');
     await editor.getByLabel('Text', {exact:true}).first().fill('Give me somebody to trade watch with.');
     await page.getByRole('button', {name:'Preview selected scene', exact:true}).click();
     await preview.getByText('Give me somebody to trade watch with.', {exact:true}).waitFor();
@@ -170,6 +193,8 @@ try {
     await page.reload();
     await search.fill('east exit');
     await page.getByRole('button', {name:/^East exit/}).click();
+    assert.equal(await expanded(),0);
+    await openBeat('count-me');
     assert.equal(await editor.getByLabel('Text', {exact:true}).first().inputValue(), 'Give me somebody to trade watch with.');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await page.evaluate(() => localStorage.removeItem('hell-prom.game-data-studio.draft.2'));

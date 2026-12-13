@@ -308,8 +308,9 @@ function renderRoutes(card, scene, beat) {
 
 function selectedBeat(scene) {
   const selected = selectedBeatByScene.get(scene.id);
-  if (selected === null || scene.beats.some(beat => beat.id === selected)) return selected;
-  return (scene.beats.find(beat => ['line','narration','branch','choice'].includes(beat.type)) ?? scene.beats[0])?.id;
+  if (selected && scene.beats.some(beat => beat.id === selected)) return selected;
+  selectedBeatByScene.delete(scene.id);
+  return null;
 }
 
 function focusBeat(root, id, control) {
@@ -395,10 +396,7 @@ function renderBeatAdder(scene, root) {
   const types = group('beat-types',...Object.entries(beatTypes).map(([type,label]) =>
     button(label,() => {
       let id;
-      structure(() => {
-        id = addBeat(scene,type).id;
-        selectedBeatByScene.set(scene.id,id);
-      });
+      structure(() => { id = addBeat(scene,type).id; });
       focusBeat(root,id,'.beat-toggle');
     })));
   types.id = 'new-beat-types';
@@ -469,12 +467,13 @@ function renderScene(scene, root) {
   root.append(settings);
   const active = selectedBeat(scene);
   const selectBeat = (id, focusedId) => {
-    selectedBeatByScene.set(scene.id,id);
+    if (id) selectedBeatByScene.set(scene.id,id);
+    else selectedBeatByScene.delete(scene.id);
     renderEditor();
     focusBeat(root,focusedId,'.beat-toggle');
   };
   const beats = group('beat-list',...scene.beats.map((beat,index) =>
-    renderBeat(scene,beat,index,beat.id === active,selectBeat)));
+    renderBeat(scene,beat,index,active !== null && beat.id === active,selectBeat)));
   const adder = renderBeatAdder(scene,root);
   enableBeatDrag(beats,adder,(from,to,dragged) => {
     const moved = scene.beats[from];
@@ -828,6 +827,7 @@ $('create-scene').addEventListener('submit',event => {
     if ('id' in record) record.id = id;
   } else record = newRecord(section,id);
   delete record.retired;
+  if (section === 'scenes') selectedBeatByScene.delete(id);
   putRecord(draft,section,id,record);
   duplicateSource = null;
   event.currentTarget.reset();
