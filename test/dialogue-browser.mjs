@@ -141,7 +141,8 @@ async function shipped(browser, base, width, height) {
       await beat('campfire-lantern', 'rattle');
       await next();
       await revealed.waitFor();
-      assert.equal(await overlay.locator('.is-focused').getAttribute('data-expression'), 'surprised');
+      const hurriedReaction = overlay.locator('.is-focused[data-character="riley"][data-expression="surprised"]');
+      await hurriedReaction.evaluate(image => image.decode());
       assert.deepEqual(await audio(), {attempts:0, played:0});
       await page.evaluate(([key, value]) => localStorage.setItem(key, value), [RUN_KEY, snapshot]);
       await page.reload();
@@ -151,7 +152,7 @@ async function shipped(browser, base, width, height) {
     await press('dialogue-advance');
     await beat('campfire-lantern', 'rattle');
     const reaction = overlay.locator('.is-focused[data-character="riley"][data-expression="surprised"]');
-    await reaction.waitFor();
+    await reaction.evaluate(image => image.decode());
     await line.filter({hasText:'Something'}).waitFor();
     if (mobile) assert.deepEqual(await audio(), {attempts:0, played:0});
     else {
@@ -165,7 +166,7 @@ async function shipped(browser, base, width, height) {
     assert.equal(await phase(page), 'main-menu');
     await press('continue-run');
     await beat('campfire-lantern', 'rattle');
-    await reaction.waitFor();
+    await reaction.evaluate(image => image.decode());
     assert.match(await revealed.textContent(), /rattles inside the glass/);
     assert.deepEqual(await audio(), {attempts:0, played:0});
     assert.equal(await mute.isChecked(), mobile);
