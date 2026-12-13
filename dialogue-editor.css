@@ -86,7 +86,9 @@ label > :is(input, select, textarea) { font-size: .92rem; font-weight: 400; }
 .cue-list strong { font-size: .85rem; }
 .cue-rows { list-style: none; margin: 0; padding: 0; }
 .cue-row { display: grid; gap: .5rem; padding: .6rem; border: 1px solid var(--border); border-radius: 6px; background: #201a26; }
-.cue-row button { min-height: 32px; }
+.remove-icon { min-width: 36px; padding: 0; font-size: 1.35rem; line-height: 1; }
+.remove-icon:hover { border-color: #ab6672; color: #ffb9bf; }
+.segment-header { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; gap: .55rem; }
 .cue-single-control { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: .55rem; }
 .cue-add summary { color: var(--accent); }
 .cue-types button { font-size: .83rem; }
@@ -245,12 +247,5 @@ footer { padding: 1rem clamp(1rem, 3vw, 2.25rem); border-top: 1px solid var(--bo
   }
 }
 @media (pointer: coarse) {
-  .beat-drag-handle { min-width: 44px; min-height: 44px; }
-}
-
-@media (max-width: 480px) {
-  .scene-beat[data-beat-active] .beat-header:has(.beat-drag-handle) {
-    display: grid; grid-template-columns: auto minmax(0,1fr);
-  }
-  .scene-beat[data-beat-active] .beat-header .order-controls { grid-column: 2; justify-self: end; }
+  .beat-drag-handle, .remove-icon { min-width: 44px; min-height: 44px; }
 }

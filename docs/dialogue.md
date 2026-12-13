@@ -91,8 +91,8 @@ beats:
 ```
 
 Scenes open with every beat collapsed to a summary. Select a beat to open
-its fields. Drag a beat by its handle to reorder it. Use the handle's Up and Down arrow keys
-or the move buttons for keyboard reordering. Use **+** at the end of the list
+its fields. Drag a beat by its handle to reorder it, or use Up and Down
+while the handle has keyboard focus. Use **+** at the end of the list
 to pick a beat type and append it. A line, narration, or grant can use
 `next` to jump to a specific beat. The last beat falls through to the end.
 An `end` beat provides an explicit jump target. Jumps must form an acyclic

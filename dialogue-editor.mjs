@@ -99,6 +99,14 @@ function button(text, action, label = '', disabled = false) {
   return node;
 }
 
+function removeButton(target, action) {
+  const label = 'Remove ' + target;
+  const control = button('×',action,label);
+  control.className = 'remove-icon';
+  control.title = label;
+  return control;
+}
+
 function labelField(label, control) {
   const row = el('label', label);
   row.append(control);
@@ -266,9 +274,9 @@ function renderCues(segment, scene, id) {
   function addRow(key, label, controls, remove, name) {
     const row = el('li',undefined,'cue-row');
     row.dataset.cue = key;
-    const removeButton = button('Remove',() => updateCues(remove),'Remove ' + name);
-    if (label) row.append(group('card-heading',el('strong',label),removeButton),controls);
-    else row.append(group('cue-single-control',controls,removeButton));
+    const removeControl = removeButton(name,() => updateCues(remove));
+    if (label) row.append(group('card-heading',el('strong',label),removeControl),controls);
+    else row.append(group('cue-single-control',controls,removeControl));
     rows.append(row);
   }
 
@@ -323,10 +331,11 @@ function renderCues(segment, scene, id) {
 function renderSegments(segments, scene, segmentGroup) {
   const groupNode = el('div');
   for (const [index, segment] of segments.entries()) {
-    const card = group('option-row', field(segments.length === 1 ? 'Text' : 'Text ' + (index + 1),
-      segment.text, value => { segment.text = value; }, withText));
-    card.append(renderCues(segment,scene,'cues:' + segmentGroup + ':' + index));
-    if (segments.length > 1) card.append(listButtons(segments, index, 'segment ' + (index + 1), true));
+    const text = field(segments.length === 1 ? 'Text' : 'Text ' + (index + 1),
+      segment.text, value => { segment.text = value; }, withText);
+    const segmentHeader = segments.length > 1 ? group('segment-header',text,
+      removeButton('segment ' + (index + 1),() => structure(() => segments.splice(index,1)))) : text;
+    const card = group('option-row',segmentHeader,renderCues(segment,scene,'cues:' + segmentGroup + ':' + index));
     groupNode.append(card);
   }
   groupNode.append(button('Add segment', () => structure(() => segments.push({text:''}))));
@@ -403,7 +412,7 @@ function renderBeat(scene, beat, index, active, selectBeat) {
   card.dataset.beatId = beat.id;
   card.toggleAttribute('data-beat-active',active);
   if (!active) return card;
-  header.append(listButtons(scene.beats,index,beat.id,canReorder));
+  if (canReorder) header.append(removeButton(beat.id,() => structure(() => scene.beats.splice(index,1))));
 
   if (beat.type === 'line') fields.append(select('Speaker', beat.speaker, castIds(scene).map(id => [id, nameOf(id)]),
     id => { beat.speaker = id; }));
@@ -414,8 +423,12 @@ function renderBeat(scene, beat, index, active, selectBeat) {
     })));
   } else if (beat.variants) {
     for (const [position, variant] of beat.variants.entries()) {
-      fields.append(group('option-row', el('h4', variant.id), conditions(variant), renderSegments(variant.segments,scene,beat.id + ':' + variant.id),
-        listButtons(beat.variants, position, variant.id, beat.variants.length > 1)));
+      const header = group('card-heading',el('h4',variant.id));
+      if (beat.variants.length > 1) {
+        header.append(removeButton(variant.id,() => structure(() => beat.variants.splice(position,1))));
+      }
+      fields.append(group('option-row',header,conditions(variant),
+        renderSegments(variant.segments,scene,beat.id + ':' + variant.id)));
     }
     fields.append(button('Add random variant', () => structure(() => {
       beat.variants.push({id:nextId('variant', beat.variants), segments:[{text:''}]});

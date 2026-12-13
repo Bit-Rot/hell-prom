@@ -28,6 +28,11 @@ try {
     await preview.getByText('The gym was here', {exact:false}).waitFor();
     assert.equal(await expanded(),0);
 
+    await openBeat('dress-code');
+    const variants = editor.locator('[data-beat-id="dress-code"] .beat-fields');
+    assert.equal(await variants.locator('.order-controls').count(),0);
+    assert.equal(await variants.getByRole('button',{name:'Remove formalwear',exact:true}).innerText(),'×');
+
     await search.fill('east exit');
     await page.getByRole('button',{name:/^East exit/}).click();
     assert.deepEqual(await page.locator('#library-items h3').allTextContents(),['Campsite']);
@@ -80,6 +85,7 @@ try {
     await lineToggle.click();
     assert.equal(await lineToggle.getAttribute('aria-expanded'),'true');
     assert.equal(await firstBeat.getByLabel('Text',{exact:true}).inputValue(),'I found the spare key.');
+    assert.equal(await firstBeat.locator('.beat-header .order-controls').count(),0);
     assert.equal(await nextBeat.getByRole('button',{name:'Narration · narration-1',exact:true})
       .getAttribute('aria-expanded'),'false');
     assert.equal(await nextBeat.getByLabel('Text',{exact:true}).count(),0);
@@ -133,7 +139,9 @@ try {
     assert.deepEqual(await order(),['mark-scene-seen','line-1','narration-1']);
     assert.equal(await expanded(),0);
     await openBeat('narration-1');
-    await nextBeat.getByRole('button',{name:'Remove narration-1',exact:true}).click();
+    const removeBeat = nextBeat.getByRole('button',{name:'Remove narration-1',exact:true});
+    assert.equal(await removeBeat.innerText(),'×');
+    await removeBeat.click();
     assert.deepEqual(await order(),['mark-scene-seen','line-1']);
     assert.equal(await expanded(),0);
     await addBeat.click();
@@ -177,6 +185,9 @@ try {
     assert.equal(await rattle.last().locator('[data-cue]').count(),4);
     assert.equal(await rattle.last().locator('[data-cue="expression:riley"]').getByRole('combobox',{name:'Expression',exact:true}).inputValue(),'surprised');
     assert.equal(await rattle.last().getByLabel('Pause in milliseconds').inputValue(),'280');
+    const rattleFields = editor.locator('[data-beat-id="rattle"] .beat-fields');
+    assert.equal(await rattleFields.locator('.order-controls').count(),0);
+    assert.equal(await rattleFields.locator('.segment-header').getByRole('button',{name:'Remove segment 2'}).innerText(),'×');
 
     await search.fill('east exit');
     await page.getByRole('button', {name:/^East exit/}).click();
@@ -201,9 +212,16 @@ try {
     await addCue('Pause');
     await cue('pause').getByLabel('Pause in milliseconds').fill('320');
     assert.equal(await cues.locator('[data-cue]').count(),5);
-    await cue('sound').getByRole('button',{name:'Remove sound',exact:true}).click();
+    const removeSound = cue('sound').getByRole('button',{name:'Remove sound',exact:true});
+    assert.equal(await removeSound.innerText(),'×');
+    await removeSound.click();
     assert.equal(await cue('sound').count(),0);
     await addCue('Sound');
+    await editor.getByRole('button',{name:'Add segment',exact:true}).click();
+    const removeSegment = editor.locator('.segment-header').getByRole('button',{name:'Remove segment 2',exact:true});
+    assert.equal(await removeSegment.innerText(),'×');
+    await removeSegment.click();
+    assert.equal(await editor.getByLabel('Text',{exact:true}).inputValue(),'Give me somebody to trade watch with.');
     if (evidence) await cues.screenshot({path:join(evidence,'cues-' + width + '.png')});
     await page.getByRole('button', {name:'Preview selected scene', exact:true}).click();
     await preview.getByText('Give me somebody to trade watch with.', {exact:true}).waitFor();
