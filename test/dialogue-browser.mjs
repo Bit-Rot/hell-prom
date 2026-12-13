@@ -83,7 +83,7 @@ async function shipped(browser, base, width, height) {
       assert.ok(Math.abs(w / h - 2 / 3) < .004);
       if (index) {
         const [, previousX, , previousWidth] = positions[index - 1];
-        assert.ok(x > previousX && x < previousX + previousWidth);
+        assert.ok(x > previousX && x - previousX < previousWidth * .65);
       }
     }
     assert.equal(await overlay.locator('.dialogue-portrait').first().evaluate(image => getComputedStyle(image).transform), 'none');
