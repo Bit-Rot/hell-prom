@@ -83,8 +83,21 @@
     </div>
     <p class="hint">Publishes to <strong>Bit-Rot/hell-prom</strong> on <strong>main</strong>.</p>
     <form method="dialog" id="connect-github" hidden>
+      <details class="github-token-setup" open>
+        <summary>Create a GitHub token</summary>
+        <p class="hint">Use a GitHub account with write access to <strong>Bit-Rot/hell-prom</strong>.</p>
+        <ol>
+          <li>Open <a href="https://github.com/settings/personal-access-tokens/new?name=Hell-Prom+Game+Data+Studio&amp;target_name=Bit-Rot&amp;expires_in=30&amp;contents=write" target="_blank" rel="noopener noreferrer">GitHub’s fine-grained token form</a>. Review the name and choose an expiration, such as 30 days.</li>
+          <li>Set <strong>Resource owner</strong> to <strong>Bit-Rot</strong>. Under <strong>Repository access</strong>, choose <strong>Only select repositories</strong> and select <strong>hell-prom</strong>.</li>
+          <li>Under <strong>Permissions</strong>, set the <strong>Contents</strong> repository permission to <strong>Read and write</strong>.</li>
+          <li>Click <strong>Generate token</strong>, then copy the token into the field below and choose <strong>Connect GitHub</strong>.</li>
+        </ol>
+        <details>
+          <summary>Using a collaborator account?</summary>
+          <p class="hint">If you have write access as a collaborator and GitHub does not offer <strong>Bit-Rot</strong> as the resource owner, <a href="https://github.com/settings/tokens/new" target="_blank" rel="noopener noreferrer">create a classic token</a> with an expiration and select only <code>public_repo</code>. This scope applies to the public repositories you can access.</p>
+        </details>
+      </details>
       <label>GitHub access token<input type="password" name="token" required autocomplete="off" spellcheck="false" maxlength="512"></label>
-      <p class="hint">Use an expiring token scoped to this repository with <strong>Contents: Read and write</strong>. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Create a token</a></p>
       <label class="check"><input type="checkbox" name="remember"> Remember this token on this browser</label>
       <label id="save-passphrase" hidden>Passphrase to unlock<input type="password" name="passphrase" autocomplete="new-password" minlength="12" maxlength="256"></label>
       <button type="submit">Connect GitHub</button>

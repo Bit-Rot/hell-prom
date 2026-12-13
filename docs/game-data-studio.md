@@ -47,7 +47,24 @@ for choices, branches, staging, and campsite priority and conditions.
 
 ## Publish
 
-Choose **Publish live** and connect GitHub or unlock your saved token. The editor
+Open **GitHub** in Studio to see the token setup steps. Your account needs
+write access to `Bit-Rot/hell-prom`.
+
+1. Open GitHub’s [fine-grained token form](https://github.com/settings/personal-access-tokens/new?name=Hell-Prom+Game+Data+Studio&target_name=Bit-Rot&expires_in=30&contents=write).
+   Review the name and set an expiration, such as 30 days.
+2. Set **Resource owner** to **Bit-Rot**. Under **Repository access**, choose
+   **Only select repositories** and select **hell-prom**.
+3. Under **Permissions**, set the **Contents** repository permission to
+   **Read and write**. Choose **Generate token**.
+4. Copy the token into the **GitHub access token** field in Studio and choose
+   **Connect GitHub**.
+
+If you have write access as a collaborator and GitHub does not offer
+**Bit-Rot** as the resource owner, create an expiring [classic token](https://github.com/settings/tokens/new)
+with only the `public_repo` scope. That scope applies to the public repositories
+your account can access. See [GitHub’s documentation on token types](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#about-personal-access-tokens).
+
+Choose **Publish live** and unlock your saved token if prompted. The editor
 loads the latest `main` and merges records that other authors have left alone.
 If both authors changed the same record, the publisher names the affected ID.
 Review the latest record and reconcile those edits before retrying.
