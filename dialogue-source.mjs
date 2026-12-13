@@ -39,45 +39,6 @@ export function createDialogueSource(source, parseDocument, {
     return scene;
   }
 
-  async function readCampConversations(overrides, sources) {
-    const directory = new URL('content/dialogue/camp/', root);
-    const files = (await source.list(directory)).filter(file => /\.ya?ml$/.test(file)).sort();
-    const scenes = [];
-    const seenPairs = new Set();
-    for (const file of files) {
-      const url = new URL(file, directory);
-      const data = await readYaml(url, overrides);
-      const pair = data?.pair;
-      if (!Array.isArray(pair) || pair.length !== 2 || pair[0] === pair[1] ||
-          !pair.every(id => playableIds.includes(id))) {
-        throw new Error(file + ': expected two distinct party members');
-      }
-      const key = [...pair].sort().join('/');
-      if (seenPairs.has(key)) throw new Error(file + ': duplicate camp pair ' + key);
-      seenPairs.add(key);
-      if (!Array.isArray(data.scenes) || data.scenes.length !== 3) {
-        throw new Error(file + ': expected three camp conversations');
-      }
-      const cast = {left:[pair[0]], right:[pair[1]]};
-      for (const [index, draft] of data.scenes.entries()) {
-        const {when, ...content} = draft ?? {};
-        const trigger = when === undefined ? {on:'camp'} : {on:'camp', when};
-        const scene = {...content, trigger, skippable:true, campPair:true, cast};
-        scenes.push(validateScene(scene, file + ': ' + draft?.id,context));
-        sources.set(scene.id, {url, path:['scenes', index]});
-      }
-      await checkPortraits(cast);
-    }
-    for (const [index, left] of playableIds.entries()) {
-      for (const right of playableIds.slice(index + 1)) {
-        if (!seenPairs.has([left, right].sort().join('/'))) {
-          throw new Error('Missing camp conversations for ' + left + ' and ' + right);
-        }
-      }
-    }
-    return scenes;
-  }
-
   async function readCombatDialogue(overrides, sources) {
     const directory = new URL('content/combat-dialogue/', root);
     const files = await yamlFiles(directory, overrides);
@@ -117,7 +78,6 @@ export function createDialogueSource(source, parseDocument, {
       sceneSources.set(scene.id, {url, path:[]});
       scenes.push(scene);
     }
-    scenes.push(...await readCampConversations(overrides, sceneSources));
     validateDialogueScenes(scenes,context);
     for (const sound of Object.values(dialogueSounds)) await source.check(new URL(sound, root));
     const combatDialogue = await readCombatDialogue(overrides, combatSources);
@@ -152,11 +112,9 @@ export function createDialogueSource(source, parseDocument, {
     }
 
     for (const {after} of changes.scenes) {
-      const {id, campPair, cast, skippable, trigger, ...rest} = after;
+      const {id} = after;
       const source = current.sceneSources.get(id);
-      const content = campPair ?
-        {id, ...(trigger.when ? {when:trigger.when} : {}), ...rest} : after;
-      await writeEntry(source ?? {url:new URL(id + '.yml', sceneDirectory), path:[]}, content, !source);
+      await writeEntry(source ?? {url:new URL(id + '.yml', sceneDirectory), path:[]}, after, !source);
     }
     for (const {encounter, after} of changes.combat) {
       const existing = current.combatSources.get(encounter);

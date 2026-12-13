@@ -1,0 +1,43 @@
+id: camp-tin-marks
+trigger:
+  on: camp
+  when:
+    - party: max
+    - party: felix
+    - notRunTag: seen-scene:camp-tin-marks
+skippable: true
+cast:
+  left:
+    - max
+  right:
+    - felix
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-tin-marks
+  - id: tick
+    type: line
+    speaker: max
+    segments:
+      - text: Can you look at these ticks on the mug? I've got enough guesses about how much it holds. I want somebody to check the actual marks.
+  - id: start-again
+    type: line
+    speaker: felix
+    segments:
+      - text: I marked where the water hit while I was pouring. Give it a second. We can mark where it settles.
+  - id: tell-me-that
+    type: line
+    speaker: max
+    segments:
+      - text: Good. At the showcase I wish you'd said something that small. “Wait till the water settles” I can work with.
+  - id: make-the-mark
+    type: line
+    speaker: felix
+    segments:
+      - text: Do you want to draw this one? I'll say when the surface stops moving.
+  - id: hold-level
+    type: line
+    speaker: max
+    segments:
+      - text: We both look. If it's off, tell me while I've got the chalk in my hand.
+priority: 120

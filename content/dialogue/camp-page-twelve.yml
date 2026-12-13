@@ -1,0 +1,43 @@
+id: camp-page-twelve
+trigger:
+  on: camp
+  when:
+    - party: felix
+    - party: riley
+    - notRunTag: seen-scene:camp-page-twelve
+skippable: true
+cast:
+  left:
+    - felix
+  right:
+    - riley
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-page-twelve
+  - id: witness
+    type: line
+    speaker: riley
+    segments:
+      - text: When I tried to tell the room how I fell on the courthouse steps, everyone guessed I went down the rail. You were the only person who let me finish.
+  - id: page
+    type: line
+    speaker: felix
+    segments:
+      - text: I do that with books. I mark the page where I guessed, then I keep reading. People are harder because you can stop and ask them.
+  - id: belt-loops
+    type: line
+    speaker: riley
+    segments:
+      - text: It was my belt loop catching on the rail. I think I wanted to say it myself because I spent the whole walk home trying to make it funny.
+  - id: did-it-help
+    type: line
+    speaker: felix
+    segments:
+      - text: Did telling it the way it happened help at all?
+  - id: the-walk
+    type: line
+    speaker: riley
+    segments:
+      - text: A little. You could've just asked that in the first place, you know.
+priority: 220

@@ -25,9 +25,10 @@ buttons to move ranked scenes. The editor saves valid drafts in this browser. A 
    on GitHub Pages. It reports when that version is live.
    [GitHub Pages publishing](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
-## Apply an exported draft from a checkout
+## Apply a legacy Dialogue Studio export from a checkout
 
-Export a draft as JSON to hand it off or apply it in the repository.
+Use **Import edits** in Game Data Studio to open a current Studio export.
+The command below applies version 1 Dialogue Studio exports from a checkout.
 
 ```sh
 npm ci
@@ -43,9 +44,10 @@ the edits. Append `--check` to validate an export before writing files.
 
 Set a unique whole-number priority within a trigger (and within each encounter
 for battle triggers). The game checks ranked scenes from largest to smallest
-and plays the first one whose conditions all match. An unranked scene or the
-usual rotation can provide a fallback. Inside a branch, the game checks the
-rules from top to bottom and takes the first match.
+and plays the first one whose conditions all match. A lower-ranked scene can
+provide a fallback. An unranked scene can provide a fallback for an opening,
+battle, or victory trigger. Inside a branch, the game checks the rules from
+top to bottom and takes the first match.
 
 For example, create two **After victory** scenes. Give the scene for finishing
 *Recover the Cloth* priority 20 and the general win scene priority 10. Add a
@@ -62,14 +64,14 @@ The event scene wins until you swap their priorities.
 
 ## YAML scenes
 
-Keep each scripted opening, battle, or victory scene in its own YAML file under
-[content/dialogue](../content/dialogue/). Campsite scenes are grouped by pair.
+Keep each scripted scene in its own YAML file under [content/dialogue](../content/dialogue/).
 Keep scene, beat, variant, and choice IDs stable across edits. A save keeps its
 current beat, resolved path, and revealed history by scene and beat ID.
 
 ```yaml
 id: check-the-handle
-trigger: {on: camp, when: [{party: riley}]}
+trigger: {on: camp, when: [{party: max}, {party: riley}]}
+priority: 20
 skippable: true
 cast: {left: [max], right: [riley]}
 beats:
@@ -107,8 +109,8 @@ path through the scene.
   opening, battle, and victory scenes fall back to file order. Camp and
   battle triggers are checked on each entry.
 - A `when` list requires every condition to match. `party` checks a character
-  ID. `runTag` checks both GameplayTag scopes, and `permanentTag` checks the
-  permanent scope.
+  ID. `runTag` checks both GameplayTag scopes, `notRunTag` requires the tag to
+  be absent from both scopes, and `permanentTag` checks the permanent scope.
 - Each segment adds its `text` exactly as written. Quote leading spaces
   between phrases. A segment can pause in milliseconds before applying its
   `expressions`, changing `focus`, or playing `sound`. Use `focus: null` to
@@ -128,20 +130,24 @@ path through the scene.
   tag at its last beat. Hurrying or restoring a saved line applies its
   final portrait cues silently.
 
-## Campsite conversations
+## Campsite scenes
 
-Keep one file per pair under [content/dialogue/camp](../content/dialogue/camp/).
-List the two speakers in `pair`, from left to right, and give the pair three
-scenes. Each entry has its own stable `id` and the usual `beats`. The compiler
-sets the camp trigger and uses the two speakers as the cast. Set an optional
-`when` list or `priority` on an entry to make it conditional or ranked. Use the
-[character bios](characters/README.md) for their shared history and give
-each scene a different reason for the characters to talk.
+Every campsite scene appears under **Campsite** in the scene library and needs
+its own priority. On entry, the highest-priority scene whose conditions all
+match plays. Party member conditions gate who must be present. Run and
+permanent tag conditions gate what must have happened.
 
-Entering a campsite draws a conversation from the eligible pairs with the
-most scenes left to hear. Each pair gets a turn before any pair repeats,
-and scenes stay out of the draw for the rest of the run once selected.
-The selected scene, its progress, and the draw history survive a save.
+Choose **Play once per run** to add a **Run tag absent** condition and a first
+beat that grants the same `seen-scene:<scene-id>` tag. The scene becomes
+ineligible as soon as it starts, even if the player skips the dialogue.
+To try the next eligible scene in **Run preview**, add that tag to
+**Simulated run → Run tags**.
+
+The existing pair conversations use both cast members as party conditions
+and each scene's own seen tag. To make an event callback take precedence,
+give it a higher priority, add the event's completion tag, and use
+**Play once per run** if it should only interrupt the other scenes once.
+The same scene can use branches or choices based on additional conditions.
 
 ## Combat remarks
 

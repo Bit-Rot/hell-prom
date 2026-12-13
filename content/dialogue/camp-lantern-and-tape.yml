@@ -1,0 +1,51 @@
+id: camp-lantern-and-tape
+trigger:
+  on: camp
+  when:
+    - party: max
+    - party: riley
+    - notRunTag: seen-scene:camp-lantern-and-tape
+skippable: true
+cast:
+  left:
+    - max
+  right:
+    - riley
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-lantern-and-tape
+  - id: set-it-down
+    type: line
+    speaker: max
+    segments:
+      - text: Set the lantern down here. I'll check the handle. If you can keep the light right there, I can see what moves when I pull it.
+  - id: tripod
+    type: line
+    speaker: riley
+    segments:
+      - text: I used to prop my sibling's camera on a milk crate while they fixed the tripod. Every time I offered to help, they gave me something to hold.
+  - id: rattle
+    type: narration
+    segments:
+      - text: Max slips a finger under the lantern handle.
+      - text: " Something rattles inside the glass."
+        pause: 280
+        sound: lantern-rattle
+        expressions:
+          riley: surprised
+        focus: riley
+  - id: leave-it
+    type: line
+    speaker: riley
+    segments:
+      - text: Let's leave it where we can see it. Do you want me to keep the light here, or do you want me to sit with you?
+  - id: sit-here
+    type: line
+    speaker: max
+    segments:
+      - text: Sit here. I was going to ask you before the thing in the glass got a vote.
+  - id: remember-rattle
+    type: grant
+    tag: heard-lantern-rattle
+priority: 300

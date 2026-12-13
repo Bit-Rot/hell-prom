@@ -1,0 +1,43 @@
+id: camp-shoe-sizes
+trigger:
+  on: camp
+  when:
+    - party: brock
+    - party: felix
+    - notRunTag: seen-scene:camp-shoe-sizes
+skippable: true
+cast:
+  left:
+    - brock
+  right:
+    - felix
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-shoe-sizes
+  - id: kid-night
+    type: line
+    speaker: brock
+    segments:
+      - text: I used to think I needed to know how many kids would come to the alley before I could ask my aunt for a lane. What's the smallest thing I could count?
+  - id: rental-rack
+    type: line
+    speaker: felix
+    segments:
+      - text: What size shoes were all the kids you had in mind? If you have those in stock on a Tuesday, you can invite a few and see.
+  - id: friends
+    type: line
+    speaker: brock
+    segments:
+      - text: Inviting just a few feels like picking a team. Whole reason I wanted a night was for the kids who didn't get picked.
+  - id: walk-in
+    type: line
+    speaker: felix
+    segments:
+      - text: Then ask your aunt how many walk-ins she can fit on a slow night. I'll help you write the sign. Keep that part about who it's for.
+  - id: one-night
+    type: line
+    speaker: brock
+    segments:
+      - text: Good. One lane for one night. I can hear myself asking that.
+priority: 190

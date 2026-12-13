@@ -1,0 +1,43 @@
+id: camp-one-real-guess
+trigger:
+  on: camp
+  when:
+    - party: brock
+    - party: felix
+    - notRunTag: seen-scene:camp-one-real-guess
+skippable: true
+cast:
+  left:
+    - brock
+  right:
+    - felix
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-one-real-guess
+  - id: underlined
+    type: line
+    speaker: brock
+    segments:
+      - text: Why'd you write “guess” three times next to the way I thought we came in?
+  - id: one-for-each
+    type: line
+    speaker: felix
+    segments:
+      - text: Two of those are mine. The stones looked the same on the way back. It would help if you told me which one you recognized.
+  - id: past-the-fence
+    type: line
+    speaker: brock
+    segments:
+      - text: One with a white scrape. I put my hand on it to let everybody through. Felt like the spot behind the practice fence where I used to wait for my ride.
+  - id: own-hand
+    type: line
+    speaker: felix
+    segments:
+      - text: I can write that down as something you saw. Can you draw where your hand was?
+  - id: paper-over
+    type: line
+    speaker: brock
+    segments:
+      - text: Give me the pencil. And leave your guesses on the page. I wanna know what you saw, too.
+priority: 90

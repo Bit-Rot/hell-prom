@@ -1,0 +1,43 @@
+id: camp-cart-jam
+trigger:
+  on: camp
+  when:
+    - party: max
+    - party: felix
+    - notRunTag: seen-scene:camp-cart-jam
+skippable: true
+cast:
+  left:
+    - max
+  right:
+    - felix
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-cart-jam
+  - id: before-the-judge
+    type: line
+    speaker: max
+    segments:
+      - text: When you asked the judge to wait at the showcase, I thought you were trying to tell her I'd changed our whole rig.
+  - id: two-runs
+    type: line
+    speaker: felix
+    segments:
+      - text: I knew you got it moving. I wanted one clean run so you could show her how. I should've told you before I opened my mouth.
+  - id: tools-away
+    type: line
+    speaker: max
+    segments:
+      - text: I'd already put the wrench away. How long did you stand there before you figured out I wasn't coming back?
+  - id: carry-it-out
+    type: line
+    speaker: felix
+    segments:
+      - text: A minute. Long enough that I had to ask somebody to hold the door so I could carry the whole thing out myself.
+  - id: ask-me-first
+    type: line
+    speaker: max
+    segments:
+      - text: You can ask me to run it twice. Just ask me where I can hear you before the whole room does.
+priority: 210

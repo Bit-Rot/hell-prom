@@ -33,7 +33,7 @@ export function validateScene(scene, source = 'scene', {
     if (when === undefined) return;
     list(when, 'when');
     for (const condition of when) {
-      fields(condition, ['party', 'runTag', 'permanentTag'], 'condition');
+      fields(condition, ['party', 'runTag', 'notRunTag', 'permanentTag'], 'condition');
       require(Object.keys(condition).length === 1, 'condition needs exactly one test');
       if ('party' in condition) require(playableIds.includes(condition.party), 'unknown party member ' + condition.party);
       else {
@@ -47,16 +47,16 @@ export function validateScene(scene, source = 'scene', {
     }
   };
 
-  fields(scene, ['id', 'trigger', 'skippable', 'combatFallback', 'campPair', 'priority', 'cast', 'beats', 'retired'], 'scene');
+  fields(scene, ['id', 'trigger', 'skippable', 'combatFallback', 'priority', 'cast', 'beats', 'retired'], 'scene');
   identifier(scene.id, 'scene ID');
-  require(scene.retired === undefined || (scene.retired === true && !scene.campPair), 'only standalone scenes can retire');
+  require(scene.retired === undefined || scene.retired === true, 'retired must be true');
   fields(scene.trigger, ['on', 'encounter', 'when'], 'trigger');
   const {on, encounter, when} = scene.trigger;
   require(['opening', 'camp', 'battle', 'victory'].includes(on), 'unknown trigger ' + on);
   require(on === 'battle' ? Object.hasOwn(encounters, encounter) : encounter === undefined, 'invalid trigger encounter');
   if (on === 'battle') require(scene.retired || !encounters[encounter].retired, 'active scene references retired encounter ' + encounter);
   conditions(when);
-  require(scene.priority === undefined || Number.isSafeInteger(scene.priority),
+  require((scene.priority === undefined && on !== 'camp') || Number.isSafeInteger(scene.priority),
     'priority must be a whole number');
   require(scene.combatFallback === undefined || (on === 'battle' && scene.combatFallback === true),
     'combatFallback must be true and used on a battle scene');
@@ -71,13 +71,6 @@ export function validateScene(scene, source = 'scene', {
     cast.every(id => typeof id === 'string' && (playableIds.includes(id) || Object.hasOwn(foes, id))), 'invalid cast');
   require(scene.retired || cast.every(id => !foes[id]?.retired), 'active scene casts a retired enemy');
   const beatIds = ids(scene.beats, 'beat');
-  if (scene.campPair !== undefined) {
-    require(scene.campPair === true && on === 'camp' && scene.cast.left?.length === 1 &&
-      scene.cast.right?.length === 1 && cast.every(id => playableIds.includes(id)),
-    'campPair needs one party member on each side of a camp scene');
-    require(cast.every(id => scene.beats.some(beat => beat.type === 'line' && beat.speaker === id)),
-      'both camp partners must speak');
-  }
   const edges = new Map();
   const target = (id, label) => require(beatIds.has(id), label + ' references unknown beat ' + id);
 

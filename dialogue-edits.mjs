@@ -1,3 +1,4 @@
+import {upgradeLegacyCampChange} from './dialogue-camp-migration.mjs';
 import {mapping, validateCombatPool, validateDialogueScenes, validateScene} from './dialogue-schema.mjs';
 
 function equal(left, right) {
@@ -31,7 +32,7 @@ export function applyDialogueEdits(base, edits) {
   const combatDialogue = {...base.combatDialogue};
   const touched = new Set();
 
-  for (const change of edits.scenes) {
+  for (const change of edits.scenes.map(upgradeLegacyCampChange)) {
     const {before, after} = change ?? {};
     const id = after?.id;
     validateScene(after, id ?? 'New scene');
@@ -41,11 +42,6 @@ export function applyDialogueEdits(base, edits) {
     if (equal(current, after)) continue;
     if (!current && after.priority === undefined) throw new Error(id + ': give the new scene an explicit priority.');
     if (!equal(current, before)) throw new Error(id + ' changed since this draft was exported. Reopen the current catalogue.');
-    if (current?.campPair || after.campPair) {
-      if (!current?.campPair || !after.campPair || !equal(current.cast, after.cast) || current.skippable !== after.skippable) {
-        throw new Error(id + ' belongs to a fixed campsite pair.');
-      }
-    }
     scenes.set(id, after);
   }
   for (const change of edits.combat) {

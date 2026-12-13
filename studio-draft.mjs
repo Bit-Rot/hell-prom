@@ -1,3 +1,4 @@
+import {upgradeLegacyCampChange} from './dialogue-camp-migration.mjs';
 import {plain, validId} from './game-data-source.mjs';
 
 export const recordSections = {
@@ -89,7 +90,7 @@ export function changesIn(edits) {
   }
   const changes = [
     ...(edits.version === 2 ? edits.records.map(migrateRecordChange) : []),
-    ...edits.scenes.map(change => ({...change,section:'scenes',id:change?.after?.id})),
+    ...edits.scenes.map(upgradeLegacyCampChange).map(change => ({...change,section:'scenes',id:change?.after?.id})),
     ...edits.combat.map(change => ({...change,section:'combat',id:change?.encounter,before:change?.before ?? null})),
   ];
   const seen = new Set();
@@ -145,10 +146,6 @@ export function applyStudioEdits(base, changes, {allowConflicts = false} = {}) {
       if (!allowConflicts) continue;
     }
     if (section === 'scenes') {
-      if ((current?.campPair || after.campPair) && (!current?.campPair || !after.campPair ||
-          !equal(current.cast,after.cast) || current.skippable !== after.skippable)) {
-        throw new Error(id + ' belongs to a fixed campsite pair.');
-      }
       if (!current && after.priority === undefined) throw new Error(id + ': give the new scene an explicit priority.');
     }
     putRecord(updated,section,id,structuredClone(after));

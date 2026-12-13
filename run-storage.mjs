@@ -4,6 +4,7 @@ import {enemyMoveIds} from './eldritch-catalogue.mjs';
 import {legacyEventIds, legacyMoveIds, legacySlotRules} from './save-compat.mjs';
 import {encounterPools, encounters, foes} from './encounters.mjs';
 import {restoreDialogue} from './dialogue.mjs';
+import {sceneSeenTag} from './dialogue-conditions.mjs';
 import {combatDialogue as publishedCombatDialogue, dialogueScenes as publishedScenes} from './dialogue-scenes.mjs';
 import {eventId, Game, randomFromState, seededRandom} from './game.mjs';
 import {GameplayTags, normalizeTags} from './gameplay-tags.mjs';
@@ -147,7 +148,7 @@ export function decodeRun(json, {
     if (![ORIGINAL_PARTY_RUN_VERSION,PARTY_RUN_VERSION].includes(saved?.version)) return null;
     const original = saved.version === ORIGINAL_PARTY_RUN_VERSION;
     const decodeEvent = key => eventsById[original ? legacyEventIds[key] : key];
-    const {state:{runTags,...state}, rngs, combat} = saved;
+    const {state:{runTags,campConversationsSeen,...state}, rngs, combat} = saved;
     if (!isActiveRun(state) ||
         !Array.isArray(state.characterIds) || !Array.isArray(state.unlockIds) ||
         !Array.isArray(state.deck) || !state.deck.every(card => Object.hasOwn(cards,card.key)) ||
@@ -191,9 +192,7 @@ export function decodeRun(json, {
       combatDialogue,
       dialogueRng:saved.dialogueRng === undefined ? seededRandom(state.map.dropRng + ':dialogue') : decodeRandom(saved.dialogueRng),
       dialogue:state.dialogue ?? null,
-      campConversationsSeen:Array.isArray(state.campConversationsSeen) ?
-        state.campConversationsSeen.filter(id => typeof id === 'string') : undefined,
-      tags:new GameplayTags({runTags,permanentTags}),
+      tags:new GameplayTags({runTags:[...normalizeTags(runTags),...normalizeTags(campConversationsSeen).map(sceneSeenTag)],permanentTags}),
       stats:{...state.stats, infiniteSkips:state.stats.infiniteSkips === true},
       battle,
       event,

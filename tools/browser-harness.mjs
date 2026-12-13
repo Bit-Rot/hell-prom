@@ -17,7 +17,9 @@ export async function openHarness({dialogueScenes = publishedScenes, combatDialo
       if (path === '/dialogue-scenes.mjs' && (dialogueScenes !== publishedScenes || combatDialogue !== publishedCombat)) {
         response.writeHead(200, {'content-type':'text/javascript'})
           .end('export const dialogueScenes = ' + JSON.stringify(dialogueScenes) + ';\n' +
-            'export const combatDialogue = ' + JSON.stringify(combatDialogue) + ';\n');
+            'export const combatDialogue = ' + JSON.stringify(combatDialogue) + ';\n' +
+            (dialogueScenes.selectLegacyCamp ? "import {selectLegacyCamp} from './tools/legacy-campsite.mjs';\n" +
+              'dialogueScenes.selectLegacyCamp = selectLegacyCamp;\n' : ''));
         return;
       }
       const file = new URL('.' + (path === '/' ? '/index.html' : path), root);

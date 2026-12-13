@@ -1,0 +1,43 @@
+id: camp-heavy-end
+trigger:
+  on: camp
+  when:
+    - party: brock
+    - party: max
+    - notRunTag: seen-scene:camp-heavy-end
+skippable: true
+cast:
+  left:
+    - brock
+  right:
+    - max
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-heavy-end
+  - id: one-end
+    type: line
+    speaker: brock
+    segments:
+      - text: Pass me the second pack. I can get both to the road in one trip.
+  - id: seam
+    type: line
+    speaker: max
+    segments:
+      - text: Put the first one down. That's your shoulder seam coming apart. I watched you pick the tape off it five minutes ago.
+  - id: own-it
+    type: line
+    speaker: brock
+    segments:
+      - text: I used to carry the whole team's gear out so nobody had to stay behind with me. Thought I could make it to the road before you saw.
+  - id: set-down
+    type: line
+    speaker: max
+    segments:
+      - text: You can ask me to carry a pack, Brock. Here, hold the seam together. I'll tie it off with the needle and then we split the load.
+  - id: still-heavy
+    type: line
+    speaker: brock
+    segments:
+      - text: All right. Want the one that sloshes or the one that pokes?
+priority: 80

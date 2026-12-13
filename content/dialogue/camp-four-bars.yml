@@ -1,0 +1,43 @@
+id: camp-four-bars
+trigger:
+  on: camp
+  when:
+    - party: brock
+    - party: riley
+    - notRunTag: seen-scene:camp-four-bars
+skippable: true
+cast:
+  left:
+    - brock
+  right:
+    - riley
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-four-bars
+  - id: cake-song
+    type: line
+    speaker: riley
+    segments:
+      - text: I found out why you sang along at your own birthday. I tried it at my cousin's party. You're supposed to start before the room does.
+  - id: hands
+    type: line
+    speaker: brock
+    segments:
+      - text: I never know what to do with my hands for those four bars. Figured I'd hold the cake and get on with it.
+  - id: one-year
+    type: line
+    speaker: riley
+    segments:
+      - text: You looked so miserable I started yelling for a speech. Sorry. I thought giving you something to do would help.
+  - id: sit-down
+    type: line
+    speaker: brock
+    segments:
+      - text: You could've just sat with me while everybody finished. Would've liked that.
+  - id: saving-seat
+    type: line
+    speaker: riley
+    segments:
+      - text: I'll do that next one. You can tell me where to sit.
+priority: 260

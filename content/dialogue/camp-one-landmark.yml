@@ -1,0 +1,43 @@
+id: camp-one-landmark
+trigger:
+  on: camp
+  when:
+    - party: max
+    - party: felix
+    - notRunTag: seen-scene:camp-one-landmark
+skippable: true
+cast:
+  left:
+    - max
+  right:
+    - felix
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-one-landmark
+  - id: would-stay
+    type: line
+    speaker: max
+    segments:
+      - text: If you had to bolt something to the hill so it was still here when we came back, what would you pick?
+  - id: moth-light
+    type: line
+    speaker: felix
+    segments:
+      - text: A light with a pull chain. I was going to log what came to ours at the same hour. I think I'd recognize that dirty little sound the chain makes before I recognized the hill.
+  - id: build-it
+    type: line
+    speaker: max
+    segments:
+      - text: I could make you a bell from the bottom of a tin. You'd have something to listen for when the hill goes dark.
+  - id: same-one
+    type: line
+    speaker: felix
+    segments:
+      - text: That's good. Could we tie it on where the wind won't strike it? I'd like to be the one making the sound both times.
+  - id: bring-two
+    type: line
+    speaker: max
+    segments:
+      - text: One for you to take and one to leave here. We can see how far apart you have to get before they sound different.
+priority: 20

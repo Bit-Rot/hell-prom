@@ -1,0 +1,43 @@
+id: camp-quiet-end
+trigger:
+  on: camp
+  when:
+    - party: felix
+    - party: riley
+    - notRunTag: seen-scene:camp-quiet-end
+skippable: true
+cast:
+  left:
+    - felix
+  right:
+    - riley
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-quiet-end
+  - id: take-a-turn
+    type: line
+    speaker: riley
+    segments:
+      - text: Do you remember sitting with me at the far end of the parking lot? I asked if you wanted to try my board and you asked what I was afraid of.
+  - id: hands
+    type: line
+    speaker: felix
+    segments:
+      - text: I can hear how that sounded. I was holding your board so hard the grip tape left dots. I meant to ask what you'd been afraid of when you started.
+  - id: why-there
+    type: line
+    speaker: riley
+    segments:
+      - text: I was scared somebody would see me fall and decide that was the whole story. That's why I taught people there. I thought you'd get it.
+  - id: continue
+    type: line
+    speaker: felix
+    segments:
+      - text: Can we pretend I just said yes? Tell me how to stand if the pavement slopes.
+  - id: where-i-am
+    type: line
+    speaker: riley
+    segments:
+      - text: Knees soft. Keep your eyes on me. I'll tell you if anybody comes by.
+priority: 130

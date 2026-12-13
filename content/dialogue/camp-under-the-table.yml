@@ -1,0 +1,43 @@
+id: camp-under-the-table
+trigger:
+  on: camp
+  when:
+    - party: candice
+    - party: riley
+    - notRunTag: seen-scene:camp-under-the-table
+skippable: true
+cast:
+  left:
+    - candice
+  right:
+    - riley
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-under-the-table
+  - id: board
+    type: line
+    speaker: riley
+    segments:
+      - text: I found my board behind the lost-and-found box after the fundraiser. Did you move it there?
+  - id: booth
+    type: line
+    speaker: candice
+    segments:
+      - text: I did. You could've asked to set up the demo outside. There was a booth right where you were trying to land.
+  - id: pick-who
+    type: line
+    speaker: riley
+    segments:
+      - text: It was for two kids who'd never been on a board. In the lot I could show them how to fall before anybody saw. Everybody wanted to watch inside.
+  - id: next-try
+    type: line
+    speaker: candice
+    segments:
+      - text: I would've said yes to that, if I'd heard it. Can we pick somewhere out of the way when you teach people here? Let them choose when to come out.
+  - id: quick-look
+    type: line
+    speaker: riley
+    segments:
+      - text: Yeah. If you come over, take a turn. I'll start you with the everybody-falls part.
+priority: 40

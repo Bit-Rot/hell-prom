@@ -1,0 +1,43 @@
+id: camp-last-shift
+trigger:
+  on: camp
+  when:
+    - party: felix
+    - party: riley
+    - notRunTag: seen-scene:camp-last-shift
+skippable: true
+cast:
+  left:
+    - felix
+  right:
+    - riley
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-last-shift
+  - id: same-hour
+    type: line
+    speaker: felix
+    segments:
+      - text: I picked the late moth shift because I wanted the same hour under the same light. I keep thinking about whether my cousin still goes out there.
+  - id: unfilmed
+    type: line
+    speaker: riley
+    segments:
+      - text: I keep counting the four spots we didn't film. The one behind the gas station was going to be last so we could get slushes.
+  - id: stay-for-it
+    type: line
+    speaker: felix
+    segments:
+      - text: Do you want to tell me what the shot would've looked like?
+  - id: no-footage
+    type: line
+    speaker: riley
+    segments:
+      - text: Can we just sit here and wait for something to come to the fire for a minute? We can watch it without making it into anything.
+  - id: same-page
+    type: line
+    speaker: felix
+    segments:
+      - text: Sure. I'll put the notebook away.
+priority: 30

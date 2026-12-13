@@ -1,0 +1,43 @@
+id: camp-pinsetter
+trigger:
+  on: camp
+  when:
+    - party: brock
+    - party: max
+    - notRunTag: seen-scene:camp-pinsetter
+skippable: true
+cast:
+  left:
+    - brock
+  right:
+    - max
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-pinsetter
+  - id: listen-up
+    type: line
+    speaker: brock
+    segments:
+      - text: That knock our pot makes when it cools sounds like my aunt's pinsetter. Hers does it while it's running, which I'm pretty sure is worse.
+  - id: which-knock
+    type: line
+    speaker: max
+    segments:
+      - text: Next time you're there, listen for whether it knocks once a rack or once every time the motor turns. That'll narrow it down.
+  - id: watch-first
+    type: line
+    speaker: brock
+    segments:
+      - text: She was gonna show me how to service it in July. Most days she just lets me go get the balls kids roll down the gutter.
+  - id: ask-her
+    type: line
+    speaker: max
+    segments:
+      - text: Ask if you can watch her open it. I spent a semester handing over sockets before anybody let me use one.
+  - id: afterward
+    type: line
+    speaker: brock
+    segments:
+      - text: You'd get along with her. She counts the sockets when you give them back.
+priority: 270

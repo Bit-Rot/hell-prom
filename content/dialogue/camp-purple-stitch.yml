@@ -1,0 +1,43 @@
+id: camp-purple-stitch
+trigger:
+  on: camp
+  when:
+    - party: max
+    - party: riley
+    - notRunTag: seen-scene:camp-purple-stitch
+skippable: true
+cast:
+  left:
+    - max
+  right:
+    - riley
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-purple-stitch
+  - id: thread
+    type: line
+    speaker: max
+    segments:
+      - text: Your elbow's through your jacket. Want it sewn with purple, or that bright stuff you made me buy when the patch started lifting?
+  - id: from-the-fall
+    type: line
+    speaker: riley
+    segments:
+      - text: The hole's from the best fall we got on camera. I slid out of the frame and my sibling panned down like they'd found roadkill.
+  - id: whole-thing
+    type: line
+    speaker: max
+    segments:
+      - text: You laughed when you showed me that clip. Took me about a week to work up to asking if I could sew the patch back on.
+  - id: ask-anyway
+    type: line
+    speaker: riley
+    segments:
+      - text: You can ask next time. You can even pick the thread, long as I get to keep telling people I ate it that hard.
+  - id: bright-side
+    type: line
+    speaker: max
+    segments:
+      - text: Bright it is. Hold the cuff. I'm leaving a bit of the old tear where you can see it.
+priority: 110

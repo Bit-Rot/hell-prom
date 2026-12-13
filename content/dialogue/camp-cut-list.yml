@@ -1,0 +1,43 @@
+id: camp-cut-list
+trigger:
+  on: camp
+  when:
+    - party: brock
+    - party: riley
+    - notRunTag: seen-scene:camp-cut-list
+skippable: true
+cast:
+  left:
+    - brock
+  right:
+    - riley
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-cut-list
+  - id: one-summer
+    type: line
+    speaker: brock
+    segments:
+      - text: You still gonna finish that skate video with your sibling? The younger kids at my aunt's would watch that while they waited for a lane.
+  - id: after-credits
+    type: line
+    speaker: riley
+    segments:
+      - text: Maybe. I'd cut in the fall where I laugh so hard I stay down. We have one of me landing clean and I told them they could lose it.
+  - id: good-part
+    type: line
+    speaker: brock
+    segments:
+      - text: Let those kids see you try it again. They already know what the ground feels like.
+  - id: ask-first
+    type: line
+    speaker: riley
+    segments:
+      - text: Okay, but somebody has to tell them they can turn the camera off. Would you say it? They'll listen to you.
+  - id: one-try
+    type: line
+    speaker: brock
+    segments:
+      - text: I'll say it. You can get me to try it once, if you want a shot with no camera in it.
+priority: 70

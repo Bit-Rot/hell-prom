@@ -1,3 +1,4 @@
+import {oncePerRun, sceneSeenTag} from './dialogue-conditions.mjs';
 import {combatDialogue, dialogueScenes} from './dialogue-scenes.mjs';
 import {currentDialogue, dialogueAction, dialogueCandidates, dialogueMatches,
   dialogueSounds, enterDialogue, expressions, portraitPath} from './dialogue.mjs';
@@ -16,7 +17,7 @@ const $ = id => document.getElementById(id);
 const triggers = {opening:'Run opening', camp:'Campsite', battle:'Before combat', victory:'After victory'};
 const beatTypes = {line:'Dialogue line', narration:'Narration', branch:'Conditional branch',
   choice:'Player choice', grant:'Grant a run tag', end:'End scene'};
-const conditionTypes = {party:'Party member', runTag:'Run tag', permanentTag:'Permanent tag'};
+const conditionTypes = {party:'Party member', runTag:'Run tag', notRunTag:'Run tag absent', permanentTag:'Permanent tag'};
 const nameOf = id => draft.gameData.characters[id]?.name ?? draftFoes()[id]?.name ?? id;
 const draftEncounters = () => ({...legacyEncounters,...recordsIn(draft,'encounters')});
 const draftFoes = () => ({...legacyFoes,...recordsIn(draft,'enemies')});
@@ -347,17 +348,24 @@ function addBeat(scene, type) {
 
 function renderScene(scene, root) {
   root.append(el('h2', title(scene.id), 'scene-title'),
-    el('p', scene.id + (scene.campPair ? ' · ' + castIds(scene).map(nameOf).join(' & ') : ''), 'meta'));
+    el('p', scene.id + ' · ' + castIds(scene).map(nameOf).join(' & '), 'meta'));
   const trigger = scene.trigger;
   const availableEncounters = Object.entries(draftEncounters()).filter(([,fight]) => !fight.retired);
+  const priority = field('Priority',scene.priority,
+    value => optional(scene,'priority',value === '' ? '' : Number(value)),
+    {type:'number',step:'1',placeholder:trigger.on === 'camp' ? 'Required' : 'Unranked'});
+  priority.querySelector('input').addEventListener('change',renderLibrary);
   const settings = group('settings', el('h3', 'Scene settings'), group('fields',
     select('Trigger', trigger.on, Object.entries(triggers), on => structure(() => {
       trigger.on = on;
       optional(trigger, 'encounter', on === 'battle' ? availableEncounters[0]?.[0] ?? '' : '');
       if (on !== 'battle') delete scene.combatFallback;
-    }), Boolean(scene.campPair)),
-    field('Priority', scene.priority, value => optional(scene, 'priority', value === '' ? '' : Number(value)),
-      {type:'number', step:'1', placeholder:'Unranked'}),
+      if (on === 'camp' && (!Number.isSafeInteger(scene.priority) ||
+          draft.scenes.some(other => other !== scene && !other.retired && other.trigger.on === 'camp' && other.priority === scene.priority))) {
+        scene.priority = nextScenePriority(trigger,scene);
+      }
+    })),
+    priority,
   ));
   if (trigger.on === 'battle') {
     const fights = new Map(availableEncounters);
@@ -368,18 +376,18 @@ function renderScene(scene, root) {
       [...fights].map(([id,{name}]) => [id,name]), id => structure(() => { trigger.encounter = id; })),
       ...(draftEncounters()[trigger.encounter] ? [button('Open encounter',() => navigate('encounters',trigger.encounter))] : []));
   }
-  if (!scene.campPair) {
-    const castOptions = new Map([...Object.entries(draft.gameData.characters),...Object.entries(draftFoes())]
-      .filter(([id,actor]) => !actor.retired || castIds(scene).includes(id)).map(([id,actor]) => [id,actor.name]));
-    settings.append(hint('Cast positions run from the edge toward the center.'),
-      ...['left','right'].map(side => forms.castList(title(side) + ' cast',scene.cast,side,[...castOptions])));
+  const castOptions = new Map([...Object.entries(draft.gameData.characters),...Object.entries(draftFoes())]
+    .filter(([id,actor]) => !actor.retired || castIds(scene).includes(id)).map(([id,actor]) => [id,actor.name]));
+  settings.append(hint('Cast positions run from the edge toward the center.'),
+    ...['left','right'].map(side => forms.castList(title(side) + ' cast',scene.cast,side,[...castOptions])),
+    conditions(trigger));
+  if (trigger.on === 'camp' && !trigger.when?.some(condition => condition.notRunTag === sceneSeenTag(scene.id))) {
+    settings.append(button('Play once per run',() => structure(() => Object.assign(scene,oncePerRun(scene)))));
   }
-  settings.append(conditions(trigger));
   root.append(settings);
   const add = el('select');
   add.setAttribute('aria-label', 'New beat type');
   for (const [key, display] of Object.entries(beatTypes)) {
-    if (scene.campPair && key === 'choice') continue;
     const option = el('option', display);
     option.value = key;
     add.append(option);
@@ -443,7 +451,7 @@ function renderDraftActions(changes) {
   const section = selectedSection();
   const record = recordsIn(draft,section)[selected];
   const current = changes.find(change => change.section === section && change.id === selected);
-  if (creatable[section] && record && !record.campPair) {
+  if (creatable[section] && record) {
     actions.append(button('Duplicate',() => showCreate(record)),
       button(record.retired ? 'Restore' : 'Retire',() => structure(() => {
         if (record.retired) delete record.retired;
@@ -464,8 +472,10 @@ function renderDraftActions(changes) {
 
 function libraryEntries() {
   if (library === 'scene') return draft.scenes.map(scene => ({
-    id:scene.id,name:title(scene.id),category:scene.campPair ? 'Campsite pairs' : triggers[scene.trigger.on],
-    note:scene.retired ? 'Retired · ' + scene.id : scene.campPair ? castIds(scene).map(nameOf).join(' & ') : scene.trigger.encounter,
+    id:scene.id,name:title(scene.id),category:triggers[scene.trigger.on],
+    priority:scene.trigger.on === 'camp' ? scene.priority : undefined,
+    note:scene.retired ? 'Retired · ' + scene.id : scene.trigger.on === 'camp' ?
+      scene.priority + ' · ' + castIds(scene).map(nameOf).join(' & ') : scene.trigger.encounter,
   }));
   if (library === 'encounters' || library === 'combat') return encounterEntries(draft,library === 'combat');
   return studioEntries(draft,library);
@@ -478,7 +488,7 @@ function renderLibrary() {
   const encounterList = library === 'encounters' || library === 'combat';
   const entries = libraryEntries().filter(({id,name,note,category,tier}) =>
     [id,name,note,category,tier].join(' ').toLowerCase().includes(query));
-  if (!encounterList) entries.sort((a,b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
+  if (!encounterList) entries.sort((a,b) => a.category.localeCompare(b.category) || (b.priority ?? 0) - (a.priority ?? 0) || a.name.localeCompare(b.name));
   let previousCategory;
   let previousTier;
   for (const {id,name,note,section,category,tier} of entries) {
@@ -607,7 +617,7 @@ function runPreview() {
     const result = winner === scene.id ? 'Selected' : statuses.get(scene.id) ? 'Matches' : 'Conditions unmet';
     if (scene.id === winner) row.dataset.winner = '';
     const text = el('span', title(scene.id));
-    text.append(el('div', (scene.priority ?? (scene.campPair ? 'Rotation' : 'Unranked')) + ' · ' + result, 'hint'));
+    text.append(el('div', (scene.priority ?? 'Unranked') + ' · ' + result, 'hint'));
     row.append(text);
     if (scene.priority !== undefined) {
       const index = ranked.indexOf(scene);
@@ -615,6 +625,7 @@ function runPreview() {
         const other = ranked[index + offset];
         [scene.priority, other.priority] = [other.priority, scene.priority];
         renderEditor();
+        renderLibrary();
         runPreview();
       };
       row.append(group('order-controls',
@@ -643,11 +654,18 @@ function refreshPreviewOptions() {
   const tags = $('tag-suggestions');
   tags.replaceChildren();
   for (const tag of ['won-this-run','won-a-run','heard-lantern-rattle',
-    ...new Set([...partyTraitTags(playableIds,draft.gameData.characters),...events.map(([id]) => 'event-completed:' + id)])]) {
+    ...new Set([...partyTraitTags(playableIds,draft.gameData.characters),...events.map(([id]) => 'event-completed:' + id),
+      ...draft.scenes.filter(scene => scene.trigger.on === 'camp').map(scene => sceneSeenTag(scene.id))])]) {
     const option = el('option');
     option.value = tag;
     tags.append(option);
   }
+}
+
+function nextScenePriority(trigger, selectedScene) {
+  return Math.max(0,...draft.scenes.filter(scene =>
+    scene !== selectedScene && scene.trigger.on === trigger.on && scene.trigger.encounter === trigger.encounter)
+    .map(scene => scene.priority ?? 0)) + 10;
 }
 
 function showCreate(source = null) {
@@ -704,10 +722,15 @@ $('create-scene').addEventListener('submit',event => {
   if (section === 'scenes') {
     const trigger = structuredClone(activeScene()?.trigger ?? {on:'opening'});
     if (!duplicateSource) delete trigger.when;
-    const priority = Math.max(0,...draft.scenes.filter(scene =>
-      scene.trigger.on === trigger.on && scene.trigger.encounter === trigger.encounter).map(scene => scene.priority ?? 0)) + 10;
-    record = duplicateSource ? {...structuredClone(duplicateSource),id,priority} :
+    const priority = nextScenePriority(trigger);
+    record = duplicateSource ? {...structuredClone(duplicateSource),id,priority,trigger} :
       {id,trigger,priority,cast:{left:['candice']},beats:[{id:'line-1',type:'line',speaker:'candice',segments:[{text:''}]}]};
+    if (duplicateSource) {
+      const from = sceneSeenTag(duplicateSource.id);
+      const to = sceneSeenTag(id);
+      for (const condition of record.trigger.when ?? []) if (condition.notRunTag === from) condition.notRunTag = to;
+      for (const beat of record.beats) if (beat.type === 'grant' && beat.tag === from) beat.tag = to;
+    }
   } else if (duplicateSource) {
     record = {...structuredClone(duplicateSource),name:duplicateSource.name + ' copy'};
     if ('id' in record) record.id = id;

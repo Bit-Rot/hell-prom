@@ -1,0 +1,43 @@
+id: camp-key-ring
+trigger:
+  on: camp
+  when:
+    - party: candice
+    - party: max
+    - notRunTag: seen-scene:camp-key-ring
+skippable: true
+cast:
+  left:
+    - candice
+  right:
+    - max
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-key-ring
+  - id: key
+    type: line
+    speaker: candice
+    segments:
+      - text: I used to have three keys on the student council ring. The storage one stuck so badly I could tell who was trying it from the library.
+  - id: oil
+    type: line
+    speaker: max
+    segments:
+      - text: Bottom hinge was pulling out. I taped a note over the latch while I had it off. By lunch somebody had crossed out my name and written “maintenance.”
+  - id: on-call
+    type: line
+    speaker: candice
+    segments:
+      - text: I told people it was fixed. I should've asked who did it. I've been telling people to bring you their broken equipment here too.
+  - id: limits
+    type: line
+    speaker: max
+    segments:
+      - text: Ask me first. I'll take a look at the jugs because I need one that works. The chairs can wait a day.
+  - id: label
+    type: line
+    speaker: candice
+    segments:
+      - text: I'll put that on the list. Do you want your name on the jug, or do you want people to leave you alone about the jug?
+priority: 240

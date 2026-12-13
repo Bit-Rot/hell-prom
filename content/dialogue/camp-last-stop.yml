@@ -1,0 +1,43 @@
+id: camp-last-stop
+trigger:
+  on: camp
+  when:
+    - party: candice
+    - party: felix
+    - notRunTag: seen-scene:camp-last-stop
+skippable: true
+cast:
+  left:
+    - candice
+  right:
+    - felix
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-last-stop
+  - id: empty-seats
+    type: line
+    speaker: felix
+    segments:
+      - text: I found my copy of your late bus spreadsheet. You crossed out my column for empty seats. I was kinda proud of that column.
+  - id: get-there
+    type: line
+    speaker: candice
+    segments:
+      - text: I wanted them to count the kids who couldn't reach the stop. I was worried that if they saw your numbers first they'd stop there.
+  - id: ask-next-time
+    type: line
+    speaker: felix
+    segments:
+      - text: I could've called those kids. They would've told me as long as I didn't put their names on the sheet.
+  - id: one-more-column
+    type: line
+    speaker: candice
+    segments:
+      - text: I should've asked. The list for tomorrow's walk has a spot for everybody who's coming. Will you find out who wanted to go and couldn't?
+  - id: space
+    type: line
+    speaker: felix
+    segments:
+      - text: Give me the back of the page. I'd like to ask them why with nobody waiting behind them.
+priority: 250

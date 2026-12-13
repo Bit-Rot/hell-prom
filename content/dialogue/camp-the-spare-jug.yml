@@ -1,0 +1,43 @@
+id: camp-the-spare-jug
+trigger:
+  on: camp
+  when:
+    - party: candice
+    - party: max
+    - notRunTag: seen-scene:camp-the-spare-jug
+skippable: true
+cast:
+  left:
+    - candice
+  right:
+    - max
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-the-spare-jug
+  - id: gone
+    type: line
+    speaker: candice
+    segments:
+      - text: Where's the blue jug? I told the people coming off watch we'd leave it full for them.
+  - id: under-bench
+    type: line
+    speaker: max
+    segments:
+      - text: Under my pack. Handle went white when I loaded it. If somebody picks it up before I brace it, they'll get wet shoes and no water.
+  - id: say-when
+    type: line
+    speaker: candice
+    segments:
+      - text: Next time tell me before I send someone to get it. They're going to think I traded away their turn.
+  - id: carry-two
+    type: line
+    speaker: max
+    segments:
+      - text: I can hand it to them myself once it's fixed. Tell them to bring two cups in the meantime and I'll hold it while they pour.
+  - id: to-their-faces
+    type: line
+    speaker: candice
+    segments:
+      - text: I'll come with you. I made the promise. I can carry the cups.
+priority: 50

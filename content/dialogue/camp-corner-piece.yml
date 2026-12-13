@@ -1,0 +1,43 @@
+id: camp-corner-piece
+trigger:
+  on: camp
+  when:
+    - party: brock
+    - party: candice
+    - notRunTag: seen-scene:camp-corner-piece
+skippable: true
+cast:
+  left:
+    - brock
+  right:
+    - candice
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-corner-piece
+  - id: cake-pan
+    type: line
+    speaker: brock
+    segments:
+      - text: I used to put a napkin over the good corner of the sheet cake after meetings. Figured you'd get there once everyone stopped asking you stuff.
+  - id: chair
+    type: line
+    speaker: candice
+    segments:
+      - text: That was you? I used to sit in the library after meetings because it was the only chair nobody could pull up next to me.
+  - id: leave-some
+    type: line
+    speaker: brock
+    segments:
+      - text: I can leave you some of the crackers and go bother someone else.
+  - id: sit
+    type: line
+    speaker: candice
+    segments:
+      - text: You can stay. If the count's done, I'd like to have a snack without anybody asking me to split it into fifths.
+  - id: two-crackers
+    type: line
+    speaker: brock
+    segments:
+      - text: Pick whichever one has more corners.
+priority: 100

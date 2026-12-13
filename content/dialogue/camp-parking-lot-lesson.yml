@@ -1,0 +1,43 @@
+id: camp-parking-lot-lesson
+trigger:
+  on: camp
+  when:
+    - party: brock
+    - party: riley
+    - notRunTag: seen-scene:camp-parking-lot-lesson
+skippable: true
+cast:
+  left:
+    - brock
+  right:
+    - riley
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-parking-lot-lesson
+  - id: ground
+    type: line
+    speaker: riley
+    segments:
+      - text: Remember when you asked me to teach you to skate where the team couldn't see? I thought you were going to break my arm you were holding on so hard.
+  - id: feet
+    type: line
+    speaker: brock
+    segments:
+      - text: I remember you leaving your hand there. Most people would tell me I had it and let go first.
+  - id: go-first
+    type: line
+    speaker: riley
+    segments:
+      - text: My sibling used to roll into the parking lot first so I'd see how slow we were going. You can have a turn going first around here if I can borrow your sleeve.
+  - id: take-it
+    type: line
+    speaker: brock
+    segments:
+      - text: You can have the whole sleeve. Tap me if I'm walking too fast.
+  - id: forecast
+    type: line
+    speaker: riley
+    segments:
+      - text: Okay. Same deal as the parking lot. I'll tell you before I let go.
+priority: 170

@@ -1,0 +1,43 @@
+id: camp-one-lane
+trigger:
+  on: camp
+  when:
+    - party: brock
+    - party: candice
+    - notRunTag: seen-scene:camp-one-lane
+skippable: true
+cast:
+  left:
+    - brock
+  right:
+    - candice
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-one-lane
+  - id: paper
+    type: line
+    speaker: candice
+    segments:
+      - text: Is that a lane diagram on the back of the watch list? I can read “shoes included” from here.
+  - id: practice-night
+    type: line
+    speaker: brock
+    segments:
+      - text: It was for my aunt. One cheap night a month for the kids who don't make a team. I was gonna ask once I'd worked a few shifts.
+  - id: first-question
+    type: line
+    speaker: candice
+    segments:
+      - text: You sat through two board meetings with me. Do you want me to help you price it?
+  - id: listen-first
+    type: line
+    speaker: brock
+    segments:
+      - text: Can you just be my aunt for a minute? She's gonna ask who's cleaning up before she asks what it costs.
+  - id: right-then
+    type: line
+    speaker: candice
+    segments:
+      - text: All right. It's a school night. The last bus leaves at nine. Who's cleaning up?
+priority: 200

@@ -1,0 +1,43 @@
+id: camp-bent-stool
+trigger:
+  on: camp
+  when:
+    - party: brock
+    - party: max
+    - notRunTag: seen-scene:camp-bent-stool
+skippable: true
+cast:
+  left:
+    - brock
+  right:
+    - max
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-bent-stool
+  - id: stall
+    type: line
+    speaker: brock
+    segments:
+      - text: I sat on that crooked stool in the locker room the whole first year. One day it quits rocking. That you?
+  - id: initials
+    type: line
+    speaker: max
+    segments:
+      - text: Coach sent it to shop with my detention slip taped to the seat. I figured he wanted me to do both.
+  - id: notice-it
+    type: line
+    speaker: brock
+    segments:
+      - text: I thought it was new till I found the gum under the seat. I would've said thanks if I'd known.
+  - id: this-time
+    type: line
+    speaker: max
+    segments:
+      - text: Tell the people who asked me to carry the stove grate back. They can help me fix the leg on it, or they can wait till I feel like it.
+  - id: tools-out
+    type: line
+    speaker: brock
+    segments:
+      - text: I'll hold the grate if you show me where. You get to tell them when it's ready.
+priority: 180

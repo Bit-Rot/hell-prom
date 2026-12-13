@@ -10,6 +10,7 @@ import {Game, canUpgrade, countdownCost, enemyIntent, seededRandom, slotRules} f
 import {relics} from '../relics.mjs';
 import {OfferMetrics, metricsRecord} from './playtest-metrics.mjs';
 import {startingStats, variant} from './playtest-variant.mjs';
+import {withLegacyCampsite} from './legacy-campsite.mjs';
 
 export const schema = 2;
 export const playDriver = 'direct-cli';
@@ -25,15 +26,14 @@ export function gameSpec(seed, stats = {}, fixture = null, unlockIds = []) {
     if (!unlockCardIds.includes(id)) throw new Error('Unknown unlock ID ' + JSON.stringify(id));
   }
   return {seed, characterIds:[...playableIds], unlockIds:normalizeUnlockIds(unlockIds), stats:startingStats(stats), fixture,
-    dialogue:true, combatDialogue:true, campDialogue:true};
+    dialogue:true, combatDialogue:true, campsiteSelection:'priority'};
 }
 
 export function playtestDialogueScenes(spec) {
   if (spec.dialogue !== true) return [];
   if (spec.dialogueFixture) return [spec.dialogueFixture];
-  if (!spec.fixture && spec.campDialogue === true) return dialogueScenes;
-  return dialogueScenes.filter(scene => (spec.campDialogue === true || !scene.campPair) &&
-    (!spec.fixture || scene.trigger.on !== 'opening'));
+  const scenes = spec.fixture ? dialogueScenes.filter(scene => scene.trigger.on !== 'opening') : dialogueScenes;
+  return spec.campsiteSelection === 'priority' ? scenes : withLegacyCampsite(scenes,spec.campDialogue === true);
 }
 
 export function legalMoves(game) {

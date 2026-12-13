@@ -1,8 +1,18 @@
 id: campfire-lantern
-trigger: {on: camp}
+trigger:
+  on: camp
+  when:
+    - notRunTag: seen-scene:campfire-lantern
 skippable: true
-cast: {left: [max], right: [riley]}
+cast:
+  left:
+    - max
+  right:
+    - riley
 beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:campfire-lantern
   - id: set-it-down
     type: line
     speaker: max
@@ -15,7 +25,8 @@ beats:
       - text: " Something rattles inside the glass."
         pause: 280
         sound: lantern-rattle
-        expressions: {riley: surprised}
+        expressions:
+          riley: surprised
         focus: riley
   - id: leave-it
     type: line
@@ -25,3 +36,4 @@ beats:
   - id: remember-rattle
     type: grant
     tag: heard-lantern-rattle
+priority: 0

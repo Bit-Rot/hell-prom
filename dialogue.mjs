@@ -20,6 +20,7 @@ export function dialogueMatches(game, conditions = []) {
   return conditions.every(condition => {
     if (condition.party) return game.characterIds?.includes(condition.party);
     if (condition.runTag) return game.tags.hasRunTag(condition.runTag);
+    if (condition.notRunTag) return !game.tags.hasRunTag(condition.notRunTag);
     return game.tags.hasPermanentTag(condition.permanentTag);
   });
 }
@@ -112,28 +113,6 @@ function pickCombatLines(game, encounter, pool) {
   });
 }
 
-function availableCampConversation(game, {id, cast:{left, right}}) {
-  return !game.campConversationsSeen?.includes(id) &&
-    [...left, ...right].every(member => game.characterIds?.includes(member));
-}
-
-function pickCampConversation(game, scenes) {
-  const pairs = new Map();
-  for (const scene of scenes) {
-    const {left, right} = scene.cast;
-    if (!availableCampConversation(game, scene)) continue;
-    const key = [left[0], right[0]].sort().join('/');
-    if (!pairs.has(key)) pairs.set(key, []);
-    pairs.get(key).push(scene);
-  }
-
-  // Let each pair speak once before selecting a second conversation for any pair.
-  const groups = [...pairs.values()];
-  const mostRemaining = Math.max(0, ...groups.map(group => group.length));
-  const eligible = groups.filter(group => group.length === mostRemaining).flat();
-  if (eligible.length) return eligible[Math.floor(game.dialogueRng() * eligible.length)];
-}
-
 export function dialogueCandidates(game, on, encounter) {
   const pool = on === 'battle' ? game.combatDialogue[encounter] : undefined;
   const unranked = Number.MIN_SAFE_INTEGER - 1;
@@ -146,16 +125,8 @@ export function enterDialogue(game, on, encounter) {
   const pool = on === 'battle' ? game.combatDialogue[encounter] : undefined;
   const candidates = dialogueCandidates(game, on, encounter)
     .filter(scene => dialogueMatches(game, scene.trigger.when));
-  const ranked = candidates.find(scene => scene.priority !== undefined &&
-    (!scene.campPair || availableCampConversation(game, scene)));
-  const conversations = candidates.filter(scene => scene.campPair && scene.priority === undefined);
-  let scene = ranked;
-  if (!scene) {
-    scene = conversations.length ? pickCampConversation(game, conversations) :
-      candidates.find(entry => !entry.campPair && (on !== 'camp' ||
-        !game.dialogueScenes.some(candidate => candidate.campPair) || entry.trigger.when));
-  }
-  if (scene?.campPair) game.campConversationsSeen = [...(game.campConversationsSeen ?? []), scene.id];
+  const selectLegacyCamp = on === 'camp' ? game.dialogueScenes.selectLegacyCamp : undefined;
+  let scene = selectLegacyCamp ? selectLegacyCamp(game,candidates) : candidates[0];
   let combatLines;
   if (!scene && pool) {
     combatLines = pickCombatLines(game, encounter, pool);

@@ -25,7 +25,7 @@ slots for each party member. Fill all fifteen slots with distinct lines per
 speaker before publishing. For scripted scenes, select a trigger and simulate
 run tags, permanent tags, or a completed event. The scene order shows the
 winning scene and the other matching candidates. See the [dialogue guide](dialogue.md)
-for choices, branches, staging, campsite pairs, and priority.
+for choices, branches, staging, and campsite priority and conditions.
 
 ## Publish
 

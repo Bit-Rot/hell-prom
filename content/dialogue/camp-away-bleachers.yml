@@ -1,0 +1,43 @@
+id: camp-away-bleachers
+trigger:
+  on: camp
+  when:
+    - party: brock
+    - party: felix
+    - notRunTag: seen-scene:camp-away-bleachers
+skippable: true
+cast:
+  left:
+    - brock
+  right:
+    - felix
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-away-bleachers
+  - id: clatter
+    type: line
+    speaker: felix
+    segments:
+      - text: At that away game with the aluminum bleachers, you picked out the sound of a kid crying through two bands. What did you hear?
+  - id: laces
+    type: line
+    speaker: brock
+    segments:
+      - text: I saw he had his cleats on the wrong feet. My brother used to do it when he was trying to get dressed too fast. I went over to ask if he needed a minute.
+  - id: counting
+    type: line
+    speaker: felix
+    segments:
+      - text: I was counting empty seats. I remember thinking you could've told me what you saw.
+  - id: wait-a-sec
+    type: line
+    speaker: brock
+    segments:
+      - text: You were on thirty-seven. You said “wait” without looking up.
+  - id: point
+    type: line
+    speaker: felix
+    segments:
+      - text: Next time, point. I'll still have thirty-seven after I look.
+priority: 280

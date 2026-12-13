@@ -1,0 +1,43 @@
+id: camp-back-row
+trigger:
+  on: camp
+  when:
+    - party: candice
+    - party: riley
+    - notRunTag: seen-scene:camp-back-row
+skippable: true
+cast:
+  left:
+    - candice
+  right:
+    - riley
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-back-row
+  - id: one-request
+    type: line
+    speaker: riley
+    segments:
+      - text: If we ever get the speakers going at school, I wanna do a request show. You could sit right in the back and complain about the music.
+  - id: hearing
+    type: line
+    speaker: candice
+    segments:
+      - text: People used to find me in the back and ask where to put the chairs. I'd get through one song if it was short.
+  - id: my-job
+    type: line
+    speaker: riley
+    segments:
+      - text: Write your song on the slip. I'll get the chairs. If anybody asks who's in charge, I can point them toward the stage lights and disappear.
+  - id: ask-for-it
+    type: line
+    speaker: candice
+    segments:
+      - text: I know a song that's six and a half minutes. I used to give the station my sister's name when I called it in.
+  - id: make-a-seat
+    type: line
+    speaker: riley
+    segments:
+      - text: Perfect. She can have a seat right next to you.
+priority: 140

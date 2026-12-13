@@ -1,0 +1,43 @@
+id: camp-minutes
+trigger:
+  on: camp
+  when:
+    - party: candice
+    - party: felix
+    - notRunTag: seen-scene:camp-minutes
+skippable: true
+cast:
+  left:
+    - candice
+  right:
+    - felix
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-minutes
+  - id: silence
+    type: line
+    speaker: candice
+    segments:
+      - text: You left a big space after the decision in your notes. Was somebody talking while I was handing out jobs?
+  - id: same-question
+    type: line
+    speaker: felix
+    segments:
+      - text: No. At math club if the room goes quiet, I usually wait for somebody to ask me what I just said. They almost always do.
+  - id: own-decision
+    type: line
+    speaker: candice
+    segments:
+      - text: Sometimes I keep going because I know what I'll do if somebody says yes. I don't always have an answer ready for no.
+  - id: open-again
+    type: line
+    speaker: felix
+    segments:
+      - text: I'll leave this blank. Do you want me to bring the question back up, or should I hand you the notebook?
+  - id: hand-it-over
+    type: line
+    speaker: candice
+    segments:
+      - text: Hand it over. Sit with me while I ask again.
+priority: 160

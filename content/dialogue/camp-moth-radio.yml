@@ -1,0 +1,43 @@
+id: camp-moth-radio
+trigger:
+  on: camp
+  when:
+    - party: candice
+    - party: felix
+    - notRunTag: seen-scene:camp-moth-radio
+skippable: true
+cast:
+  left:
+    - candice
+  right:
+    - felix
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-moth-radio
+  - id: sound-first
+    type: line
+    speaker: candice
+    segments:
+      - text: What would I have heard on the moth survey if I were sitting beside you?
+  - id: late-shift
+    type: line
+    speaker: felix
+    segments:
+      - text: My cousin eating an apple. Then the hum from the lamp we'd hang by the sheet. I thought I'd hear moths land, but I've never waited quietly to find out.
+  - id: first-listen
+    type: line
+    speaker: candice
+    segments:
+      - text: My sister thinks radio means there's a song going all the time. I wanted to play her ordinary sounds and see what she could picture.
+  - id: listen-here
+    type: line
+    speaker: felix
+    segments:
+      - text: Could you give her a little of this fire? There's a log that keeps making a noise like the radiator outside the principal's office.
+  - id: when-im-back
+    type: line
+    speaker: candice
+    segments:
+      - text: Let it go again. If I get to tell her about tonight, I want to have heard it for myself.
+priority: 60

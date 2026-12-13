@@ -1,0 +1,43 @@
+id: camp-from-the-wing
+trigger:
+  on: camp
+  when:
+    - party: candice
+    - party: riley
+    - notRunTag: seen-scene:camp-from-the-wing
+skippable: true
+cast:
+  left:
+    - candice
+  right:
+    - riley
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-from-the-wing
+  - id: three-minutes
+    type: line
+    speaker: riley
+    segments:
+      - text: Did you ever get a chance to tell that singer why I spent three minutes ranking raffle baskets?
+  - id: your-hand
+    type: line
+    speaker: candice
+    segments:
+      - text: She watched from the wing with me. By the time she was ready I was holding one finger up and you were halfway through the jam.
+  - id: keep-talking
+    type: line
+    speaker: riley
+    segments:
+      - text: I thought that meant keep it going for one more. I liked that there were thirty seconds when you could leave the room and I'd have it.
+  - id: my-signal
+    type: line
+    speaker: candice
+    segments:
+      - text: You did have it. I wanted to be able to get you back. If I put my hand flat next time, can you finish your sentence and look over?
+  - id: one-for-the-road
+    type: line
+    speaker: riley
+    segments:
+      - text: Yeah. For the record, the jam was worth a second sentence.
+priority: 230

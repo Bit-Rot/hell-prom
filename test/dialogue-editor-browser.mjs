@@ -22,6 +22,36 @@ try {
     const search = page.getByLabel('Search dialogue');
     await preview.getByText('The gym was here', {exact:false}).waitFor();
 
+    await search.fill('east exit');
+    await page.getByRole('button',{name:/^East exit/}).click();
+    assert.deepEqual(await page.locator('#library-items h3').allTextContents(),['Campsite']);
+    assert.equal(await editor.getByLabel('Trigger').isEnabled(),true);
+    await page.getByRole('button',{name:'Run preview',exact:true}).click();
+    await page.locator('#scene-order [data-winner]').getByText('Lantern and tape',{exact:false}).waitFor();
+    await page.getByLabel('Run tags',{exact:true}).fill('seen-scene:camp-lantern-and-tape');
+    await page.getByRole('button',{name:'Run preview',exact:true}).click();
+    await page.locator('#scene-order [data-winner]').getByText('East exit',{exact:false}).waitFor();
+
+    await page.getByRole('button',{name:'New scene',exact:true}).click();
+    await page.getByLabel('Scene ID').fill('studio-test-campsite');
+    await page.getByRole('button',{name:'Create',exact:true}).click();
+    await editor.getByLabel('Text',{exact:true}).fill('I found the spare key.');
+    await editor.getByRole('button',{name:'Add condition',exact:true}).click();
+    await editor.getByLabel('Tag',{exact:true}).fill('studio-found-the-key');
+    await editor.getByRole('button',{name:'Play once per run',exact:true}).click();
+    assert.equal(await editor.getByRole('combobox',{name:'Condition',exact:true}).last().inputValue(),'notRunTag');
+    await page.getByLabel('Run tags',{exact:true}).fill('studio-found-the-key');
+    await page.getByRole('button',{name:'Run preview',exact:true}).click();
+    await preview.getByText('I found the spare key.',{exact:true}).waitFor();
+    await page.getByLabel('Run tags',{exact:true}).fill('studio-found-the-key, seen-scene:studio-test-campsite');
+    await page.getByRole('button',{name:'Run preview',exact:true}).click();
+    await page.locator('#scene-order [data-winner]').getByText('Lantern and tape',{exact:false}).waitFor();
+    page.once('dialog',dialog => dialog.accept());
+    await editor.getByRole('button',{name:'Discard new scene',exact:true}).click();
+    await page.getByLabel('Run tags',{exact:true}).clear();
+    await search.fill('run opening');
+    await page.locator('#library-items').getByRole('button',{name:/^Run opening/}).click();
+
     const add = async (id, body, tag) => {
       await page.getByRole('button', {name:'New scene', exact:true}).click();
       await page.getByLabel('Scene ID').fill(id);

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {oncePerRun, sceneSeenTag} from '../dialogue-conditions.mjs';
 import {eventsById} from '../content.mjs';
 import {currentDialogue, dialogueAction, enterDialogue} from '../dialogue.mjs';
 import {applyDialogueEdits, makeDialogueEdits} from '../dialogue-edits.mjs';
@@ -61,11 +62,17 @@ test('victory dialogue prefers the highest matching scene and resumes across a s
 
 test('a designer can reorder overlapping rules and campsite scenes respect their rank', () => {
   assert.throws(() => validateDialogueScenes([general, {...special, priority:10}]), /priority 10 is already used/);
-  const rankedCamp = {...dialogueScenes.find(scene => scene.campPair), priority:10,
-    trigger:{on:'camp', when:[{runTag:eventTag}]}};
-  const otherCamp = dialogueScenes.find(scene => scene.campPair && scene.cast.left[0] !== rankedCamp.cast.left[0]);
+  const beat = {id:'line-1',type:'line',speaker:'candice',segments:[{text:'Camp'}]};
+  const otherCamp = {id:'camp-general',priority:10,trigger:{on:'camp'},cast:{left:['candice']},beats:[beat]};
+  const rankedCamp = oncePerRun({...otherCamp,id:'camp-event',skippable:true,priority:20,
+    trigger:{on:'camp',when:[{runTag:eventTag},{party:'candice'}]}});
+  validateDialogueScenes([rankedCamp,otherCamp]);
+  assert.throws(() => validateDialogueScenes([{...otherCamp,priority:undefined}]),/priority must be a whole number/);
   const game = new Game(seededRandom('ranked-camp'), undefined, undefined, undefined,
     {dialogueScenes:[otherCamp, rankedCamp, special, {...general, priority:30}]});
+  enterDialogue(game,'camp');
+  assert.equal(currentDialogue(game).scene,otherCamp.id);
+  assert.ok(dialogueAction(game,'dialogue-advance'));
   game.tags.addRunTag(eventTag);
   game.tags.addRunTag('won-this-run');
   enterDialogue(game, 'victory');
@@ -74,6 +81,7 @@ test('a designer can reorder overlapping rules and campsite scenes respect their
   enterDialogue(game, 'camp');
   assert.equal(currentDialogue(game).scene, rankedCamp.id);
   assert.ok(dialogueAction(game, 'dialogue-skip'));
+  assert.ok(game.tags.hasRunTag(sceneSeenTag(rankedCamp.id)));
   enterDialogue(game, 'camp');
   assert.equal(currentDialogue(game).scene, otherCamp.id);
 });
@@ -94,7 +102,7 @@ test('a Studio export updates source YAML and compiles a new, ranked scene witho
   const base = {scenes:dialogueScenes, combatDialogue};
   const updated = structuredClone(base);
   const nextPriority = Math.max(0, ...dialogueScenes.map(scene => scene.priority ?? 0)) + 1;
-  const camp = updated.scenes.find(scene => scene.campPair);
+  const camp = updated.scenes.find(scene => scene.id === 'camp-east-exit');
   camp.priority = nextPriority;
   camp.trigger.when = [{runTag:eventTag}];
   const remarks = updated.combatDialogue['parish-candlewater'].brock;
@@ -115,4 +123,20 @@ test('a Studio export updates source YAML and compiles a new, ranked scene witho
   const stale = structuredClone(base);
   stale.scenes.find(scene => scene.id === camp.id).priority = nextPriority + 1;
   assert.throws(() => applyDialogueEdits(stale, edits), /changed since this draft was exported/);
+});
+
+test('an old campsite pair export updates its standalone YAML and keeps the once-per-run condition', async () => {
+  const scene = dialogueScenes.find(entry => entry.id === 'camp-east-exit');
+  const before = {
+    id:scene.id, trigger:{on:'camp'}, campPair:true, skippable:true, cast:scene.cast,
+    beats:structuredClone(scene.beats.slice(1)),
+  };
+  const after = structuredClone(before);
+  after.beats[0].segments[0].text = 'Legacy export edit.';
+  const plan = await planDialogueEdits({version:1,scenes:[{before,after}],combat:[]});
+  const migrated = plan.catalogue.scenes.find(entry => entry.id === scene.id);
+  assert.deepEqual(migrated.trigger,scene.trigger);
+  assert.equal(migrated.priority,scene.priority);
+  assert.equal(migrated.beats[1].segments[0].text,'Legacy export edit.');
+  assert.ok([...plan.files.keys()].some(url => url.endsWith('/content/dialogue/camp-east-exit.yml')));
 });

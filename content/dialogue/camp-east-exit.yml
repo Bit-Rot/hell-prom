@@ -1,0 +1,43 @@
+id: camp-east-exit
+trigger:
+  on: camp
+  when:
+    - party: brock
+    - party: candice
+    - notRunTag: seen-scene:camp-east-exit
+skippable: true
+cast:
+  left:
+    - brock
+  right:
+    - candice
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-east-exit
+  - id: count-me
+    type: line
+    speaker: brock
+    segments:
+      - text: When we set watch, give me somebody to trade with. Remember the east door at the tournament?
+  - id: sightline
+    type: line
+    speaker: candice
+    segments:
+      - text: I remember looking up and seeing it open. I had twenty people headed your way and I couldn't see you.
+  - id: two-by-the-curb
+    type: line
+    speaker: brock
+    segments:
+      - text: Those freshmen were by the wrong curb. One kept saying her mom would be mad. I was halfway down the lot by the time I thought to tell you.
+  - id: ask-me
+    type: line
+    speaker: candice
+    segments:
+      - text: I would've sent somebody with them. Next time, ask me before you decide there's nobody else.
+  - id: hold-it
+    type: line
+    speaker: brock
+    segments:
+      - text: Fair. If I'm on the door tonight, tell me who's coming to take it. I'll wait till they've got it.
+priority: 290

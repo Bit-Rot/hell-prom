@@ -67,7 +67,7 @@ try {
     assert.equal(pushes.length, 1);
     const files = pushes[0].fileChanges.additions;
     assert.equal(files.length, 2);
-    assert.ok(files.some(file => file.path === 'content/dialogue/camp/brock-candice.yml' &&
+    assert.ok(files.some(file => file.path === 'content/dialogue/camp-east-exit.yml' &&
       Buffer.from(file.contents, 'base64').toString('utf8').includes(edited)));
     assert.equal(await page.getByRole('button', {name:'Publish live', exact:true}).isDisabled(), true);
     if (evidence) await page.screenshot({path:join(evidence, 'published-' + width + '.png')});

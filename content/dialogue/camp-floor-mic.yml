@@ -1,0 +1,43 @@
+id: camp-floor-mic
+trigger:
+  on: camp
+  when:
+    - party: max
+    - party: riley
+    - notRunTag: seen-scene:camp-floor-mic
+skippable: true
+cast:
+  left:
+    - max
+  right:
+    - riley
+beats:
+  - id: mark-scene-seen
+    type: grant
+    tag: seen-scene:camp-floor-mic
+  - id: practice
+    type: line
+    speaker: riley
+    segments:
+      - text: At the fundraiser you kept pushing the mic cable under the tape with your boot. Did you do that through my entire set?
+  - id: knees
+    type: line
+    speaker: max
+    segments:
+      - text: I was going to ask for tape, but you were talking. Somebody would've tripped. You stepped over my hand in the middle of the raffle bit.
+  - id: add-me
+    type: line
+    speaker: riley
+    segments:
+      - text: I saw it. I almost told the room they could bid on one free repair. Then I remembered you always looked like you wanted to leave when teachers did that.
+  - id: hands-off
+    type: line
+    speaker: max
+    segments:
+      - text: Good call. If you want me to fix your board clamp, you can ask. You don't need to get me work first.
+  - id: with-you
+    type: line
+    speaker: riley
+    segments:
+      - text: Okay. Do you want company while you fix it? I can sit where nobody has to step over me.
+priority: 10
