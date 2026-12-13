@@ -7,8 +7,12 @@ export const dialogueScenes = [
     },
     "skippable": true,
     "cast": {
-      "left-inner": "max",
-      "right-inner": "riley"
+      "left": [
+        "max"
+      ],
+      "right": [
+        "riley"
+      ]
     },
     "beats": [
       {
@@ -64,8 +68,13 @@ export const dialogueScenes = [
     },
     "skippable": true,
     "cast": {
-      "left-inner": "brock",
-      "right-inner": "felix"
+      "left": [
+        "brock",
+        "felix"
+      ],
+      "right": [
+        "parish-wicklimpet"
+      ]
     },
     "beats": [
       {
@@ -128,10 +137,13 @@ export const dialogueScenes = [
     },
     "skippable": true,
     "cast": {
-      "left-outer": "candice",
-      "left-inner": "brock",
-      "right-inner": "riley",
-      "right-outer": "max"
+      "left": [
+        "candice",
+        "brock",
+        "riley",
+        "max",
+        "felix"
+      ]
     },
     "beats": [
       {

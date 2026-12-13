@@ -2,8 +2,8 @@ import {access, readFile, readdir, writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {parseDocument} from 'yaml';
-import {dialogueSounds, expressions, portraitPath, portraitPositions} from '../dialogue.mjs';
-import {encounters} from '../encounters.mjs';
+import {castLimits, dialogueSounds, expressions, portraitPath} from '../dialogue.mjs';
+import {encounters, foes} from '../encounters.mjs';
 import {playableIds} from '../roster.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -51,9 +51,14 @@ export function validateScene(scene, source = 'scene') {
   require(on === 'battle' ? Object.hasOwn(encounters, encounter) : encounter === undefined, 'invalid trigger encounter');
   conditions(when);
   require(scene.skippable === undefined || typeof scene.skippable === 'boolean', 'skippable must be a boolean');
-  fields(scene.cast, portraitPositions, 'cast');
-  const cast = Object.values(scene.cast);
-  require(cast.length > 0 && new Set(cast).size === cast.length && cast.every(id => playableIds.includes(id)), 'invalid cast');
+  fields(scene.cast, Object.keys(castLimits), 'cast');
+  for (const [side, members] of Object.entries(scene.cast)) {
+    require(Array.isArray(members) && members.length <= castLimits[side],
+      'cast ' + side + ' must list up to ' + castLimits[side] + ' characters outside to inside');
+  }
+  const cast = Object.values(scene.cast).flat();
+  require(cast.length > 0 && new Set(cast).size === cast.length &&
+    cast.every(id => typeof id === 'string' && (playableIds.includes(id) || Object.hasOwn(foes, id))), 'invalid cast');
   const beatIds = ids(scene.beats, 'beat');
   const edges = new Map();
   const target = (id, label) => require(beatIds.has(id), label + ' references unknown beat ' + id);
@@ -69,8 +74,9 @@ export function validateScene(scene, source = 'scene') {
         segment.pause >= 0 && segment.pause <= 5000), 'pause must be between 0 and 5000 ms');
       if (segment.expressions !== undefined) {
         fields(segment.expressions, cast, 'expressions');
-        for (const expression of Object.values(segment.expressions)) {
+        for (const [id, expression] of Object.entries(segment.expressions)) {
           require(expressions.includes(expression), 'unknown expression ' + expression);
+          require(playableIds.includes(id) || expression === 'neutral', id + ' uses its neutral encounter art');
         }
       }
     }
@@ -152,8 +158,10 @@ export async function readScene(file) {
   const problems = [...document.errors, ...document.warnings];
   if (problems.length) throw new Error(String(file) + ': ' + problems.map(problem => problem.message).join('\n'));
   const scene = validateScene(document.toJS({maxAliasCount:0}), String(file));
-  for (const character of Object.values(scene.cast)) {
-    for (const expression of expressions) await access(new URL(portraitPath(character, expression), root));
+  for (const character of Object.values(scene.cast).flat()) {
+    for (const expression of playableIds.includes(character) ? expressions : ['neutral']) {
+      await access(new URL(portraitPath(character, expression), root));
+    }
   }
   return scene;
 }

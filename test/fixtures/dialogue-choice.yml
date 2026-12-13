@@ -1,6 +1,6 @@
 id: lantern-choice
 trigger: {on: opening}
-cast: {left-inner: max, right-inner: riley}
+cast: {left: [max], right: [riley]}
 beats:
   - id: question
     type: line

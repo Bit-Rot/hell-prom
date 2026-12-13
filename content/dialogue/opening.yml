@@ -1,7 +1,7 @@
 id: run-opening
 trigger: {on: opening}
 skippable: true
-cast: {left-outer: candice, left-inner: brock, right-inner: riley, right-outer: max}
+cast: {left: [candice, brock, riley, max, felix]}
 beats:
   - id: roll-call
     type: line

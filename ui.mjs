@@ -54,7 +54,7 @@ const rewardOptions = document.querySelector('#reward-cards');
 const rewardTitle = document.querySelector('#reward-cards-title');
 const levelUpActions = document.querySelector('#level-up-actions');
 const abandonDialog = document.querySelector('#abandon-run');
-const dialogue = mountDialogue(document.querySelector('#dialogue'), (action, value) => {
+const dialogue = mountDialogue(document.querySelector('#dialogue'), document.querySelector('#game'), (action, value) => {
   if (!dialogueAction(game,action,value) || !saveGameplay()) return;
   dialogue.update(game);
   if (!game.dialogue) {
@@ -1180,7 +1180,7 @@ room.addEventListener('pointerup', event => stopDrag(event,true));
 room.addEventListener('pointercancel', event => stopDrag(event,false));
 room.addEventListener('lostpointercapture', event => stopDrag(event,false));
 document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || inspect.open || gallery.open || tagViewer.open || rewards.open) return;
+  if (game?.dialogue || event.key !== 'Escape' || inspect.open || gallery.open || tagViewer.open || rewards.open) return;
   if (runMenu.open) {
     runMenu.open = false;
     menuButton.focus();

@@ -1,7 +1,7 @@
 id: candlewater
 trigger: {on: battle, encounter: parish-candlewater}
 skippable: true
-cast: {left-inner: brock, right-inner: felix}
+cast: {left: [brock, felix], right: [parish-wicklimpet]}
 beats:
   - id: listen
     type: branch

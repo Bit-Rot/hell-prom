@@ -55,6 +55,22 @@ test('dialogue validation rejects broken references, cues, cycles and missing fa
   invalid(choice, scene => { scene.beats[1].options.pop(); }, /unconditional choice/);
   invalid(choice, scene => { scene.trigger.when = [{party:'missing'}]; }, /unknown party member/);
   invalid(choice, scene => { scene.cast['upper-left'] = 'felix'; }, /unknown field/);
+  invalid(opening, scene => { scene.cast.left.push('parish-wicklimpet'); }, /cast left must list up to 5/);
+  invalid(battle, scene => { scene.cast.right = ['missing-enemy']; }, /invalid cast/);
+  invalid(battle, scene => { scene.cast.right.push('brock'); }, /invalid cast/);
+  invalid(battle, scene => { scene.beats[1].segments[0].expressions['parish-wicklimpet'] = 'happy'; },
+    /uses its neutral encounter art/);
+});
+
+test('the opening casts the five party members and encounters can name an enemy speaker', () => {
+  assert.deepEqual(currentDialogue(start()).cast,
+    {left:['candice','brock','riley','max','felix'], right:[]});
+  const battle = structuredClone(dialogueScenes.find(scene => scene.trigger.on === 'battle'));
+  battle.beats[2].speaker = 'parish-wicklimpet';
+  const game = start('enemy-speaker', [validateScene(battle)]);
+  assert.ok(game.startBattle('parish-candlewater'));
+  assert.equal(currentDialogue(game).name, 'Wicklimpet');
+  assert.deepEqual(currentDialogue(game).cast, {left:['brock','felix'], right:['parish-wicklimpet']});
 });
 
 test('opening snapshots and restores the random line without perturbing campaign RNG', () => {

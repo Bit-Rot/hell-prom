@@ -1,4 +1,4 @@
-import {applyVisualCue, currentDialogue, dialogueSounds, portraitPath, portraitPositions} from './dialogue.mjs';
+import {applyVisualCue, currentDialogue, dialogueSounds, portraitPath} from './dialogue.mjs';
 
 export const DIALOGUE_SETTINGS_KEY = 'hell-prom.dialogue-settings';
 
@@ -10,33 +10,24 @@ function loadSettings() {
   }
 }
 
-export function mountDialogue(dialog, act) {
-  const stage = dialog.querySelector('.dialogue-stage');
-  const speaker = dialog.querySelector('.dialogue-speaker');
-  const line = dialog.querySelector('.dialogue-line');
-  const announcement = dialog.querySelector('.dialogue-announcement');
-  const reading = dialog.querySelector('.dialogue-reading');
-  const options = dialog.querySelector('.dialogue-choices');
-  const history = dialog.querySelector('.dialogue-history');
+export function mountDialogue(overlay, gameSurface, act) {
+  const stage = overlay.querySelector('.dialogue-stage');
+  const speaker = overlay.querySelector('.dialogue-speaker');
+  const line = overlay.querySelector('.dialogue-line');
+  const announcement = overlay.querySelector('.dialogue-announcement');
+  const reading = overlay.querySelector('.dialogue-reading');
+  const options = overlay.querySelector('.dialogue-choices');
+  const history = overlay.querySelector('.dialogue-history');
   const entries = history.querySelector('ol');
-  const next = dialog.querySelector('[data-action="dialogue-advance"]');
-  const skip = dialog.querySelector('[data-action="dialogue-skip"]');
-  const historyButton = dialog.querySelector('.dialogue-history-toggle');
-  const instant = dialog.querySelector('.dialogue-instant');
-  const mute = dialog.querySelector('.dialogue-mute');
+  const next = overlay.querySelector('[data-action="dialogue-advance"]');
+  const skip = overlay.querySelector('[data-action="dialogue-skip"]');
+  const historyButton = overlay.querySelector('.dialogue-history-toggle');
+  const instant = overlay.querySelector('.dialogue-instant');
+  const mute = overlay.querySelector('.dialogue-mute');
   const settings = loadSettings();
   instant.checked = settings.instant === true;
   mute.checked = settings.muted === true;
-  const slots = new Map(portraitPositions.map(position => {
-    const frame = document.createElement('div');
-    frame.className = 'dialogue-portrait';
-    frame.dataset.position = position;
-    const image = document.createElement('img');
-    image.alt = '';
-    frame.append(image);
-    stage.append(frame);
-    return [position, {frame, image}];
-  }));
+  const portraits = new Map();
 
   let state;
   let view;
@@ -65,23 +56,38 @@ export function mountDialogue(dialog, act) {
     audio.play().catch(() => {});
   }
 
-  function paintStage() {
-    for (const [position, {frame, image}] of slots) {
-      const character = view.cast[position];
-      frame.classList.toggle('is-empty', !character);
-      frame.classList.toggle('is-speaker', !!character && view.speaker === character);
-      frame.classList.toggle('is-focused', !!character && visual.focus === character);
-      if (!character) {
-        delete frame.dataset.character;
-        delete frame.dataset.expression;
-        image.removeAttribute('src');
-        continue;
+  function setCast(cast) {
+    const total = cast.left.length + cast.right.length;
+    stage.replaceChildren();
+    portraits.clear();
+    for (const [side, members] of Object.entries(cast)) {
+      if (!members.length) continue;
+      const group = document.createElement('div');
+      group.className = 'dialogue-cast';
+      group.dataset.side = side;
+      group.style.setProperty('--cast-steps', members.length - 1);
+      const width = members.length === total ? 96 : 94 * (members.length + 1) / (total + 2);
+      group.style.setProperty('--cast-width', width + 'cqw');
+      for (const character of members) {
+        const image = document.createElement('img');
+        image.className = 'dialogue-portrait';
+        image.alt = '';
+        image.dataset.character = character;
+        group.append(image);
+        portraits.set(character, image);
       }
+      stage.append(group);
+    }
+  }
+
+  function paintStage() {
+    for (const [character, image] of portraits) {
+      image.classList.toggle('is-speaker', view.speaker === character);
+      image.classList.toggle('is-focused', visual.focus === character);
       const expression = visual.expressions[character] ?? 'neutral';
       const source = portraitPath(character, expression);
       if (image.getAttribute('src') !== source) image.src = source;
-      frame.dataset.character = character;
-      frame.dataset.expression = expression;
+      image.dataset.expression = expression;
     }
   }
 
@@ -150,20 +156,21 @@ export function mountDialogue(dialog, act) {
       clearTimeout(timer);
       stopSound();
       state = view = null;
-      if (dialog.open) dialog.close();
+      overlay.hidden = true;
+      gameSurface.inert = false;
       return;
     }
-    if (state === game.dialogue && view?.beat === current.beat && dialog.open) return;
+    if (state === game.dialogue && view?.beat === current.beat && !overlay.hidden) return;
     clearTimeout(timer);
     const newScene = state !== game.dialogue;
     state = game.dialogue;
     view = current;
-    dialog.dataset.scene = view.scene;
-    dialog.dataset.beat = view.beat;
+    overlay.dataset.scene = view.scene;
+    overlay.dataset.beat = view.beat;
     visual = {expressions:{...view.expressions}, focus:view.focus};
     revealed = false;
-    paintStage();
     if (newScene) {
+      setCast(view.cast);
       for (const beat of game.dialogueScenes.find(scene => scene.id === view.scene).beats) {
         for (const segment of beat.segments ?? beat.variants?.flatMap(variant => variant.segments) ?? []) {
           for (const [character, expression] of Object.entries(segment.expressions ?? {})) {
@@ -172,6 +179,7 @@ export function mountDialogue(dialog, act) {
         }
       }
     }
+    paintStage();
     const choosing = view.choices.length > 0;
     speaker.textContent = view.name ?? '';
     speaker.hidden = !view.name;
@@ -191,7 +199,8 @@ export function mountDialogue(dialog, act) {
       return button;
     }));
     showHistory(false);
-    if (!dialog.open) dialog.showModal();
+    overlay.hidden = false;
+    gameSurface.inert = true;
     announcement.textContent = choosing ? 'Choose a response' : [view.name, view.text].filter(Boolean).join('. ');
     (choosing ? options.firstElementChild : next).focus({preventScroll:true});
     if (!choosing) {
@@ -200,7 +209,7 @@ export function mountDialogue(dialog, act) {
     }
   }
 
-  dialog.addEventListener('click', event => {
+  overlay.addEventListener('click', event => {
     const control = event.target.closest('[data-action]');
     if (!control || control.hidden) return;
     const {action, value} = control.dataset;
@@ -209,27 +218,20 @@ export function mountDialogue(dialog, act) {
   });
   historyButton.addEventListener('click', () => showHistory(history.hidden));
   instant.addEventListener('change', () => {
-    if (instant.checked && !view.choices.length && !revealed) reveal();
+    if (instant.checked && view && !view.choices.length && !revealed) reveal();
     saveSettings();
   });
   mute.addEventListener('change', () => {
     if (mute.checked) stopSound();
     saveSettings();
   });
-  dialog.addEventListener('cancel', event => {
-    event.preventDefault();
-    if (!history.hidden) {
+  overlay.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !history.hidden) {
+      event.preventDefault();
       showHistory(false);
       historyButton.focus();
     }
-  });
-  dialog.addEventListener('keydown', event => {
-    if (!['Enter', ' '].includes(event.key)) return;
-    if (event.repeat) event.preventDefault();
-    else if (event.target === dialog && !reading.hidden && !next.hidden) {
-      event.preventDefault();
-      next.click();
-    }
+    if (event.repeat && ['Enter', ' '].includes(event.key)) event.preventDefault();
   });
   return {update};
 }

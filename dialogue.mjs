@@ -1,9 +1,19 @@
+import {foes} from './encounters.mjs';
 import {playableCharacters} from './roster.mjs';
 
-export const portraitPositions = ['left-outer', 'left-inner', 'right-inner', 'right-outer'];
+export const castLimits = {left:5, right:2};
 export const expressions = ['neutral', 'happy', 'angry', 'surprised'];
 export const dialogueSounds = {'lantern-rattle':'./assets/dialogue/lantern-rattle.wav'};
-export const portraitPath = (character, expression) => './assets/dialogue/' + character + '/' + expression + '.webp';
+export const portraitPath = (character, expression) => Object.hasOwn(playableCharacters, character) ?
+  './assets/dialogue/' + character + '/' + expression + '.webp' : './assets/' + character + '.webp';
+
+function castSides(cast) {
+  // Earlier fixture traces embed their scene with the original four position keys.
+  return {
+    left:cast.left ?? [cast['left-outer'], cast['left-inner']].filter(Boolean),
+    right:cast.right ?? [cast['right-outer'], cast['right-inner']].filter(Boolean),
+  };
+}
 
 function matches(game, conditions = []) {
   return conditions.every(condition => {
@@ -71,8 +81,8 @@ export function currentDialogue(game) {
   const beat = findBeat(scene, state.beat);
   const segments = lineSegments(beat, state.path.at(-1)) ?? [];
   return {
-    scene:scene.id, beat:beat.id, cast:scene.cast, skippable:scene.skippable === true,
-    speaker:beat.speaker ?? null, name:playableCharacters[beat.speaker]?.name ?? null,
+    scene:scene.id, beat:beat.id, cast:castSides(scene.cast), skippable:scene.skippable === true,
+    speaker:beat.speaker ?? null, name:playableCharacters[beat.speaker]?.name ?? foes[beat.speaker]?.name ?? null,
     segments, text:segments.map(segment => segment.text).join(''),
     choices:state.options.map(id => beat.options.find(option => option.id === id)),
     history:state.history, expressions:state.expressions, focus:state.focus,

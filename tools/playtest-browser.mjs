@@ -41,7 +41,7 @@ function readCheckpoint(page) {
       ]);
     }
     const dialogue = document.querySelector('#dialogue');
-    if (dialogue?.open) {
+    if (dialogue && !dialogue.hidden) {
       state.dialogue = {
         scene:dialogue.dataset.scene, beat:dialogue.dataset.beat,
         speaker:dialogue.querySelector('.dialogue-speaker').textContent || null,

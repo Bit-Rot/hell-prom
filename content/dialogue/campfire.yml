@@ -1,7 +1,7 @@
 id: campfire-lantern
 trigger: {on: camp}
 skippable: true
-cast: {left-inner: max, right-inner: riley}
+cast: {left: [max], right: [riley]}
 beats:
   - id: set-it-down
     type: line

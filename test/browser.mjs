@@ -529,9 +529,11 @@ async function openSpoils(kind) {
   await page.evaluate(async rewardKind => {
     // Set up a completed fight so this check only exercises the reward controls.
     const {Game} = await import(new URL('game.mjs',location.href).href);
+    const {dialogueAction} = await import(new URL('dialogue.mjs',location.href).href);
     const startBattle = Game.prototype.startBattle;
     Game.prototype.startBattle = function(key) {
       if (!startBattle.call(this,key)) return false;
+      dialogueAction(this,'dialogue-skip');
       this.battle.kind = rewardKind;
       for (const enemy of this.battle.enemies) enemy.hp = 0;
       this.clearBattleIfDone();

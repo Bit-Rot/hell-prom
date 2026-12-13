@@ -8,7 +8,7 @@ current beat, resolved path, and revealed history by scene and beat ID.
 id: check-the-handle
 trigger: {on: camp, when: [{party: riley}]}
 skippable: true
-cast: {left-inner: max, right-inner: riley}
+cast: {left: [max], right: [riley]}
 beats:
   - id: hold
     type: line
@@ -50,8 +50,12 @@ path through the scene.
   between phrases. A segment can pause in milliseconds before applying its
   `expressions`, changing `focus`, or playing `sound`. Use `focus: null` to
   clear emphasis. Choose from `neutral`, `happy`, `angry`, and `surprised`.
-  The cast uses `left-outer`, `left-inner`, `right-inner`, and `right-outer`.
   Expressions persist through the scene.
+- List the cast under `left` and `right`, from the screen edge toward the
+  center. The left side fits five characters, facing right. The right side
+  fits two, facing left. Put two party members on opposite sides for a
+  conversation, or put an enemy on the right using its enemy ID. Enemy
+  portraits use their existing encounter art and support focus cues.
 - For a random line, give each variant an `id`, optional `when`, and
   `segments`. Include an unconditional variant. The dialogue stream chooses
   once among eligible variants and the run saves its choice.
