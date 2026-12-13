@@ -78,8 +78,9 @@ Use the [character bios](characters/README.md) and the
 On each entry into a normal, elite, or event fight, the dialogue stream picks
 zero, one, or two speakers with chances of 20%, 40%, and 40% respectively.
 Bosses always pick two. The game draws distinct party members and picks one
-alternative per speaker. The save stores both picks at entry. Keep the three
-alternatives in the same order when editing their wording.
+alternative per speaker. These scenes stage the speakers on the left and
+reveal the enemies once the fight begins. The save stores both picks at
+entry. Keep the three alternatives in the same order when editing their wording.
 
 Write ordinary alternatives as strings. To let a specific alternative recall
 an earlier scene, give it `text`, `runTag`, and `taggedText` fields. The tagged

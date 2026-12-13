@@ -202,11 +202,8 @@ async function readCombatDialogue() {
       dialogue[id] = pool;
     }
   }
-  for (const [id, encounter] of Object.entries(eldritchEncounters)) {
+  for (const id of Object.keys(eldritchEncounters)) {
     if (!Object.hasOwn(dialogue, id)) throw new Error('Missing combat dialogue for ' + id);
-    for (const enemy of [...new Set(encounter.enemies)].slice(0, castLimits.right)) {
-      await access(new URL(portraitPath(enemy, 'neutral'), root));
-    }
   }
   return dialogue;
 }

@@ -1,4 +1,5 @@
 body:has(#dialogue:not([hidden])) { overflow: hidden; }
+body:has(#dialogue:not([hidden])) #room[data-phase="battle"] .enemies { visibility: hidden; }
 
 #dialogue {
   position: fixed;

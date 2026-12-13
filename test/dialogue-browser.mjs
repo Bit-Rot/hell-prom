@@ -166,10 +166,13 @@ async function shipped(browser, base, width, height) {
 
     await press('explore', '1,0');
     await beat('combat-parish-candlewater', 'max');
-    const enemy = overlay.locator('.dialogue-cast[data-side="right"] img[data-character="parish-wicklimpet"]');
-    await enemy.waitFor();
-    assert.match(await enemy.getAttribute('src'), /parish-wicklimpet\.webp$/);
-    assert.equal(await enemy.evaluate(image => new DOMMatrix(getComputedStyle(image).transform).a), -1);
+    const enemies = page.locator('#room .enemies');
+    const checkCombatCast = async speakers => {
+      assert.equal(await overlay.locator('.dialogue-cast[data-side="right"]').count(), 0);
+      assert.deepEqual((await plot()).map(([id]) => id), speakers);
+      assert.equal(await enemies.isVisible(), false);
+    };
+    await checkCombatCast(['max', 'candice']);
     assert.equal(await phase(page), 'battle');
     assert.equal(await page.locator('.turn-label').innerText(), 'Turn 1');
     await action(page, 'end-turn').evaluate(button => button.click());
@@ -183,6 +186,7 @@ async function shipped(browser, base, width, height) {
     assert.equal(await overlay.isVisible(), false);
     assert.equal(await phase(page), 'battle');
     assert.equal(await page.locator('.turn-label').innerText(), 'Turn 1');
+    assert.equal(await enemies.isVisible(), true);
     await press('end-turn');
     assert.equal(await page.locator('.turn-label').innerText(), 'Turn 2');
 
@@ -202,7 +206,7 @@ async function shipped(browser, base, width, height) {
     await beat(first.scene, first.beat);
     await revealDialogueLine(page);
     assert.equal(await revealed.textContent(), first.text);
-    assert.deepEqual((await plot()).map(([id]) => id), [...first.cast.left, ...first.cast.right]);
+    await checkCombatCast(first.cast.left);
     const panelBounds = await overlay.locator('.dialogue-panel').boundingBox();
     assert.ok(panelBounds.y > 0 && panelBounds.y + panelBounds.height <= height);
     await page.waitForFunction(() => [...document.querySelectorAll('#dialogue img')].every(img => img.complete && img.naturalWidth));
@@ -211,12 +215,14 @@ async function shipped(browser, base, width, height) {
     await press('continue-run');
     await beat(first.scene, first.beat);
     assert.equal(await revealed.textContent(), first.text);
+    await checkCombatCast(first.cast.left);
     await next();
     await beat(second.scene, second.beat);
     await revealDialogueLine(page);
     assert.equal(await revealed.textContent(), second.text);
     await next();
     assert.equal(await overlay.isVisible(), false);
+    assert.equal(await enemies.isVisible(), true);
     assert.equal(await page.locator('.turn-label').innerText(), 'Turn 1');
     assert.deepEqual(errors, []);
   } finally {

@@ -72,9 +72,6 @@ export const dialogueScenes = [
       "left": [
         "brock",
         "felix"
-      ],
-      "right": [
-        "parish-wicklimpet"
       ]
     },
     "beats": [

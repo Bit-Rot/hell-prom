@@ -59,15 +59,18 @@ test('dialogue validation rejects broken references, cues, cycles and missing fa
   invalid(choice, scene => { scene.cast['upper-left'] = 'felix'; }, /unknown field/);
   invalid(opening, scene => { scene.cast.left.push('parish-wicklimpet'); }, /cast left must list up to 5/);
   invalid(battle, scene => { scene.cast.right = ['missing-enemy']; }, /invalid cast/);
-  invalid(battle, scene => { scene.cast.right.push('brock'); }, /invalid cast/);
-  invalid(battle, scene => { scene.beats[1].segments[0].expressions['parish-wicklimpet'] = 'happy'; },
-    /uses its neutral encounter art/);
+  invalid(battle, scene => { scene.cast.right = ['brock']; }, /invalid cast/);
+  invalid(battle, scene => {
+    scene.cast.right = ['parish-wicklimpet'];
+    scene.beats[1].segments[0].expressions['parish-wicklimpet'] = 'happy';
+  }, /uses its neutral encounter art/);
 });
 
 test('the opening casts the five party members and encounters can name an enemy speaker', () => {
   assert.deepEqual(currentDialogue(start()).cast,
     {left:['candice','brock','riley','max','felix'], right:[]});
   const battle = structuredClone(dialogueScenes.find(scene => scene.trigger.on === 'battle'));
+  battle.cast.right = ['parish-wicklimpet'];
   battle.beats[2].speaker = 'parish-wicklimpet';
   const game = start('enemy-speaker', [validateScene(battle)]);
   assert.ok(game.startBattle('parish-candlewater'));
@@ -233,15 +236,14 @@ test('campaign traces contain dialogue steps and the CLI exposes eligible choice
 const combatRun = (seed, scenes = []) =>
   new Game(seededRandom(seed), undefined, undefined, undefined, {dialogueScenes:scenes, combatDialogue});
 
-test('every campaign fight can pick two different speakers commenting on its own opening formation', () => {
-  for (const [id, encounter] of Object.entries(eldritchEncounters)) {
+test('every campaign fight can pick two distinct speakers and stage them on the left', () => {
+  for (const id of Object.keys(eldritchEncounters)) {
     const game = combatRun(id);
     game.dialogueRng = () => .99;
     assert.ok(game.startBattle(id));
     const first = currentDialogue(game);
     assert.equal(first.scene, 'combat-' + id);
-    assert.deepEqual(first.cast.left, ['riley', 'felix']);
-    assert.deepEqual(first.cast.right, [...new Set(encounter.enemies)].slice(0, 2));
+    assert.deepEqual(first.cast, {left:['riley', 'felix'], right:[]});
     assert.equal(first.text, combatDialogue[id].riley[2]);
     assert.equal(game.endTurn(), false);
     advance(game);
@@ -333,6 +335,7 @@ test('Candlewater can recall the campfire in its Felix pool and old scripted sav
   const loaded = decodeRun(encodeRun(old));
   assert.equal(currentDialogue(loaded).scene, 'candlewater');
   assert.equal(currentDialogue(loaded).beat, 'heard');
+  assert.deepEqual(currentDialogue(loaded).cast, {left:['brock', 'felix'], right:[]});
 });
 
 test('new CLI traces record and replay random combat dialogue', () => {

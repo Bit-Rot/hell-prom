@@ -85,10 +85,9 @@ function combatScene(game, picks) {
       game.tags.hasRunTag(line.runTag) ? line.taggedText : line.text;
     beats.push({id:speaker, type:'line', speaker, segments:[{text}]});
   }
-  const enemies = game.battle.enemies.map(enemy => enemy.key);
   return {
     id:combatSceneId(encounter), trigger:{on:'battle', encounter}, skippable:true,
-    cast:{left:[...speakers], right:[...new Set(enemies)].slice(0, castLimits.right)}, beats,
+    cast:{left:[...speakers]}, beats,
   };
 }
 
