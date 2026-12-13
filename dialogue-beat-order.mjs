@@ -1,10 +1,11 @@
-export function enableBeatDrag(list, moveBeat) {
+export function enableBeatDrag(list, endTarget, moveBeat) {
   let drag;
 
   function markDropSlot() {
     const bounds = list.getBoundingClientRect();
     const {x,y,cards,from} = drag;
-    const withinList = x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom;
+    const bottom = endTarget.getBoundingClientRect().bottom;
+    const withinList = x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bottom;
     let slot = -1;
     if (withinList) {
       slot = cards.findIndex(card => {

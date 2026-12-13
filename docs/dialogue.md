@@ -90,8 +90,10 @@ beats:
     tag: heard-lantern-rattle
 ```
 
-Drag a beat by its handle to reorder it. Use the handle's Up and Down arrow
-keys or the move buttons for keyboard reordering. A line, narration, or grant can use
+Select a beat to open its fields. The other beats collapse to summaries. Drag
+a beat by its handle to reorder it. Use the handle's Up and Down arrow keys
+or the move buttons for keyboard reordering. Use **+** at the end of the list
+to pick a beat type and append it. A line, narration, or grant can use
 `next` to jump to a specific beat. The last beat falls through to the end.
 An `end` beat provides an explicit jump target. Jumps must form an acyclic
 path through the scene.

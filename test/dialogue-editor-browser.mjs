@@ -54,11 +54,25 @@ try {
     await page.getByRole('button',{name:'Run preview',exact:true}).click();
     await page.locator('#scene-order [data-winner]').getByText('Lantern and tape',{exact:false}).waitFor();
 
-    await editor.getByRole('combobox',{name:'New beat type'}).selectOption('narration');
-    await editor.getByRole('button',{name:'Add beat',exact:true}).click();
-    const nextBeat = editor.locator('[data-beat-id="narration-1"]');
+    const beats = editor.locator('.beat-list');
+    const adder = editor.locator('.beat-list + .beat-adder');
+    const addBeat = adder.getByRole('button',{name:'Add beat',exact:true});
+    assert.equal(await addBeat.innerText(),'+');
+    assert.equal(await beats.locator('.beat-toggle[aria-expanded="true"]').count(),1);
+    await addBeat.click();
+    await adder.getByRole('button',{name:'Narration',exact:true}).click();
+    const nextBeat = beats.locator('[data-beat-id="narration-1"]');
     await nextBeat.getByLabel('Text',{exact:true}).fill('The door is open.');
-    const firstBeat = editor.locator('[data-beat-id="line-1"]');
+    assert.equal(await beats.locator('[data-beat-id]').last().getAttribute('data-beat-id'),'narration-1');
+    const firstBeat = beats.locator('[data-beat-id="line-1"]');
+    const lineToggle = firstBeat.getByRole('button',{name:'Dialogue line · line-1',exact:true});
+    await lineToggle.click();
+    assert.equal(await lineToggle.getAttribute('aria-expanded'),'true');
+    assert.equal(await firstBeat.getByLabel('Text',{exact:true}).inputValue(),'I found the spare key.');
+    assert.equal(await nextBeat.getByRole('button',{name:'Narration · narration-1',exact:true})
+      .getAttribute('aria-expanded'),'false');
+    assert.equal(await nextBeat.getByLabel('Text',{exact:true}).count(),0);
+    assert.match(await nextBeat.locator('.beat-summary').innerText(),/The door is open/);
     const grab = nextBeat.getByRole('button',{name:'Drag beat narration-1'});
     await nextBeat.scrollIntoViewIfNeeded();
     await firstBeat.scrollIntoViewIfNeeded();
@@ -81,6 +95,7 @@ try {
     }
     const order = () => editor.locator('[data-beat-id]').evaluateAll(cards => cards.map(card => card.dataset.beatId));
     assert.deepEqual(await order(),['mark-scene-seen','narration-1','line-1']);
+    assert.equal(await lineToggle.getAttribute('aria-expanded'),'true');
     await page.getByRole('button',{name:'Preview selected scene',exact:true}).click();
     await preview.getByText('The door is open.',{exact:true}).waitFor();
     await page.reload();

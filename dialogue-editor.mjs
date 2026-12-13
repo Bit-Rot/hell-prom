@@ -53,6 +53,7 @@ let validationTimer;
 let preview;
 let loadProblem = '';
 let duplicateSource = null;
+const selectedBeatByScene = new Map();
 
 const updatePublisher = mountDialoguePublisher({
   getEdits:saveDraft,
@@ -305,36 +306,69 @@ function renderRoutes(card, scene, beat) {
   })));
 }
 
-function renderBeat(scene, beat, index) {
+function selectedBeat(scene) {
+  const selected = selectedBeatByScene.get(scene.id);
+  if (selected === null || scene.beats.some(beat => beat.id === selected)) return selected;
+  return (scene.beats.find(beat => ['line','narration','branch','choice'].includes(beat.type)) ?? scene.beats[0])?.id;
+}
+
+function focusBeat(root, id, control) {
+  [...root.querySelectorAll('[data-beat-id]')].find(card => card.dataset.beatId === id)
+    ?.querySelector(control)?.focus();
+}
+
+function renderBeat(scene, beat, index, active, selectBeat) {
   const canReorder = scene.beats.length > 1;
   const handle = el('button','⠿','beat-drag-handle');
   handle.type = 'button';
   handle.title = 'Drag or use the Up and Down arrow keys to reorder.';
   handle.setAttribute('aria-label','Drag beat ' + beat.id);
   handle.setAttribute('aria-keyshortcuts','ArrowUp ArrowDown');
-  const title = group('beat-title', ...(canReorder ? [handle] : []), el('h4', beatTypes[beat.type] + ' · ' + beat.id));
-  const card = group('beat', group('card-heading', title,listButtons(scene.beats,index,beat.id,canReorder)));
+
+  const label = beatTypes[beat.type] + ' · ' + beat.id;
+  const toggle = button('',() => selectBeat(active ? null : beat.id,beat.id),label);
+  toggle.className = 'beat-toggle';
+  toggle.setAttribute('aria-expanded',String(active));
+  toggle.setAttribute('aria-controls','beat-fields-' + beat.id);
+  const summary = beat.segments?.[0]?.text ?? beat.variants?.[0]?.segments?.[0]?.text ??
+    beat.options?.[0]?.text ?? beat.tag;
+  const text = el('span',undefined,'beat-label');
+  text.append(el('span',label,'beat-label-text'));
+  if (!active && summary) text.append(el('small',summary,'beat-summary'));
+  toggle.append(text);
+
+  const title = el('h4',undefined,'beat-heading');
+  title.append(toggle);
+  const fields = group('beat-fields');
+  fields.id = 'beat-fields-' + beat.id;
+  fields.hidden = !active;
+  const header = group('beat-header',...(canReorder ? [handle] : []),title);
+  const card = group('beat scene-beat',header,fields);
   card.dataset.beatId = beat.id;
-  if (beat.type === 'line') card.append(select('Speaker', beat.speaker, castIds(scene).map(id => [id, nameOf(id)]),
+  card.toggleAttribute('data-beat-active',active);
+  if (!active) return card;
+  header.append(listButtons(scene.beats,index,beat.id,canReorder));
+
+  if (beat.type === 'line') fields.append(select('Speaker', beat.speaker, castIds(scene).map(id => [id, nameOf(id)]),
     id => { beat.speaker = id; }));
   if (beat.segments) {
-    card.append(renderSegments(beat.segments, scene), button('Add random variant', () => structure(() => {
+    fields.append(renderSegments(beat.segments, scene), button('Add random variant', () => structure(() => {
       beat.variants = [{id:'variant-1', segments:beat.segments}, {id:'variant-2', segments:[{text:''}]}];
       delete beat.segments;
     })));
   } else if (beat.variants) {
     for (const [position, variant] of beat.variants.entries()) {
-      card.append(group('option-row', el('h4', variant.id), conditions(variant), renderSegments(variant.segments, scene),
+      fields.append(group('option-row', el('h4', variant.id), conditions(variant), renderSegments(variant.segments, scene),
         listButtons(beat.variants, position, variant.id, beat.variants.length > 1)));
     }
-    card.append(button('Add random variant', () => structure(() => {
+    fields.append(button('Add random variant', () => structure(() => {
       beat.variants.push({id:nextId('variant', beat.variants), segments:[{text:''}]});
     })));
   }
-  if (['choice','branch'].includes(beat.type)) renderRoutes(card, scene, beat);
-  if (beat.type === 'grant') card.append(field('Run tag to grant', beat.tag, value => { beat.tag = normalizeSceneTag(value.trim()); }, withTags));
+  if (['choice','branch'].includes(beat.type)) renderRoutes(fields, scene, beat);
+  if (beat.type === 'grant') fields.append(field('Run tag to grant', beat.tag, value => { beat.tag = normalizeSceneTag(value.trim()); }, withTags));
   if (['line','narration','grant'].includes(beat.type)) {
-    card.append(destination('After this beat', beat.next, scene, beat, value => optional(beat, 'next', value), true));
+    fields.append(destination('After this beat', beat.next, scene, beat, value => optional(beat, 'next', value), true));
   }
   return card;
 }
@@ -353,6 +387,44 @@ function addBeat(scene, type) {
     }
     scene.beats.push(beat, end);
   } else scene.beats.push(beat);
+  return beat;
+}
+
+function renderBeatAdder(scene, root) {
+  const types = group('beat-types',...Object.entries(beatTypes).map(([type,label]) =>
+    button(label,() => {
+      let id;
+      structure(() => {
+        id = addBeat(scene,type).id;
+        selectedBeatByScene.set(scene.id,id);
+      });
+      focusBeat(root,id,'.beat-toggle');
+    })));
+  types.id = 'new-beat-types';
+  types.hidden = true;
+  types.setAttribute('role','group');
+  types.setAttribute('aria-label','Beat type');
+
+  const add = button('+',() => setOpen(types.hidden),'Add beat');
+  add.className = 'beat-add-placeholder';
+  add.title = 'Add beat';
+  add.setAttribute('aria-controls',types.id);
+  add.setAttribute('aria-expanded','false');
+
+  function setOpen(open) {
+    types.hidden = !open;
+    add.setAttribute('aria-expanded',String(open));
+    if (open) types.querySelector('button').focus();
+    else add.focus();
+  }
+
+  const adder = group('beat-adder',add,types);
+  adder.addEventListener('keydown',event => {
+    if (event.key !== 'Escape' || types.hidden) return;
+    event.stopPropagation();
+    setOpen(false);
+  });
+  return adder;
 }
 
 function renderScene(scene, root) {
@@ -394,24 +466,24 @@ function renderScene(scene, root) {
     settings.append(button('Play once per run',() => structure(() => Object.assign(scene,oncePerRun(scene)))));
   }
   root.append(settings);
-  const add = el('select');
-  add.setAttribute('aria-label', 'New beat type');
-  for (const [key, display] of Object.entries(beatTypes)) {
-    const option = el('option', display);
-    option.value = key;
-    add.append(option);
-  }
-  const beats = group('beat-list',...scene.beats.map((beat,index) => renderBeat(scene,beat,index)));
-  enableBeatDrag(beats,(from,to) => {
+  const active = selectedBeat(scene);
+  const selectBeat = (id, focusedId) => {
+    selectedBeatByScene.set(scene.id,id);
+    renderEditor();
+    focusBeat(root,focusedId,'.beat-toggle');
+  };
+  const beats = group('beat-list',...scene.beats.map((beat,index) =>
+    renderBeat(scene,beat,index,beat.id === active,selectBeat)));
+  const adder = renderBeatAdder(scene,root);
+  enableBeatDrag(beats,adder,(from,to) => {
     const moved = scene.beats[from];
     structure(() => {
       scene.beats.splice(from,1);
       scene.beats.splice(to,0,moved);
     });
-    [...root.querySelectorAll('[data-beat-id]')].find(card => card.dataset.beatId === moved.id)
-      ?.querySelector('.beat-drag-handle').focus({preventScroll:true});
+    focusBeat(root,moved.id,'.beat-drag-handle');
   });
-  root.append(heading('Beats',group('inline',add,button('Add beat',() => structure(() => addBeat(scene,add.value))))),beats);
+  root.append(heading('Beats'),beats,adder);
 }
 
 function renderCombat(id, root) {

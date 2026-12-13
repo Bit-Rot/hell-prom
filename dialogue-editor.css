@@ -125,7 +125,6 @@ footer { padding: 1rem clamp(1rem, 3vw, 2.25rem); border-top: 1px solid var(--bo
 .preview-right img { transform: scaleX(-1); }
 .draft-actions { display: flex; justify-content: flex-end; margin-bottom: .65rem; }
 .context .inline button { font-size: .84rem; }
-.section-head .inline > select { width: auto; max-width: 100%; }
 #scene-order { max-height: 12rem; }
 #publish-dialog {
   width: min(34rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem);
@@ -175,7 +174,25 @@ footer { padding: 1rem clamp(1rem, 3vw, 2.25rem); border-top: 1px solid var(--bo
   .review-values { grid-template-columns: 1fr; }
 }
 
-.beat-title { display: flex; align-items: center; gap: .55rem; min-width: 0; }
+.scene-beat { padding: .4rem .65rem; }
+.scene-beat:not([data-beat-active]) { border-left: 1px solid var(--border); }
+.beat-header { display: flex; align-items: center; gap: .4rem; }
+.beat-heading { flex: 1; min-width: 0; }
+.beat-toggle {
+  display: flex; justify-content: space-between; width: 100%; text-align: left;
+  border-color: transparent; background: transparent; color: var(--accent); padding: .35rem .45rem;
+}
+.beat-toggle::after { content: "▸"; flex: none; }
+.beat-toggle[aria-expanded="true"]::after { content: "▾"; }
+.beat-label { display: grid; min-width: 0; }
+.beat-label-text, .beat-summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.beat-summary { margin-top: .16rem; color: var(--muted); font-size: .78rem; font-weight: normal; }
+.beat-fields { display: grid; gap: .65rem; padding: .25rem .3rem .5rem; }
+.beat-add-placeholder {
+  width: 100%; min-height: 48px; border-style: dashed; border-color: #8967a0;
+  color: var(--accent); background: transparent; font-size: 1.5rem; font-weight: 500;
+}
+.beat-types { display: flex; flex-wrap: wrap; gap: .45rem; padding: .65rem 0 0; }
 .beat-drag-handle { cursor: grab; touch-action: none; user-select: none; min-width: 36px; font-size: 1.3rem; }
 .beat-drag-handle:active { cursor: grabbing; }
 .beat[data-beat-dragging] { opacity: .55; }
