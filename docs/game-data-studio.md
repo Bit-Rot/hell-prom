@@ -12,7 +12,8 @@ enemies, events, scripted scenes, and Combat Banter. Drag a formation slot by
 its handle to set the combat order, or focus the handle and use Up and Down.
 Each slot has an **×** to remove it and a link to the selected enemy. Character
 forms link to biographies and pair unlocks. The enemy editor shows what each
-starting effect does while you choose it.
+starting effect does while you choose it. Open **Game Settings** to edit
+campaign balance, progression, rewards, and shop settings.
 
 Use **Upload portrait** to choose an image from your device. The editor previews
 it and saves it with the draft, including in exported edits. It converts the
@@ -49,8 +50,8 @@ Under **Victory tags**, use **+** to add the run tags a win grants. Other
 encounters and dialogue can use those tags immediately, including in final
 victory dialogue.
 
-**Story links** on an encounter or event shows a top-to-bottom graph of the
-current draft. Branches can rejoin at a single record. Follow a record link to
+**Story links** on encounters, events, dialogue scenes, and Combat Banter shows
+a top-to-bottom graph of the current draft. Branches can rejoin at a single record. Follow a record link to
 center the graph on it, or choose **Show more steps** to see more of its
 connections. Expand a connection label to see the choice, outcome, or tag
 behind it. A choice can start a fight directly. A tag can make another record

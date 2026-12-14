@@ -29,6 +29,27 @@ test('story links trace alternative sources, blocked conditions and direct fight
   assert.equal(answer.record.retired,true);
 });
 
+test('Combat Banter links its encounter and callback tag sources even when the scripted scene can take priority', () => {
+  const fight = {id:'example',name:'Example',tier:'easy',act:1};
+  const script = {id:'script',trigger:{on:'battle',encounter:fight.id},beats:[]};
+  const camp = {id:'camp',trigger:{on:'camp'},beats:[{type:'grant',tag:'heard'}]};
+  const snapshot = {
+    gameData:{events:{},characters:{brock:{name:'Brock'}}},
+    enemyData:{encounters:[fight]},scenes:[script,camp],
+    combatDialogue:{example:{brock:[{text:'Hello',runTag:'heard',taggedText:'Welcome back'}]}},
+  };
+  const nodes = buildStoryLinks(snapshot);
+  const banter = nodes.get('combat/example');
+  assert.equal(banter.record.name,'Example Combat Banter');
+  assert.equal(banter.before.get('encounters/example')[0].kind,'Fallback dialogue');
+  assert.equal(banter.before.get('scenes/camp')[0].kind,'Checks during dialogue');
+  assert.match(banter.before.get('scenes/camp')[0].reason,/Brock · Banter line 1/);
+  assert.equal(nodes.get('scenes/script').before.get('encounters/example')[0].kind,'Can play at battle start');
+  const empty = buildStoryLinks({...snapshot,combatDialogue:{}},{id:fight.id,encounter:fight});
+  assert.equal(empty.get('combat/example').record.retired,true);
+  assert.ok(empty.get('combat/example').before.has('encounters/example'));
+});
+
 test('story layout forks, rejoins once, and keeps a blocking return out of the forward rows', () => {
   const nodes = new Map(['start','left','right','join','end'].map(key => [key,{before:new Map(),after:new Map()}]));
   const add = (from,to,kind = 'Can appear later') => {

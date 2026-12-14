@@ -123,6 +123,9 @@ async function editMoves(page,editor,width) {
 async function checkRoutes(page,editor,width,height) {
   const banterURL = page.url();
   assert.equal(new URL(banterURL).search,'?section=combat-banter&record=parish-candlewater');
+  const story = editor.locator('#story-links');
+  await story.locator('[data-story-node="combat/parish-candlewater"]').getByText('You are here').waitFor();
+  await story.locator('[data-story-node="encounters/parish-candlewater"] a').waitFor();
   const encounterLink = editor.getByRole('link',{name:'Open encounter',exact:true});
   await encounterLink.click();
   const encounterURL = page.url();
@@ -137,6 +140,14 @@ async function checkRoutes(page,editor,width,height) {
   const sceneURL = page.url();
   assert.equal(new URL(sceneURL).search,'?section=dialogue&record=candlewater');
   await editor.getByRole('heading',{name:'Scene settings',exact:true}).waitFor();
+  await story.locator('[data-story-node="scenes/candlewater"]').getByText('You are here').waitFor();
+  const camp = story.locator('[data-story-node="scenes/camp-lantern-and-tape"] a').first();
+  await camp.click();
+  await page.waitForURL(/section=dialogue&record=camp-lantern-and-tape/);
+  await story.locator('[data-story-node="scenes/camp-lantern-and-tape"]').getByText('You are here').waitFor();
+  await story.locator('[data-story-node="scenes/candlewater"] a').first().waitFor();
+  await page.goBack();
+  await page.waitForURL(sceneURL);
   await page.goBack();
   await page.waitForURL(encounterURL);
   await scene.waitFor();
@@ -171,6 +182,8 @@ async function checkRoutes(page,editor,width,height) {
 
   await banter.click();
   await page.waitForURL(banterURL);
+  await story.locator('[data-story-node="combat/parish-candlewater"]').getByText('You are here').waitFor();
+  await story.locator('[data-story-node="scenes/candlewater"] a').first().waitFor();
   if (evidence) await page.screenshot({path:join(evidence,'banter-' + width + '.png')});
 }
 
@@ -376,7 +389,8 @@ async function exercise(width,height) {
   await field('Description').fill('Studio relic description.');
   await record('Frozen');
   await field('Description').fill('Studio status description.');
-  await section('Events & balance');
+  await section('Events');
+  assert.equal(await page.locator('#library-items').getByRole('link',{name:'Campaign',exact:true}).count(),0);
   await record('The Toll Furnace');
   await field('Event text').fill('Studio event text.');
   assert.equal(await editor.getByRole('button',{name:'Add choice',exact:true}).innerText(),'+');
@@ -397,9 +411,14 @@ async function exercise(width,height) {
   await eventAvailability.getByLabel('Tag',{exact:true}).fill('studio-defeated-the-warden');
   await story.getByText('Blocked when tag is present',{exact:true}).waitFor();
   if (evidence) await story.screenshot({path:join(evidence,'story-links-' + width + '.png')});
+  await section('Game Settings');
   await record('Campaign');
+  await page.waitForURL(/section=game-settings&record=campaign/);
   await field('Base HP').fill('49');
 
+  await page.goto(new URL('editor.html?section=balance&record=campaign',base).href);
+  await page.waitForURL(/section=game-settings&record=campaign/);
+  assert.equal(await field('Base HP').inputValue(),'49');
   await page.reload();
   await page.getByText('9 draft items saved',{exact:true}).waitFor();
   await section('Encounters');

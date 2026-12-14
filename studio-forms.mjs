@@ -14,7 +14,7 @@ import {preparePortraitUpload, studioPortraitSource} from './studio-portraits.mj
 export const sectionGroups = {
   enemies:['enemies'], encounters:['encounters'], characters:['characters','pairs','party'],
   cards:['cards','relics','statuses','enemyEffects','playerDebuffs','obstructions'],
-  events:['events','balance'],
+  events:['events'], 'game-settings':['balance'],
 };
 
 const newDrafts = {
@@ -26,7 +26,7 @@ const newDrafts = {
 export const newRecord = (section,id,name = labelOf(id)) => newDrafts[section](id,name);
 
 export function displayName(snapshot, section, id, record = recordsIn(snapshot,section)[id]) {
-  if (section === 'combat') return snapshot.enemyData.encounters.find(fight => fight.id === id)?.name ?? labelOf(id);
+  if (section === 'combat') return record?.name ?? snapshot.enemyData.encounters.find(fight => fight.id === id)?.name ?? labelOf(id);
   if (section === 'scenes') return record?.name ?? sceneTitleFromId(id);
   if (!record) return labelOf(id);
   if (section === 'pairs') return record.ids.map(key => snapshot.gameData.characters[key].name).join(' & ');

@@ -8,14 +8,27 @@ const keyOf = (section,id) => section + '/' + id;
 const isText = value => typeof value === 'string' && Boolean(value.trim());
 const list = value => Array.isArray(value) ? value : [];
 
-export function buildStoryLinks(snapshot) {
+export function buildStoryLinks(snapshot,openCombat) {
   const nodes = new Map();
   const grants = new Map();
+  function add(section,id,record) {
+    const key = keyOf(section,id);
+    nodes.set(key,{key,section,id,record,requires:[],grants:[],before:new Map(),after:new Map()});
+  }
   for (const section of sections) {
     for (const [id,record] of Object.entries(recordsIn(snapshot,section))) {
-      const key = keyOf(section,id);
-      nodes.set(key,{key,section,id,record,requires:[],grants:[],before:new Map(),after:new Map()});
+      add(section,id,record);
     }
+  }
+
+  const pools = snapshot.combatDialogue ?? {};
+  for (const id of new Set([...Object.keys(pools),...(openCombat ? [openCombat.id] : [])])) {
+    const encounter = nodes.get(keyOf('encounters',id))?.record ??
+      (id === openCombat?.id ? openCombat.encounter : undefined);
+    if (encounter) add('combat',id,{
+      ...encounter,name:(encounter.name || 'Untitled encounter') + ' Combat Banter',
+      retired:encounter.retired || !pools[id],
+    });
   }
 
   function connect(from,to,kind,reason) {
@@ -28,11 +41,11 @@ export function buildStoryLinks(snapshot) {
     }
   }
 
-  function read(node,conditions,context) {
+  function read(node,conditions,context,duringDialogue = false) {
     for (const condition of list(conditions)) {
       for (const [kind,tag] of Object.entries(condition ?? {})) {
         if (Object.hasOwn(tagConditionTypes,kind) && isText(tag)) {
-          node.requires.push({kind,tag:normalizeSceneTag(tag),context,sources:[]});
+          node.requires.push({kind,tag:normalizeSceneTag(tag),context,duringDialogue,sources:[]});
         }
       }
     }
@@ -75,6 +88,15 @@ export function buildStoryLinks(snapshot) {
     } else if (section === 'encounters') {
       read(node,record.when,'Availability');
       grant(node,record.grantRunTags,'Victory');
+    } else if (section === 'combat') {
+      const encounter = nodes.get(keyOf('encounters',id));
+      if (encounter) connect(encounter,node,'Fallback dialogue','Can play when no scripted battle scene matches');
+      for (const [speaker,lines] of Object.entries(pools[id] ?? {})) {
+        const name = snapshot.gameData.characters?.[speaker]?.name ?? speaker;
+        for (const [index,line] of lines.entries()) {
+          if (line?.runTag) read(node,[{runTag:line.runTag}],name + ' · Banter line ' + (index + 1),true);
+        }
+      }
     } else {
       read(node,record.trigger.when,'Scene trigger');
       const fight = record.trigger.on === 'battle' && nodes.get(keyOf('encounters',record.trigger.encounter));
@@ -83,7 +105,7 @@ export function buildStoryLinks(snapshot) {
         const position = 'Beat ' + (index + 1);
         if (beat.type === 'grant') grant(node,[beat.tag],position + ' · Grant');
         for (const entry of [...list(beat.branches),...list(beat.options),...list(beat.variants)]) {
-          read(node,entry?.when,entry?.text ? position + ' · ' + entry.text : position);
+          read(node,entry?.when,entry?.text ? position + ' · ' + entry.text : position,true);
         }
       }
     }
@@ -95,7 +117,7 @@ export function buildStoryLinks(snapshot) {
       if (!['runTag','notRunTag'].includes(check.kind)) continue;
       for (const {node:source,fact} of grants.get(check.tag) ?? []) {
         check.sources.push(source.key);
-        const kind = check.context.startsWith('Beat ') ? 'Checks during dialogue' :
+        const kind = check.duringDialogue ? 'Checks during dialogue' :
           check.kind === 'runTag' ? 'Can appear later' : 'Blocked when tag is present';
         connect(source,node,kind,fact.context + ' grants ' + check.tag + ' · ' +
           check.context + ' · ' + tagConditionTypes[check.kind]);

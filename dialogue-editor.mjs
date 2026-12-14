@@ -100,8 +100,10 @@ function button(text, action, label = '', disabled = false) {
   return node;
 }
 
+const sectionRoutes = {scenes:'dialogue',combat:'combat-banter',balance:'game-settings'};
+
 function routeHref(section,id) {
-  const group = section === 'scenes' ? 'dialogue' : section === 'combat' ? 'combat-banter' : section;
+  const group = sectionRoutes[section] ?? section;
   const params = new URLSearchParams({section:group});
   if (id) params.set('record',id);
   return '?' + params;
@@ -123,7 +125,7 @@ function libraryFor(section) {
 function readLocation(url) {
   const params = url.searchParams;
   const group = params.get('section');
-  const section = group === 'dialogue' ? 'scenes' : group === 'combat-banter' ? 'combat' : group;
+  const section = Object.keys(sectionRoutes).find(key => sectionRoutes[key] === group) ?? group;
   if (libraryFor(section)) return {section,id:params.get('record') || undefined};
   const legacyEnemy = params.get('enemy');
   return legacyEnemy ? {section:'enemies',id:legacyEnemy} : {section:'scenes',id:'run-opening'};
@@ -651,11 +653,14 @@ const forms = makeStudioForms({snapshot:() => draft,el,group,hint,button,removeB
 function refreshStoryPanel() {
   const panel = $('story-links');
   if (!panel) return;
-  renderStoryLinks(panel,buildStoryLinks(draft),selectedSection(),selected,{
+  const section = selectedSection();
+  const combat = section === 'combat' ? {id:selected,encounter:draftEncounters()[selected]} : undefined;
+  renderStoryLinks(panel,buildStoryLinks(draft,combat),section,selected,{
     el,group,hint,recordLink,
     nameOf:(section,id,record) => displayName(draft,section,id,record),
     contextOf:(section,record) => {
       if (section === 'scenes') return triggers[record.trigger.on] ?? 'Dialogue scene';
+      if (section === 'combat') return 'Fallback dialogue · Act ' + record.act;
       const kind = section === 'events' ? '? Event' : record.tier ? encounterTierLabel(record.tier) + ' encounter' : 'Encounter';
       return [kind,record.act ? 'Act ' + record.act : 'Any act'].join(' · ');
     },
@@ -668,11 +673,12 @@ function renderEditor() {
   root.replaceChildren();
   const records = recordsIn(draft,selectedSection());
   const record = Object.hasOwn(records,selected) ? records[selected] : undefined;
-  if (library === 'combat' && Object.hasOwn(draftEncounters(),selected)) renderCombat(selected,root);
+  const combatEncounter = library === 'combat' && Object.hasOwn(draftEncounters(),selected);
+  if (combatEncounter) renderCombat(selected,root);
   else if (!record) root.append(hint(selected ? 'This record is unavailable in this catalogue.' : 'Select a record to edit.'));
   else if (library === 'scene') renderScene(record,root);
   else forms.render(selectedSection(),selected,root);
-  if (record && ['encounters','events'].includes(selectedSection())) {
+  if (combatEncounter || record && ['encounters','events','scenes'].includes(selectedSection())) {
     const panel = group('settings studio-block story-links');
     panel.id = 'story-links';
     root.querySelector('h2').after(panel);
