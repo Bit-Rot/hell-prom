@@ -124,8 +124,20 @@ async function checkRoutes(page,editor,width,height) {
   const banterURL = page.url();
   assert.equal(new URL(banterURL).search,'?section=combat-banter&record=parish-candlewater');
   const story = editor.locator('#story-links');
-  await story.locator('[data-story-node="combat/parish-candlewater"]').getByText('You are here').waitFor();
-  await story.locator('[data-story-node="encounters/parish-candlewater"] a').waitFor();
+  const activeBanter = story.locator('[data-story-node="combat/parish-candlewater"].story-current');
+  const encounterNode = story.locator('[data-story-node="encounters/parish-candlewater"]');
+  await activeBanter.waitFor();
+  await encounterNode.getByRole('link',{name:'Candlewater',exact:true}).waitFor();
+  assert.equal(await activeBanter.getAttribute('aria-current'),'true');
+  assert.equal(await activeBanter.getAttribute('data-story-kind'),'dialogue');
+  assert.equal(await activeBanter.locator('.story-icon').textContent(),'💬');
+  assert.equal(await page.evaluate(async () =>
+    (await document.fonts.load('400 1em "Story Emoji"','💬⚔️❓')).some(face => face.status === 'loaded')),true);
+  assert.equal(await encounterNode.getAttribute('data-story-kind'),'encounter');
+  assert.equal(await encounterNode.locator('.story-icon').textContent(),'⚔️');
+  assert.notEqual(await activeBanter.evaluate(node => getComputedStyle(node).backgroundColor),
+    await encounterNode.evaluate(node => getComputedStyle(node).backgroundColor));
+  assert.equal(await story.getByText('You are here',{exact:true}).count(),0);
   const encounterLink = editor.getByRole('link',{name:'Open encounter',exact:true});
   await encounterLink.click();
   const encounterURL = page.url();
@@ -140,11 +152,11 @@ async function checkRoutes(page,editor,width,height) {
   const sceneURL = page.url();
   assert.equal(new URL(sceneURL).search,'?section=dialogue&record=candlewater');
   await editor.getByRole('heading',{name:'Scene settings',exact:true}).waitFor();
-  await story.locator('[data-story-node="scenes/candlewater"]').getByText('You are here').waitFor();
+  await story.locator('[data-story-node="scenes/candlewater"].story-current').waitFor();
   const camp = story.locator('[data-story-node="scenes/camp-lantern-and-tape"] a').first();
   await camp.click();
   await page.waitForURL(/section=dialogue&record=camp-lantern-and-tape/);
-  await story.locator('[data-story-node="scenes/camp-lantern-and-tape"]').getByText('You are here').waitFor();
+  await story.locator('[data-story-node="scenes/camp-lantern-and-tape"].story-current').waitFor();
   await story.locator('[data-story-node="scenes/candlewater"] a').first().waitFor();
   await page.goBack();
   await page.waitForURL(sceneURL);
@@ -182,7 +194,7 @@ async function checkRoutes(page,editor,width,height) {
 
   await banter.click();
   await page.waitForURL(banterURL);
-  await story.locator('[data-story-node="combat/parish-candlewater"]').getByText('You are here').waitFor();
+  await story.locator('[data-story-node="combat/parish-candlewater"].story-current').waitFor();
   await story.locator('[data-story-node="scenes/candlewater"] a').first().waitFor();
   if (evidence) await page.screenshot({path:join(evidence,'banter-' + width + '.png')});
 }
@@ -510,6 +522,8 @@ async function exerciseStoryGraph(width) {
   }),true);
   const convergence = story.locator('[data-story-node="events/graph-join"]');
   assert.equal(await convergence.locator('.story-reason').count(),2);
+  assert.equal(await convergence.getAttribute('data-story-kind'),'event');
+  assert.equal(await convergence.locator('.story-icon').textContent(),'❓');
   await page.waitForFunction(() => {
     const canvas = document.querySelector('.story-lines');
     return canvas && canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data
@@ -522,9 +536,9 @@ async function exerciseStoryGraph(width) {
   if (evidence) await story.screenshot({path:join(evidence,'branching-story-' + width + '.png')});
   await convergence.getByRole('link',{name:'Find the Courier',exact:true}).click();
   await page.waitForURL(/record=graph-join/);
-  await convergence.getByText('You are here',{exact:true}).waitFor();
+  await story.locator('[data-story-node="events/graph-join"].story-current').waitFor();
   await page.goBack();
-  await story.locator('[data-story-node="events/graph-source"]').getByText('You are here',{exact:true}).waitFor();
+  await story.locator('[data-story-node="events/graph-source"].story-current').waitFor();
   await page.close();
 }
 

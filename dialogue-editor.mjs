@@ -661,7 +661,7 @@ function refreshStoryPanel() {
     contextOf:(section,record) => {
       if (section === 'scenes') return triggers[record.trigger.on] ?? 'Dialogue scene';
       if (section === 'combat') return 'Fallback dialogue · Act ' + record.act;
-      const kind = section === 'events' ? '? Event' : record.tier ? encounterTierLabel(record.tier) + ' encounter' : 'Encounter';
+      const kind = section === 'events' ? 'Event' : record.tier ? encounterTierLabel(record.tier) + ' encounter' : 'Encounter';
       return [kind,record.act ? 'Act ' + record.act : 'Any act'].join(' · ');
     },
   });

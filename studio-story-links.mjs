@@ -4,6 +4,13 @@ import {layoutStoryGraph,drawStoryConnections} from './studio-story-graph.mjs';
 import {recordsIn} from './studio-draft.mjs';
 
 const sections = ['events','encounters','scenes'];
+const dialogueStyle = ['dialogue','💬'];
+const nodeStyles = {
+  events:['event','❓'],
+  encounters:['encounter','⚔️'],
+  scenes:dialogueStyle,
+  combat:dialogueStyle,
+};
 const keyOf = (section,id) => section + '/' + id;
 const isText = value => typeof value === 'string' && Boolean(value.trim());
 const list = value => Array.isArray(value) ? value : [];
@@ -159,10 +166,16 @@ export function renderStoryLinks(panel,nodes,section,id,ui) {
   function cardFor(node) {
     const focused = node === current;
     const label = [contextOf(node.section,node.record),node.record.retired && 'Disabled'].filter(Boolean).join(' · ');
-    const title = focused ? el('strong',name(node)) : recordLink(name(node),node.section,node.id,'');
-    const card = group('story-card' + (focused ? ' story-current' : ''),
-      ...(focused ? [el('small','You are here','story-here')] : []),title,el('small',label));
+    const [kind,emoji] = nodeStyles[node.section] ?? ['other','🔗'];
+    const icon = el('span',emoji,'story-icon');
+    icon.setAttribute('aria-hidden','true');
+    const title = focused ? el('strong') : recordLink('',node.section,node.id,'');
+    title.className = 'story-title';
+    title.append(icon,el('span',name(node)));
+    const card = group('story-card' + (focused ? ' story-current' : ''),title,el('small',label));
+    if (focused) card.setAttribute('aria-current','true');
     card.dataset.storyNode = node.key;
+    card.dataset.storyKind = kind;
     for (const {from,reasons,returns} of links.filter(link => link.to === node.key)) {
       const details = el('details',undefined,'story-reason');
       details.dataset.connection = from + '→' + node.key;

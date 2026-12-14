@@ -296,14 +296,41 @@ footer { padding: 1rem clamp(1rem, 3vw, 2.25rem); border-top: 1px solid var(--bo
 .story-row { display: flex; justify-content: center; align-items: stretch; gap: var(--story-gap); }
 .story-card {
   position: relative; display: grid; align-content: start; gap: .26rem; width: var(--story-card-width); flex: 0 0 var(--story-card-width);
-  padding: .6rem .65rem; background: #292132; border: 1px solid #6c5979;
-  border-radius: 8px; overflow-wrap: anywhere;
+  padding: .6rem .65rem; background: var(--node-background, #282932);
+  border: 1px solid var(--node-border, #787b8c); border-radius: 8px; overflow-wrap: anywhere;
 }
-.story-current { background: #372641; border-color: #ddb0ff; box-shadow: 0 0 0 2px #9870ad55; }
-.story-card a, .story-here { color: var(--accent); }
-.story-card a { width: fit-content; text-underline-offset: .16em; }
-.story-card small:not(.story-here), .story-facts small { color: var(--muted); }
-.story-here { font-weight: 700; }
+.story-card[data-story-kind="dialogue"] {
+  --node-background: #182d40; --node-border: #527fa7;
+  --node-title: #b1d9ff; --node-current: #213d58;
+}
+.story-card[data-story-kind="encounter"] {
+  --node-background: #33251f; --node-border: #ab7853;
+  --node-title: #ffd0a6; --node-current: #4a3328;
+}
+.story-card[data-story-kind="event"] {
+  --node-background: #2d223c; --node-border: #8b70ad;
+  --node-title: #e0c6ff; --node-current: #3f2c54;
+}
+.story-current {
+  background: var(--node-current, #343641); border-color: var(--node-title, #e1e3ee);
+  box-shadow: 0 0 0 2px var(--node-border, #787b8c);
+}
+.story-title {
+  display: flex; align-items: baseline; gap: .32rem;
+  color: var(--node-title, #e1e3ee); width: fit-content; text-decoration: none;
+}
+a.story-title > span:last-child { text-decoration: underline; text-underline-offset: .16em; }
+@font-face {
+  font-family: "Story Emoji";
+  src: url("./assets/story-emoji.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+.story-icon {
+  flex: none; font-family: "Story Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; font-weight: 400;
+}
+.story-card small, .story-facts small { color: var(--muted); }
 .story-reason { border-top: 1px solid #574663; padding-top: .28rem; font-size: .77rem; }
 .story-reason summary, .story-facts summary { cursor: pointer; }
 .story-reason summary small, .story-reason-detail, .story-facts small { display: block; margin-top: .14rem; }
