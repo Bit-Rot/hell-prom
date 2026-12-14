@@ -5,6 +5,7 @@ import {eventsById} from '../content.mjs';
 import {encounters} from '../encounters.mjs';
 import {Game,seededRandom} from '../game.mjs';
 import {decodeRun,encodeRun} from '../run-storage.mjs';
+import {layoutStoryGraph} from '../studio-story-graph.mjs';
 import {buildStoryLinks} from '../studio-story-links.mjs';
 
 test('story links trace alternative sources, blocked conditions and direct fights across record types', () => {
@@ -26,6 +27,29 @@ test('story links trace alternative sources, blocked conditions and direct fight
   assert.deepEqual(question.before.get(fight.key).map(edge => edge.kind),['Can appear later']);
   assert.deepEqual(answer.requires.find(check => check.kind === 'permanentTag').sources,[]);
   assert.equal(answer.record.retired,true);
+});
+
+test('story layout forks, rejoins once, and keeps a blocking return out of the forward rows', () => {
+  const nodes = new Map(['start','left','right','join','end'].map(key => [key,{before:new Map(),after:new Map()}]));
+  const add = (from,to,kind = 'Can appear later') => {
+    const reasons = [{kind,reason:'Test link'}];
+    nodes.get(from).after.set(to,reasons);
+    nodes.get(to).before.set(from,reasons);
+  };
+  add('start','left');
+  add('start','right');
+  add('left','join');
+  add('right','join');
+  add('join','end');
+  const local = layoutStoryGraph(nodes,'start',2,(a,b) => a.localeCompare(b));
+  assert.deepEqual(local.rows,[['start'],['left','right'],['join']]);
+  assert.equal(local.more,true);
+
+  add('join','start','Blocked when tag is present');
+  const expanded = layoutStoryGraph(nodes,'join',4,(a,b) => a.localeCompare(b));
+  assert.deepEqual(expanded.rows,[['start'],['left','right'],['join'],['end']]);
+  assert.deepEqual(expanded.links.filter(link => link.returns).map(({from,to}) => [from,to]),[['join','start']]);
+  assert.equal(expanded.more,false);
 });
 
 test('event choice and victory tags enable the next draw and survive pending-choice and combat saves', () => {

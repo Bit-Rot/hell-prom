@@ -14,7 +14,7 @@ import {seededRandom} from './game.mjs';
 import {GameplayTags,tagConditionTypes} from './gameplay-tags.mjs';
 import {partyTraitTags, playableIds} from './roster.mjs';
 import {deletedEncounterIds} from './save-compat.mjs';
-import {buildStoryLinks,renderStoryLinks} from './studio-story-links.mjs';
+import {buildStoryLinks,disposeStoryLinks,renderStoryLinks} from './studio-story-links.mjs';
 import {studioPortraitSource} from './studio-portraits.mjs';
 
 const $ = id => document.getElementById(id);
@@ -664,6 +664,7 @@ function refreshStoryPanel() {
 
 function renderEditor() {
   const root = $('editor-content');
+  disposeStoryLinks($('story-links'));
   root.replaceChildren();
   const records = recordsIn(draft,selectedSection());
   const record = Object.hasOwn(records,selected) ? records[selected] : undefined;

@@ -49,11 +49,12 @@ Under **Victory tags**, use **+** to add the run tags a win grants. Other
 encounters and dialogue can use those tags immediately, including in final
 victory dialogue.
 
-**Story links** on an encounter or event shows what can lead to it and what it
-can make possible. Follow a record link to see its own connections. A choice
-can start an event fight directly. A tag can make another record eligible for
-a later draw or block it while the tag is present. The panel reads the current
-draft and includes the choice or outcome behind each relationship.
+**Story links** on an encounter or event shows a top-to-bottom graph of the
+current draft. Branches can rejoin at a single record. Follow a record link to
+center the graph on it, or choose **Show more steps** to see more of its
+connections. Expand a connection label to see the choice, outcome, or tag
+behind it. A choice can start a fight directly. A tag can make another record
+eligible for a later draw or block it while the tag is present.
 
 An event's **Availability** conditions control whether the whole question-mark
 event can be drawn. Use **Tags granted** within a choice to grant run tags when

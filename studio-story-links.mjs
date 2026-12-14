@@ -1,5 +1,6 @@
 import {normalizeSceneTag} from './dialogue-conditions.mjs';
 import {tagConditionTypes} from './gameplay-tags.mjs';
+import {layoutStoryGraph,drawStoryConnections} from './studio-story-graph.mjs';
 import {recordsIn} from './studio-draft.mjs';
 
 const sections = ['events','encounters','scenes'];
@@ -104,55 +105,106 @@ export function buildStoryLinks(snapshot) {
   return nodes;
 }
 
-export function renderStoryLinks(panel,nodes,section,id,{el,group,hint,recordLink,nameOf,contextOf}) {
+const observers = new WeakMap();
+
+export function disposeStoryLinks(panel) {
+  if (!panel) return;
+  observers.get(panel)?.disconnect();
+  observers.delete(panel);
+}
+
+export function renderStoryLinks(panel,nodes,section,id,ui) {
+  const {el,group,hint,recordLink,nameOf,contextOf} = ui;
   const current = nodes.get(keyOf(section,id));
-  const expanded = new Set([...panel.querySelectorAll('details[open]')].map(node => node.dataset.connection));
   const name = node => nameOf(node.section,node.id,node.record) || 'Untitled';
-  const label = node => [contextOf(node.section,node.record),node.record.retired && 'Disabled'].filter(Boolean).join(' · ');
-  const link = node => recordLink(name(node),node.section,node.id,'');
-  const ordered = neighbors => [...neighbors].sort(([a],[b]) => name(nodes.get(a)).localeCompare(name(nodes.get(b))));
-  function describe(relations) {
-    return group('story-reasons',...relations.map(({kind,reason}) => group('story-reason',
-      el('strong',kind),el('span',reason))));
-  }
-  function side(title,neighbors,direction) {
-    const column = group('story-column',el('h4',title));
-    if (!neighbors.size) column.append(hint('No linked records.'));
-    for (const [key,relations] of ordered(neighbors)) {
-      const node = nodes.get(key);
-      const card = group('story-card',link(node),el('small',label(node)),describe(relations));
-      const connected = group('story-more');
-      for (const [heading,links] of [['Before',node.before],['After',node.after]]) {
-        for (const [related,reasons] of ordered(links)) {
-          if (related === current.key) continue;
-          connected.append(group('story-card',el('small',heading),link(nodes.get(related)),describe(reasons)));
-        }
-      }
-      if (connected.childElementCount) {
-        const details = el('details');
-        details.dataset.connection = direction + key;
-        details.open = expanded.has(details.dataset.connection);
-        details.append(el('summary','More connections'),connected);
-        card.append(details);
-      }
-      column.append(card);
+  const compare = (a,b) => name(nodes.get(a)).localeCompare(name(nodes.get(b))) || a.localeCompare(b);
+  const depth = Number(panel.dataset.depth) || 2;
+  const expanded = new Set([...panel.querySelectorAll('details[open]')].map(node => node.dataset.connection));
+  const previous = panel.querySelector('.story-viewport');
+  const previousFocus = previous?.querySelector('.story-current');
+  const position = previousFocus && {
+    left:previous.scrollLeft - previousFocus.offsetLeft,
+    top:previous.scrollTop - previousFocus.offsetTop,
+  };
+  const {rows,links,more} = layoutStoryGraph(nodes,current.key,depth,compare);
+  const cards = new Map();
+  const stage = group('story-stage');
+  stage.style.setProperty('--story-columns',Math.max(...rows.map(row => row.length)));
+  const canvas = el('canvas',undefined,'story-lines');
+  canvas.setAttribute('aria-hidden','true');
+  stage.append(canvas);
+
+  function cardFor(node) {
+    const focused = node === current;
+    const label = [contextOf(node.section,node.record),node.record.retired && 'Disabled'].filter(Boolean).join(' · ');
+    const title = focused ? el('strong',name(node)) : recordLink(name(node),node.section,node.id,'');
+    const card = group('story-card' + (focused ? ' story-current' : ''),
+      ...(focused ? [el('small','You are here','story-here')] : []),title,el('small',label));
+    card.dataset.storyNode = node.key;
+    for (const {from,reasons,returns} of links.filter(link => link.to === node.key)) {
+      const details = el('details',undefined,'story-reason');
+      details.dataset.connection = from + '→' + node.key;
+      details.open = expanded.has(details.dataset.connection);
+      const source = nodes.get(from);
+      const kinds = [...new Set(reasons.map(({kind}) => kind))];
+      const summary = el('summary');
+      for (const kind of kinds) summary.append(el('span',kind,'story-relation'));
+      if (returns) summary.append(el('span','Return link','story-return'));
+      summary.append(el('small',name(source)));
+      details.append(summary,...reasons.map(({reason}) => el('small',reason,'story-reason-detail')));
+      card.append(details);
     }
-    return column;
+    cards.set(node.key,card);
+    return card;
   }
-  const card = group('story-card story-current',el('strong',name(current)),el('small',label(current)));
+
+  for (const row of rows) stage.append(group('story-row',...row.map(key => cardFor(nodes.get(key)))));
+  const viewport = group('story-viewport',stage);
+  viewport.tabIndex = 0;
+  viewport.setAttribute('role','region');
+  viewport.setAttribute('aria-label','Story dependency graph');
+
+  const info = el('details',undefined,'story-facts');
+  info.dataset.connection = 'facts';
+  info.open = expanded.has('facts');
+  info.append(el('summary','Tags on this record'));
   if (current.requires.length) {
-    card.append(el('strong','Tag checks'));
-    card.append(...current.requires.map(({kind,tag,context,sources}) =>
+    info.append(el('h4','Tag checks'),...current.requires.map(({kind,tag,context,sources}) =>
       el('small',tagConditionTypes[kind] + ' · ' + tag + ' · ' + context +
         (sources.length ? '' : ' · No linked grant'))));
   }
   if (current.grants.length) {
-    card.append(el('strong','Run tags granted'));
-    const facts = new Set(current.grants.map(({tag,context}) => context + ' grants ' + tag));
-    card.append(...[...facts].map(fact => el('small',fact)));
+    info.append(el('h4','Run tags granted'));
+    const facts = [...new Set(current.grants.map(({tag,context}) => context + ' grants ' + tag))];
+    info.append(...facts.map(fact => el('small',fact)));
   }
-  panel.replaceChildren(el('h3','Story links'),group('story-layout',
-    side('What can lead here',current.before,'before'),
-    group('story-column',el('h4',section === 'events' ? 'This event' : 'This encounter'),card),
-    side('What this can lead to',current.after,'after')));
+  const toolbar = group('story-toolbar',el('h3','Story links'));
+  if (more) {
+    const moreButton = el('button','Show more steps','story-expand');
+    moreButton.type = 'button';
+    moreButton.addEventListener('click',() => {
+      panel.dataset.depth = depth + 2;
+      renderStoryLinks(panel,nodes,section,id,ui);
+      (panel.querySelector('.story-expand') ?? panel.querySelector('.story-viewport')).focus({preventScroll:true});
+    });
+    toolbar.append(moreButton);
+  }
+  disposeStoryLinks(panel);
+  panel.replaceChildren(toolbar,viewport);
+  if (!links.length) panel.append(hint('No linked records.'));
+  if (current.requires.length || current.grants.length) panel.append(info);
+  const focus = cards.get(current.key);
+  if (position) {
+    viewport.scrollLeft = focus.offsetLeft + position.left;
+    viewport.scrollTop = focus.offsetTop + position.top;
+  } else {
+    viewport.scrollLeft = focus.offsetLeft + focus.offsetWidth / 2 - viewport.clientWidth / 2;
+    if (focus.offsetTop + focus.offsetHeight > viewport.clientHeight) {
+      viewport.scrollTop = focus.offsetTop + focus.offsetHeight / 2 - viewport.clientHeight / 2;
+    }
+  }
+  const observer = new ResizeObserver(() => drawStoryConnections(canvas,stage,cards,links));
+  observer.observe(stage);
+  for (const card of cards.values()) observer.observe(card);
+  observers.set(panel,observer);
 }

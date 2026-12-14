@@ -457,7 +457,61 @@ async function exercise(width,height) {
   console.log('Game Data Studio cross-section workflow passed at ' + width + ' × ' + height + '.');
 }
 
+async function exerciseStoryGraph(width) {
+  const page = await browser.newPage({viewport:{width,height:860}});
+  const changes = [
+    ['source','Gather the Clues',[],['clue']],
+    ['left','Ask the Ferryman',['clue'],['ferry']],
+    ['right','Search the Wharf',['clue'],['wharf']],
+    ['join','Find the Courier',['ferry','wharf'],['found']],
+    ['payoff','Return the Letter',['found'],[]],
+  ].map(([id,name,requires,grantRunTags]) => ({
+    section:'events',id:'graph-' + id,before:null,after:{
+      name,act:1,text:name,when:requires.map(runTag => ({runTag})),
+      options:[['Continue','','heal',{grantRunTags}]],
+    },
+  }));
+  await page.addInitScript(records => {
+    if (localStorage.getItem('hell-prom.game-data-studio.draft.2')) return;
+    localStorage.setItem('hell-prom.game-data-studio.draft.2',JSON.stringify({version:2,records,scenes:[],combat:[]}));
+  },changes);
+  await page.goto(new URL('editor.html?section=events&record=graph-source',base).href);
+  const story = page.locator('#story-links');
+  const rowNames = () => story.locator('.story-row').evaluateAll(rows => rows.map(row =>
+    [...row.querySelectorAll('[data-story-node]')].map(node => node.dataset.storyNode)));
+  const classes = ['source','left','right','join'].map(id => 'events/graph-' + id);
+  await story.getByRole('link',{name:'Find the Courier',exact:true}).waitFor();
+  assert.deepEqual(await rowNames(),[[classes[0]],classes.slice(1,3),[classes[3]]]);
+  assert.equal(await story.locator('.story-viewport').evaluate(viewport => {
+    const bounds = viewport.getBoundingClientRect();
+    return [...viewport.querySelectorAll('.story-row:nth-of-type(2) .story-card')].every(card => {
+      const box = card.getBoundingClientRect();
+      return box.left >= bounds.left && box.right <= bounds.right;
+    });
+  }),true);
+  const convergence = story.locator('[data-story-node="events/graph-join"]');
+  assert.equal(await convergence.locator('.story-reason').count(),2);
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('.story-lines');
+    return canvas && canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data
+      .some((value,index) => index % 4 === 3 && value > 0);
+  });
+  await story.getByRole('button',{name:'Show more steps',exact:true}).click();
+  await story.getByRole('link',{name:'Return the Letter',exact:true}).waitFor();
+  assert.equal(await story.locator('.story-row').count(),4);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
+  if (evidence) await story.screenshot({path:join(evidence,'branching-story-' + width + '.png')});
+  await convergence.getByRole('link',{name:'Find the Courier',exact:true}).click();
+  await page.waitForURL(/record=graph-join/);
+  await convergence.getByText('You are here',{exact:true}).waitFor();
+  await page.goBack();
+  await story.locator('[data-story-node="events/graph-source"]').getByText('You are here',{exact:true}).waitFor();
+  await page.close();
+}
+
 try {
+  await exerciseStoryGraph(1440);
+  await exerciseStoryGraph(390);
   await exercise(1440,950);
   await exercise(390,844);
 } finally {
