@@ -8,6 +8,7 @@ import {generateGameData, validateGameData} from './game-data-source.mjs';
 import {applyStudioEdits, changesIn, currentEdits} from './studio-draft.mjs';
 import {expressions, dialogueSounds, portraitPath} from './dialogue.mjs';
 import {playableIds} from './roster.mjs';
+import {sameBytes, verifyPortraitUpload} from './studio-portraits.mjs';
 
 export const sourceFiles = {
   enemyData:'content/enemies.json',
@@ -20,6 +21,9 @@ export const formatJSON = value => JSON.stringify(value,null,2) + '\n';
 
 function compileStudio(snapshot) {
   const assets = new Set(snapshot.assets);
+  for (const enemy of snapshot.enemyData.enemies) {
+    if (snapshot.portraitImages?.[enemy.portrait]) assets.add(enemy.portrait);
+  }
   const compiled = compileEnemies(snapshot.enemyData,{hasAsset:path => assets.has(path),statuses:snapshot.gameData.statuses});
   validateGameData(snapshot.gameData,compiled.encounters,assets);
   for (const [label,published,draft] of [
@@ -90,9 +94,21 @@ export async function planStudioEdits(source,parseDocument,edits) {
   const draft = applyStudioEdits(current.snapshot,changesIn(edits));
   const generated = validateStudio(draft);
   const changes = currentEdits(current.snapshot,draft);
-  const {compiled,context} = compileStudio(draft);
+  const {compiled,context,assets:assetPaths} = compileStudio(draft);
   const files = new Map();
   const url = path => new URL(path,source.root);
+  const images = new Map();
+  for (const [path,base64] of Object.entries(draft.portraitImages ?? {})) {
+    const bytes = await verifyPortraitUpload(path,base64);
+    if (!assetPaths.has(path)) continue;
+    const existing = await source.readBytes(url(path));
+    if (existing && !sameBytes(existing,bytes)) throw new Error('A different portrait already exists on main at ' + path);
+    const file = {base64};
+    images.set(path,file);
+    if (!existing) files.set(path,file);
+  }
+  draft.assets = assetList([...assetPaths]);
+  delete draft.portraitImages;
   if (changes.some(({section}) => section === 'enemies' || section === 'encounters')) {
     files.set(sourceFiles.enemyData,formatJSON(draft.enemyData));
   }
@@ -112,7 +128,7 @@ export async function planStudioEdits(source,parseDocument,edits) {
     draft.scenes = written.catalogue.scenes;
     draft.combatDialogue = written.catalogue.combatDialogue;
   }
-  const expected = new Map(files);
+  const expected = new Map([...files,...images]);
   for (const [index,path] of generatedFiles.entries()) {
     if (generated[index] !== await source.read(url(path))) files.set(path,generated[index]);
     expected.set(path,generated[index]);

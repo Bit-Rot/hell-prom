@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mkdir} from 'node:fs/promises';
+import {mkdir, readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {combatDialogue} from '../dialogue-scenes.mjs';
 import {openHarness} from '../tools/browser-harness.mjs';
@@ -183,7 +183,7 @@ async function exercise(width,height) {
     const source = route.request();
     const response = await request(source.url(),{method:source.method(),body:source.postData(),
       headers:{Authorization:source.headers().authorization}});
-    await route.fulfill({status:response.status,body:await response.text(),
+    await route.fulfill({status:response.status,body:Buffer.from(await response.arrayBuffer()),
       headers:{'Access-Control-Allow-Origin':'*','Content-Type':response.headers.get('content-type') ?? 'text/plain'}});
   };
   await page.route('https://api.github.com/**',fulfill);
@@ -243,6 +243,37 @@ async function exercise(width,height) {
   await page.locator('#draft-error').getByText('active record references disabled enemy',{exact:false}).waitFor();
   assert.equal(await page.getByRole('button',{name:'Publish live',exact:true}).isDisabled(),true);
   await editor.getByRole('button',{name:'Enable',exact:true}).click();
+  const upload = field('Upload portrait');
+  assert.equal(await upload.getAttribute('accept'),'image/*');
+  assert.equal(await editor.getByRole('combobox',{name:'Portrait',exact:true}).count(),0);
+  const portrait = editor.locator('.studio-portrait');
+  const originalPortrait = await portrait.getAttribute('src');
+  await upload.setInputFiles({name:'broken.png',mimeType:'image/png',buffer:Buffer.from('not an image')});
+  await editor.getByRole('status').getByText('This file could not be opened as an image.',{exact:false}).waitFor();
+  assert.equal(await portrait.getAttribute('src'),originalPortrait);
+  await upload.setInputFiles({name:'Wide Portrait.svg',mimeType:'image/svg+xml',buffer:Buffer.from(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="260"><rect width="1300" height="260" fill="#a43"/></svg>',
+  )});
+  await editor.locator('.studio-portrait[src^="data:image/webp;base64,"]').waitFor();
+  assert.equal(await portrait.evaluate(async image => { await image.decode(); return image.naturalWidth; }),1024);
+  const draftPortrait = await portrait.getAttribute('src');
+  const pendingDownload = page.waitForEvent('download');
+  await page.getByRole('button',{name:'Export edits',exact:true}).click();
+  const exported = JSON.parse(await readFile(await (await pendingDownload).path(),'utf8'));
+  const {portrait:portraitPath} = exported.records.find(({id}) => id === 'parish-wicklimpet').after;
+  assert.match(portraitPath,/^assets\/enemy-portraits\/[a-f0-9]{64}\.webp$/);
+  assert.equal(exported.portraits[portraitPath],draftPortrait.split(',')[1]);
+  if (width >= 500) {
+    const imported = await browser.newPage();
+    await imported.goto(page.url());
+    await imported.locator('#import-edits').setInputFiles({
+      name:'portrait-draft.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(exported)),
+    });
+    const importedPortrait = imported.locator('.studio-portrait[src^="data:image/webp;base64,"]');
+    await importedPortrait.waitFor();
+    assert.equal(await importedPortrait.getAttribute('src'),draftPortrait);
+    await imported.close();
+  }
   const starting = editor.locator('.starting-effects');
   const plus = starting.getByRole('button',{name:'Add starting effect',exact:true});
   const types = starting.getByRole('group',{name:'Starting effect type',exact:true});
@@ -360,6 +391,7 @@ async function exercise(width,height) {
   assert.equal(await slot(1).inputValue(),'parish-weirhare');
   await section('Enemies');
   await record('Studio Wicklimpet','wicklimpet');
+  assert.equal(await portrait.getAttribute('src'),draftPortrait);
   assert.deepEqual(await editor.locator('.enemy-move').evaluateAll(cards => cards.map(card => card.dataset.beatId)),
     ['seal-the-wax','drag-the-rim','peel-and-gouge']);
   assert.equal(await editor.locator('.enemy-move [aria-expanded=true]').count(),0);
@@ -389,9 +421,10 @@ async function exercise(width,height) {
   assert.ok(await page.evaluate(() => localStorage.getItem('hell-prom.game-data-studio.draft.2')));
   assert.equal(pushes.length,1);
   assert.deepEqual(pushes[0].fileChanges.additions.map(file => file.path).sort(),[
-    'content/combat-dialogue/parish.yml','content/enemies.json','content/game-data.json',
-    'dialogue-scenes.mjs','eldritch-catalogue.mjs','game-data.mjs',
+    portraitPath,'content/combat-dialogue/parish.yml','content/enemies.json','content/game-data.json',
+    'content/studio-assets.json','dialogue-scenes.mjs','eldritch-catalogue.mjs','game-data.mjs',
   ]);
+  assert.equal(pushes[0].fileChanges.additions.find(file => file.path === portraitPath).contents,exported.portraits[portraitPath]);
   await page.reload();
   await page.getByRole('button',{name:'GitHub',exact:true}).click();
   assert.equal(await publish.getByLabel('GitHub access token').inputValue(),'');

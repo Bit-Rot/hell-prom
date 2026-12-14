@@ -11,8 +11,13 @@ act, then by Normal, Hard, Elite, Boss, and Event. Encounter forms link to their
 enemies, events, scripted scenes, and Combat Banter. Drag a formation slot by
 its handle to set the combat order, or focus the handle and use Up and Down.
 Each slot has an **×** to remove it and a link to the selected enemy. Character
-forms link to biographies and pair unlocks. Image pickers list artwork committed
-under `assets/`. The enemy editor shows what each starting effect does while you choose it.
+forms link to biographies and pair unlocks. The enemy editor shows what each
+starting effect does while you choose it.
+
+Use **Upload portrait** to choose an image from your device. The editor previews
+it and saves it with the draft, including in exported edits. It converts the
+image to a still WebP and scales it to at most 1024 pixels on its longest side.
+Publishing commits the portrait with the enemy record.
 
 ## Drafts and records
 

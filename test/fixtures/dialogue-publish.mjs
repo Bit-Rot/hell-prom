@@ -31,7 +31,7 @@ export async function dialogueGitHubFixture({race = false, autoDeploy = true, be
   function editMain(files,commit = hash(head + JSON.stringify(files))) {
     const next = new Map(snapshots.get(head));
     for (const [path,value] of Object.entries(files)) {
-      const sha = hash(path + value);
+      const sha = createHash('sha1').update(path).update(value).digest('hex');
       next.set(path,sha);
       blobs.set(sha,{path,value});
     }
@@ -41,7 +41,7 @@ export async function dialogueGitHubFixture({race = false, autoDeploy = true, be
   }
 
   async function readBlob({path,value}) {
-    return value ?? readFile(new URL(path,root),'utf8');
+    return value ?? readFile(new URL(path,root));
   }
 
   const json = (value,status = 200) => new Response(JSON.stringify(value),
@@ -81,7 +81,7 @@ export async function dialogueGitHubFixture({race = false, autoDeploy = true, be
       pushes.push(input);
       const commit = pushes.length === 1 ? mockCommit : hash(head + pushes.length);
       editMain(Object.fromEntries(input.fileChanges.additions.map(entry => [
-        entry.path,Buffer.from(entry.contents,'base64').toString('utf8'),
+        entry.path,Buffer.from(entry.contents,'base64'),
       ])),commit);
       if (autoDeploy) deployed = head;
       return json({data:{createCommitOnBranch:{commit:{oid:commit}}}});

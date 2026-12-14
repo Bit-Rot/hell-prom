@@ -1,5 +1,6 @@
 import {createDialogueSource} from './dialogue-source.mjs';
 import {planStudioEdits} from './studio-source.mjs';
+import {decodeBase64, sameBytes} from './studio-portraits.mjs';
 
 export const repository = 'Bit-Rot/hell-prom';
 export const branch = 'main';
@@ -72,22 +73,26 @@ function repoSource(tree, call) {
     check(url) {
       if (!files.has(pathOf(url))) throw new Error('Missing asset on main: ' + pathOf(url));
     },
-    read(url) {
+    readBytes(url) {
       const path = pathOf(url);
       if (!files.has(path)) return null;
       if (!reads.has(path)) reads.set(path, (async () => {
         const blob = await call(repoPath + '/git/blobs/' + files.get(path));
         if (blob.encoding !== 'base64') throw new Error('GitHub returned an unexpected file encoding.');
-        const bytes = Uint8Array.from(atob(blob.content), character => character.charCodeAt(0));
-        return new TextDecoder('utf-8', {fatal:true}).decode(bytes);
+        return decodeBase64(blob.content);
       })());
       return reads.get(path);
+    },
+    async read(url) {
+      const bytes = await this.readBytes(url);
+      return bytes === null ? null : new TextDecoder('utf-8',{fatal:true}).decode(bytes);
     },
   };
 }
 
 function additionsFor(files) {
   return [...files].map(([path,content]) => {
+    if (typeof content !== 'string') return {path,contents:content.base64};
     const bytes = new TextEncoder().encode(content);
     let binary = '';
     for (let index = 0; index < bytes.length; index += 16384) {
@@ -150,7 +155,9 @@ export async function studioIsLive({sha,expected},request = fetch) {
     url.searchParams.set('publish',requireSHA(sha));
     url.searchParams.set('check',String(Date.now()));
     const response = await request(url,{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)});
-    return response.ok && await response.text() === content;
+    if (!response.ok) return false;
+    if (typeof content === 'string') return await response.text() === content;
+    return sameBytes(new Uint8Array(await response.arrayBuffer()),decodeBase64(content.base64));
   }));
   return results.every(Boolean);
 }

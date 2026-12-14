@@ -2,6 +2,7 @@ import {normalizeDialogueTags,normalizeSceneChange} from './dialogue-conditions.
 import {upgradeLegacyCampChange} from './dialogue-camp-migration.mjs';
 import {normalizeEnemyRecord} from './enemy-source.mjs';
 import {plain, validId} from './game-data-source.mjs';
+import {isPortraitUpload} from './studio-portraits.mjs';
 
 export const recordSections = {
   enemies:'Enemies', encounters:'Encounters', characters:'Characters', pairs:'Pair unlocks', party:'Shared party',
@@ -108,12 +109,23 @@ export function changesIn(edits) {
     if (seen.has(keyOf(change))) throw new Error('Duplicate edit to ' + keyOf(change));
     seen.add(keyOf(change));
   }
+  if (edits.portraits !== undefined) {
+    const portraits = edits.portraits;
+    const referenced = new Set(changes.filter(change => change.section === 'enemies').map(change => change.after.portrait));
+    if (!plain(portraits) || Object.entries(portraits).some(([path,content]) =>
+        !referenced.has(path) || !isPortraitUpload(path,content))) throw new Error('Invalid portrait upload in the draft.');
+    for (const change of changes) {
+      const path = change.after?.portrait;
+      if (change.section === 'enemies' && Object.hasOwn(portraits,path)) change.portraitImage = portraits[path];
+    }
+  }
   return changes;
 }
 
 export function bundleEdits(changes) {
   const bundle = {version:2,records:[],scenes:[],combat:[]};
-  for (const {section,id,before,after} of changes) {
+  for (const {section,id,before,after,portraitImage} of changes) {
+    if (portraitImage) (bundle.portraits ??= {})[after.portrait] = portraitImage;
     if (section === 'scenes') bundle.scenes.push({before,after});
     else if (section === 'combat') bundle.combat.push({encounter:id,before,after});
     else bundle.records.push({section,id,before,after});
@@ -132,7 +144,9 @@ export function currentEdits(base,draft,previous = []) {
       const after = Object.hasOwn(next,id) ? next[id] : null;
       if (equal(before,after)) continue;
       const key = keyOf({section,id});
-      changes.push({section,id,before:origins.has(key) ? origins.get(key) : before,after});
+      const change = {section,id,before:origins.has(key) ? origins.get(key) : before,after};
+      if (section === 'enemies' && draft.portraitImages?.[after?.portrait]) change.portraitImage = draft.portraitImages[after.portrait];
+      changes.push(change);
     }
   }
   return changes;
@@ -141,7 +155,8 @@ export function currentEdits(base,draft,previous = []) {
 export function applyStudioEdits(base, changes, {allowConflicts = false} = {}) {
   const updated = structuredClone(base);
   const conflicts = [];
-  for (const {section,id,before,after} of changes) {
+  for (const {section,id,before,after,portraitImage} of changes) {
+    if (portraitImage) (updated.portraitImages ??= {})[after.portrait] = portraitImage;
     const records = recordsIn(base,section);
     const current = Object.hasOwn(records,id) ? records[id] : null;
     if (equal(current,after)) continue;
@@ -169,7 +184,10 @@ export function combineEdits(local, incoming) {
     if (previous && !equal(previous.after,change.after)) {
       throw new Error('This browser already has a different draft for ' + keyOf(change) + '.');
     }
-    if (!previous) combined.set(keyOf(change),change);
+    if (previous?.portraitImage && change.portraitImage && previous.portraitImage !== change.portraitImage) {
+      throw new Error('This browser already has a different portrait upload for ' + keyOf(change) + '.');
+    }
+    if (!previous || !previous.portraitImage && change.portraitImage) combined.set(keyOf(change),change);
   }
   return [...combined.values()];
 }

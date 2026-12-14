@@ -13,6 +13,7 @@ import {encounters as legacyEncounters, foes as legacyFoes} from './legacy-encou
 import {seededRandom} from './game.mjs';
 import {GameplayTags,tagConditionTypes} from './gameplay-tags.mjs';
 import {partyTraitTags, playableIds} from './roster.mjs';
+import {studioPortraitSource} from './studio-portraits.mjs';
 
 const $ = id => document.getElementById(id);
 const triggers = {opening:'Run opening', camp:'Campsite', battle:'Before combat', victory:'After victory'};
@@ -821,7 +822,8 @@ function renderPlayback() {
     const half = group('preview-' + side);
     for (const id of ids) {
       const image = el('img');
-      image.src = portraitPath(id, view.expressions[id] ?? 'neutral',draftFoes());
+      const path = portraitPath(id,view.expressions[id] ?? 'neutral',draftFoes());
+      image.src = studioPortraitSource(draft,path.slice(2));
       image.alt = nameOf(id);
       half.append(image);
     }

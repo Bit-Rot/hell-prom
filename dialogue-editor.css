@@ -166,6 +166,7 @@ footer { padding: 1rem clamp(1rem, 3vw, 2.25rem); border-top: 1px solid var(--bo
 .studio-block + .studio-block { margin-top: .65rem; }
 .studio-block .studio-block { background: #282030; }
 .studio-block > button { justify-self: start; }
+.portrait-upload input { width: 100%; }
 .studio-portrait { max-height: 126px; max-width: 100%; object-fit: contain; grid-column: 1 / -1; }
 .reference-row { display: flex; gap: .55rem; align-items: end; flex-wrap: wrap; }
 .reference-row label { flex: 1 1 12rem; min-width: 0; }

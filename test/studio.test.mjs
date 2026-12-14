@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import {eventsById, cards} from '../content.mjs';
@@ -60,6 +61,36 @@ test('a single draft validates cross-references and publishes sources with their
   assert.equal(await studioIsLive(release,request),true);
   const retry = await publishStudio(token,edits(draft),{request});
   assert.equal(retry.alreadyPublished,true);
+  assert.equal(pushes.length,1);
+});
+
+test('publishing new portraits verifies their bytes and can resume after the same assets reach main', async () => {
+  const bytes = await readFile(new URL('../assets/parish-wicklimpet.webp',import.meta.url));
+  const path = 'assets/enemy-portraits/' + createHash('sha256').update(bytes).digest('hex') + '.webp';
+  const draft = structuredClone(base);
+  putRecord(draft,'enemies',newEnemy.id,{...newEnemy,portrait:path});
+  draft.portraitImages = {[path]:bytes.toString('base64')};
+  const pending = edits(draft);
+  const {request,pushes,deploy} = await dialogueGitHubFixture({autoDeploy:false});
+
+  const changed = structuredClone(pending);
+  const altered = Buffer.from(bytes);
+  altered[altered.length - 1] ^= 1;
+  changed.portraits[path] = altered.toString('base64');
+  await assert.rejects(publishStudio(token,changed,{request}),/Portrait file does not match its draft path/);
+  assert.equal(pushes.length,0);
+
+  const release = await publishStudio(token,pending,{request});
+  assert.ok(release.snapshot.assets.includes(path));
+  assert.equal(release.snapshot.portraitImages,undefined);
+  assert.deepEqual(Buffer.from(pushes[0].fileChanges.additions.find(file => file.path === path).contents,'base64'),bytes);
+  assert.equal(await studioIsLive(release,request),false);
+  deploy();
+  assert.equal(await studioIsLive(JSON.parse(JSON.stringify(release)),request),true);
+
+  const retry = await publishStudio(token,pending,{request});
+  assert.equal(retry.alreadyPublished,true);
+  assert.equal(await studioIsLive(retry,request),true);
   assert.equal(pushes.length,1);
 });
 

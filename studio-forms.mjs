@@ -8,6 +8,7 @@ import {eventActions} from './game.mjs';
 import {iconIds} from './icons.mjs';
 import {characterTraitTags} from './roster.mjs';
 import {recordsIn, recordSections} from './studio-draft.mjs';
+import {preparePortraitUpload, studioPortraitSource} from './studio-portraits.mjs';
 
 export const sectionGroups = {
   enemies:['enemies'], encounters:['encounters'], characters:['characters','pairs','party'],
@@ -59,6 +60,7 @@ export function makeStudioForms({
   snapshot, el, group, hint, button, removeButton, addPlaceholder, field, select, structure, listButtons, recordLink, nextId, renderEditor, encounterConditions,
 }) {
   const selectedMoveByEnemy = new Map();
+  const portraitUploads = new WeakMap();
   const choices = values => values.map(value => [String(value),labelOf(value)]);
   const table = section => recordsIn(snapshot(),section);
   const name = (section,id) => displayName(snapshot(),section,id,table(section)[id]);
@@ -105,20 +107,46 @@ export function makeStudioForms({
     if (links.length) root.append(block(title,group('inline',...links)));
   }
 
+  function portraitUpload(enemy) {
+    const input = el('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    const label = el('label','Upload portrait');
+    label.append(input);
+    const status = el('span',undefined,'hint');
+    status.setAttribute('role','status');
+    input.addEventListener('change',async () => {
+      const file = input.files[0];
+      if (!file) return;
+      input.value = '';
+      const upload = {};
+      portraitUploads.set(enemy,upload);
+      status.textContent = 'Preparing portrait…';
+      try {
+        const {path,content} = await preparePortraitUpload(file);
+        if (portraitUploads.get(enemy) !== upload || !snapshot().enemyData.enemies.includes(enemy)) return;
+        structure(() => {
+          (snapshot().portraitImages ??= {})[path] = content;
+          enemy.portrait = path;
+        });
+      } catch (error) {
+        if (portraitUploads.get(enemy) === upload) status.textContent = error.message;
+      }
+    });
+    return group('portrait-upload',label,status);
+  }
+
   function enemy(enemy,root) {
-    const pictures = fileOptions('assets/',path => /\.(webp|png|jpe?g|avif)$/i.test(path));
     const image = el('img');
     image.className = 'studio-portrait';
     image.alt = enemy.name;
     const portrait = enemy.portrait ?? 'assets/' + enemy.id + '.webp';
-    if (snapshot().assets.includes(portrait)) image.src = './' + portrait;
-    else image.hidden = true;
+    if (snapshot().portraitImages?.[portrait] || snapshot().assets.includes(portrait)) {
+      image.src = studioPortraitSource(snapshot(),portrait);
+    } else image.hidden = true;
     image.addEventListener('error',() => { image.hidden = true; });
     root.append(block('Enemy',group('fields',string(enemy,'name'),
-      pickValue('Portrait',enemy.portrait ?? 'assets/' + enemy.id + '.webp',[...empty(),...pictures],path => structure(() => {
-        if (path) enemy.portrait = path;
-        else delete enemy.portrait;
-      })),image,number(enemy.hp,0,'Minimum HP'),number(enemy.hp,1,'Maximum HP')),
+      portraitUpload(enemy),image,number(enemy.hp,0,'Minimum HP'),number(enemy.hp,1,'Maximum HP')),
       checkbox(enemy,'minion'),optionalText(enemy,'notes')));
     root.append(startingEffects(enemy,root));
     renderMoves(enemy,root);
