@@ -1,4 +1,5 @@
 id: camp-lantern-and-tape
+name: Lantern and tape
 trigger:
   on: camp
   when:

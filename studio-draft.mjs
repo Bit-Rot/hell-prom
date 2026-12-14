@@ -82,7 +82,12 @@ function recordShape(section,id,value) {
 
 function migrateRecordChange(change) {
   const {section,id,before,after} = change ?? {};
-  if (section === 'enemyPowers') return {section:'enemyEffects',id,before,after};
+  if (section === 'enemyEffects' || section === 'enemyPowers') {
+    const renamedEffect = id === 'plow' && Array.isArray(before) && before[0] === 'Break Point';
+    const upgrade = value => renamedEffect && Array.isArray(value) && value[0] === 'Break Point' ?
+      ['Break Point (Strength Loss)',...value.slice(1)] : value;
+    return {section:'enemyEffects',id,before:upgrade(before),after:upgrade(after)};
+  }
   if (section === 'playerPowers') return {section:'playerDebuffs',id,before,after};
   if (section !== 'enemies') return change;
   return {section,id,before:normalizeEnemyRecord(before),after:normalizeEnemyRecord(after)};

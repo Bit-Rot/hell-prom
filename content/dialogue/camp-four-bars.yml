@@ -1,4 +1,5 @@
 id: camp-four-bars
+name: Four bars
 trigger:
   on: camp
   when:

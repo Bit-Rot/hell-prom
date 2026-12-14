@@ -1,4 +1,5 @@
 id: camp-last-stop
+name: Last stop
 trigger:
   on: camp
   when:

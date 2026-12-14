@@ -1,4 +1,5 @@
 id: camp-key-ring
+name: Key ring
 trigger:
   on: camp
   when:

@@ -1,4 +1,5 @@
 id: camp-bent-stool
+name: Bent stool
 trigger:
   on: camp
   when:

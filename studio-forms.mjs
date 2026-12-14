@@ -8,6 +8,7 @@ import {eventActions} from './game.mjs';
 import {iconIds} from './icons.mjs';
 import {characterTraitTags} from './roster.mjs';
 import {recordsIn, recordSections} from './studio-draft.mjs';
+import {displayNameKey,labelOf,sceneTitleFromId} from './studio-names.mjs';
 import {preparePortraitUpload, studioPortraitSource} from './studio-portraits.mjs';
 
 export const sectionGroups = {
@@ -16,19 +17,18 @@ export const sectionGroups = {
   events:['events','balance'],
 };
 
-export const labelOf = value => String(value).replace(/([a-z0-9])([A-Z])/g,'$1 $2').replaceAll('-',' ')
-  .replace(/^./,letter => letter.toUpperCase()).replace(/\b(Hp|Xp|Id)\b/g,term => term.toUpperCase());
-
 const newDrafts = {
-  enemies:id => ({id,name:labelOf(id),hp:[10,10],moves:[{id:'move-1',label:'Attack',effects:[{type:'damage',amount:3}]}]}),
-  encounters:id => ({id,name:labelOf(id),act:1,tier:'easy',enemies:[]}),
-  events:id => ({name:labelOf(id),text:'',options:[['Leave','','leave']]}),
+  enemies:(id,name) => ({id,name,hp:[10,10],moves:[{id:'move-1',label:'Attack',effects:[{type:'damage',amount:3}]}]}),
+  encounters:(id,name) => ({id,name,act:1,tier:'easy',enemies:[]}),
+  events:(_id,name) => ({name,text:'',options:[['Leave','','leave']]}),
 };
 
-export const newRecord = (section,id) => newDrafts[section](id);
+export const newRecord = (section,id,name = labelOf(id)) => newDrafts[section](id,name);
 
-function displayName(snapshot, section, id, record) {
-  if (!record) return id;
+export function displayName(snapshot, section, id, record = recordsIn(snapshot,section)[id]) {
+  if (section === 'combat') return snapshot.enemyData.encounters.find(fight => fight.id === id)?.name ?? labelOf(id);
+  if (section === 'scenes') return record?.name ?? sceneTitleFromId(id);
+  if (!record) return labelOf(id);
   if (section === 'pairs') return record.ids.map(key => snapshot.gameData.characters[key].name).join(' & ');
   if (section === 'party') return 'Shared starting deck and relic pool';
   return record.name ?? (Array.isArray(record) ? record[0] : labelOf(id));
@@ -37,7 +37,7 @@ function displayName(snapshot, section, id, record) {
 export function studioEntries(snapshot, group) {
   return sectionGroups[group].flatMap(section => Object.entries(recordsIn(snapshot,section)).map(([id,record]) => ({
     id,section,name:displayName(snapshot,section,id,record),category:recordSections[section],
-    note:record.retired ? 'Disabled · ' + id : id,
+    note:record.retired ? 'Disabled' : undefined,
   })));
 }
 
@@ -50,14 +50,14 @@ export function encounterEntries(snapshot, showRemarks) {
     id:fight.id, section:showRemarks ? undefined : 'encounters', name:fight.name,
     category:'Act ' + fight.act, tier:encounterTierLabel(fight.tier),
     order:encounterTiers.length * (fight.act - 1) + encounterTiers.indexOf(fight.tier),
-    note:fight.retired ? 'Disabled · ' + fight.id : showRemarks ?
+    note:fight.retired ? 'Disabled' : showRemarks ?
       snapshot.combatDialogue[fight.id] ? fight.enemies.map(id => enemies[id]?.name ?? id).join(', ') :
-        'Banter off' : fight.id,
+        'Banter off' : undefined,
   })).sort((a,b) => a.order - b.order || a.name.localeCompare(b.name));
 }
 
 export function makeStudioForms({
-  snapshot, el, group, hint, button, removeButton, addPlaceholder, field, select, structure, listButtons, recordLink, nextId, renderEditor, encounterConditions,
+  snapshot, el, group, hint, button, removeButton, addPlaceholder, field, select, structure, listButtons, recordLink, nextId, renderEditor, refreshRecordName, encounterConditions,
 }) {
   const selectedMoveByEnemy = new Map();
   const portraitUploads = new WeakMap();
@@ -74,6 +74,10 @@ export function makeStudioForms({
   ],update);
   const empty = (label = 'Choose…') => [['',label]];
   const string = (owner,key,label = labelOf(key),textarea = false) => field(label,owner[key],value => { owner[key] = value; },{textarea});
+  const nameField = (owner,key = 'name') => field('Display name',owner[key],value => {
+    owner[key] = value.trim();
+    refreshRecordName();
+  },{required:true});
   const optionalText = (owner,key,label = labelOf(key)) => field(label,owner[key],value => {
     if (value) owner[key] = value;
     else delete owner[key];
@@ -145,7 +149,7 @@ export function makeStudioForms({
       image.src = studioPortraitSource(snapshot(),portrait);
     } else image.hidden = true;
     image.addEventListener('error',() => { image.hidden = true; });
-    root.append(block('Enemy',group('fields',string(enemy,'name'),
+    root.append(block('Enemy',group('fields',nameField(enemy),
       portraitUpload(enemy),image,number(enemy.hp,0,'Minimum HP'),number(enemy.hp,1,'Maximum HP')),
       checkbox(enemy,'minion'),optionalText(enemy,'notes')));
     root.append(startingEffects(enemy,root));
@@ -323,7 +327,7 @@ export function makeStudioForms({
     };
     const cards = enemy.moves.map((move,index) => {
       const expanded = move.id === active;
-      const label = move.label || move.id;
+      const label = move.label || 'Untitled move';
       const toggle = button('',() => {
         if (expanded) selectedMoveByEnemy.delete(enemy.id);
         else selectedMoveByEnemy.set(enemy.id,move.id);
@@ -365,13 +369,16 @@ export function makeStudioForms({
         structure(() => enemy.moves.splice(index,1));
         root.querySelector('.move-order .add-placeholder').focus();
       }));
-      fields.append(string(move,'label'),effectRows(move,selector => focus(move.id,selector)),optionalText(move,'notes'));
+      fields.append(field('Label',move.label,value => { move.label = value.trim(); },{required:true}),effectRows(move,selector => focus(move.id,selector)),optionalText(move,'notes'));
       return card;
     });
     const list = group('beat-list',...cards);
     const adder = addPlaceholder('Add move',() => {
       const id = nextId('move',enemy.moves);
-      structure(() => enemy.moves.push({id,label:'New move',effects:[]}));
+      const used = new Set(enemy.moves.map(move => displayNameKey(move.label)));
+      let label = labelOf(id);
+      for (let suffix = 2; used.has(displayNameKey(label)); suffix++) label = labelOf(id) + ' (' + suffix + ')';
+      structure(() => enemy.moves.push({id,label,effects:[]}));
       focus(id,'.beat-toggle');
     });
     enableBeatDrag(list,adder,(from,to,dragged) => {
@@ -463,7 +470,7 @@ export function makeStudioForms({
   }
 
   function encounter(fight,root) {
-    root.append(block('Encounter',group('fields',string(fight,'name'),
+    root.append(block('Encounter',group('fields',nameField(fight),
       pickValue('Act',fight.act,choices(acts),value => structure(() => { fight.act = Number(value); })),
       pickValue('Tier',fight.tier,encounterTiers.map(tier => [tier,encounterTierLabel(tier)]),tier => structure(() => { fight.tier = tier; }))),optionalText(fight,'notes')),
       formationSlots(fight,root),encounterConditions(fight),victoryTags(fight,root));
@@ -473,14 +480,14 @@ export function makeStudioForms({
     related(root,'Dialogue',[
       recordLink('Combat Banter','combat',fight.id),
       ...snapshot().scenes.filter(scene => scene.trigger.encounter === fight.id).map(scene =>
-        recordLink(labelOf(scene.id),'scenes',scene.id)),
+        recordLink(displayName(snapshot(),'scenes',scene.id,scene),'scenes',scene.id)),
     ]);
   }
 
   function event(record,root) {
     const possibleFights = pick('encounters',fight => fight.tier === 'event' && fight.act === record.act);
     const actions = [...choices(eventActions),['fight','Start an event encounter']];
-    root.append(block('Event',group('fields',string(record,'name'),pickValue('Act',record.act,
+    root.append(block('Event',group('fields',nameField(record),pickValue('Act',record.act,
       [...empty('Any act'),...choices(acts)],value => structure(() => {
         if (value) record.act = Number(value);
         else delete record.act;
@@ -506,7 +513,7 @@ export function makeStudioForms({
     reference.href = 'https://github.com/Bit-Rot/hell-prom/blob/main/docs/characters/' + id + '.md';
     reference.target = '_blank';
     reference.rel = 'noopener noreferrer';
-    root.append(block('Character',group('fields',string(record,'name'),string(record,'archetype'),
+    root.append(block('Character',group('fields',nameField(record),string(record,'archetype'),
       option(record,'traitTag',choices(characterTraitTags),'Trait tag'),option(record,'icon',choices(iconIds)),
       option(record,'starter',pick('cards'),'Starter card')),reference),
     references('Base cards',record.base,'cards',offered),references('Individual unlocks',record.unlocks,'cards',offered),
@@ -530,7 +537,7 @@ export function makeStudioForms({
 
   function card(record,root,id) {
     const slot = (list,index) => string(list,index,'Requirement ' + (index+1));
-    root.append(block('Card',group('fields',string(record,'name'),option(record,'rarity',choices(['basic',...rarities])),
+    root.append(block('Card',group('fields',nameField(record),option(record,'rarity',choices(['basic',...rarities])),
       option(record,'type',choices(cardTypes)),option(record,'icon',choices(iconIds)),
       pickValue('Card art',record.art,[...empty('Use matching card art'),...fileOptions('assets/cards/',path => path.endsWith('.webp'))],value => {
         if (value) record.art = value;
@@ -591,7 +598,8 @@ export function makeStudioForms({
     render(section,id,root) {
       const record = table(section)[id];
       if (!record) return;
-      root.append(el('h2',name(section,id),'scene-title'),el('p',id + (record.retired ? ' · Disabled' : ''),'meta'));
+      root.append(el('h2',name(section,id) || 'Untitled','scene-title'));
+      if (record.retired) root.append(el('p','Disabled','meta'));
       switch (section) {
         case 'enemies': enemy(record,root); break;
         case 'encounters': encounter(record,root); break;
@@ -603,14 +611,14 @@ export function makeStudioForms({
         case 'pairs': root.append(references('Pair unlocks',record.cards,'cards',offered)); break;
         case 'cards': card(record,root,id); break;
         case 'relics':
-          root.append(block('Relic',group('fields',string(record,'name'),option(record,'icon',choices(iconIds)),
+          root.append(block('Relic',group('fields',nameField(record),option(record,'icon',choices(iconIds)),
             ...(record.rarity === 'boss' ? [] : [option(record,'rarity',choices(rarities))])),string(record,'text','Description',true))); break;
         case 'statuses':
-          root.append(block('Status',group('fields',string(record,'name'),string(record,'mark','Mark')),
+          root.append(block('Status',group('fields',nameField(record),string(record,'mark','Mark')),
             hint(record.target === 'die' ? 'Die status' : 'Card status'),string(record,'text','Description',true))); break;
         case 'balance': tuning(record,root); break;
         default:
-          root.append(block('Display',string(record,0,'Name'),string(record,1,'Description',true)));
+          root.append(block('Display',nameField(record,0),string(record,1,'Description',true)));
       }
     },
   };

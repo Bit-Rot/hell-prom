@@ -1,4 +1,5 @@
 id: camp-parking-lot-lesson
+name: Parking lot lesson
 trigger:
   on: camp
   when:

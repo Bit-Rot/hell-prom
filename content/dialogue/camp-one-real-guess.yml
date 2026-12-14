@@ -1,4 +1,5 @@
 id: camp-one-real-guess
+name: One real guess
 trigger:
   on: camp
   when:

@@ -5,7 +5,8 @@ import {encounters as legacyEncounters, foes as legacyFoes} from './legacy-encou
 import {createDialogueSource, generateCatalogue} from './dialogue-source.mjs';
 import {validateCombatPool, validateDialogueScenes} from './dialogue-schema.mjs';
 import {generateGameData, validateGameData} from './game-data-source.mjs';
-import {applyStudioEdits, changesIn, currentEdits} from './studio-draft.mjs';
+import {applyStudioEdits, changesIn, currentEdits, recordSections, recordsIn} from './studio-draft.mjs';
+import {validateDisplayNames} from './studio-names.mjs';
 import {expressions, dialogueSounds, portraitPath} from './dialogue.mjs';
 import {playableIds} from './roster.mjs';
 import {sameBytes, verifyPortraitUpload} from './studio-portraits.mjs';
@@ -48,7 +49,14 @@ function checkCallback(value, events, owner) {
 }
 
 export function validateStudio(snapshot) {
+  for (const section of ['enemies','encounters','characters','cards','relics','statuses','enemyEffects','playerDebuffs','obstructions','events']) {
+    const names = Object.values(recordsIn(snapshot,section)).map(record => Array.isArray(record) ? record[0] : record.name);
+    validateDisplayNames(names,recordSections[section]);
+  }
   const {compiled,context,assets} = compileStudio(snapshot);
+  for (const enemy of snapshot.enemyData.enemies) {
+    validateDisplayNames(enemy.moves.map(move => move.label),enemy.name + '’s moves');
+  }
   validateDialogueScenes(snapshot.scenes,context);
   for (const scene of snapshot.scenes) {
     for (const id of Object.values(scene.cast).flat()) {

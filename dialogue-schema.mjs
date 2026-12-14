@@ -2,6 +2,7 @@ import {removeLegacyCombatFallback} from './dialogue-conditions.mjs';
 import {castLimits, dialogueSounds, expressions} from './dialogue.mjs';
 import {encounters as publishedEncounters, foes as publishedFoes} from './encounters.mjs';
 import {playableIds} from './roster.mjs';
+import {validateDisplayNames,withSceneName} from './studio-names.mjs';
 
 const idPattern = /^[a-z][a-z0-9-]*$/;
 export const hasText = value => typeof value === 'string' && !!value.trim();
@@ -48,9 +49,10 @@ export function validateScene(scene, source = 'scene', {
     }
   };
 
-  scene = removeLegacyCombatFallback(scene);
-  fields(scene, ['id', 'trigger', 'skippable', 'priority', 'cast', 'beats', 'retired'], 'scene');
+  scene = withSceneName(removeLegacyCombatFallback(scene));
+  fields(scene, ['id', 'name', 'trigger', 'skippable', 'priority', 'cast', 'beats', 'retired'], 'scene');
   identifier(scene.id, 'scene ID');
+  require(hasText(scene.name), 'display name must be non-empty');
   require(scene.retired === undefined || scene.retired === true, 'retired must be true');
   fields(scene.trigger, ['on', 'encounter', 'when'], 'trigger');
   const {on, encounter, when} = scene.trigger;
@@ -167,8 +169,10 @@ export function validateScene(scene, source = 'scene', {
 export function validateDialogueScenes(scenes, context) {
   const ids = new Set();
   const priorities = new Set();
-  for (const scene of scenes) {
-    validateScene(scene, scene?.id ?? 'scene',context);
+  const names = [];
+  for (const source of scenes) {
+    const scene = validateScene(source, source?.id ?? 'scene',context);
+    names.push(scene.name);
     const {id, trigger, priority} = scene;
     if (ids.has(id)) throw new Error('Duplicate scene ID ' + id);
     ids.add(id);
@@ -177,6 +181,7 @@ export function validateDialogueScenes(scenes, context) {
     if (priorities.has(group)) throw new Error(id + ': priority ' + priority + ' is already used for this trigger');
     priorities.add(group);
   }
+  validateDisplayNames(names,'Dialogue scenes');
 }
 
 export function validateCombatPool(pool, label) {

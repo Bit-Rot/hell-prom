@@ -1,4 +1,5 @@
 id: camp-purple-stitch
+name: Purple stitch
 trigger:
   on: camp
   when:

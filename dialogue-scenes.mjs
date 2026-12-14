@@ -2,6 +2,7 @@
 export const dialogueScenes = [
   {
     "id": "camp-away-bleachers",
+    "name": "Away bleachers",
     "trigger": {
       "on": "camp",
       "when": [
@@ -86,6 +87,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-back-row",
+    "name": "Back row",
     "trigger": {
       "on": "camp",
       "when": [
@@ -170,6 +172,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-bent-stool",
+    "name": "Bent stool",
     "trigger": {
       "on": "camp",
       "when": [
@@ -254,6 +257,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-cart-jam",
+    "name": "Cart jam",
     "trigger": {
       "on": "camp",
       "when": [
@@ -338,6 +342,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-corner-piece",
+    "name": "Corner piece",
     "trigger": {
       "on": "camp",
       "when": [
@@ -422,6 +427,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-cut-list",
+    "name": "Cut list",
     "trigger": {
       "on": "camp",
       "when": [
@@ -506,6 +512,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-east-exit",
+    "name": "East exit",
     "trigger": {
       "on": "camp",
       "when": [
@@ -590,6 +597,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-floor-mic",
+    "name": "Floor mic",
     "trigger": {
       "on": "camp",
       "when": [
@@ -674,6 +682,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-four-bars",
+    "name": "Four bars",
     "trigger": {
       "on": "camp",
       "when": [
@@ -758,6 +767,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-from-the-wing",
+    "name": "From the wing",
     "trigger": {
       "on": "camp",
       "when": [
@@ -842,6 +852,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-heavy-end",
+    "name": "Heavy end",
     "trigger": {
       "on": "camp",
       "when": [
@@ -926,6 +937,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-july-clock",
+    "name": "July clock",
     "trigger": {
       "on": "camp",
       "when": [
@@ -1010,6 +1022,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-key-ring",
+    "name": "Key ring",
     "trigger": {
       "on": "camp",
       "when": [
@@ -1094,6 +1107,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-lantern-and-tape",
+    "name": "Lantern and tape",
     "trigger": {
       "on": "camp",
       "when": [
@@ -1191,6 +1205,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-last-shift",
+    "name": "Last shift",
     "trigger": {
       "on": "camp",
       "when": [
@@ -1275,6 +1290,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-last-stop",
+    "name": "Last stop",
     "trigger": {
       "on": "camp",
       "when": [
@@ -1359,6 +1375,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-minutes",
+    "name": "Minutes",
     "trigger": {
       "on": "camp",
       "when": [
@@ -1443,6 +1460,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-moth-radio",
+    "name": "Moth radio",
     "trigger": {
       "on": "camp",
       "when": [
@@ -1527,6 +1545,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-one-landmark",
+    "name": "One landmark",
     "trigger": {
       "on": "camp",
       "when": [
@@ -1611,6 +1630,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-one-lane",
+    "name": "One lane",
     "trigger": {
       "on": "camp",
       "when": [
@@ -1695,6 +1715,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-one-real-guess",
+    "name": "One real guess",
     "trigger": {
       "on": "camp",
       "when": [
@@ -1779,6 +1800,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-page-twelve",
+    "name": "Page twelve",
     "trigger": {
       "on": "camp",
       "when": [
@@ -1863,6 +1885,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-parking-lot-lesson",
+    "name": "Parking lot lesson",
     "trigger": {
       "on": "camp",
       "when": [
@@ -1947,6 +1970,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-pinsetter",
+    "name": "Pinsetter",
     "trigger": {
       "on": "camp",
       "when": [
@@ -2031,6 +2055,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-purple-stitch",
+    "name": "Purple stitch",
     "trigger": {
       "on": "camp",
       "when": [
@@ -2115,6 +2140,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-quiet-end",
+    "name": "Quiet end",
     "trigger": {
       "on": "camp",
       "when": [
@@ -2199,6 +2225,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-shoe-sizes",
+    "name": "Shoe sizes",
     "trigger": {
       "on": "camp",
       "when": [
@@ -2283,6 +2310,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-the-spare-jug",
+    "name": "The spare jug",
     "trigger": {
       "on": "camp",
       "when": [
@@ -2367,6 +2395,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-tin-marks",
+    "name": "Tin marks",
     "trigger": {
       "on": "camp",
       "when": [
@@ -2451,6 +2480,7 @@ export const dialogueScenes = [
   },
   {
     "id": "camp-under-the-table",
+    "name": "Under the table",
     "trigger": {
       "on": "camp",
       "when": [
@@ -2535,6 +2565,7 @@ export const dialogueScenes = [
   },
   {
     "id": "campfire-lantern",
+    "name": "Campfire lantern",
     "trigger": {
       "on": "camp",
       "when": [
@@ -2606,6 +2637,7 @@ export const dialogueScenes = [
   },
   {
     "id": "candlewater",
+    "name": "Candlewater",
     "trigger": {
       "on": "battle",
       "encounter": "parish-candlewater"
@@ -2673,6 +2705,7 @@ export const dialogueScenes = [
   },
   {
     "id": "run-opening",
+    "name": "Run opening",
     "trigger": {
       "on": "opening"
     },

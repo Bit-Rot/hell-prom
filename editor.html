@@ -34,14 +34,14 @@
     <aside class="library" aria-labelledby="library-title">
       <div class="pane-heading"><h2 id="library-title">Dialogue</h2><button type="button" id="new-scene">New scene</button></div>
       <form id="create-scene" hidden>
-        <label><span id="create-id-label">Scene ID</span><input name="id" required pattern="[a-z][a-z0-9\-]*" placeholder="e.g. camp-after-the-win"></label>
+        <label>Display name<input name="displayName" required></label>
         <div class="inline"><button class="primary">Create</button><button type="button" id="cancel-create">Cancel</button></div>
       </form>
       <div id="dialogue-tabs" class="tabs" role="group" aria-label="Dialogue type">
         <a class="button" data-library="scene" data-studio-link href="?section=dialogue" aria-current="page">Scenes</a>
         <a class="button" data-library="combat" data-studio-link href="?section=combat-banter">Combat Banter</a>
       </div>
-      <label class="search"><span id="search-label">Search dialogue</span><input type="search" id="library-search" placeholder="Scene, pair or encounter"></label>
+      <label class="search"><span id="search-label">Search dialogue</span><input type="search" id="library-search" placeholder="Scene or encounter name"></label>
       <nav id="library-items" aria-label="Record library"></nav>
     </aside>
     <section class="editor" aria-label="Record editor">

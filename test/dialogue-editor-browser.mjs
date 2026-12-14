@@ -44,8 +44,18 @@ try {
     await page.locator('#scene-order [data-winner]').getByText('East exit',{exact:false}).waitFor();
 
     await page.getByRole('button',{name:'New scene',exact:true}).click();
-    await page.getByLabel('Scene ID').fill('studio-test-campsite');
+    const createName = page.locator('#create-scene').getByLabel('Display name');
+    await createName.fill('  EAST   exit  ');
     await page.getByRole('button',{name:'Create',exact:true}).click();
+    assert.match(await createName.evaluate(input => input.validationMessage),/unique display name/);
+    await createName.fill('Studio test campsite');
+    await page.getByRole('button',{name:'Create',exact:true}).click();
+    const campsiteURL = page.url();
+    assert.equal(new URL(campsiteURL).searchParams.get('record'),'studio-test-campsite');
+    const sceneName = editor.getByLabel('Display name');
+    await sceneName.fill('A spare key');
+    await editor.getByRole('heading',{name:'A spare key',exact:true}).waitFor();
+    assert.equal(page.url(),campsiteURL);
     assert.equal(await expanded(),0);
     await openBeat('line-1');
     await editor.getByLabel('Text',{exact:true}).fill('I found the spare key.');
@@ -136,8 +146,8 @@ try {
     await page.getByRole('button',{name:'Preview selected scene',exact:true}).click();
     await preview.getByText('The door is open.',{exact:true}).waitFor();
     await page.reload();
-    await search.fill('studio test campsite');
-    await page.locator('#library-items').getByRole('link',{name:/^Studio test campsite/}).click();
+    await search.fill('A spare key');
+    await page.locator('#library-items').getByRole('link',{name:/^A spare key/}).click();
     assert.deepEqual(await order(),['mark-scene-seen','narration-1','line-1']);
     assert.equal(await expanded(),0);
     await nextBeat.getByRole('button',{name:'Drag beat narration-1'}).press('ArrowDown');
@@ -159,9 +169,9 @@ try {
     await search.fill('run opening');
     await page.locator('#library-items').getByRole('link',{name:/^Run opening/}).click();
 
-    const add = async (id, body, tag) => {
+    const add = async (name, body, tag) => {
       await page.getByRole('button', {name:'New scene', exact:true}).click();
-      await page.getByLabel('Scene ID').fill(id);
+      await createName.fill(name);
       await page.getByRole('button', {name:'Create', exact:true}).click();
       await editor.getByLabel('Trigger').selectOption('victory');
       await openBeat('line-1');
@@ -171,14 +181,14 @@ try {
       await editor.getByLabel('Tag', {exact:true}).fill(tag);
       await page.getByRole('button', {name:'Run preview', exact:true}).click();
     };
-    await add('studio-test-general', 'We made it home.', 'won-this-run');
-    await add('studio-test-event', 'We brought the cloth back too.', 'event-completed:parish-recover-the-cloth');
+    await add('Studio test general', 'We made it home.', 'won-this-run');
+    await add('Studio test event', 'We brought the cloth back too.', 'event-completed:parish-recover-the-cloth');
     await preview.getByText('We made it home.', {exact:true}).waitFor();
     await page.getByLabel('Completed ? event').selectOption('parish-recover-the-cloth');
     await page.getByRole('button', {name:'Run preview', exact:true}).click();
     await preview.getByText('We brought the cloth back too.', {exact:true}).waitFor();
     assert.match(await page.locator('#scene-order [data-winner]').innerText(), /20 · Selected/);
-    await page.getByRole('button', {name:'Lower studio-test-event', exact:true}).click();
+    await page.getByRole('button', {name:'Lower Studio test event', exact:true}).click();
     await preview.getByText('We made it home.', {exact:true}).waitFor();
     await page.getByRole('button', {name:'Preview selected scene', exact:true}).click();
     await preview.getByText('We brought the cloth back too.', {exact:true}).waitFor();

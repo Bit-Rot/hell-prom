@@ -1,4 +1,5 @@
 id: camp-minutes
+name: Minutes
 trigger:
   on: camp
   when:

@@ -6,8 +6,8 @@ import {currentDialogue, dialogueAction, dialogueCandidates, dialogueMatches,
 import {applyStudioEdits, bundleEdits, changesIn, combineEdits, currentEdits, putRecord,
   recordsIn, recordSections} from './studio-draft.mjs';
 import {sourceFiles, validateStudio} from './studio-source.mjs';
-import {encounterEntries, encounterTierLabel, makeStudioForms, newRecord, sectionGroups, studioEntries} from './studio-forms.mjs';
-import {newRecordId} from './game-data-source.mjs';
+import {displayName, encounterEntries, encounterTierLabel, makeStudioForms, newRecord, sectionGroups, studioEntries} from './studio-forms.mjs';
+import {createRecordId,displayNameKey,labelOf} from './studio-names.mjs';
 import {mountDialoguePublisher} from './dialogue-publish-ui.mjs';
 import {encounters as legacyEncounters, foes as legacyFoes} from './legacy-encounters.mjs';
 import {seededRandom} from './game.mjs';
@@ -20,13 +20,12 @@ const triggers = {opening:'Run opening', camp:'Campsite', battle:'Before combat'
 const beatTypes = {line:'Dialogue line', narration:'Narration', branch:'Conditional branch',
   choice:'Player choice', grant:'Grant a run tag', end:'End scene'};
 const conditionTypes = {party:'Party member',...tagConditionTypes};
-const nameOf = id => draft.gameData.characters[id]?.name ?? draftFoes()[id]?.name ?? id;
+const nameOf = id => draft.gameData.characters[id]?.name ?? draftFoes()[id]?.name ?? labelOf(id);
 const draftEncounters = () => ({...legacyEncounters,...recordsIn(draft,'encounters')});
 const draftFoes = () => ({...legacyFoes,...recordsIn(draft,'enemies')});
 const isDialogue = () => ['scene','combat'].includes(library);
 const selectedSection = () => library === 'scene' ? 'scenes' : library === 'combat' ? 'combat' : recordSection;
 const creatable = {scenes:'scene',enemies:'enemy',encounters:'encounter',events:'event'};
-const title = id => id.replace(/^camp-/, '').replaceAll('-', ' ').replace(/^./, char => char.toUpperCase());
 const commaList = value => value.split(',').map(item => item.trim()).filter(Boolean);
 const legacyStorageKey = 'hell-prom.dialogue-studio.draft.1';
 const storageKey = 'hell-prom.game-data-studio.draft.2';
@@ -339,8 +338,8 @@ function renderCues(segment, scene, id) {
   panel.id = id;
   const actors = castIds(scene);
   const expressionActors = actors.filter(actor => playableIds.includes(actor));
-  const soundOptions = Object.keys(dialogueSounds).map(sound => [sound,title(sound)]);
-  const expressionOptions = expressions.map(expression => [expression,title(expression)]);
+  const soundOptions = Object.keys(dialogueSounds).map(sound => [sound,labelOf(sound)]);
+  const expressionOptions = expressions.map(expression => [expression,labelOf(expression)]);
   const unusedActors = expressionActors.filter(actor => !Object.hasOwn(segment.expressions ?? {},actor));
   const rows = el('ul',undefined,'cue-rows');
 
@@ -429,7 +428,7 @@ function renderRoutes(card, scene, beat) {
   for (const [index, route] of routes.entries()) {
     const fallback = branch && index === routes.length - 1;
     const label = branch ? 'rule ' + (index + 1) : route.id;
-    const row = group('option-row', el('h4', fallback ? 'Fallback' : title(label)));
+    const row = group('option-row', el('h4', fallback ? 'Fallback' : labelOf(label)));
     if (!branch) row.append(field('Choice text', route.text, value => { route.text = value; }));
     if (!fallback) row.append(conditions(route,'route-conditions-' + index), listButtons(routes, index, label, routes.length > 1,
       branch ? routes.length - 2 : routes.length - 1));
@@ -542,8 +541,8 @@ function renderBeatAdder(scene, root) {
 }
 
 function renderScene(scene, root) {
-  root.append(el('h2', title(scene.id), 'scene-title'),
-    el('p', scene.id + ' · ' + castIds(scene).map(nameOf).join(' & '), 'meta'));
+  root.append(el('h2', displayName(draft,'scenes',scene.id,scene) || 'Untitled', 'scene-title'),
+    el('p', [...(scene.retired ? ['Disabled'] : []),...castIds(scene).map(nameOf)].join(' · '), 'meta'));
   const trigger = scene.trigger;
   const availableEncounters = Object.entries(draftEncounters()).filter(([,fight]) => !fight.retired);
   const priority = field('Priority',scene.priority,
@@ -551,6 +550,10 @@ function renderScene(scene, root) {
     {type:'number',step:'1',placeholder:trigger.on === 'camp' ? 'Required' : 'Unranked'});
   priority.querySelector('input').addEventListener('change',renderLibrary);
   const settings = group('settings', el('h3', 'Scene settings'), group('fields',
+    field('Display name',displayName(draft,'scenes',scene.id,scene),value => {
+      scene.name = value.trim();
+      refreshRecordName();
+    },{required:true}),
     select('Trigger', trigger.on, Object.entries(triggers), on => structure(() => {
       trigger.on = on;
       optional(trigger, 'encounter', on === 'battle' ? availableEncounters[0]?.[0] ?? '' : '');
@@ -573,7 +576,7 @@ function renderScene(scene, root) {
   const castOptions = new Map([...Object.entries(draft.gameData.characters),...Object.entries(draftFoes())]
     .filter(([id,actor]) => !actor.retired || castIds(scene).includes(id)).map(([id,actor]) => [id,actor.name]));
   settings.append(hint('Cast positions run from the edge toward the center.'),
-    ...['left','right'].map(side => forms.castList(title(side) + ' cast',scene.cast,side,[...castOptions])),
+    ...['left','right'].map(side => forms.castList(labelOf(side) + ' cast',scene.cast,side,[...castOptions])),
     conditions(trigger,'trigger-conditions'));
   if (trigger.on === 'camp' && !trigger.when?.some(condition => condition.notRunTag === sceneCompletedTag(scene.id))) {
     settings.append(button('Play once per run',() => structure(() => Object.assign(scene,oncePerRun(scene)))));
@@ -632,7 +635,7 @@ function renderCombat(id, root) {
 }
 
 const forms = makeStudioForms({snapshot:() => draft,el,group,hint,button,removeButton,addPlaceholder,field,select,
-  structure,listButtons,recordLink,nextId,renderEditor,encounterConditions:fight => {
+  structure,listButtons,recordLink,nextId,renderEditor,refreshRecordName,encounterConditions:fight => {
     const panel = conditions(fight,'encounter-conditions',{
       label:'Availability',types:tagConditionTypes,empty:'Available without tag conditions.',
     });
@@ -650,13 +653,25 @@ function renderEditor() {
   else if (!record) root.append(hint(selected ? 'This record is unavailable in this catalogue.' : 'Select a record to edit.'));
   else if (library === 'scene') renderScene(record,root);
   else forms.render(selectedSection(),selected,root);
-  const title = root.querySelector('.scene-title')?.textContent;
-  const area = library === 'combat' ? 'Combat Banter' : $('library-title').textContent;
-  document.title = [title,area,'Game Data Studio'].filter(Boolean).join(' · ');
+  updatePageTitle();
   const actions = group('draft-actions');
   actions.id = 'draft-actions';
   root.prepend(actions);
   renderDraftActions(currentEdits(base,draft,origins));
+}
+
+function updatePageTitle() {
+  const title = document.querySelector('#editor-content .scene-title')?.textContent;
+  const area = library === 'combat' ? 'Combat Banter' : $('library-title').textContent;
+  document.title = [title,area,'Game Data Studio'].filter(Boolean).join(' · ');
+}
+
+function refreshRecordName() {
+  const title = document.querySelector('#editor-content .scene-title');
+  if (title) title.textContent = displayName(draft,selectedSection(),selected) || 'Untitled';
+  updatePageTitle();
+  refreshPreviewOptions();
+  renderLibrary();
 }
 
 function renderDraftActions(changes) {
@@ -689,10 +704,10 @@ function renderDraftActions(changes) {
 
 function libraryEntries() {
   if (library === 'scene') return draft.scenes.map(scene => ({
-    id:scene.id,name:title(scene.id),category:triggers[scene.trigger.on],
+    id:scene.id,name:displayName(draft,'scenes',scene.id,scene),category:triggers[scene.trigger.on],
     priority:scene.trigger.on === 'camp' ? scene.priority : undefined,
-    note:scene.retired ? 'Disabled · ' + scene.id : scene.trigger.on === 'camp' ?
-      scene.priority + ' · ' + castIds(scene).map(nameOf).join(' & ') : scene.trigger.encounter,
+    note:scene.retired ? 'Disabled' : scene.trigger.on === 'camp' ?
+      scene.priority + ' · ' + castIds(scene).map(nameOf).join(' & ') : draftEncounters()[scene.trigger.encounter]?.name,
   }));
   if (library === 'encounters' || library === 'combat') return encounterEntries(draft,library === 'combat');
   return studioEntries(draft,library);
@@ -703,8 +718,8 @@ function renderLibrary() {
   const root = $('library-items');
   root.replaceChildren();
   const encounterList = library === 'encounters' || library === 'combat';
-  const entries = libraryEntries().filter(({id,name,note,category,tier}) =>
-    [id,name,note,category,tier].join(' ').toLowerCase().includes(query));
+  const entries = libraryEntries().filter(({name,note,category,tier}) =>
+    [name,note,category,tier].join(' ').toLowerCase().includes(query));
   if (!encounterList) entries.sort((a,b) => a.category.localeCompare(b.category) || (b.priority ?? 0) - (a.priority ?? 0) || a.name.localeCompare(b.name));
   let previousCategory;
   let previousTier;
@@ -719,7 +734,7 @@ function renderLibrary() {
       previousTier = tier;
     }
     const target = section ?? selectedSection();
-    const control = recordLink(name,target,id,'button library-item');
+    const control = recordLink(name || 'Untitled',target,id,'button library-item');
     if (id === selected && target === selectedSection()) control.setAttribute('aria-current','page');
     if (note) control.append(el('small',note));
     root.append(control);
@@ -752,7 +767,7 @@ function selectEntry(kind,id,section) {
   const name = document.querySelector('[data-section="' + activeNav + '"]').textContent;
   $('library-title').textContent = name;
   $('search-label').textContent = isDialogue() ? 'Search dialogue' : 'Search records';
-  $('library-search').placeholder = isDialogue() ? 'Scene, pair or encounter' : 'Name or ID';
+  $('library-search').placeholder = isDialogue() ? 'Scene or encounter name' : 'Display name';
   const newLabel = creatable[activeNav === 'scene' ? 'scenes' : activeNav];
   $('new-scene').hidden = !newLabel || kind === 'combat';
   $('new-scene').textContent = newLabel ? 'New ' + newLabel : 'New';
@@ -830,7 +845,8 @@ function renderPlayback() {
     cast.append(half);
   }
   if (preview.selectedOnly) root.append(el('small', 'Selected scene preview'));
-  root.append(cast, el('small', view.scene + ' / ' + view.beat));
+  const source = preview.dialogue.combatLines ? 'Combat Banter' : displayName(draft,'scenes',view.scene) + ' / ' + view.beat;
+  root.append(cast, el('small', source));
   if (view.speaker) root.append(el('h3', nameOf(view.speaker)));
   if (view.text) root.append(el('p', view.text));
   const go = (action, value) => {
@@ -847,7 +863,7 @@ function runPreview() {
   const trigger = library === 'combat' && Object.hasOwn(draftEncounters(),selected) ?
     {on:'battle',encounter:selected} : activeScene()?.trigger;
   $('preview-trigger').textContent = trigger ? triggers[trigger.on] +
-    (trigger.encounter ? ' · ' + (draftEncounters()[trigger.encounter]?.name ?? trigger.encounter) : '') : '';
+    (trigger.encounter ? ' · ' + (draftEncounters()[trigger.encounter]?.name ?? 'Unavailable encounter') : '') : '';
   const order = $('scene-order');
   order.replaceChildren();
   preview = null;
@@ -865,7 +881,8 @@ function runPreview() {
     const row = el('li');
     const result = winner === scene.id ? 'Selected' : statuses.get(scene.id) ? 'Matches' : 'Conditions unmet';
     if (scene.id === winner) row.dataset.winner = '';
-    const text = el('span', title(scene.id));
+    const name = displayName(draft,'scenes',scene.id,scene);
+    const text = el('span', name);
     text.append(el('div', (scene.priority ?? 'Unranked') + ' · ' + result, 'hint'));
     row.append(text);
     if (scene.priority !== undefined) {
@@ -878,8 +895,8 @@ function runPreview() {
         runPreview();
       };
       row.append(group('order-controls',
-        button('↑', swap(-1), 'Raise ' + scene.id, index === 0),
-        button('↓', swap(1), 'Lower ' + scene.id, index === ranked.length - 1)));
+        button('↑', swap(-1), 'Raise ' + name, index === 0),
+        button('↓', swap(1), 'Lower ' + name, index === ranked.length - 1)));
     }
     order.append(row);
   }
@@ -924,10 +941,16 @@ function showCreate(source = null) {
   const label = creatable[section];
   if (!label) return;
   $('create-scene').dataset.section = section;
-  $('create-id-label').textContent = title(label) + ' ID';
-  const input = $('create-scene').elements.namedItem('id');
+  const input = $('create-scene').elements.namedItem('displayName');
   input.setCustomValidity('');
-  input.value = source ? (source.id ?? selected) + '-copy' : '';
+  input.value = '';
+  if (source) {
+    const original = displayName(draft,section,selected,source) || 'Untitled';
+    const used = new Set(Object.entries(recordsIn(draft,section)).map(([id,record]) =>
+      displayNameKey(displayName(draft,section,id,record))));
+    input.value = original + ' copy';
+    for (let suffix = 2; used.has(displayNameKey(input.value)); suffix++) input.value = original + ' copy ' + suffix;
+  }
   $('create-scene').hidden = false;
   input.focus();
   input.select();
@@ -966,20 +989,25 @@ $('cancel-create').addEventListener('click',() => { $('create-scene').hidden = t
 $('create-scene').addEventListener('submit',event => {
   event.preventDefault();
   const section = event.currentTarget.dataset.section;
-  const control = event.currentTarget.elements.namedItem('id');
-  const id = control.value.trim();
-  if (!newRecordId.test(id) || id === 'constructor' || Object.hasOwn(recordsIn(draft,section),id)) {
-    control.setCustomValidity('Choose a new lowercase ID with letters, numbers and hyphens.');
+  const control = event.currentTarget.elements.namedItem('displayName');
+  const name = control.value.trim();
+  const records = recordsIn(draft,section);
+  const key = displayNameKey(name);
+  const duplicate = Object.entries(records).some(([id,record]) => displayNameKey(displayName(draft,section,id,record)) === key);
+  if (!key || duplicate) {
+    control.setCustomValidity(key ? 'Choose a unique display name for this record type.' : 'Enter a display name.');
     control.reportValidity();
     return;
   }
+  const reserved = section === 'enemies' ? legacyFoes : section === 'encounters' ? legacyEncounters : {};
+  const id = createRecordId(name,creatable[section],candidate => Object.hasOwn(records,candidate) || Object.hasOwn(reserved,candidate));
   let record;
   if (section === 'scenes') {
     const trigger = structuredClone(activeScene()?.trigger ?? {on:'opening'});
     if (!duplicateSource) delete trigger.when;
     const priority = nextScenePriority(trigger);
-    record = duplicateSource ? {...structuredClone(duplicateSource),id,priority,trigger} :
-      {id,trigger,priority,cast:{left:['candice']},beats:[{id:'line-1',type:'line',speaker:'candice',segments:[{text:''}]}]};
+    record = duplicateSource ? {...structuredClone(duplicateSource),id,name,priority,trigger} :
+      {id,name,trigger,priority,cast:{left:['candice']},beats:[{id:'line-1',type:'line',speaker:'candice',segments:[{text:''}]}]};
     if (duplicateSource) {
       const from = sceneCompletedTag(duplicateSource.id);
       const to = sceneCompletedTag(id);
@@ -987,9 +1015,10 @@ $('create-scene').addEventListener('submit',event => {
       for (const beat of record.beats) if (beat.type === 'grant' && beat.tag === from) beat.tag = to;
     }
   } else if (duplicateSource) {
-    record = {...structuredClone(duplicateSource),name:duplicateSource.name + ' copy'};
+    record = {...structuredClone(duplicateSource),name};
+    if (section === 'enemies') record.portrait ??= 'assets/' + duplicateSource.id + '.webp';
     if ('id' in record) record.id = id;
-  } else record = newRecord(section,id);
+  } else record = newRecord(section,id,name);
   delete record.retired;
   if (section === 'scenes') selectedBeatByScene.delete(id);
   putRecord(draft,section,id,record);
@@ -997,7 +1026,7 @@ $('create-scene').addEventListener('submit',event => {
   event.currentTarget.reset();
   visitLocation({section,id},{reveal:true});
 });
-$('create-scene').elements.namedItem('id').addEventListener('input',event => event.target.setCustomValidity(''));
+$('create-scene').elements.namedItem('displayName').addEventListener('input',event => event.target.setCustomValidity(''));
 $('export-edits').addEventListener('click',() => {
   const changes = currentEdits(base,draft,origins);
   if (!changes.length) return;
@@ -1033,7 +1062,7 @@ $('review-draft').addEventListener('click',() => {
     const state = after?.retired && !before?.retired || !after ? 'Disabled' :
       !before ? 'New' : before.retired && !after.retired ? 'Enabled' : 'Edited';
     const label = recordSections[section] ?? (section === 'scenes' ? 'Dialogue scene' : 'Combat Banter');
-    details.append(el('summary',state + ' · ' + label + ' · ' + id),
+    details.append(el('summary',state + ' · ' + label + ' · ' + (displayName(draft,section,id,after ?? before) || 'Untitled')),
       recordLink('Open record',section,id),
       group('review-values',group('',el('h3','Before'),el('pre',JSON.stringify(before,null,2))),
         group('',el('h3','Draft'),el('pre',JSON.stringify(after,null,2)))));

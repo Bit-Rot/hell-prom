@@ -1,4 +1,5 @@
 id: camp-floor-mic
+name: Floor mic
 trigger:
   on: camp
   when:

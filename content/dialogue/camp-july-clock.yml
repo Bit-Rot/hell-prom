@@ -1,4 +1,5 @@
 id: camp-july-clock
+name: July clock
 trigger:
   on: camp
   when:

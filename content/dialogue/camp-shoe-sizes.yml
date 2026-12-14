@@ -1,4 +1,5 @@
 id: camp-shoe-sizes
+name: Shoe sizes
 trigger:
   on: camp
   when:

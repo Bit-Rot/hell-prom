@@ -1,4 +1,5 @@
 id: camp-cart-jam
+name: Cart jam
 trigger:
   on: camp
   when:

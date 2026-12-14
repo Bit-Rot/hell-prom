@@ -1,4 +1,5 @@
 id: camp-corner-piece
+name: Corner piece
 trigger:
   on: camp
   when:

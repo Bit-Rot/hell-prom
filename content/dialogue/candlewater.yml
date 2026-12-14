@@ -1,4 +1,5 @@
 id: candlewater
+name: Candlewater
 trigger: {on: battle, encounter: parish-candlewater}
 skippable: true
 cast: {left: [brock, felix]}

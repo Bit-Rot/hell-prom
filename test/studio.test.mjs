@@ -118,11 +118,13 @@ test('old Studio drafts migrate move fields, authored buffs and descriptive reco
   const next = {...withoutPowers,buffs:{...buffs,thorns:buffs.thorns + 1}};
   const thorns = gameData.enemyEffects.thorns;
   const frail = gameData.playerDebuffs.frail;
+  const oldPlow = ['Break Point',gameData.enemyEffects.plow[1]];
   const pending = {version:2,scenes:[],combat:[],records:[
     {section:'enemies',id:original.id,before:oldEnemy,after:next},
     {section:'enemies',id:oldWicklimpet.id,before:oldWicklimpet,after:revisedWicklimpet},
     {section:'enemies',id:oldPen.id,before:oldPen,after:editedPen},
     {section:'enemyPowers',id:'thorns',before:thorns,after:[thorns[0],'Returns damage when hit.']},
+    {section:'enemyPowers',id:'plow',before:oldPlow,after:[oldPlow[0],'Breaks momentum.']},
     {section:'playerPowers',id:'frail',before:frail,after:[frail[0],'Reduces Block from cards.']},
   ]};
   const {request} = await dialogueGitHubFixture();
@@ -135,18 +137,21 @@ test('old Studio drafts migrate move fields, authored buffs and descriptive reco
   assert.deepEqual(wicklimpet.moves[0].effects,[{type:'block',amount:6}]);
   assert.deepEqual(snapshot.enemyData.enemies.find(enemy => enemy.id === oldPen.id),{...cleftPen,notes:editedPen.notes});
   assert.equal(snapshot.gameData.enemyEffects.thorns[1],'Returns damage when hit.');
+  assert.deepEqual(snapshot.gameData.enemyEffects.plow,['Break Point (Strength Loss)','Breaks momentum.']);
   assert.equal(snapshot.gameData.playerDebuffs.frail[1],'Reduces Block from cards.');
 });
 
-test('old scene drafts drop the obsolete combat fallback flag during publish', async () => {
+test('old scene drafts acquire a display name and drop the obsolete combat fallback flag when published', async () => {
   const original = dialogueScenes.find(scene => scene.id === 'candlewater');
-  const before = {...original,combatFallback:true};
+  const {name,...unnamed} = original;
+  const before = {...unnamed,combatFallback:true};
   const after = structuredClone(before);
   after.beats.find(beat => beat.id === 'feet').segments[0].text = 'Stay close to the stones.';
   const {request} = await dialogueGitHubFixture();
   const {snapshot} = await publishStudio(token,{version:1,scenes:[{before,after}],combat:[]},{request});
   const published = snapshot.scenes.find(scene => scene.id === original.id);
   assert.equal(Object.hasOwn(published,'combatFallback'),false);
+  assert.equal(published.name,name);
   assert.equal(published.beats.find(beat => beat.id === 'feet').segments[0].text,'Stay close to the stones.');
 });
 
@@ -182,6 +187,37 @@ test('publishing retries a moving main and merges distinct records', async () =>
   assert.equal(pushes.length,1);
   assert.equal(release.snapshot.gameData.cards.strike.name,'Studio Strike');
   assert.equal(release.snapshot.gameData.cards.defend.name,'Upstream Defend');
+});
+
+test('display names are required and unique within a record type or an enemy’s moves', () => {
+  const draft = structuredClone(base);
+  const [first,second] = draft.scenes;
+  const name = second.name;
+  second.name = '   ';
+  assert.throws(() => validateStudio(draft),/display name must be non-empty/);
+  second.name = ' ' + first.name.toUpperCase().replaceAll(' ','  ') + ' ';
+  assert.throws(() => validateStudio(draft),/Dialogue scenes already has an entry named/);
+  second.name = draft.enemyData.enemies[0].name;
+  validateStudio(draft);
+  second.name = name;
+  const [firstMove, secondMove] = draft.enemyData.enemies[0].moves;
+  secondMove.label = firstMove.label.toUpperCase();
+  assert.throws(() => validateStudio(draft),/moves already has an entry named/);
+});
+
+test('publishing rechecks display names against concurrently edited records', async () => {
+  const draft = structuredClone(base);
+  draft.gameData.cards.strike.name = 'Studio Strike';
+  const upstream = structuredClone(gameData);
+  upstream.cards.defend.name = 'STUDIO   STRIKE';
+  const {request,pushes} = await dialogueGitHubFixture({
+    beforeCommit:edit => edit({'content/game-data.json':formatJSON(upstream)}),
+  });
+  const pending = edits(draft);
+  const original = structuredClone(pending);
+  await assert.rejects(publishStudio(token,pending,{request}),/Cards already has an entry named/);
+  assert.deepEqual(pending,original);
+  assert.equal(pushes.length,0);
 });
 
 test('the publish identifies overlapping records after a GitHub race and keeps the input', async () => {

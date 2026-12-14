@@ -8,7 +8,6 @@ export const acts = [1,2,3];
 export const rarities = ['common','uncommon','rare'];
 export const cardTypes = ['attack','skill','power'];
 export const validId = /^[a-z][a-zA-Z0-9]*(?:-[a-z0-9]+)*$/;
-export const newRecordId = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 export const slotPattern = /^(?:\*{1,3}|[OE]|[1-6][+*-]?|\([1-9][0-9]{0,2}\))$/;
 export const plain = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const text = value => typeof value === 'string' && value.trim().length > 0;

@@ -1,4 +1,5 @@
 id: camp-heavy-end
+name: Heavy end
 trigger:
   on: camp
   when:

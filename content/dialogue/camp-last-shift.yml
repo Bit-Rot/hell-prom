@@ -1,4 +1,5 @@
 id: camp-last-shift
+name: Last shift
 trigger:
   on: camp
   when:

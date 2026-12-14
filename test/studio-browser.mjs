@@ -70,7 +70,7 @@ async function editMoves(page,editor,width) {
   const newMove = editor.locator('[data-beat-id=move-1]');
   await newMove.locator('.beat-toggle').click();
   assert.equal(await expanded(),1);
-  const remove = newMove.getByRole('button',{name:'Remove move New move',exact:true});
+  const remove = newMove.getByRole('button',{name:'Remove move Move 1',exact:true});
   assert.equal(await remove.innerText(),'×');
   await remove.click();
   assert.equal(await expanded(),0);
@@ -239,7 +239,7 @@ async function exercise(width,height) {
   await editor.getByRole('button',{name:'Catch on the Beam',exact:true}).waitFor();
   await record('Wicklimpet');
   await editor.getByRole('button',{name:'Disable',exact:true}).click();
-  await page.locator('#library-items').getByText('Disabled · parish-wicklimpet',{exact:true}).waitFor();
+  await page.locator('#library-items').getByRole('link',{name:'Wicklimpet Disabled',exact:true}).waitFor();
   await page.locator('#draft-error').getByText('active record references disabled enemy',{exact:false}).waitFor();
   assert.equal(await page.getByRole('button',{name:'Publish live',exact:true}).isDisabled(),true);
   await editor.getByRole('button',{name:'Enable',exact:true}).click();
@@ -302,7 +302,7 @@ async function exercise(width,height) {
     await page.screenshot({path:join(evidence,'starting-effects-' + width + '.png')});
   }
   await editMoves(page,editor,width);
-  await field('Name').fill('Studio Wicklimpet');
+  await field('Display name').fill('Studio Wicklimpet');
   await field('Minimum HP').fill('21');
   await section('Encounters');
   const encounterGroups = [
@@ -316,9 +316,10 @@ async function exercise(width,height) {
     ['Act 1','Hard']);
   await page.getByLabel('Search records').clear();
   await page.getByRole('button',{name:'New encounter',exact:true}).click();
-  await page.getByLabel('Encounter ID').fill('studio-browser-encounter');
+  await page.locator('#create-scene').getByLabel('Display name').fill('Studio Browser Encounter');
   await page.getByRole('button',{name:'Create',exact:true}).click();
-  await field('Name').fill('Studio Foundry');
+  assert.equal(new URL(page.url()).searchParams.get('record'),'studio-browser-encounter');
+  await field('Display name').fill('Studio Foundry');
   const formation = editor.locator('.formation-slots');
   const addSlot = formation.getByRole('button',{name:'Add formation slot',exact:true});
   const slot = index => formation.getByRole('combobox',{name:'Formation slots ' + index,exact:true});
@@ -385,7 +386,7 @@ async function exercise(width,height) {
   await page.reload();
   await page.getByText('9 draft items saved',{exact:true}).waitFor();
   await section('Encounters');
-  await record('Studio Foundry','studio-browser-encounter');
+  await record('Studio Foundry');
   assert.equal(await field('Run tag 1').inputValue(),'studio-defeated-the-warden');
   assert.equal(await conditions.getByLabel('Tag',{exact:true}).inputValue(),'studio-furnace-open');
   assert.equal(await slot(1).inputValue(),'parish-weirhare');

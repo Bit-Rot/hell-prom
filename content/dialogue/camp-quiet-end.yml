@@ -1,4 +1,5 @@
 id: camp-quiet-end
+name: Quiet end
 trigger:
   on: camp
   when:

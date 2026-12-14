@@ -1,4 +1,5 @@
 id: camp-cut-list
+name: Cut list
 trigger:
   on: camp
   when:

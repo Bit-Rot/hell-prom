@@ -1,7 +1,7 @@
 # Hell-Prom Game Data Studio
 
 Open [Game Data Studio](https://bit-rot.github.io/hell-prom/editor.html).
-Search the library by name or ID. Section and record links work with Back and
+Search the library by display name. Section and record links work with Back and
 Forward, and you can middle-click them to open a new tab. Share the address
 from the location bar to point someone to the same record. For example,
 [Candlewater Combat Banter](https://bit-rot.github.io/hell-prom/editor.html?section=combat-banter&record=parish-candlewater)
@@ -27,9 +27,15 @@ Use **Export edits** to back up or share that draft. **Import edits** accepts bo
 Game Data Studio and Dialogue Studio exports. Existing Dialogue Studio drafts
 carry over in the same browser.
 
-Choose a permanent ID when creating or duplicating an enemy, encounter, event,
-or standalone scene. Change its display name from the editor. **Disable** keeps
-the ID available to old runs and takes the record out of future selection.
+Enter a display name when creating or duplicating an enemy, encounter, event,
+or scene. Names are required and must be unique within each record type. You can
+change a display name at any time. Studio assigns the permanent ID at creation,
+so existing links and references continue to work after a rename. Move labels
+are unique within an enemy. Dialogue branches still use beat IDs for routing.
+Pair unlock labels come from the two character names, and Combat Banter uses the
+encounter name.
+
+**Disable** keeps the record available to old runs and takes it out of future selection.
 Resolve references from enabled records before publishing. Use **Enable** to
 bring the record back.
 

@@ -1,6 +1,7 @@
 import {normalizeDialogueTags,normalizeSceneChange} from './dialogue-conditions.mjs';
 import {upgradeLegacyCampChange} from './dialogue-camp-migration.mjs';
 import {mapping, validateCombatPool, validateDialogueScenes, validateScene} from './dialogue-schema.mjs';
+import {withSceneName} from './studio-names.mjs';
 
 function equal(left, right) {
   if (left === right) return true;
@@ -13,8 +14,8 @@ function equal(left, right) {
 }
 
 export function makeDialogueEdits(base, draft) {
-  const originals = new Map(base.scenes.map(scene => [scene.id, scene]));
-  const scenes = draft.scenes.flatMap(after => {
+  const originals = new Map(base.scenes.map(scene => [scene.id, withSceneName(scene)]));
+  const scenes = draft.scenes.map(withSceneName).flatMap(after => {
     const before = originals.get(after.id) ?? null;
     return equal(before, after) ? [] : [{before, after}];
   });
@@ -29,7 +30,7 @@ export function applyDialogueEdits(base, edits) {
   if (edits?.version !== 1 || !Array.isArray(edits.scenes) || !Array.isArray(edits.combat)) {
     throw new Error('Choose a dialogue edits file exported by the editor.');
   }
-  const scenes = new Map(base.scenes.map(scene => [scene.id, scene]));
+  const scenes = new Map(base.scenes.map(scene => [scene.id, withSceneName(scene)]));
   const combatDialogue = {...base.combatDialogue};
   const touched = new Set();
 

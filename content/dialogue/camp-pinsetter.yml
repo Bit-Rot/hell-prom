@@ -1,4 +1,5 @@
 id: camp-pinsetter
+name: Pinsetter
 trigger:
   on: camp
   when:

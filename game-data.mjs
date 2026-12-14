@@ -2211,7 +2211,7 @@ export const gameData = {
       "Gives its partner Block at the start of your turn."
     ],
     "plow": [
-      "Break Point",
+      "Break Point (Strength Loss)",
       "Loses its Strength and is interrupted below half HP."
     ],
     "shriek": [

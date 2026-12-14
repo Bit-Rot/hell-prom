@@ -1,4 +1,5 @@
 id: camp-page-twelve
+name: Page twelve
 trigger:
   on: camp
   when:

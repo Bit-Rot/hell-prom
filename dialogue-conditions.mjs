@@ -1,3 +1,5 @@
+import {withSceneName} from './studio-names.mjs';
+
 const completedPrefix = 'scene-completed:';
 const legacyPrefix = 'seen-scene:';
 
@@ -26,7 +28,7 @@ export function normalizeSceneChange(change) {
   const normalized = normalizeDialogueTags(change);
   if (!normalized || typeof normalized !== 'object') return normalized;
   const {before,after} = normalized;
-  return {...normalized,before:removeLegacyCombatFallback(before),after:removeLegacyCombatFallback(after)};
+  return {...normalized,before:withSceneName(removeLegacyCombatFallback(before)),after:withSceneName(removeLegacyCombatFallback(after))};
 }
 
 export function oncePerRun(scene) {

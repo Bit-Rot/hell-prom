@@ -1,4 +1,5 @@
 id: camp-one-lane
+name: One lane
 trigger:
   on: camp
   when:

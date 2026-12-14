@@ -1,4 +1,5 @@
 id: camp-from-the-wing
+name: From the wing
 trigger:
   on: camp
   when:

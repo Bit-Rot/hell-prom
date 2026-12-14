@@ -1,4 +1,5 @@
 id: camp-away-bleachers
+name: Away bleachers
 trigger:
   on: camp
   when:

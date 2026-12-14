@@ -1,4 +1,5 @@
 id: camp-moth-radio
+name: Moth radio
 trigger:
   on: camp
   when:

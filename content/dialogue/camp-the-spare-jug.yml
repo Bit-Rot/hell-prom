@@ -1,4 +1,5 @@
 id: camp-the-spare-jug
+name: The spare jug
 trigger:
   on: camp
   when:

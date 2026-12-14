@@ -1,4 +1,5 @@
 id: camp-tin-marks
+name: Tin marks
 trigger:
   on: camp
   when:
