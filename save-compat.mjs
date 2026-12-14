@@ -11,6 +11,9 @@ export const mergedEnemyForms = [
   [["broken-crucible",39],["tempered-crucible",30],["shattered-crucible",35]],
 ];
 
+// Retain only these IDs so old encounter bags can discard entries that no longer exist.
+export const deletedEncounterIds = new Set(['red-horn-warden','keel-ripper','pond-lancer']);
+
 // Original v2 save ordering and socket rules at the Game Data Studio migration.
 export const legacyEventIds = [
   "toll-furnace",

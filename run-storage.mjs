@@ -1,7 +1,7 @@
 import {cards, events, eventsById} from './content.mjs';
 import {bossSchedule, BOSS_TURNS} from './campaign-map.mjs';
 import {enemyMoveIds} from './eldritch-catalogue.mjs';
-import {legacyEventIds, legacyMoveIds, legacySlotRules, mergedEnemyForms} from './save-compat.mjs';
+import {deletedEncounterIds, legacyEventIds, legacyMoveIds, legacySlotRules, mergedEnemyForms} from './save-compat.mjs';
 import {encounterPools, encounters, enemyHealth, foes} from './encounters.mjs';
 import {restoreDialogue} from './dialogue.mjs';
 import {sceneCompletedTag} from './dialogue-conditions.mjs';
@@ -22,6 +22,7 @@ const PARTY_RUN_VERSION = 4;
 const ACTIVE_PHASES = ['map','battle','reward','event','shop','choice','treasure','camp'];
 const originalBossTurns = [16,32,48];
 const RNG_KEYS = ['rng','enemyRng','shopRng','lootRng','draftRng'];
+const savedEncounterIds = [...Object.keys(encounters),...deletedEncounterIds];
 
 export function isActiveRun(game) {
   return ACTIVE_PHASES.includes(game?.phase) || (game?.phase === 'victory' && Boolean(game.dialogue));
@@ -227,7 +228,7 @@ export function decodeRun(json, {
       event,
       eventStream:restoreStream(saved.eventStream,events,Object.values(eventsById),decodeEvent),
       encounterStreams:encounterPools.map((tiers,act) => Object.fromEntries(
-        Object.entries(tiers).map(([tier,items]) => [tier,restoreStream(saved.encounters[act][tier],items,Object.keys(encounters))]),
+        Object.entries(tiers).map(([tier,items]) => [tier,restoreStream(saved.encounters[act][tier],items,savedEncounterIds)]),
       )),
     });
     if (game.phase === 'reward' && battle.kind === 'boss') game.rewardRelic = undefined;

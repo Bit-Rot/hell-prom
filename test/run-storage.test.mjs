@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {encounterPools,legacyEncounterPools} from '../encounters.mjs';
+import {encounterPools,encounters,legacyEncounterPools} from '../encounters.mjs';
 import {Game, enemyIntent, seededRandom} from '../game.mjs';
 import {normalizeProgression, progressionOptions, stepProgression} from '../progression.mjs';
 import {PROFILE_KEY, RUN_KEY, decodeProfile, decodeRun, encodeProfile, encodeRun, isActiveRun, migrateLegacyProfile} from '../run-storage.mjs';
@@ -408,6 +408,32 @@ test('an old save keeps its current fight and draws a new enemy after that fight
   assert.deepEqual(stream.bag,[]);
   assert.equal(stream.last,undefined);
   assert.ok(encounterPools[0].easy.includes(copy.bagDraw(stream)));
+});
+
+test('old encounter bags drop deleted fights while preserving live entries and RNG state', () => {
+  const game = run();
+  game.startBattle('sludge');
+  const saved = parsedRun(game);
+  const deleted = [
+    ['red-horn-warden',0,'boss'],
+    ['keel-ripper',0,'elite'],
+    ['pond-lancer',2,'hard'],
+  ];
+  for (const [id,act,tier] of deleted) {
+    assert.equal(Object.hasOwn(encounters,id),false);
+    assert.equal(game.canEncounter(id),false);
+    const bag = encounterPools[act][tier].slice(0,2);
+    Object.assign(saved.encounters[act][tier],{bag:[bag[0],id,bag[1]],last:id});
+  }
+  const copy = decodeRun(JSON.stringify(saved));
+  assert.ok(copy);
+  assert.equal(copy.battle.encounter,'sludge');
+  for (const [,act,tier] of deleted) {
+    const stream = copy.encounterStreams[act][tier];
+    assert.deepEqual(stream.bag,encounterPools[act][tier].slice(0,2));
+    assert.equal(stream.last,undefined);
+    assert.equal(stream.rng.getState(),saved.encounters[act][tier].rng);
+  }
 });
 
 test('older saves recognize reroll-reactive foes and pending Strength loss persists', () => {

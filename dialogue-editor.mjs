@@ -13,6 +13,7 @@ import {encounters as legacyEncounters, foes as legacyFoes} from './legacy-encou
 import {seededRandom} from './game.mjs';
 import {GameplayTags,tagConditionTypes} from './gameplay-tags.mjs';
 import {partyTraitTags, playableIds} from './roster.mjs';
+import {deletedEncounterIds} from './save-compat.mjs';
 import {studioPortraitSource} from './studio-portraits.mjs';
 
 const $ = id => document.getElementById(id);
@@ -1000,7 +1001,8 @@ $('create-scene').addEventListener('submit',event => {
     return;
   }
   const reserved = section === 'enemies' ? legacyFoes : section === 'encounters' ? legacyEncounters : {};
-  const id = createRecordId(name,creatable[section],candidate => Object.hasOwn(records,candidate) || Object.hasOwn(reserved,candidate));
+  const id = createRecordId(name,creatable[section],candidate => Object.hasOwn(records,candidate) ||
+    Object.hasOwn(reserved,candidate) || section === 'encounters' && deletedEncounterIds.has(candidate));
   let record;
   if (section === 'scenes') {
     const trigger = structuredClone(activeScene()?.trigger ?? {on:'opening'});

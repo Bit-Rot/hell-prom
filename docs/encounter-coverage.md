@@ -16,7 +16,7 @@ The [v0.111.1 data snapshot](https://github.com/ptrlrd/spire-codex/commit/c31d99
 | `BOWLBUGS_WEAK` | The Amber Nest (Act 2 easy) |
 | `BYGONE_EFFIGY_ELITE` | Hearth Sentinel (Act 1 elite) |
 | `BYRDONIS_ELITE` | Crown Vulture (Act 1 elite) |
-| `CEREMONIAL_BEAST_BOSS` | The Red-Horn Warden (Act 1 boss) |
+| `CEREMONIAL_BEAST_BOSS` | Deleted encounter. Formerly The Red-Horn Warden (Act 1 boss). |
 | `CHOMPERS_NORMAL` | Spurjaw Pair (Act 2 hard) |
 | `CONSTRUCT_MENAGERIE_NORMAL` | The Masonry Detail (Act 3 hard) |
 | `CORPSE_SLUGS_NORMAL` | Tallow Slug Pair (Act 1 hard) |
@@ -34,7 +34,7 @@ The [v0.111.1 data snapshot](https://github.com/ptrlrd/spire-codex/commit/c31d99
 | `FLYCONID_NORMAL` | Puff and Puddle (Act 1 hard) |
 | `FOGMOG_NORMAL` | Drifting Teeth (Act 1 hard) |
 | `FOSSIL_STALKER_NORMAL` | Ridge Raptor (Act 1 hard) |
-| `FROG_KNIGHT_NORMAL` | Pond Lancer (Act 3 hard) |
+| `FROG_KNIGHT_NORMAL` | Deleted encounter. Formerly Pond Lancer (Act 3 hard). |
 | `FUZZY_WURM_CRAWLER_WEAK` | Velvet Grub (Act 1 easy) |
 | `GLOBE_HEAD_NORMAL` | The Glass Diver (Act 3 hard) |
 | `GREMLIN_MERC_NORMAL` | The Sneak Crew (Act 1 hard) |
@@ -80,7 +80,7 @@ The [v0.111.1 data snapshot](https://github.com/ptrlrd/spire-codex/commit/c31d99
 | `SOUL_FYSH_BOSS` | The Gloam Eel (Act 1 boss) |
 | `SOUL_NEXUS_ELITE` | The Hollow Choir (Act 3 elite) |
 | `SPINY_TOAD_NORMAL` | Thistle Toad (Act 2 hard) |
-| `TERROR_EEL_ELITE` | The Keel Ripper (Act 1 elite) |
+| `TERROR_EEL_ELITE` | Deleted encounter. Formerly The Keel Ripper (Act 1 elite). |
 | `TEST_SUBJECT_BOSS` | The Broken Crucible (Act 3 boss) |
 | `THE_ARCHITECT_EVENT_ENCOUNTER` | The Unlit Curator (event) |
 | `THE_INSATIABLE_BOSS` | The Furnace Mouth (Act 2 boss) |

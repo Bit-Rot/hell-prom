@@ -2,6 +2,7 @@ import {encounters as retiredEncounters, foes as retiredFoes} from './legacy-enc
 import {normalizeSceneTag} from './dialogue-conditions.mjs';
 import {tagConditionTypes} from './gameplay-tags.mjs';
 import {gameData} from './game-data.mjs';
+import {deletedEncounterIds} from './save-compat.mjs';
 
 export const tiers = ['easy','hard','elite','boss'];
 const passiveBuffs = ['capHit','curl','imbalance','plating','ritual','skittish','soar','strengthOnReroll','thorns'];
@@ -296,6 +297,7 @@ function compileEnemy(enemy,path,statuses) {
 function compileEncounter(encounter,path) {
   object(encounter,['id','name','retired','act','tier','enemies','when','grantRunTags','notes'],path);
   requireAt(!Object.hasOwn(retiredEncounters,encounter.id),path,'ID is reserved by a retired encounter');
+  requireAt(!deletedEncounterIds.has(encounter.id),path,'ID is reserved by a deleted encounter');
   string(encounter.name,path + '.name');
   if ('retired' in encounter) requireAt(encounter.retired === true,path,'retired must be true');
   requireAt([1,2,3].includes(encounter.act),path + '.act','expected act 1, 2, or 3');
