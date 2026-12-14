@@ -263,6 +263,11 @@ footer { padding: 1rem clamp(1rem, 3vw, 2.25rem); border-top: 1px solid var(--bo
   .effect-controls > .remove-icon, .condition > .remove-icon { min-height: 44px; }
 }
 
+.combat-line-header {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .5rem; align-items: start;
+}
+.combat-line-header > .remove-icon { margin-top: .85rem; }
+
 .formation-order { overflow-x: auto; min-width: 0; padding: .35rem .3rem .5rem; }
 .formation-track, .formation-slot-list { display: flex; align-items: stretch; gap: .65rem; }
 .formation-track { width: max-content; }

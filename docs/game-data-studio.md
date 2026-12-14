@@ -64,9 +64,10 @@ event can be drawn. Use **Tags granted** within a choice to grant run tags when
 it resolves. Choices that open a reward or deck picker grant tags after the
 player confirms a selection. Fight choices grant tags on victory.
 
-An encounter can be published with banter disabled. **Enable banter** creates three
-slots for each party member. Fill all fifteen slots with distinct lines per
-speaker before publishing. For scripted scenes, select a trigger and simulate
+**Enable banter** starts an empty list for each character. Add or remove as
+many lines as needed. Characters with empty lists sit out the banter draw.
+Use the encounter node in **Story links** to return from Combat Banter to the
+encounter. For scripted scenes, select a trigger and simulate
 run tags, permanent tags, or a completed event. The scene order shows the
 winning scene and the other matching candidates. See the [dialogue guide](dialogue.md)
 for choices, branches, staging, and campsite priority and conditions.

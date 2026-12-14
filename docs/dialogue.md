@@ -156,8 +156,8 @@ The same scene can use branches or choices based on additional conditions.
 ## Combat Banter
 
 The YAML files under [content/combat-dialogue](../content/combat-dialogue/)
-group opening remarks by act, encounter ID, and character ID. Each of the
-five characters has three alternatives per encounter. Remarks need to stand
+group opening remarks by act, encounter ID, and character ID. Each character
+can have any number of distinct lines, including an empty list. Remarks need to stand
 on their own and reflect what the speaker can see at the start of the fight.
 Give bosses longer lines with room for the character's personal stakes.
 Use the [character bios](characters/README.md) and the
@@ -165,10 +165,10 @@ Use the [character bios](characters/README.md) and the
 
 On each entry into a normal, elite, or event fight, the dialogue stream picks
 zero, one, or two speakers with chances of 20%, 40%, and 40% respectively.
-Bosses always pick two. The game draws distinct party members and picks one
-alternative per speaker. These scenes stage the speakers on the left and
-reveal the enemies once the fight begins. The save stores both picks at
-entry. Keep the three alternatives in the same order when editing their wording.
+Bosses pick up to two. The game draws distinct party members who have at
+least one line and picks one alternative per speaker. These scenes stage the
+speakers on the left and reveal the enemies once the fight begins. The save
+keeps the selected lines so an in-progress fight can resume after a banter edit.
 
 Write ordinary alternatives as strings. To let a specific alternative recall
 an earlier scene, give it `text`, `runTag`, and `taggedText` fields. The tagged

@@ -312,6 +312,36 @@ test('a combat save keeps both selections without using combat or encounter rand
   assert.equal(fallback.phase, 'battle');
 });
 
+test('combat banter uses variable lists, skips empty speakers and saves the spoken lines', () => {
+  const encounter = 'parish-two-tolls';
+  const pool = {[encounter]:{brock:['One.'],candice:[],felix:['A.','B.','C.','D.'],max:[],riley:[]}};
+  const game = combatRun('variable-banter');
+  game.combatDialogue = pool;
+  const rng = game.dialogueRng;
+  game.dialogueRng = () => .99;
+  assert.ok(game.startBattle(encounter));
+  game.dialogueRng = rng;
+  assert.deepEqual(game.dialogue.combatLines,[['felix','D.'],['brock','One.']]);
+  const save = encodeRun(game);
+  const afterEdit = decodeRun(save,{combatDialogue:{}});
+  assert.equal(currentDialogue(afterEdit).text,'D.');
+  advance(afterEdit);
+  assert.equal(currentDialogue(afterEdit).text,'One.');
+
+  const legacy = JSON.parse(save);
+  legacy.state.dialogue.combatLines = [['felix',3],['brock',0]];
+  assert.equal(currentDialogue(decodeRun(JSON.stringify(legacy),{combatDialogue:pool})).text,'D.');
+  const shortened = {[encounter]:{...pool[encounter],felix:['A.']}};
+  assert.equal(decodeRun(JSON.stringify(legacy),{combatDialogue:shortened}).dialogue,null);
+
+  const quiet = combatRun('empty-banter');
+  quiet.combatDialogue = {[encounter]:{brock:[],candice:[],felix:[],max:[],riley:[]}};
+  const before = quiet.dialogueRng.getState();
+  assert.ok(quiet.startBattle(encounter));
+  assert.equal(currentDialogue(quiet),null);
+  assert.equal(quiet.dialogueRng.getState(),before);
+});
+
 test('Candlewater prefers a matching scene and uses tagged banter when conditions fail', () => {
   const id = 'parish-candlewater';
   const scene = dialogueScenes.find(scene => scene.id === 'candlewater');
@@ -335,7 +365,7 @@ test('Candlewater prefers a matching scene and uses tagged banter when condition
   for (const heard of [false,true]) {
     const game = combatRun('combat-lantern',[conditional]);
     if (heard) game.tags.addRunTag(runTag);
-    const rolls = [.4,.65,(variant + .5) / 3];
+    const rolls = [.4,.65,(variant + .5) / combatDialogue[id].felix.length];
     const rng = game.dialogueRng;
     game.dialogueRng = () => rolls.shift();
     assert.ok(game.startBattle(id));

@@ -616,26 +616,45 @@ function renderCombat(id, root) {
   const pool = draft.combatDialogue[id];
   root.append(el('h2', encounter.name, 'scene-title'),
     el('p', 'Act ' + encounter.act + ' · ' + encounterTierLabel(encounter.tier) + ' · ' + encounter.enemies.map(nameOf).join(', '), 'meta'),
-    group('inline',recordLink('Open encounter','encounters',id),
-      button(pool ? 'Disable banter' : 'Enable banter',() => structure(() => {
-        if (pool) delete draft.combatDialogue[id];
-        else draft.combatDialogue[id] = Object.fromEntries(playableIds.map(key => [key,['','','']]));
-      }), '',Boolean(encounter.retired && !pool))));
+    group('inline',button(pool ? 'Disable banter' : 'Enable banter',() => structure(() => {
+      if (pool) delete draft.combatDialogue[id];
+      else draft.combatDialogue[id] = Object.fromEntries(playableIds.map(key => [key,[]]));
+    }), '',Boolean(encounter.retired && !pool))));
   if (!pool) return;
-  for (const [speaker, lines] of Object.entries(draft.combatDialogue[id])) {
-    const card = group('pool', el('h3', nameOf(speaker)));
+  for (const [speaker, lines] of Object.entries(pool)) {
+    const name = nameOf(speaker);
+    const card = group('pool combat-pool',el('h3',name));
+    card.dataset.banterSpeaker = speaker;
+    const focus = index => {
+      const current = root.querySelector('[data-banter-speaker="' + speaker + '"]');
+      (current?.querySelectorAll('.combat-line-text')[index] ??
+        current?.querySelector('.add-placeholder'))?.focus();
+    };
+    if (!lines.length) card.append(hint('No banter lines.'));
     for (const [index, line] of lines.entries()) {
       const alternate = typeof line !== 'string';
-      card.append(field(nameOf(speaker) + ' banter line ' + (index + 1), alternate ? line.text : line,
-        value => { if (alternate) line.text = value; else lines[index] = value; }, withText));
+      const label = name + ' banter line ' + (index + 1);
+      const text = field(label,alternate ? line.text : line,
+        value => { if (alternate) line.text = value; else lines[index] = value; },withText);
+      text.querySelector('textarea').className = 'combat-line-text';
+      const entry = group('option-row combat-line',group('combat-line-header',text,
+        removeButton(label,() => {
+          structure(() => lines.splice(index,1));
+          focus(Math.min(index,lines.length - 1));
+        })));
       if (alternate) {
-        card.append(field('Callback run tag', line.runTag, value => { line.runTag = normalizeSceneTag(value.trim()); }, withTags),
+        entry.append(field('Callback run tag', line.runTag, value => { line.runTag = normalizeSceneTag(value.trim()); }, withTags),
           field('Text with tag', line.taggedText, value => { line.taggedText = value; }, withText),
-          button('Remove callback', () => structure(() => { lines[index] = line.text; })));
-      } else card.append(button('Add callback', () => structure(() => {
-        lines[index] = {text:line, runTag:'', taggedText:''};
-      })));
+          group('inline',button('Remove callback', () => structure(() => { lines[index] = line.text; }))));
+      } else entry.append(group('inline',button('Add callback', () => structure(() => {
+        lines[index] = {text:line,runTag:'',taggedText:''};
+      }))));
+      card.append(entry);
     }
+    card.append(addPlaceholder('Add ' + name + ' banter line',() => {
+      structure(() => lines.push(''));
+      focus(lines.length - 1);
+    }));
     root.append(card);
   }
 }

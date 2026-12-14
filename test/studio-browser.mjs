@@ -139,7 +139,8 @@ async function checkRoutes(page,editor,width,height) {
   assert.notEqual(await activeBanter.evaluate(node => getComputedStyle(node).backgroundColor),
     await encounterNode.evaluate(node => getComputedStyle(node).backgroundColor));
   assert.equal(await story.getByText('You are here',{exact:true}).count(),0);
-  const encounterLink = editor.getByRole('link',{name:'Open encounter',exact:true});
+  assert.equal(await editor.getByRole('link',{name:'Open encounter',exact:true}).count(),0);
+  const encounterLink = encounterNode.getByRole('link',{name:'Candlewater',exact:true});
   await encounterLink.click();
   const encounterURL = page.url();
   assert.equal(new URL(encounterURL).search,'?section=encounters&record=parish-candlewater');
@@ -246,6 +247,16 @@ async function exercise(width,height) {
   assert.equal(await field('Brock banter line 1').inputValue(),'The flooded steps look slippery.');
   assert.equal(await page.evaluate(() => localStorage.getItem('hell-prom.dialogue-studio.draft.1')),null);
   await checkRoutes(page,editor,width,height);
+  const brockLines = editor.locator('[data-banter-speaker="brock"]');
+  await brockLines.getByRole('button',{name:'Add Brock banter line',exact:true}).click();
+  await field('Brock banter line 4').fill('Watch the flood line.');
+  assert.equal(await brockLines.locator('.combat-line').count(),4);
+  const candiceLines = editor.locator('[data-banter-speaker="candice"]');
+  for (const index of [3,2,1]) {
+    await candiceLines.getByRole('button',{name:'Remove Candice banter line ' + index,exact:true}).click();
+  }
+  await candiceLines.getByText('No banter lines.',{exact:true}).waitFor();
+  assert.equal(await candiceLines.locator('.combat-line').count(),0);
 
   await section('Enemies');
   await record('Cleft Pen');
@@ -420,7 +431,11 @@ async function exercise(width,height) {
   await editor.getByRole('link',{name:'Combat Banter',exact:true}).click();
   await editor.getByRole('button',{name:'Enable banter'}).waitFor();
   assert.equal(await editor.getByRole('heading',{name:'Studio Foundry'}).count(),1);
-  await editor.getByRole('link',{name:'Open encounter'}).click();
+  await editor.getByRole('button',{name:'Enable banter'}).click();
+  assert.equal(await editor.getByText('No banter lines.',{exact:true}).count(),5);
+  await editor.getByRole('button',{name:'Disable banter'}).click();
+  await editor.locator('[data-story-node="encounters/studio-browser-encounter"]')
+    .getByRole('link',{name:'Studio Foundry',exact:true}).click();
   await enemyPage.click();
   assert.equal(await field('Minimum HP').inputValue(),'21');
 
@@ -467,6 +482,11 @@ async function exercise(width,height) {
   assert.equal(await field('Base HP').inputValue(),'49');
   await page.reload();
   await page.getByText('9 draft items saved',{exact:true}).waitFor();
+  const campaignURL = page.url();
+  await page.goto(new URL('editor.html?section=combat-banter&record=parish-candlewater',base).href);
+  assert.equal(await field('Brock banter line 4').inputValue(),'Watch the flood line.');
+  assert.equal(await candiceLines.locator('.combat-line').count(),0);
+  await page.goto(campaignURL);
   await section('Encounters');
   await record('Studio Foundry');
   assert.equal(await field('Run tag 1').inputValue(),'studio-defeated-the-warden');

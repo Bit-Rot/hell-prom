@@ -190,14 +190,15 @@ export function validateCombatPool(pool, label) {
     throw new Error(label + ' must list all five playable characters');
   }
   for (const [speaker, lines] of Object.entries(pool)) {
-    const texts = Array.isArray(lines) ? lines.map(line => {
+    if (!Array.isArray(lines)) throw new Error(label + ' needs a list of banter lines for ' + speaker);
+    const texts = lines.map(line => {
       if (hasText(line)) return line;
       if (mapping(line) && Object.keys(line).length === 3 &&
           [line.text, line.runTag, line.taggedText].every(hasText)) return line.text;
       return null;
-    }) : [];
-    if (texts.length !== 3 || !texts.every(hasText) || new Set(texts).size !== 3) {
-      throw new Error(label + ' needs three distinct lines for ' + speaker);
+    });
+    if (!texts.every(hasText) || new Set(texts).size !== texts.length) {
+      throw new Error(label + ' needs distinct, non-empty lines for ' + speaker);
     }
   }
 }

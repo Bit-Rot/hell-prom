@@ -64,21 +64,25 @@ function combatSceneId(encounter) {
   return 'combat-' + encounter;
 }
 
+function combatLineText(game,line) {
+  return typeof line === 'string' ? line :
+    game.tags.hasRunTag(line.runTag) ? line.taggedText : line.text;
+}
+
 function combatScene(game, picks) {
   const encounter = game.battle?.encounter;
   const pool = game.combatDialogue[encounter];
-  if (!pool || !Array.isArray(picks) || !picks.length || picks.length > 2) return null;
+  if (!Array.isArray(picks) || !picks.length || picks.length > 2) return null;
   const speakers = new Set();
   const beats = [];
   for (const pick of picks) {
     if (!Array.isArray(pick)) return null;
-    const [speaker, variant] = pick;
-    if (speakers.has(speaker) || !game.characterIds?.includes(speaker) ||
-        !Number.isInteger(variant) || !pool[speaker]?.[variant]) return null;
+    const [speaker, selected] = pick;
+    if (speakers.has(speaker) || !game.characterIds?.includes(speaker)) return null;
+    const legacyLine = Number.isInteger(selected) ? pool?.[speaker]?.[selected] : undefined;
+    const text = legacyLine ? combatLineText(game,legacyLine) : selected;
+    if (typeof text !== 'string' || !text.trim()) return null;
     speakers.add(speaker);
-    const line = pool[speaker][variant];
-    const text = typeof line === 'string' ? line :
-      game.tags.hasRunTag(line.runTag) ? line.taggedText : line.text;
     beats.push({id:speaker, type:'line', speaker, segments:[{text}]});
   }
   return {
@@ -94,7 +98,7 @@ export function activeDialogueScene(game) {
 }
 
 function pickCombatLines(game, encounter, pool) {
-  const available = game.characterIds?.filter(id => Object.hasOwn(pool, id)) ?? [];
+  const available = game.characterIds?.filter(id => pool[id]?.length) ?? [];
   if (!available.length) return [];
   const boss = (game.previewEncounters ?? encounters)[encounter]?.tier === 'boss';
   const roll = boss ? 1 : game.dialogueRng();
@@ -103,7 +107,9 @@ function pickCombatLines(game, encounter, pool) {
   return Array.from({length:count}, () => {
     const index = Math.floor(game.dialogueRng() * available.length);
     const [speaker] = available.splice(index, 1);
-    return [speaker, Math.floor(game.dialogueRng() * pool[speaker].length)];
+    const lines = pool[speaker];
+    const line = lines[Math.floor(game.dialogueRng() * lines.length)];
+    return [speaker,combatLineText(game,line)];
   });
 }
 
