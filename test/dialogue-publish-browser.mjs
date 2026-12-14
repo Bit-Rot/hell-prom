@@ -41,18 +41,11 @@ try {
     await page.locator('#editor-content').getByLabel('Text', {exact:true}).first().fill(edited);
     await page.getByRole('button',{name:'GitHub',exact:true}).click();
     const setup = dialog.locator('.github-token-setup');
-    await setup.getByText('Only select repositories',{exact:true}).waitFor();
-    await setup.getByText('Read and write',{exact:true}).waitFor();
-    const template = new URL(await setup.getByRole('link',{name:/fine-grained token form/}).getAttribute('href'));
-    assert.equal(template.origin,'https://github.com');
-    assert.equal(template.pathname,'/settings/personal-access-tokens/new');
-    assert.equal(template.searchParams.get('target_name'),'Bit-Rot');
-    assert.equal(template.searchParams.get('expires_in'),'30');
-    assert.equal(template.searchParams.get('contents'),'write');
-    await setup.getByText('Using a collaborator account?',{exact:true}).click();
-    assert.equal(await setup.getByRole('link',{name:'create a classic token',exact:true}).getAttribute('href'),
+    await setup.getByText('Create a GitHub token as a contributor',{exact:true}).waitFor();
+    assert.equal(await setup.getByRole('link',{name:/classic token form/}).getAttribute('href'),
       'https://github.com/settings/tokens/new');
     await setup.getByText('public_repo',{exact:true}).waitFor();
+    await setup.getByText('Save the token in your password manager before leaving GitHub.',{exact:true}).waitFor();
     if (evidence) await dialog.screenshot({path:join(evidence,'token-setup-' + width + '.png')});
     assert.equal(await dialog.locator('input[name=passphrase]').count(),0);
     assert.equal(await dialog.locator('input[name=remember]').count(),0);

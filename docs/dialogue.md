@@ -8,11 +8,8 @@ buttons to move ranked scenes. The editor saves valid drafts in this browser. A 
 
 ## Publish from the Studio
 
-1. Open **GitHub** in the Studio toolbar and connect your account. Use an
-   expiring fine-grained personal access token for **Bit-Rot/hell-prom** with
-   **Contents · Read and write**. GitHub may require a classic token with
-   public repository access for outside collaborators.
-   [GitHub token setup](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)
+1. Follow the [contributor token setup](game-data-studio.md#publish) for
+   **Bit-Rot/hell-prom**. Save the token in your password manager.
 2. Paste the token into **GitHub access token** and choose **Connect GitHub**.
    Reloading or closing the tab ends the connection. You can also use
    **Disconnect** in the GitHub dialog.

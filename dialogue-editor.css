@@ -148,7 +148,6 @@ footer { padding: 1rem clamp(1rem, 3vw, 2.25rem); border-top: 1px solid var(--bo
 #publish-dialog form > button { justify-self: start; }
 .github-token-setup ol { margin: .5rem 0 .65rem; padding-inline-start: 1.45rem; font-size: .88rem; line-height: 1.5; }
 .github-token-setup li + li { margin-top: .35rem; }
-.github-token-setup details { padding-top: .5rem; border-top: 1px solid var(--border); }
 #publish-message { overflow-wrap: anywhere; }
 #publish-message[data-error] { color: #ffb9bf; }
 #publish-message[data-live] { color: #a8dec0; }

@@ -47,22 +47,18 @@ for choices, branches, staging, and campsite priority and conditions.
 
 ## Publish
 
-Open **GitHub** in Studio to see the token setup steps. Your account needs
-write access to `Bit-Rot/hell-prom`.
+As a contributor, accept your GitHub invitation and make sure your account has
+write access to `Bit-Rot/hell-prom`. Open **GitHub** in Studio to see the setup
+steps.
 
-1. Open GitHub’s [fine-grained token form](https://github.com/settings/personal-access-tokens/new?name=Hell-Prom+Game+Data+Studio&target_name=Bit-Rot&expires_in=30&contents=write).
-   Review the name and set an expiration, such as 30 days.
-2. Set **Resource owner** to **Bit-Rot**. Under **Repository access**, choose
-   **Only select repositories** and select **hell-prom**.
-3. Under **Permissions**, set the **Contents** repository permission to
-   **Read and write**. Choose **Generate token**.
-4. Copy the token into the **GitHub access token** field in Studio and choose
+1. Open GitHub’s [classic token form](https://github.com/settings/tokens/new).
+   Name the token **Hell-Prom Studio** and choose an expiration, such as 30 days.
+2. Under **Select scopes**, check only `public_repo`. That scope applies to the
+   public repositories your account can access.
+3. Choose **Generate token**. **Save the token in your password manager before
+   leaving GitHub.** GitHub shows the value once.
+4. Paste the token into **GitHub access token** in Studio and choose
    **Connect GitHub**.
-
-If you have write access as a collaborator and GitHub does not offer
-**Bit-Rot** as the resource owner, create an expiring [classic token](https://github.com/settings/tokens/new)
-with only the `public_repo` scope. That scope applies to the public repositories
-your account can access. See [GitHub’s documentation on token types](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#about-personal-access-tokens).
 
 The GitHub connection lasts until you reload or close the tab. Choose
 **Publish live** when you’re ready. The editor loads the latest `main` and
