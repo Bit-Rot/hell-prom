@@ -380,6 +380,23 @@ async function exercise(width,height) {
   await record('The Toll Furnace');
   await field('Event text').fill('Studio event text.');
   assert.equal(await editor.getByRole('button',{name:'Add choice',exact:true}).innerText(),'+');
+  const firstChoice = editor.locator('.choice-tags-0');
+  await firstChoice.getByRole('button',{name:'Add choice tag',exact:true}).click();
+  await firstChoice.getByLabel('Run tag 1',{exact:true}).fill('studio-furnace-open');
+  const story = editor.locator('#story-links');
+  await story.getByText('Can appear later',{exact:true}).waitFor();
+  await story.getByRole('link',{name:'Studio Foundry',exact:true}).click();
+  await page.waitForURL(/section=encounters/);
+  await story.getByRole('link',{name:'The Toll Furnace',exact:true}).waitFor();
+  await page.goBack();
+  await page.waitForURL(/section=events/);
+  const eventAvailability = editor.locator('#event-conditions');
+  await eventAvailability.getByRole('button',{name:'Add condition',exact:true}).click();
+  await eventAvailability.getByRole('group',{name:'Condition type',exact:true})
+    .getByRole('button',{name:'Run tag absent',exact:true}).click();
+  await eventAvailability.getByLabel('Tag',{exact:true}).fill('studio-defeated-the-warden');
+  await story.getByText('Blocked when tag is present',{exact:true}).waitFor();
+  if (evidence) await story.screenshot({path:join(evidence,'story-links-' + width + '.png')});
   await record('Campaign');
   await field('Base HP').fill('49');
 

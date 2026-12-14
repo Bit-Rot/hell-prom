@@ -274,3 +274,25 @@ footer { padding: 1rem clamp(1rem, 3vw, 2.25rem); border-top: 1px solid var(--bo
 @media (pointer: coarse) {
   .formation-slot-fields > .remove-icon { min-height: 44px; }
 }
+
+.story-links { margin-bottom: .75rem; container-type: inline-size; }
+.story-layout { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .7rem; }
+.story-column { display: grid; align-content: start; gap: .45rem; min-width: 0; }
+.story-column h4 { margin: 0; font-size: .86rem; color: var(--muted); }
+.story-card {
+  display: grid; gap: .32rem; min-width: 0; padding: .55rem .65rem;
+  border: 1px solid var(--border); border-radius: 7px; overflow-wrap: anywhere;
+}
+.story-current { background: var(--pale); border-color: #8967a0; }
+.story-card a { color: var(--accent); text-underline-offset: .16em; }
+.story-card small, .story-reason span { color: var(--muted); }
+.story-reasons, .story-more { display: grid; gap: .32rem; }
+.story-reason {
+  display: grid; gap: .1rem; border-top: 1px solid var(--border); padding-top: .3rem;
+  font-size: .78rem;
+}
+.story-card summary { cursor: pointer; color: var(--accent); font-size: .8rem; }
+.story-more { margin-top: .35rem; }
+@container (max-width: 650px) {
+  .story-layout { grid-template-columns: minmax(0,1fr); }
+}

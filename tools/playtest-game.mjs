@@ -383,10 +383,10 @@ class RecordedGame extends Game {
     if (run) run.hpRecovered += this.hp - before;
   }
 
-  startBattle(key) {
+  startBattle(key,...args) {
     const run = tracking.get(this);
     if (run) run.enterFight(this, key);
-    return super.startBattle(key);
+    return super.startBattle(key,...args);
   }
 
   play(index) {

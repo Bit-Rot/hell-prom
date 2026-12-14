@@ -70,11 +70,13 @@ function recordShape(section,id,value) {
       Array.isArray(move.effects) && move.effects.every(effect => plain(effect) &&
         (effect.alternatives === undefined || Array.isArray(effect.alternatives))));
   }
-  if (section === 'encounters') return (value.when === undefined ||
-    Array.isArray(value.when) && value.when.every(condition => plain(condition) && Object.keys(condition).length === 1)) &&
-    (value.grantRunTags === undefined || Array.isArray(value.grantRunTags) && value.grantRunTags.every(tag => typeof tag === 'string'));
+  if (['encounters','events'].includes(section) && value.when !== undefined &&
+      !(Array.isArray(value.when) && value.when.every(condition => plain(condition) && Object.keys(condition).length === 1))) return false;
+  if (section === 'encounters') return value.grantRunTags === undefined ||
+    Array.isArray(value.grantRunTags) && value.grantRunTags.every(tag => typeof tag === 'string');
   if (section === 'events') return value.options.every(choice => Array.isArray(choice) &&
-    choice.length === 3 && typeof choice[2] === 'string');
+    typeof choice[2] === 'string' && (choice.length === 3 || choice.length === 4 && plain(choice[3]) &&
+      Array.isArray(choice[3].grantRunTags) && choice[3].grantRunTags.every(tag => typeof tag === 'string')));
   if (section === 'scenes') return plain(value.trigger) && plain(value.cast) && value.beats.every(plain);
   if (section === 'combat') return Object.values(value).every(Array.isArray);
   return true;

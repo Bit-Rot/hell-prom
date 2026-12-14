@@ -14,6 +14,7 @@ import {seededRandom} from './game.mjs';
 import {GameplayTags,tagConditionTypes} from './gameplay-tags.mjs';
 import {partyTraitTags, playableIds} from './roster.mjs';
 import {deletedEncounterIds} from './save-compat.mjs';
+import {buildStoryLinks,renderStoryLinks} from './studio-story-links.mjs';
 import {studioPortraitSource} from './studio-portraits.mjs';
 
 const $ = id => document.getElementById(id);
@@ -246,6 +247,8 @@ function persist(changes) {
 
 function changed() {
   clearTimeout(validationTimer);
+  refreshStoryPanel();
+  refreshTagSuggestions();
   $('draft-status').textContent = 'Checking draft…';
   const changes = currentEdits(base,draft,origins);
   const stored = persist(changes);
@@ -636,14 +639,28 @@ function renderCombat(id, root) {
 }
 
 const forms = makeStudioForms({snapshot:() => draft,el,group,hint,button,removeButton,addPlaceholder,field,select,
-  structure,listButtons,recordLink,nextId,renderEditor,refreshRecordName,encounterConditions:fight => {
-    const panel = conditions(fight,'encounter-conditions',{
+  structure,listButtons,recordLink,nextId,renderEditor,refreshRecordName,availabilityConditions:(record,kind) => {
+    const panel = conditions(record,kind + '-conditions',{
       label:'Availability',types:tagConditionTypes,empty:'Available without tag conditions.',
     });
     panel.classList.add('settings','studio-block');
     return panel;
   },
 });
+
+function refreshStoryPanel() {
+  const panel = $('story-links');
+  if (!panel) return;
+  renderStoryLinks(panel,buildStoryLinks(draft),selectedSection(),selected,{
+    el,group,hint,recordLink,
+    nameOf:(section,id,record) => displayName(draft,section,id,record),
+    contextOf:(section,record) => {
+      if (section === 'scenes') return triggers[record.trigger.on] ?? 'Dialogue scene';
+      const kind = section === 'events' ? '? Event' : record.tier ? encounterTierLabel(record.tier) + ' encounter' : 'Encounter';
+      return [kind,record.act ? 'Act ' + record.act : 'Any act'].join(' · ');
+    },
+  });
+}
 
 function renderEditor() {
   const root = $('editor-content');
@@ -654,6 +671,12 @@ function renderEditor() {
   else if (!record) root.append(hint(selected ? 'This record is unavailable in this catalogue.' : 'Select a record to edit.'));
   else if (library === 'scene') renderScene(record,root);
   else forms.render(selectedSection(),selected,root);
+  if (record && ['encounters','events'].includes(selectedSection())) {
+    const panel = group('settings studio-block story-links');
+    panel.id = 'story-links';
+    root.querySelector('h2').after(panel);
+    refreshStoryPanel();
+  }
   updatePageTitle();
   const actions = group('draft-actions');
   actions.id = 'draft-actions';
@@ -918,12 +941,20 @@ function refreshPreviewOptions() {
     picker.append(option);
   }
   picker.value = events.some(([id]) => id === previous) ? previous : '';
+  refreshTagSuggestions();
+}
+
+function refreshTagSuggestions() {
   const tags = $('tag-suggestions');
   tags.replaceChildren();
-  for (const tag of ['won-this-run','won-a-run','heard-lantern-rattle',
-    ...new Set([...partyTraitTags(playableIds,draft.gameData.characters),...events.map(([id]) => 'event-completed:' + id),
-      ...draft.scenes.filter(scene => scene.trigger.on === 'camp').map(scene => sceneCompletedTag(scene.id)),
-      ...draft.enemyData.encounters.flatMap(fight => (fight.grantRunTags ?? []).filter(Boolean))])]) {
+  const events = Object.entries(draft.gameData.events).filter(([,event]) => !event.retired);
+  const sources = new Set(['won-this-run','won-a-run','heard-lantern-rattle',
+    ...partyTraitTags(playableIds,draft.gameData.characters),
+    ...events.map(([id]) => 'event-completed:' + id),
+    ...events.flatMap(([,event]) => event.options.flatMap(option => option[3]?.grantRunTags ?? [])),
+    ...draft.scenes.flatMap(scene => scene.beats.filter(beat => beat.type === 'grant').map(beat => beat.tag)),
+    ...draft.enemyData.encounters.flatMap(fight => fight.grantRunTags ?? [])]);
+  for (const tag of [...sources].filter(Boolean)) {
     const option = el('option');
     option.value = tag;
     tags.append(option);

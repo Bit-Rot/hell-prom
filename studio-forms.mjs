@@ -57,7 +57,7 @@ export function encounterEntries(snapshot, showRemarks) {
 }
 
 export function makeStudioForms({
-  snapshot, el, group, hint, button, removeButton, addPlaceholder, field, select, structure, listButtons, recordLink, nextId, renderEditor, refreshRecordName, encounterConditions,
+  snapshot, el, group, hint, button, removeButton, addPlaceholder, field, select, structure, listButtons, recordLink, nextId, renderEditor, refreshRecordName, availabilityConditions,
 }) {
   const selectedMoveByEnemy = new Map();
   const portraitUploads = new WeakMap();
@@ -445,43 +445,48 @@ export function makeStudioForms({
     return group('settings studio-block formation-slots',el('h3','Formation slots'),group('formation-order',list,adder));
   }
 
-  function victoryTags(fight,root) {
-    const tags = fight.grantRunTags ?? [];
+  function runTagFields(tags,root,selector,{title,help,add,remove,replace}) {
     const focus = index => {
-      const control = root.querySelectorAll('.victory-tags input')[index] ??
-        root.querySelector('.victory-tags .add-placeholder');
+      const container = root.querySelector(selector);
+      const control = container?.querySelectorAll('input')[index] ??
+        container?.querySelector('.add-placeholder');
       control?.focus();
     };
     const rows = tags.map((tag,index) => group('effect-controls',
       field('Run tag ' + (index + 1),tag,value => { tags[index] = normalizeSceneTag(value.trim()); },{list:'tag-suggestions'}),
-      removeButton('victory tag ' + (index + 1),() => {
+      removeButton(remove + ' ' + (index + 1),() => {
         structure(() => {
           tags.splice(index,1);
-          if (!tags.length) delete fight.grantRunTags;
+          replace(tags);
         });
         focus(Math.min(index,tags.length - 1));
       })));
-    return group('settings studio-block victory-tags',el('h3','Victory tags'),
-      hint('Grant these run tags when the party wins this encounter.'),
-      ...rows,addPlaceholder('Add victory tag',() => {
-        structure(() => { (fight.grantRunTags ??= []).push(''); });
-        focus(fight.grantRunTags.length - 1);
+    return group('settings studio-block ' + selector.slice(1),el('h3',title),hint(help),
+      ...rows,addPlaceholder(add,() => {
+        structure(() => {
+          tags.push('');
+          replace(tags);
+        });
+        focus(tags.length - 1);
       }));
+  }
+
+  function victoryTags(fight,root) {
+    return runTagFields(fight.grantRunTags ?? [],root,'.victory-tags',{
+      title:'Victory tags',help:'Grant these run tags when the party wins this encounter.',
+      add:'Add victory tag',remove:'victory tag',replace:tags => {
+        if (tags.length) fight.grantRunTags = tags;
+        else delete fight.grantRunTags;
+      },
+    });
   }
 
   function encounter(fight,root) {
     root.append(block('Encounter',group('fields',nameField(fight),
       pickValue('Act',fight.act,choices(acts),value => structure(() => { fight.act = Number(value); })),
       pickValue('Tier',fight.tier,encounterTiers.map(tier => [tier,encounterTierLabel(tier)]),tier => structure(() => { fight.tier = tier; }))),optionalText(fight,'notes')),
-      formationSlots(fight,root),encounterConditions(fight),victoryTags(fight,root));
-    const events = Object.entries(table('events')).filter(([,event]) =>
-      event.options.some(option => option[2] === 'fight:' + fight.id));
-    related(root,'Linked events',events.map(([id]) => labelLink('events',id)));
-    related(root,'Dialogue',[
-      recordLink('Combat Banter','combat',fight.id),
-      ...snapshot().scenes.filter(scene => scene.trigger.encounter === fight.id).map(scene =>
-        recordLink(displayName(snapshot(),'scenes',scene.id,scene),'scenes',scene.id)),
-    ]);
+      formationSlots(fight,root),availabilityConditions(fight,'encounter'),victoryTags(fight,root));
+    related(root,'Dialogue',[recordLink('Combat Banter','combat',fight.id)]);
   }
 
   function event(record,root) {
@@ -491,7 +496,7 @@ export function makeStudioForms({
       [...empty('Any act'),...choices(acts)],value => structure(() => {
         if (value) record.act = Number(value);
         else delete record.act;
-      }))),string(record,'text','Event text',true)));
+      }))),string(record,'text','Event text',true)),availabilityConditions(record,'event'));
     root.append(ordered('Choices',record.options,(choice,index) => {
       const action = choice[2];
       const fight = action.startsWith('fight:');
@@ -502,7 +507,13 @@ export function makeStudioForms({
         })),...(fight ? [
           pickValue('Fight encounter',id,[...empty(),...possibleFights],value => structure(() => { choice[2] = 'fight:' + value; })),
           ...(table('encounters')[id] ? [labelLink('encounters',id)] : []),
-        ] : []));
+        ] : []),runTagFields(choice[3]?.grantRunTags ?? [],root,'.choice-tags-' + index,{
+          title:'Tags granted',help:fight ? 'Granted on victory.' : 'Granted when this choice resolves.',
+          add:'Add choice tag',remove:'choice tag',replace:tags => {
+            if (tags.length) choice[3] = {grantRunTags:tags};
+            else choice.length = 3;
+          },
+        }));
     },() => ['','','leave']));
   }
 

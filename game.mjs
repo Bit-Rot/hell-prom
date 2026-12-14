@@ -331,7 +331,8 @@ export class Game {
     }
     this.phase = tile.kind;
     if (this.phase === 'event') {
-      const available = event => (!event.act || event.act === act + 1) && event.options.some(([, ,action]) =>
+      const available = event => (!event.act || event.act === act + 1) &&
+        matchesGameplayConditions(this,event.when) && event.options.some(([, ,action]) =>
         !action.startsWith('fight:') || this.canEncounter(action.slice(6)));
       const {items,bag} = this.eventStream;
       if (!items.some(available) && !bag.some(available)) {
@@ -367,7 +368,7 @@ export class Game {
       weak:0,vulnerable:0,poison:0,...spec.startingStats,effects:{...spec.effects},history:[],hpLost:0,attacked:false};
   }
 
-  startBattle(key, fromEvent) {
+  startBattle(key, fromEvent, eventGrantRunTags) {
     if (this.dialogue || !this.canEncounter(key)) return false;
     const encounter = encounters[key];
     const enemies = encounter.enemies.map((foe,i) => {
@@ -383,6 +384,7 @@ export class Game {
     this.battle = {
       encounter:key, kind:fromEvent ? 'event' : ['easy','hard'].includes(encounter.tier) ? 'normal' : encounter.tier,
       ...(fromEvent ? {eventId:fromEvent} : {}),
+      ...(eventGrantRunTags?.length ? {eventGrantRunTags:[...eventGrantRunTags]} : {}),
       enemies, target:0, turn:0, draw:shuffled(this.deck,this.rng), discard:[], exhaust:[],
       exerted:[], waiting:new Set(), reusableUses:new Map(), rodCharge:new Map(), ratchetCharge:new Map(), ghostCards:new Set(), fury:0, reduce:0, survive:false,
       aiRng:this.enemyRng, afflictions:{}, casts:0, skills:0, tempDexterity:0,
@@ -1737,7 +1739,10 @@ export class Game {
   resolveBattleVictory() {
     const {kind, encounter} = this.battle;
     for (const tag of encounters[encounter]?.grantRunTags ?? []) this.tags.addRunTag(tag);
-    if (kind === 'event') this.markEventCompleted(this.battle.eventId ?? encounter);
+    if (kind === 'event') {
+      for (const tag of this.battle.eventGrantRunTags ?? []) this.tags.addRunTag(tag);
+      this.markEventCompleted(this.battle.eventId ?? encounter);
+    }
     this.rewardRelic = undefined;
     this.rewardGold = 0;
     this.rewardGoldClaimed = false;
@@ -1809,20 +1814,29 @@ export class Game {
   }
 
   takeEvent(action) {
-    if (this.phase !== 'event' || !this.canEvent(action) || !this.event.options.some(option => option[2] === action)) return false;
-    if (action.startsWith('fight:')) return this.startBattle(action.slice(6),eventId(this.event));
+    if (this.phase !== 'event' || !this.canEvent(action)) return false;
+    const selected = this.event?.options.find(option => option[2] === action);
+    if (!selected) return false;
+    const tags = selected[3]?.grantRunTags;
+    if (action.startsWith('fight:')) return this.startBattle(action.slice(6),eventId(this.event),tags);
+    const defer = (...args) => {
+      this.openChoice('event',...args);
+      if (tags?.length) this.choice.eventGrantRunTags = [...tags];
+      return true;
+    };
     const heal = {heal:12, 'small-heal':7, 'vent-heal':8}[action];
     if (heal) this.heal(heal);
     switch (action) {
-      case 'event-uncommon': this.openChoice('event','new','uncommon',true,6); return true;
-      case 'event-common': this.openChoice('event','new','common'); return true;
-      case 'event-reward': this.openChoice('event','new'); return true;
-      case 'event-transform': this.openChoice('event','transform'); return true;
-      case 'event-upgrade': this.openChoice('event','upgrade'); return true;
-      case 'event-remove': this.openChoice('event','remove'); return true;
-      case 'event-relic': this.openChoice('event','relic',null,false,5); return true;
+      case 'event-uncommon': return defer('new','uncommon',true,6);
+      case 'event-common': return defer('new','common');
+      case 'event-reward': return defer('new');
+      case 'event-transform': return defer('transform');
+      case 'event-upgrade': return defer('upgrade');
+      case 'event-remove': return defer('remove');
+      case 'event-relic': return defer('relic',null,false,5);
       case 'event-double': this.hp -= 3; this.randomUpgrades(2); break;
     }
+    for (const tag of tags ?? []) this.tags.addRunTag(tag);
     if (action !== 'leave') this.markEventCompleted();
     this.advance();
     return true;
@@ -1873,7 +1887,10 @@ export class Game {
       this.choice = null;
     } else {
       this.hp -= cost;
-      if (origin === 'event') this.markEventCompleted();
+      if (origin === 'event') {
+        for (const tag of choice.eventGrantRunTags ?? []) this.tags.addRunTag(tag);
+        this.markEventCompleted();
+      }
       this.advance();
     }
     return true;

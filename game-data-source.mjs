@@ -2,6 +2,8 @@ import {gameData as published} from './game-data.mjs';
 import {eventActions} from './game.mjs';
 import {iconIds} from './icons.mjs';
 import {characterTraitTags, playableIds} from './roster.mjs';
+import {tagConditionTypes} from './gameplay-tags.mjs';
+import {normalizeSceneTag} from './dialogue-conditions.mjs';
 import {legacySlotRules} from './save-compat.mjs';
 
 export const acts = [1,2,3];
@@ -201,15 +203,31 @@ export function validateGameData(data, encounters, assets) {
   },['knight','warrior']);
 
   records(events,'events',(event,path) => {
-    fields(event,path,['name','text','options'],['act','retired']);
+    fields(event,path,['name','text','options'],['act','retired','when']);
     need(text(event.name) && text(event.text),path,'name and event text are required');
     need(!('act' in event) || acts.includes(event.act),path,'invalid act');
     need(!('retired' in event) || event.retired === true,path,'retired must be true');
     need(Array.isArray(event.options) && event.options.length > 0 && event.options.length <= 12,path,'expected 1–12 choices');
+    const tag = value => text(value) && value === value.trim();
+    if ('when' in event) {
+      need(Array.isArray(event.when),path + '.when','expected tag conditions');
+      for (const condition of event.when) {
+        need(plain(condition) && Object.keys(condition).length === 1 &&
+          Object.entries(condition).every(([kind,value]) => Object.hasOwn(tagConditionTypes,kind) && tag(value)),
+        path + '.when','expected one tag condition with a non-empty tag');
+      }
+    }
     const actions = [];
-    for (const option of event.options) {
-      need(Array.isArray(option) && option.length === 3 && text(option[0]) &&
+    for (const [index,option] of event.options.entries()) {
+      need(Array.isArray(option) && [3,4].includes(option.length) && text(option[0]) &&
         typeof option[1] === 'string' && typeof option[2] === 'string',path,'invalid event choice');
+      if (option.length === 4) {
+        const where = path + '.options[' + index + '].grantRunTags';
+        fields(option[3],path + '.options[' + index + ']',['grantRunTags']);
+        const {grantRunTags} = option[3];
+        need(Array.isArray(grantRunTags) && grantRunTags.every(tag),where,'expected non-empty tag names');
+        need(distinct(grantRunTags.map(normalizeSceneTag)),where,'duplicate tag');
+      }
       const action = option[2];
       if (action.startsWith('fight:')) {
         const id = action.slice(6);

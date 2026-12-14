@@ -49,6 +49,17 @@ Under **Victory tags**, use **+** to add the run tags a win grants. Other
 encounters and dialogue can use those tags immediately, including in final
 victory dialogue.
 
+**Story links** on an encounter or event shows what can lead to it and what it
+can make possible. Follow a record link to see its own connections. A choice
+can start an event fight directly. A tag can make another record eligible for
+a later draw or block it while the tag is present. The panel reads the current
+draft and includes the choice or outcome behind each relationship.
+
+An event's **Availability** conditions control whether the whole question-mark
+event can be drawn. Use **Tags granted** within a choice to grant run tags when
+it resolves. Choices that open a reward or deck picker grant tags after the
+player confirms a selection. Fight choices grant tags on victory.
+
 An encounter can be published with banter disabled. **Enable banter** creates three
 slots for each party member. Fill all fifteen slots with distinct lines per
 speaker before publishing. For scripted scenes, select a trigger and simulate

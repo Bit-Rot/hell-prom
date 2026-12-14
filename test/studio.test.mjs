@@ -36,9 +36,14 @@ test('a single draft validates cross-references and publishes sources with their
   putRecord(draft,'encounters',newEncounter.id,newEncounter);
   draft.gameData.events['studio-test-event'] = {
     name:'Into the Light',act:1,text:'Moths are waiting.',
-    options:[['Approach','','fight:' + newEncounter.id],['Leave','','leave']],
+    when:[{notRunTag:'studio-won-the-moth-fight'}],
+    options:[['Approach','','fight:' + newEncounter.id,{grantRunTags:['studio-took-the-moth-path']}],['Leave','','leave']],
   };
   validateStudio(draft);
+  const option = draft.gameData.events['studio-test-event'].options[0];
+  option[3].grantRunTags.push('studio-took-the-moth-path');
+  assert.throws(() => validateStudio(draft),/duplicate tag/);
+  option[3].grantRunTags.pop();
   draft.combatDialogue[newEncounter.id] = {...pool,brock:['Only one.']};
   assert.throws(() => validateStudio(draft),/three distinct lines for brock/);
   draft.combatDialogue[newEncounter.id] = pool;
@@ -52,6 +57,9 @@ test('a single draft validates cross-references and publishes sources with their
   const {eldritchEncounters} = await import('data:text/javascript;base64,' + generated.contents);
   assert.deepEqual(eldritchEncounters[newEncounter.id].when,newEncounter.when);
   assert.deepEqual(eldritchEncounters[newEncounter.id].grantRunTags,newEncounter.grantRunTags);
+  const publishedEvents = pushes[0].fileChanges.additions.find(file => file.path === 'game-data.mjs');
+  const {gameData:publishedData} = await import('data:text/javascript;base64,' + publishedEvents.contents);
+  assert.deepEqual(publishedData.events['studio-test-event'],draft.gameData.events['studio-test-event']);
   assert.deepEqual(pushes[0].fileChanges.additions.map(file => file.path).sort(),[
     'content/combat-dialogue/studio.yml','content/dialogue/studio-test-scene.yml','content/enemies.json',
     'content/game-data.json','dialogue-scenes.mjs','eldritch-catalogue.mjs','game-data.mjs',
