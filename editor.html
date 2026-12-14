@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com https://bit-rot.github.io; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Game Data Studio · Hell-Prom</title>
+  <link rel="icon" href="./assets/favicon.png">
+  <link rel="stylesheet" href="./dialogue-editor.css">
+  <script type="module" src="./dialogue-editor.mjs"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand"><img src="./assets/favicon.png" alt=""><div><p>Hell-Prom</p><h1>Game Data Studio</h1></div></div>
+    <div class="header-actions">
+      <span id="draft-status" role="status">Loading catalogue…</span>
+      <label class="button import">Import edits<input id="import-edits" type="file" accept=".json,application/json" disabled></label>
+      <button type="button" id="export-edits" disabled>Export edits</button>
+      <button type="button" id="review-draft" disabled>Review changes</button>
+      <button type="button" id="github-settings">GitHub</button>
+      <button type="button" class="primary" id="publish-live" disabled>Publish live</button>
+    </div>
+  </header>
+  <nav class="studio-nav" aria-label="Game data sections">
+    <a class="button" data-section="enemies" data-studio-link href="?section=enemies">Enemies</a>
+    <a class="button" data-section="encounters" data-studio-link href="?section=encounters">Encounters</a>
+    <a class="button" data-section="characters" data-studio-link href="?section=characters">Characters</a>
+    <a class="button" data-section="scene" data-studio-link href="?section=dialogue" aria-current="page">Dialogue</a>
+    <a class="button" data-section="cards" data-studio-link href="?section=cards">Cards, relics &amp; statuses</a>
+    <a class="button" data-section="events" data-studio-link href="?section=events">Events &amp; balance</a>
+  </nav>
+  <main class="workspace">
+    <aside class="library" aria-labelledby="library-title">
+      <div class="pane-heading"><h2 id="library-title">Dialogue</h2><button type="button" id="new-scene">New scene</button></div>
+      <form id="create-scene" hidden>
+        <label><span id="create-id-label">Scene ID</span><input name="id" required pattern="[a-z][a-z0-9\-]*" placeholder="e.g. camp-after-the-win"></label>
+        <div class="inline"><button class="primary">Create</button><button type="button" id="cancel-create">Cancel</button></div>
+      </form>
+      <div id="dialogue-tabs" class="tabs" role="group" aria-label="Dialogue type">
+        <a class="button" data-library="scene" data-studio-link href="?section=dialogue" aria-current="page">Scenes</a>
+        <a class="button" data-library="combat" data-studio-link href="?section=combat-banter">Combat Banter</a>
+      </div>
+      <label class="search"><span id="search-label">Search dialogue</span><input type="search" id="library-search" placeholder="Scene, pair or encounter"></label>
+      <nav id="library-items" aria-label="Record library"></nav>
+    </aside>
+    <section class="editor" aria-label="Record editor">
+      <p id="draft-error" role="alert" hidden></p>
+      <div id="editor-content"></div>
+    </section>
+    <aside class="preview" aria-labelledby="preview-title">
+      <div class="pane-heading"><h2 id="preview-title">Playtest dialogue</h2></div>
+      <div class="context">
+        <p id="preview-trigger"></p>
+        <details open>
+          <summary>Simulated run</summary>
+          <label class="check"><input type="checkbox" id="prior-win"> Has won a previous run</label>
+          <label>Completed ? event<select id="preview-event"><option value="">Choose an event</option></select></label>
+          <label>Run tags<input id="preview-run-tags" placeholder="Comma-separated tags"></label>
+          <label>Permanent tags<input id="preview-permanent-tags" placeholder="Comma-separated tags"></label>
+        </details>
+        <div class="inline">
+          <button type="button" class="primary" id="run-preview">Run preview</button>
+          <button type="button" id="preview-selected">Preview selected scene</button>
+        </div>
+      </div>
+      <section aria-labelledby="order-title" class="preview-section">
+        <h3 id="order-title">Scene order</h3>
+        <p class="hint">The first matching ranked scene plays. Larger priorities run first.</p>
+        <ol id="scene-order"></ol>
+      </section>
+      <section aria-label="Dialogue playback" id="playback" class="playback" aria-live="polite"></section>
+    </aside>
+  </main>
+  <dialog id="review-dialog" aria-labelledby="review-title">
+    <div class="pane-heading"><h2 id="review-title">Review draft changes</h2><button type="button" id="close-review">Close</button></div>
+    <div id="review-records"></div>
+  </dialog>
+  <dialog id="publish-dialog" aria-labelledby="publish-title">
+    <div class="pane-heading">
+      <h2 id="publish-title">Publish game data</h2>
+      <button type="button" id="close-publish" aria-label="Close publishing">Close</button>
+    </div>
+    <p class="hint">Publishes to <strong>Bit-Rot/hell-prom</strong> on <strong>main</strong>.</p>
+    <form method="dialog" id="connect-github" hidden>
+      <details class="github-token-setup" open>
+        <summary>Create a GitHub token as a contributor</summary>
+        <p class="hint">To publish, accept your GitHub invitation and make sure your account has write access to <strong>Bit-Rot/hell-prom</strong>.</p>
+        <ol>
+          <li>Open <a href="https://github.com/settings/tokens/new" target="_blank" rel="noopener noreferrer">GitHub’s classic token form</a>. Name the token <strong>Hell-Prom Studio</strong> and choose an expiration, such as 30 days.</li>
+          <li>Under <strong>Select scopes</strong>, check only <code>public_repo</code>.</li>
+          <li>Click <strong>Generate token</strong>. <strong>Save the token in your password manager before leaving GitHub.</strong> GitHub shows the value once.</li>
+          <li>Paste the token into <strong>GitHub access token</strong> below and choose <strong>Connect GitHub</strong>.</li>
+        </ol>
+      </details>
+      <label>GitHub access token<input type="password" name="token" required autocomplete="off" spellcheck="false" maxlength="512"></label>
+      <p class="hint">Studio keeps the token in this tab until you reload or close it.</p>
+      <button type="submit">Connect GitHub</button>
+    </form>
+    <div id="github-connected" class="pane-heading" hidden><p id="github-account"></p></div>
+    <p id="publish-count" class="hint"></p>
+    <p id="publish-message" role="status" aria-live="polite"></p>
+    <div class="inline publish-actions">
+      <button type="button" class="primary" id="confirm-publish" disabled>Publish to GitHub</button>
+      <button type="button" id="check-live" hidden>Check live site</button>
+      <button type="button" id="disconnect-github" hidden>Disconnect</button>
+      <button type="button" id="forget-token" hidden>Remove previously saved token</button>
+      <a id="publish-commit" target="_blank" rel="noopener noreferrer" hidden>View commit</a>
+    </div>
+  </dialog>
+  <footer><a href="./">Back to Hell-Prom</a><span>Drafts are saved in this browser. Publish to GitHub or export a draft to share.</span><a href="https://github.com/Bit-Rot/hell-prom/blob/main/docs/game-data-studio.md">Authoring guide</a></footer>
+  <datalist id="tag-suggestions"></datalist>
+</body>
+</html>

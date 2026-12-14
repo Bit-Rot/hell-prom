@@ -16,7 +16,7 @@ try {
     page.on('response', response => {
       if (response.status() >= 400) errors.push(response.status() + ' ' + response.url());
     });
-    await page.goto(new URL('dialogue-editor.html', live ?? base).href);
+    await page.goto(new URL('editor.html', live ?? base).href);
     const editor = page.locator('#editor-content');
     const preview = page.locator('#playback');
     const search = page.getByLabel('Search dialogue');

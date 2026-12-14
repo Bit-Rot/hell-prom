@@ -1,10 +1,10 @@
 # Hell-Prom Game Data Studio
 
-Open [Game Data Studio](https://bit-rot.github.io/hell-prom/dialogue-editor.html).
+Open [Game Data Studio](https://bit-rot.github.io/hell-prom/editor.html).
 Search the library by name or ID. Section and record links work with Back and
 Forward, and you can middle-click them to open a new tab. Share the address
 from the location bar to point someone to the same record. For example,
-[Candlewater Combat Banter](https://bit-rot.github.io/hell-prom/dialogue-editor.html?section=combat-banter&record=parish-candlewater)
+[Candlewater Combat Banter](https://bit-rot.github.io/hell-prom/editor.html?section=combat-banter&record=parish-candlewater)
 opens the banter editor for that encounter. Drafts are stored in your browser,
 and the person receiving the link sees the published record and their own draft. Encounters and Combat Banter are grouped by
 act, then by Normal, Hard, Elite, Boss, and Event. Encounter forms link to their

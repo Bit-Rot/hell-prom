@@ -20,7 +20,7 @@ Each visit plays the highest-priority scene whose party and tag conditions
 match. The existing pair conversations each play once per run. Before a fight, up to two
 randomly chosen party members comment on the enemies they see.
 Bosses always open with two longer remarks. Use **Continue** to finish the
-current line or advance. Open [Game Data Studio](https://bit-rot.github.io/hell-prom/dialogue-editor.html)
+current line or advance. Open [Game Data Studio](https://bit-rot.github.io/hell-prom/editor.html)
 to edit game data, preview dialogue, and publish to GitHub Pages. See the
 [Studio guide](docs/game-data-studio.md) and [dialogue guide](docs/dialogue.md).
 

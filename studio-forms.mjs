@@ -114,16 +114,12 @@ export function makeStudioForms({
     if (snapshot().assets.includes(portrait)) image.src = './' + portrait;
     else image.hidden = true;
     image.addEventListener('error',() => { image.hidden = true; });
-    const minion = checkbox(enemy,'minion');
-    const minionHelp = hint('Formation minions leave when the last non-minion is defeated.');
-    minionHelp.id = 'minion-help';
-    minion.querySelector('input').setAttribute('aria-describedby',minionHelp.id);
     root.append(block('Enemy',group('fields',string(enemy,'name'),
       pickValue('Portrait',enemy.portrait ?? 'assets/' + enemy.id + '.webp',[...empty(),...pictures],path => structure(() => {
         if (path) enemy.portrait = path;
         else delete enemy.portrait;
       })),image,number(enemy.hp,0,'Minimum HP'),number(enemy.hp,1,'Maximum HP')),
-      group('',minion,minionHelp),optionalText(enemy,'notes')));
+      checkbox(enemy,'minion'),optionalText(enemy,'notes')));
     root.append(startingEffects(enemy,root));
     renderMoves(enemy,root);
     related(root,'Encounters',Object.values(table('encounters')).filter(fight => fight.enemies.includes(enemy.id))

@@ -164,8 +164,8 @@ async function checkRoutes(page,editor,width,height) {
   const editorInFreshTab = fresh.locator('#editor-content');
   assert.notEqual(await editorInFreshTab.getByLabel('Brock banter line 1',{exact:true}).inputValue(),'The flooded steps look slippery.');
   await fresh.locator('#playback').getByText('The flame keeps moving against the current. Watch where it goes.',{exact:true}).waitFor();
-  await fresh.goto(new URL('?enemy=parish-wicklimpet#editor-content',banterURL).href);
-  await fresh.waitForURL(url => url.search === '?section=enemies&record=parish-wicklimpet');
+  await fresh.goto(new URL('dialogue-editor.html?enemy=parish-wicklimpet#editor-content',banterURL).href);
+  await fresh.waitForURL(new URL('editor.html?section=enemies&record=parish-wicklimpet',banterURL).href);
   await editorInFreshTab.getByRole('heading',{name:'Wicklimpet',exact:true}).waitFor();
   await fresh.close();
 
@@ -203,7 +203,7 @@ async function exercise(width,height) {
     await page.locator('#library-items').getByRole('link',{name:new RegExp('^' + name)}).first().click();
   };
   const field = name => editor.getByLabel(name,{exact:true});
-  await page.goto(new URL('dialogue-editor.html',base).href);
+  await page.goto(new URL('editor.html',base).href);
   await page.getByRole('heading',{name:'Game Data Studio',exact:true}).waitFor();
   await page.getByText('1 draft item saved',{exact:true}).waitFor();
   await page.locator('#import-edits').setInputFiles({
@@ -224,6 +224,8 @@ async function exercise(width,height) {
   await section('Enemies');
   await record('Cleft Pen');
   const minion = field('Minion');
+  assert.equal(await minion.getAttribute('aria-describedby'),null);
+  assert.equal(await editor.getByText('Formation minions leave', {exact:false}).count(),0);
   assert.equal(await minion.isChecked(),true);
   assert.equal(await field('Leader').count(),0);
   assert.equal(await field('Next phase').count(),0);

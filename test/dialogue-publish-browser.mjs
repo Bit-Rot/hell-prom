@@ -32,7 +32,7 @@ try {
     const dialog = page.getByRole('dialog', {name:'Publish game data'});
     const edited = 'I was heading home when the lights went out.';
 
-    await page.goto(new URL('dialogue-editor.html', live ?? base).href);
+    await page.goto(new URL('editor.html', live ?? base).href);
     await page.getByRole('heading', {name:'Run opening', exact:true, level:2}).waitFor();
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), 'dark');
     await page.getByLabel('Search dialogue').fill('east exit');

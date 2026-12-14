@@ -1,6 +1,6 @@
 # Author dialogue
 
-Open **Dialogue** in [Game Data Studio](https://bit-rot.github.io/hell-prom/dialogue-editor.html)
+Open **Dialogue** in [Game Data Studio](https://bit-rot.github.io/hell-prom/editor.html)
 to edit scenes, campsite conversations, and Combat Banter. Use **Run preview**
 to test the current trigger with simulated tags, or **Preview selected scene**
 to read the scene you're editing. In **Scene order**, use the up and down
