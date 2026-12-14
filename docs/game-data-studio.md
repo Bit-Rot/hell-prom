@@ -8,9 +8,11 @@ from the location bar to point someone to the same record. For example,
 opens the banter editor for that encounter. Drafts are stored in your browser,
 and the person receiving the link sees the published record and their own draft. Encounters and Combat Banter are grouped by
 act, then by Normal, Hard, Elite, Boss, and Event. Encounter forms link to their
-enemies, events, scripted scenes, and Combat Banter. Drag a formation slot by
-its handle to set the combat order, or focus the handle and use Up and Down.
-Each slot has an **×** to remove it and a link to the selected enemy. Character
+enemies, events, scripted scenes, and Combat Banter. Formation cards show
+enemy portraits and names in combat order. Select **Add enemy** or click a
+portrait to choose an enemy. Drag a card by its handle to reorder it, or focus
+the handle and use Left and Right. Each card has an **×** to remove it and a
+link to the enemy page. Character
 forms link to biographies and pair unlocks. The enemy editor shows what each
 starting effect does while you choose it. Open **Game Settings** to edit
 campaign balance, progression, rewards, and shop settings.

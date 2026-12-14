@@ -140,15 +140,20 @@ export function makeStudioForms({
     return group('portrait-upload',label,status);
   }
 
-  function enemy(enemy,root) {
-    const image = el('img');
-    image.className = 'studio-portrait';
-    image.alt = enemy.name;
-    const portrait = enemy.portrait ?? 'assets/' + enemy.id + '.webp';
-    if (snapshot().portraitImages?.[portrait] || snapshot().assets.includes(portrait)) {
-      image.src = studioPortraitSource(snapshot(),portrait);
+  function enemyPortrait(enemy,classes,alt = '') {
+    const image = el('img',undefined,classes);
+    image.alt = alt;
+    const portrait = enemy && (enemy.portrait ?? 'assets/' + enemy.id + '.webp');
+    const data = snapshot();
+    if (portrait && (data.portraitImages?.[portrait] || data.assets.includes(portrait))) {
+      image.src = studioPortraitSource(data,portrait);
     } else image.hidden = true;
     image.addEventListener('error',() => { image.hidden = true; });
+    return image;
+  }
+
+  function enemy(enemy,root) {
+    const image = enemyPortrait(enemy,'studio-portrait',enemy.name);
     root.append(block('Enemy',group('fields',nameField(enemy),
       portraitUpload(enemy),image,number(enemy.hp,0,'Minimum HP'),number(enemy.hp,1,'Maximum HP')),
       checkbox(enemy,'minion'),optionalText(enemy,'notes')));
@@ -397,52 +402,97 @@ export function makeStudioForms({
     const slots = fight.enemies;
     const options = pick('enemies');
     const enemies = table('enemies');
+    const viewport = group('formation-order');
+    viewport.setAttribute('role','region');
+    viewport.setAttribute('aria-label','Formation order');
+    viewport.tabIndex = 0;
     const focus = (index,selector) => root.querySelectorAll('.formation-slot')[index]?.querySelector(selector)?.focus();
-    const rows = slots.map((id,index) => {
+    const dialog = el('dialog',undefined,'formation-picker');
+    const heading = el('h3','Choose an enemy');
+    heading.id = 'formation-picker-title';
+    dialog.setAttribute('aria-labelledby',heading.id);
+    const search = el('input');
+    search.type = 'search';
+    const searchLabel = el('label','Search enemies');
+    searchLabel.append(search);
+    const choices = group('formation-picker-options');
+    const close = button('Cancel',() => dialog.close());
+    dialog.append(group('formation-picker-header',heading,close),searchLabel,choices);
+    let slotToEdit;
+    function drawChoices() {
+      const filter = search.value.trim().toLowerCase();
+      const matches = options.filter(([,enemyName]) => enemyName.toLowerCase().includes(filter));
+      choices.replaceChildren(...matches.map(([id,enemyName]) => {
+        const pickEnemy = button('',() => {
+          dialog.close();
+          structure(() => { slots[slotToEdit] = id; });
+          focus(slotToEdit,'.formation-change');
+        });
+        pickEnemy.className = 'formation-pick';
+        const image = enemyPortrait(enemies[id],'formation-image');
+        image.loading = 'lazy';
+        pickEnemy.append(group('formation-portrait',image),el('span',enemyName));
+        return pickEnemy;
+      }));
+      if (!matches.length) choices.append(hint('No enemies match this search.'));
+      choices.scrollTop = 0;
+    }
+    search.addEventListener('input',drawChoices);
+    function chooseEnemy(index) {
+      slotToEdit = index;
+      search.value = '';
+      drawChoices();
+      dialog.showModal();
+      search.focus();
+    }
+
+    const cards = slots.map((id,index) => {
       const slot = index + 1;
-      const enemyName = enemies[id]?.name;
-      const fields = group('formation-slot-fields',
-        pickValue('Formation slots ' + slot,id,[...empty(),...options],value => {
-          structure(() => { slots[index] = value; });
-          focus(index,'select');
-        }),
-        removeButton('formation slot ' + slot,() => {
-          structure(() => slots.splice(index,1));
-          if (slots.length) focus(Math.min(index,slots.length - 1),'select');
-          else root.querySelector('.formation-slots .add-placeholder').focus();
-        }));
-      const body = group('formation-slot-body',fields);
-      if (enemyName) {
-        const link = recordLink('Go to ' + enemyName + ' page','enemies',id,'');
-        body.append(link);
-      }
-      const row = group('formation-slot beat scene-beat',body);
-      row.dataset.beatId = String(index);
+      const enemy = enemies[id];
+      const enemyName = enemy?.name || 'Choose an enemy';
+      const change = button('',() => chooseEnemy(index),'Change ' + enemyName + ' in formation slot ' + slot);
+      change.className = 'formation-change';
+      change.title = 'Change this enemy';
+      change.append(group('formation-portrait',enemyPortrait(enemy,'formation-image')),el('strong',enemyName));
+      const remove = removeButton('formation slot ' + slot,() => {
+        structure(() => slots.splice(index,1));
+        if (slots.length) focus(Math.min(index,slots.length - 1),'.formation-change');
+        else root.querySelector('.formation-add')?.focus();
+      });
+      const controls = group('formation-card-controls',remove);
       if (slots.length > 1) {
         const drag = el('button','⠿','beat-drag-handle');
         drag.type = 'button';
-        drag.title = 'Drag or use the Up and Down arrow keys to reorder.';
+        drag.title = 'Drag or use the Left and Right arrow keys to reorder.';
         drag.setAttribute('aria-label','Drag formation slot ' + slot);
-        drag.setAttribute('aria-keyshortcuts','ArrowUp ArrowDown');
-        row.prepend(drag);
+        drag.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight');
+        controls.prepend(drag);
       }
-      return row;
+      const card = group('formation-slot beat scene-beat',controls,change);
+      if (enemy) {
+        if (enemy.retired) card.append(el('small','Disabled','hint'));
+        card.append(recordLink('Go to ' + enemyName + ' page','enemies',id,''));
+      }
+      card.dataset.beatId = String(index);
+      card.dataset.enemyId = id;
+      return card;
     });
-    const list = group('formation-slot-list',...rows);
-    const adder = addPlaceholder('Add formation slot',() => {
-      structure(() => slots.push(options[0]?.[0] ?? ''));
-      focus(slots.length - 1,'select');
-    });
-    adder.querySelector('button').disabled = slots.length >= 4;
-    enableBeatDrag(list,adder,(from,to,dragged) => {
+
+    const list = group('formation-slot-list',...cards);
+    const add = button('',() => chooseEnemy(slots.length),'Add formation slot',slots.length >= 4 || !options.length);
+    add.className = 'formation-add';
+    add.title = slots.length >= 4 ? 'Formation has four slots' : 'Add an enemy';
+    add.append(el('span','+','formation-plus'),el('span','Add enemy'));
+    const endTarget = group('formation-add-wrap',add);
+    viewport.append(group('formation-track',list,endTarget));
+    enableBeatDrag(list,endTarget,(from,to,dragged) => {
+      const scroll = viewport.scrollLeft;
       structure(() => { const [id] = slots.splice(from,1); slots.splice(to,0,id); });
+      root.querySelector('.formation-order').scrollLeft = scroll;
       focus(to,'.beat-drag-handle');
       if (dragged) root.querySelectorAll('.formation-slot')[to]?.classList.add('beat-just-dropped');
-    },source => {
-      const index = Number(source.dataset.beatId);
-      return el('span',enemies[slots[index]]?.name ?? ('Formation slot ' + (index + 1)),'beat-label');
-    });
-    return group('settings studio-block formation-slots',el('h3','Formation slots'),group('formation-order',list,adder));
+    },source => el('span',enemies[source.dataset.enemyId]?.name || 'Formation slot','beat-label'),viewport);
+    return group('settings studio-block formation-slots',el('h3','Formation slots'),viewport,dialog);
   }
 
   function runTagFields(tags,root,selector,{title,help,add,remove,replace}) {

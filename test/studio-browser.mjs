@@ -15,7 +15,7 @@ const old = {version:1,scenes:[],combat:[{
   encounter:'parish-candlewater',before,after:{...before,brock:['The flooded steps look slippery.',...before.brock.slice(1)]},
 }]};
 
-async function dragBefore(page,handle,target,checkDrag) {
+async function dragBefore(page,handle,target,checkDrag,horizontal = false) {
   await page.waitForFunction(() => document.querySelector('#draft-status').textContent !== 'Checking draft…');
   await handle.scrollIntoViewIfNeeded();
   await target.evaluate(node => node.scrollIntoView({block:'center'}));
@@ -23,18 +23,19 @@ async function dragBefore(page,handle,target,checkDrag) {
   const box = await target.boundingBox();
   const x = Math.round(source.x + source.width / 2);
   const y = Math.round(source.y + source.height / 2);
-  const destination = Math.round(box.y + box.height / 4);
+  const endX = horizontal ? Math.round(box.x + box.width / 4) : x;
+  const endY = horizontal ? Math.round(box.y + box.height / 2) : Math.round(box.y + box.height / 4);
   if (page.viewportSize().width < 500) {
     const client = await page.context().newCDPSession(page);
     await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
-    await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:destination}]});
+    await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:endX,y:endY}]});
     await checkDrag();
     await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     await client.detach();
   } else {
     await page.mouse.move(x,y);
     await page.mouse.down();
-    await page.mouse.move(x,destination,{steps:5});
+    await page.mouse.move(endX,endY,{steps:5});
     await checkDrag();
     await page.mouse.up();
   }
@@ -347,27 +348,60 @@ async function exercise(width,height) {
   await field('Display name').fill('Studio Foundry');
   const formation = editor.locator('.formation-slots');
   const addSlot = formation.getByRole('button',{name:'Add formation slot',exact:true});
-  const slot = index => formation.getByRole('combobox',{name:'Formation slots ' + index,exact:true});
-  assert.equal(await addSlot.innerText(),'+');
-  await addSlot.click();
-  await slot(1).selectOption('parish-wicklimpet');
-  await addSlot.click();
-  await slot(2).selectOption('parish-weirhare');
-  assert.equal(await formation.locator('.order-controls').count(),0);
+  const picker = formation.getByRole('dialog',{name:'Choose an enemy'});
   const rows = formation.locator('.formation-slot');
+  const order = () => rows.evaluateAll(cards => cards.map(card => card.dataset.enemyId));
+  const selectEnemy = async name => {
+    await picker.getByLabel('Search enemies').fill(name);
+    await picker.getByRole('button',{name,exact:true}).click();
+  };
+  await addSlot.click();
+  await picker.getByLabel('Search enemies').fill('does not exist');
+  await picker.getByText('No enemies match this search.').waitFor();
+  await picker.getByRole('button',{name:'Cancel',exact:true}).click();
+  assert.equal(await rows.count(),0);
+  await addSlot.click();
+  await selectEnemy('Studio Wicklimpet');
+  await addSlot.click();
+  await selectEnemy('Weir Hare');
+  assert.equal(await formation.getByRole('combobox').count(),0);
+  assert.deepEqual(await order(),['parish-wicklimpet','parish-weirhare']);
+  await rows.first().getByRole('button',{name:'Change Studio Wicklimpet in formation slot 1',exact:true}).click();
+  await selectEnemy('Weir Hare');
+  assert.deepEqual(await order(),['parish-weirhare','parish-weirhare']);
+  await rows.first().getByRole('button',{name:'Change Weir Hare in formation slot 1',exact:true}).click();
+  await selectEnemy('Studio Wicklimpet');
+  assert.deepEqual(await order(),['parish-wicklimpet','parish-weirhare']);
+  assert.equal(await rows.first().locator('.formation-image').getAttribute('src'),draftPortrait);
+  await rows.first().locator('.formation-image').waitFor();
+  await page.waitForFunction(() => [...document.querySelectorAll('.formation-slot img')]
+    .every(image => image.complete && image.naturalWidth > 0));
+  const firstBox = await rows.first().boundingBox();
+  const secondBox = await rows.nth(1).boundingBox();
+  assert.equal(firstBox.y,secondBox.y);
+  assert.ok(secondBox.x > firstBox.x);
   const handle = index => formation.getByRole('button',{name:'Drag formation slot ' + index,exact:true});
   await dragBefore(page,handle(2),rows.first(),async () => {
     await page.locator('.beat-drag-preview').getByText('Weir Hare',{exact:true}).waitFor();
     await rows.first().locator('.beat-drop-guide').waitFor();
     if (evidence) await page.screenshot({path:join(evidence,'formation-drag-' + width + '.png')});
-  });
-  assert.equal(await slot(1).inputValue(),'parish-weirhare');
-  assert.equal(await slot(2).inputValue(),'parish-wicklimpet');
-  await handle(1).press('ArrowDown');
-  assert.equal(await slot(1).inputValue(),'parish-wicklimpet');
-  await handle(2).press('ArrowUp');
-  assert.equal(await slot(1).inputValue(),'parish-weirhare');
+  },true);
+  assert.deepEqual(await order(),['parish-weirhare','parish-wicklimpet']);
+  await handle(1).press('ArrowRight');
+  assert.deepEqual(await order(),['parish-wicklimpet','parish-weirhare']);
+  await handle(2).press('ArrowLeft');
+  assert.deepEqual(await order(),['parish-weirhare','parish-wicklimpet']);
   await addSlot.click();
+  await selectEnemy('Weir Hare');
+  await addSlot.click();
+  await selectEnemy('Studio Wicklimpet');
+  assert.equal(await addSlot.isDisabled(),true);
+  assert.equal(await rows.count(),4);
+  if (width < 500) {
+    assert.ok(await formation.locator('.formation-order').evaluate(rail => rail.scrollWidth > rail.clientWidth));
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
+  await formation.getByRole('button',{name:'Remove formation slot 4',exact:true}).click();
   const removeSlot = formation.getByRole('button',{name:'Remove formation slot 3',exact:true});
   assert.equal(await removeSlot.innerText(),'×');
   await removeSlot.click();
@@ -437,7 +471,7 @@ async function exercise(width,height) {
   await record('Studio Foundry');
   assert.equal(await field('Run tag 1').inputValue(),'studio-defeated-the-warden');
   assert.equal(await conditions.getByLabel('Tag',{exact:true}).inputValue(),'studio-furnace-open');
-  assert.equal(await slot(1).inputValue(),'parish-weirhare');
+  assert.deepEqual(await order(),['parish-weirhare','parish-wicklimpet']);
   await section('Enemies');
   await record('Studio Wicklimpet','wicklimpet');
   assert.equal(await portrait.getAttribute('src'),draftPortrait);
