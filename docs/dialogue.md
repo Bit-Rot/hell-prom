@@ -2,7 +2,7 @@
 
 Open **Dialogue** in [Game Data Studio](https://bit-rot.github.io/hell-prom/editor.html)
 to edit scenes, campsite conversations, and Combat Banter. Use **Run preview**
-to test the current trigger with simulated tags, or **Preview selected scene**
+to test the current trigger with a simulated party and tags, or **Preview selected scene**
 to read the scene you're editing. In **Scene order**, use the up and down
 buttons to move ranked scenes. The editor saves valid drafts in this browser. A draft file can be imported on another device.
 
@@ -125,6 +125,9 @@ path through the scene.
   fits two, facing left. Put two party members on opposite sides for a
   conversation, or put an enemy on the right using its enemy ID. Enemy
   portraits use their existing encounter art and support focus cues.
+  Every playable character in the cast must be in the party for the scene
+  to trigger. Use `cast: {}` for narration without portraits, as in the
+  [small-party opening](../content/dialogue/small-party.yml).
 - For a random line, give each variant an `id`, optional `when`, and
   `segments`. Include an unconditional variant. The dialogue stream chooses
   once among eligible variants and the run saves its choice.
@@ -166,16 +169,23 @@ Use the [character bios](characters/README.md) and the
 On each entry into a normal, elite, or event fight, the dialogue stream picks
 zero, one, or two speakers with chances of 20%, 40%, and 40% respectively.
 Bosses pick up to two. The game draws distinct party members who have at
-least one line and picks one alternative per speaker. These scenes stage the
+least one eligible line and picks one eligible alternative per speaker. These scenes stage the
 speakers on the left and reveal the enemies once the fight begins. The save
 keeps the selected lines so an in-progress fight can resume after a banter edit.
 
-Write ordinary alternatives as strings. To let a specific alternative recall
+Write ordinary alternatives as strings. In **Requires teammates**, check each
+character a line needs in addition to its speaker. For a line about all five,
+check the other four. In YAML, use `text` and a list such as
+`when: [{party: max}, {party: riley}]`. Both teammates must be present.
+These conditions also apply to the callback.
+
+To let a specific alternative recall
 an earlier scene, give it `text`, `runTag`, and `taggedText` fields. The tagged
 text takes the place of that alternative when the run has the tag. The highest
 priority eligible battle scene plays first. The game rolls for banter only when
-no authored scene matches. Candlewater always has an eligible scene, and Felix's
-lines branch inside it based on the lantern tag.
+no authored scene matches. Candlewater requires Brock and Felix. With both
+present, Felix's lines branch on the lantern tag. Otherwise the game rolls
+for ordinary banter.
 
 Install development dependencies with `npm ci`. Run
 `npm run build:dialogue` after editing YAML and commit the resulting

@@ -499,7 +499,8 @@ archive-dual-attestation:
     - "The two profiles join at the neck. You can see it from beside the drawer if you keep back from the handle."
   felix:
     - "Is the syllable stuck between their mouths, or is it coming out of both at once?"
-    - "The throat stays put when one profile turns. Max, tell me if you can see a joint I can't."
+    - text: "The throat stays put when one profile turns. Max, tell me if you can see a joint I can't."
+      when: [{party: max}]
     - "The lead handle is swinging. Does one voice change when it gets closer, or do both?"
   riley:
     - "They look like the two people giving a group presentation while the drawer sits down front with all the index cards."
@@ -552,15 +553,19 @@ archive-three-rib-review:
 
 archive-writ-of-two-hands:
   brock:
-    - "That hand can stamp the floor without bending. Get your feet where I can see them. Candice, if you're counting, start with me right here."
+    - text: "That hand can stamp the floor without bending. Get your feet where I can see them. Candice, if you're counting, start with me right here."
+      when: [{party: candice}]
     - "It wants somebody close enough to put that seal on. I'll hold this end of the floor, but tell me who has the other end first."
     - "I used to sign the equipment sheet for kids who forgot so they could get home. That hand looks like it could put your name down whether you were there or not. Keep a little room between us and the seal."
   candice:
     - "One person with a stamp could call it unanimous. I heard that at enough board meetings. Here, each of you tells me what you're willing to do before anyone goes near that hand."
-    - "We promised to bring back something the people at school can use. I won't bring back an agreement I can't explain to them. Max, please show me where the seal can't reach."
-    - "It has one hand and a seal big enough for all five of our names. I can speak for myself. If it asks the rest of you, I'll wait this time."
+    - text: "We promised to bring back something the people at school can use. I won't bring back an agreement I can't explain to them. Max, please show me where the seal can't reach."
+      when: [{party: max}]
+    - text: "It has one hand and a seal big enough for all five of our names. I can speak for myself. If it asks the rest of you, I'll wait this time."
+      when: [{party: brock}, {party: max}, {party: felix}, {party: riley}]
   max:
-    - "Look at the edge of the seal. There's lead all the way through, so don't put anything you need under it. Felix, if you see it turn, tell me before it hits."
+    - text: "Look at the edge of the seal. There's lead all the way through, so don't put anything you need under it. Felix, if you see it turn, tell me before it hits."
+      when: [{party: felix}]
     - "They used to have me initial stools I'd fixed. I wouldn't do it until I'd sat down on each one myself. I'd like to know what this hand tested before it picked up that stamp."
     - "I could jam the seal if it had a handle I could get at. That hand's the whole handle. Give me a second to see where it actually bends."
   felix:
@@ -568,7 +573,8 @@ archive-writ-of-two-hands:
     - "When a judge put a mark on my display, I wanted to know which part earned it. That hand could cover the entire project. Watch where it lines up before we let it get any closer."
     - "I can see wax at the seal's edge. I don't know whether it's sealing a document or itself. Both are a good reason to keep our hands free."
   riley:
-    - "They used to ask Candice to sign the thank-you cards for everything, even when she put out all the chairs. If that thing asks for her signature, it can ask her. Everybody else can have a minute to think."
+    - text: "They used to ask Candice to sign the thank-you cards for everything, even when she put out all the chairs. If that thing asks for her signature, it can ask her. Everybody else can have a minute to think."
+      when: [{party: candice}]
     - "It's holding the stamp out like it wants a volunteer. I know what happens when the whole room stares and one person goes up. If you want to wait, I'll wait with you."
     - "The hand's huge. I was going to say high five and then I saw what it's holding. Can somebody stand close enough that I don't have to make the next joke?"
 
@@ -578,13 +584,15 @@ archive-aisle-that-closes:
     - "Last time I left an exit, I thought I'd be gone ten seconds. This aisle looks like it could close in less. I'm staying where you can see me."
     - "I can reach the clasps on one sleeve. Before I go near them, look for the person you'd have to turn around to find. Nobody around the back of that coat on their own."
   candice:
-    - "The coat is empty, and the aisles are full of places we could lose each other. Brock, will you stay at the entrance until the last person is back with you? I'll tell you if that needs to change."
+    - text: "The coat is empty, and the aisles are full of places we could lose each other. Brock, will you stay at the entrance until the last person is back with you? I'll tell you if that needs to change."
+      when: [{party: brock}]
     - "They offered to let me count the empty seats on the late bus instead of asking who couldn't get to the stop. I can see what the Keeper wants in the aisle. I want each of you to tell me where you want the space to be."
     - "That coat takes up the aisle even without a person in it. I think we need to get out by the way we came in. Does anybody see a route I'm missing?"
   max:
     - "The weight in that coat is all in the sleeves. See the rows of lead? If a sleeve goes past you, don't try to catch it."
     - "I know what a coat looks like on a hook. I don't see what's holding this one, and I don't want it turning between us and the exit while I check."
-    - "At school I fixed a storage door that locked if you went in without somebody at the handle. I could see the latch there. Brock, do me a favor and stay where I can call you."
+    - text: "At school I fixed a storage door that locked if you went in without somebody at the handle. I could see the latch there. Brock, do me a favor and stay where I can call you."
+      when: [{party: brock}]
   felix:
     - "There isn't a body between those sleeves. That leaves the clasps as the only parts I can follow when it turns. Can somebody on the other side call it if the second row moves first?"
     - "The space down the aisle looks narrower from here than it did from the entrance. Maybe it's the coat. Mark the floor where you are so we can tell if the whole room shifts."
@@ -600,15 +608,20 @@ archive-deposition-tomorrow:
     - "It keeps turning the blank toward us. Somebody might feel like they're meant to step forward and fill it in. You can stay back here with me."
     - "I had a practice night all planned for kids who never got court time. Never got as far as asking my aunt for the lane. Looking at that empty date, I think I need to ask her the first day I get back."
   candice:
-    - "I can see a space with no date. If it says that's when we agreed, ask who was there. A blank doesn't get to make five people into a yes."
-    - "At the radio station I wanted to start with the kid who'd lost their ride. This thing looks like it's starting with the date and working back to the person it wants. Riley, if one of us has something to say, give them room."
-    - "My sister is supposed to hear my first recording before anybody else. I can't tell whether the dates on that face mean a thing. I can tell you where I need all five of us to be by the time we're done."
+    - text: "I can see a space with no date. If it says that's when we agreed, ask who was there. A blank doesn't get to make five people into a yes."
+      when: [{party: brock}, {party: max}, {party: felix}, {party: riley}]
+    - text: "At the radio station I wanted to start with the kid who'd lost their ride. This thing looks like it's starting with the date and working back to the person it wants. Riley, if one of us has something to say, give them room."
+      when: [{party: riley}]
+    - text: "My sister is supposed to hear my first recording before anybody else. I can't tell whether the dates on that face mean a thing. I can tell you where I need all five of us to be by the time we're done."
+      when: [{party: brock}, {party: max}, {party: felix}, {party: riley}]
   max:
-    - "Look how the brass ring sits against the paper. Every date has a notch and there's that clean gap. Felix, can you keep your eye on the gap while I see where it attaches?"
+    - text: "Look how the brass ring sits against the paper. Every date has a notch and there's that clean gap. Felix, can you keep your eye on the gap while I see where it attaches?"
+      when: [{party: felix}]
     - "I kept meaning to make a piece for the shop interview that would hold up if somebody asked how I'd done it. This thing left an empty spot on purpose. I want to see what catches when that spot comes around."
     - "That ring moves around a paper face. It's tempting to reach for the blank because it looks like the only clean part. Watch where the brass edge goes before you put a hand there."
   felix:
-    - "There's one clean space in the ring. I want to know what comes before and after it, then we can decide if it's a missing date. Max, tell me right away if getting closer is a bad idea."
+    - text: "There's one clean space in the ring. I want to know what comes before and after it, then we can decide if it's a missing date. Max, tell me right away if getting closer is a bad idea."
+      when: [{party: max}]
     - "If it tells us when we got here, I'd like to ask for the last thing it saw before that. I know how easy it is to start the story at the part you want somebody to believe. Let's hear each other first."
     - "I was going to count moths at the same hour all summer because the hour was something I could keep steady. Here I can't even fill in the date. Somebody tell me what the ring just did and I'll start with that."
   riley:

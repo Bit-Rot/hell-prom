@@ -2,7 +2,9 @@ import {characters, rarityPool} from './content.mjs';
 import {ordinaryRelics} from './relics.mjs';
 import {gameData} from './game-data.mjs';
 
-export const partySize = 5;
+export const minPartySize = 2;
+export const maxPartySize = 5;
+export const validPartySize = size => size >= minPartySize && size <= maxPartySize;
 const sharedStarters = gameData.party.sharedDeck;
 
 export const characterTraitTags = Object.freeze([
@@ -25,15 +27,19 @@ export function normalizeUnlockIds(ids) {
   return Array.isArray(ids) ? unlockCardIds.filter(key => ids.includes(key)) : [];
 }
 
+export function normalizeParty(selection, roster = playableCharacters) {
+  if (Array.isArray(selection) && validPartySize(selection.length)) {
+    const ids = Object.keys(roster).filter(id => selection.includes(id));
+    if (ids.length === selection.length) return ids;
+  }
+  throw new Error(`Choose ${minPartySize}–${maxPartySize} distinct characters`);
+}
+
 export function buildRunContent(selection, enabledUnlocks, {roster = playableCharacters, sharedRelics = ordinaryRelics} = {}) {
   if (typeof selection === 'string' && Object.hasOwn(characters,selection)) {
     return {starters:characters[selection].starters, pool:characters[selection].pool, relicPool:[...sharedRelics]};
   }
-  if (!Array.isArray(selection) || selection.length !== partySize || new Set(selection).size !== partySize ||
-      !selection.every(key => Object.hasOwn(roster,key))) {
-    throw new Error('Choose five distinct characters');
-  }
-  const characterIds = Object.keys(roster).filter(key => selection.includes(key));
+  const characterIds = normalizeParty(selection,roster);
   const chosen = characterIds.map(key => roster[key]);
   const unlockIds = normalizeUnlockIds(enabledUnlocks);
   const eligiblePairs = pairUnlocks.filter(pair => pair.ids.every(key => characterIds.includes(key)));

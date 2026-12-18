@@ -1,7 +1,7 @@
 import {enableBeatDrag} from './dialogue-beat-order.mjs';
 import {normalizeSceneTag, oncePerRun, sceneCompletedTag} from './dialogue-conditions.mjs';
 import {combatDialogue, dialogueScenes} from './dialogue-scenes.mjs';
-import {currentDialogue, dialogueAction, dialogueCandidates, dialogueMatches,
+import {currentDialogue, dialogueAction, dialogueCandidates, sceneMatches,
   dialogueSounds, enterDialogue, expressions, portraitPath} from './dialogue.mjs';
 import {applyStudioEdits, bundleEdits, changesIn, combineEdits, currentEdits, putRecord,
   recordsIn, recordSections} from './studio-draft.mjs';
@@ -12,7 +12,7 @@ import {mountDialoguePublisher} from './dialogue-publish-ui.mjs';
 import {encounters as legacyEncounters, foes as legacyFoes} from './legacy-encounters.mjs';
 import {seededRandom} from './game.mjs';
 import {GameplayTags,tagConditionTypes} from './gameplay-tags.mjs';
-import {partyTraitTags, playableIds} from './roster.mjs';
+import {minPartySize, partyTraitTags, playableIds} from './roster.mjs';
 import {deletedEncounterIds} from './save-compat.mjs';
 import {buildStoryLinks,disposeStoryLinks,renderStoryLinks} from './studio-story-links.mjs';
 import {studioPortraitSource} from './studio-portraits.mjs';
@@ -52,6 +52,7 @@ let recordSection;
 let selected = 'run-opening';
 let validationTimer;
 let preview;
+let previewParty = playableIds;
 let loadProblem = '';
 let duplicateSource = null;
 const selectedBeatByScene = new Map();
@@ -610,6 +611,33 @@ function renderScene(scene, root) {
   root.append(heading('Beats'),beats,adder);
 }
 
+function partyChecks(label, selected, update, speaker) {
+  const row = group('inline',el('strong',label));
+  row.setAttribute('role','group');
+  row.setAttribute('aria-label',label);
+  for (const id of playableIds) {
+    if (id === speaker) continue;
+    const input = el('input');
+    input.type = 'checkbox';
+    input.value = id;
+    input.checked = selected.includes(id);
+    const option = el('label',nameOf(id),'check');
+    option.prepend(input);
+    row.append(option);
+  }
+  function limitSelection(count) {
+    if (speaker) return;
+    for (const input of row.querySelectorAll('input')) input.disabled = input.checked && count === minPartySize;
+  }
+  limitSelection(selected.length);
+  row.addEventListener('change',() => {
+    const ids = [...row.querySelectorAll(':checked')].map(node => node.value);
+    limitSelection(ids.length);
+    update(ids);
+  });
+  return row;
+}
+
 function renderCombat(id, root) {
   const encounter = draftEncounters()[id];
   if (!encounter) return;
@@ -632,22 +660,35 @@ function renderCombat(id, root) {
     };
     if (!lines.length) card.append(hint('No banter lines.'));
     for (const [index, line] of lines.entries()) {
-      const alternate = typeof line !== 'string';
+      const record = typeof line === 'string' ? {text:line} : line;
+      const storeLine = () => {
+        lines[index] = record.when || 'runTag' in record ? record : record.text;
+      };
       const label = name + ' banter line ' + (index + 1);
-      const text = field(label,alternate ? line.text : line,
-        value => { if (alternate) line.text = value; else lines[index] = value; },withText);
+      const text = field(label,record.text,value => { record.text = value; storeLine(); },withText);
       text.querySelector('textarea').className = 'combat-line-text';
       const entry = group('option-row combat-line',group('combat-line-header',text,
         removeButton(label,() => {
           structure(() => lines.splice(index,1));
           focus(Math.min(index,lines.length - 1));
         })));
-      if (alternate) {
-        entry.append(field('Callback run tag', line.runTag, value => { line.runTag = normalizeSceneTag(value.trim()); }, withTags),
-          field('Text with tag', line.taggedText, value => { line.taggedText = value; }, withText),
-          group('inline',button('Remove callback', () => structure(() => { lines[index] = line.text; }))));
+      entry.append(partyChecks('Requires teammates',record.when?.map(test => test.party) ?? [],ids => {
+        if (ids.length) record.when = ids.map(party => ({party}));
+        else delete record.when;
+        storeLine();
+        changed();
+      },speaker));
+      if ('runTag' in record) {
+        entry.append(field('Callback run tag', record.runTag, value => { record.runTag = normalizeSceneTag(value.trim()); }, withTags),
+          field('Text with tag', record.taggedText, value => { record.taggedText = value; }, withText),
+          group('inline',button('Remove callback', () => structure(() => {
+            delete record.runTag;
+            delete record.taggedText;
+            storeLine();
+          }))));
       } else entry.append(group('inline',button('Add callback', () => structure(() => {
-        lines[index] = {text:line,runTag:'',taggedText:''};
+        Object.assign(record,{runTag:'',taggedText:''});
+        storeLine();
       }))));
       card.append(entry);
     }
@@ -862,14 +903,14 @@ function visitLocation(route,{keepSearch = false,reveal = false} = {}) {
   }
 }
 
-function previewContext(trigger) {
+function previewContext(trigger, characterIds = previewParty) {
   const event = $('preview-event').value;
-  const runTags = [...partyTraitTags(playableIds,draft.gameData.characters), ...commaList($('preview-run-tags').value)];
+  const runTags = [...partyTraitTags(characterIds,draft.gameData.characters), ...commaList($('preview-run-tags').value)];
   const permanentTags = new Set(commaList($('preview-permanent-tags').value));
   if (event) runTags.push('event-completed:' + event);
   if ($('prior-win').checked || trigger.on === 'victory') permanentTags.add('won-a-run');
   if (trigger.on === 'victory') runTags.push('won-this-run');
-  return {characterIds:playableIds, dialogueScenes:draft.scenes, combatDialogue:draft.combatDialogue,
+  return {characterIds, dialogueScenes:draft.scenes, combatDialogue:draft.combatDialogue,
     tags:new GameplayTags({runTags, permanentTags}), battle:{encounter:trigger.encounter},previewEncounters:draftEncounters(),
     dialogueRng:seededRandom('dialogue-editor-preview'), dialogue:null};
 }
@@ -923,7 +964,7 @@ function runPreview() {
   }
   preview = previewContext(trigger);
   const candidates = dialogueCandidates(preview, trigger.on, trigger.encounter);
-  const statuses = new Map(candidates.map(scene => [scene.id, dialogueMatches(preview, scene.trigger.when)]));
+  const statuses = new Map(candidates.map(scene => [scene.id, sceneMatches(preview,scene)]));
   const winner = enterDialogue(preview, trigger.on, trigger.encounter);
   preview.ranScene = Boolean(winner);
   const ranked = candidates.filter(scene => scene.priority !== undefined);
@@ -957,6 +998,7 @@ function runPreview() {
 }
 
 function refreshPreviewOptions() {
+  $('preview-party').replaceChildren(partyChecks('Party',previewParty,ids => { previewParty = ids; }));
   const picker = $('preview-event');
   const previous = picker.value;
   const events = Object.entries(draft.gameData.events).filter(([,event]) => !event.retired);
@@ -1035,6 +1077,9 @@ $('preview-selected').addEventListener('click',() => {
   const scene = structuredClone(activeScene());
   delete scene.trigger.when;
   delete scene.retired;
+  // A direct scene preview bypasses trigger conditions and supplies the required cast.
+  const actors = castIds(scene);
+  preview = previewContext(scene.trigger,playableIds.filter(id => previewParty.includes(id) || actors.includes(id)));
   preview.dialogueScenes = [scene];
   preview.combatDialogue = {};
   enterDialogue(preview,scene.trigger.on,scene.trigger.encounter);

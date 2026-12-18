@@ -10,23 +10,23 @@ Serve this directory with any static HTTP server. For example, use
 `python -m http.server 8080` and open `http://localhost:8080`. Add
 `?seed=ember` to the URL for a repeatable run.
 
-The game opens on the **Main Menu**. Select **New Game** to choose your five characters or **Continue** to resume the active run. Saves are stored in this browser and survive reloading. On first launch, Hell-Prom can copy Ember Lite progression settings. Campaign saves are separate, and existing Hell-Prom party runs can continue. Return to the main menu from the in-run menu or combat rewards. **Abandon Run** clears the active run after confirmation. **Achievements** is currently empty.
+The game opens on the **Main Menu**. Select **New Game** to choose 2–5 characters. You can change your selection until you press **Start Run**. Select **Continue** to resume the active run. Saves are stored in this browser and survive reloading. On first launch, Hell-Prom can copy Ember Lite progression settings. Campaign saves are separate, and existing Hell-Prom party runs can continue. Return to the main menu from the in-run menu or combat rewards. **Abandon Run** clears the active run after confirmation. **Achievements** is currently empty.
 
 ## Dialogue
 
-The party talks in the opening, at campsites, and before most battles.
+The full party opens with a roll call. Smaller parties get a short narrated opening.
 The campsite catalogue includes three conversations for each character pair.
 Each visit plays the highest-priority scene whose party and tag conditions
 match. The existing pair conversations each play once per run. Before a fight, up to two
 randomly chosen party members comment on the enemies they see.
-Bosses always open with two longer remarks. Use **Continue** to finish the
+Bosses open with up to two longer remarks. Use **Continue** to finish the
 current line or advance. Open [Game Data Studio](https://bit-rot.github.io/hell-prom/editor.html)
 to edit game data, preview dialogue, and publish to GitHub Pages. See the
 [Studio guide](docs/game-data-studio.md) and [dialogue guide](docs/dialogue.md).
 
 ## Campaign
 
-- Choose Brock (Block), Candice (Countdown), Max (Strength), Felix (Sixes), and Riley (Rerolls) to start. They share one deck, health bar, and set of dice. The opening deck has three Strikes, three Defends, and one starter from each character.
+- Choose from Brock (Block), Candice (Countdown), Max (Strength), Felix (Sixes), and Riley (Rerolls) to start. They share one deck, health bar, and set of dice. The opening deck has three Strikes, three Defends, and one starter from each selected character.
 - Rewards and shops use the party's combined card pool.
 - Strike deals damage and Defend grants Block equal to the die spent. Each upgrade adds 2 to that effect.
 - The party has 48 base HP. Explore any unvisited passable hex bordering explored territory. One radius-six board holds 64 normal fights, 28 events, 12 elites, 10 campfires, six shops, and six impassable mountains. Fight and event types appear as you reach them. Services, elites, mountains, and treasure are visible from afar.

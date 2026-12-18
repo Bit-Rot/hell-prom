@@ -221,6 +221,17 @@ test('the CLI records explicit fixture actions and refuses retired autonomous co
     const invalid = run(['play','--seed','direct-cli','--unlocks','sundering-strike']);
     assert.equal(invalid.status,1);
     assert.match(JSON.parse(invalid.stdout).error,/Unknown unlock ID/);
+    for (const party of ['max','brock,brock','max,unknown','brock,']) {
+      const rejected = run(['play','--seed','duo','--party',party]);
+      assert.equal(rejected.status,1);
+      assert.match(JSON.parse(rejected.stdout).error,/distinct characters/);
+    }
+    const duo = run(['play','--seed','duo','--party','felix,brock','--trace',traceFile],
+      '{"op":"act","seq":0,"action":"dialogue-advance"}\n');
+    assert.equal(duo.status,0,duo.stdout);
+    const duoTrace = JSON.parse(readFileSync(traceFile,'utf8'));
+    assert.deepEqual(duoTrace.spec.characterIds,['brock','felix']);
+    assert.equal(replayEngine(duoTrace).ok,true);
     const replies = run(['play','--seed','direct-cli','--fixture',fixture,'--unlocks','sidewall,brace,brace',
       '--trace',traceFile,'--metrics',statsFile],
       [

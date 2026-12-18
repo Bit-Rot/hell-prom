@@ -2709,6 +2709,7 @@ export const dialogueScenes = [
     "trigger": {
       "on": "opening"
     },
+    "priority": 0,
     "skippable": true,
     "cast": {
       "left": [
@@ -2793,6 +2794,35 @@ export const dialogueScenes = [
             "expressions": {
               "max": "surprised"
             }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "small-party-opening",
+    "name": "The breathing door",
+    "trigger": {
+      "on": "opening"
+    },
+    "skippable": true,
+    "cast": {},
+    "beats": [
+      {
+        "id": "door",
+        "type": "narration",
+        "segments": [
+          {
+            "text": "Where the gym stood an hour ago, a door stands breathing in the dark."
+          }
+        ]
+      },
+      {
+        "id": "music",
+        "type": "narration",
+        "segments": [
+          {
+            "text": "On the next exhale, you hear the first notes of the prom song. You slip through together."
           }
         ]
       }
@@ -3412,7 +3442,14 @@ export const combatDialogue = {
     ],
     "felix": [
       "Is the syllable stuck between their mouths, or is it coming out of both at once?",
-      "The throat stays put when one profile turns. Max, tell me if you can see a joint I can't.",
+      {
+        "text": "The throat stays put when one profile turns. Max, tell me if you can see a joint I can't.",
+        "when": [
+          {
+            "party": "max"
+          }
+        ]
+      },
       "The lead handle is swinging. Does one voice change when it gets closer, or do both?"
     ],
     "riley": [
@@ -3477,17 +3514,54 @@ export const combatDialogue = {
   },
   "archive-writ-of-two-hands": {
     "brock": [
-      "That hand can stamp the floor without bending. Get your feet where I can see them. Candice, if you're counting, start with me right here.",
+      {
+        "text": "That hand can stamp the floor without bending. Get your feet where I can see them. Candice, if you're counting, start with me right here.",
+        "when": [
+          {
+            "party": "candice"
+          }
+        ]
+      },
       "It wants somebody close enough to put that seal on. I'll hold this end of the floor, but tell me who has the other end first.",
       "I used to sign the equipment sheet for kids who forgot so they could get home. That hand looks like it could put your name down whether you were there or not. Keep a little room between us and the seal."
     ],
     "candice": [
       "One person with a stamp could call it unanimous. I heard that at enough board meetings. Here, each of you tells me what you're willing to do before anyone goes near that hand.",
-      "We promised to bring back something the people at school can use. I won't bring back an agreement I can't explain to them. Max, please show me where the seal can't reach.",
-      "It has one hand and a seal big enough for all five of our names. I can speak for myself. If it asks the rest of you, I'll wait this time."
+      {
+        "text": "We promised to bring back something the people at school can use. I won't bring back an agreement I can't explain to them. Max, please show me where the seal can't reach.",
+        "when": [
+          {
+            "party": "max"
+          }
+        ]
+      },
+      {
+        "text": "It has one hand and a seal big enough for all five of our names. I can speak for myself. If it asks the rest of you, I'll wait this time.",
+        "when": [
+          {
+            "party": "brock"
+          },
+          {
+            "party": "max"
+          },
+          {
+            "party": "felix"
+          },
+          {
+            "party": "riley"
+          }
+        ]
+      }
     ],
     "max": [
-      "Look at the edge of the seal. There's lead all the way through, so don't put anything you need under it. Felix, if you see it turn, tell me before it hits.",
+      {
+        "text": "Look at the edge of the seal. There's lead all the way through, so don't put anything you need under it. Felix, if you see it turn, tell me before it hits.",
+        "when": [
+          {
+            "party": "felix"
+          }
+        ]
+      },
       "They used to have me initial stools I'd fixed. I wouldn't do it until I'd sat down on each one myself. I'd like to know what this hand tested before it picked up that stamp.",
       "I could jam the seal if it had a handle I could get at. That hand's the whole handle. Give me a second to see where it actually bends."
     ],
@@ -3497,7 +3571,14 @@ export const combatDialogue = {
       "I can see wax at the seal's edge. I don't know whether it's sealing a document or itself. Both are a good reason to keep our hands free."
     ],
     "riley": [
-      "They used to ask Candice to sign the thank-you cards for everything, even when she put out all the chairs. If that thing asks for her signature, it can ask her. Everybody else can have a minute to think.",
+      {
+        "text": "They used to ask Candice to sign the thank-you cards for everything, even when she put out all the chairs. If that thing asks for her signature, it can ask her. Everybody else can have a minute to think.",
+        "when": [
+          {
+            "party": "candice"
+          }
+        ]
+      },
       "It's holding the stamp out like it wants a volunteer. I know what happens when the whole room stares and one person goes up. If you want to wait, I'll wait with you.",
       "The hand's huge. I was going to say high five and then I saw what it's holding. Can somebody stand close enough that I don't have to make the next joke?"
     ]
@@ -3509,14 +3590,28 @@ export const combatDialogue = {
       "I can reach the clasps on one sleeve. Before I go near them, look for the person you'd have to turn around to find. Nobody around the back of that coat on their own."
     ],
     "candice": [
-      "The coat is empty, and the aisles are full of places we could lose each other. Brock, will you stay at the entrance until the last person is back with you? I'll tell you if that needs to change.",
+      {
+        "text": "The coat is empty, and the aisles are full of places we could lose each other. Brock, will you stay at the entrance until the last person is back with you? I'll tell you if that needs to change.",
+        "when": [
+          {
+            "party": "brock"
+          }
+        ]
+      },
       "They offered to let me count the empty seats on the late bus instead of asking who couldn't get to the stop. I can see what the Keeper wants in the aisle. I want each of you to tell me where you want the space to be.",
       "That coat takes up the aisle even without a person in it. I think we need to get out by the way we came in. Does anybody see a route I'm missing?"
     ],
     "max": [
       "The weight in that coat is all in the sleeves. See the rows of lead? If a sleeve goes past you, don't try to catch it.",
       "I know what a coat looks like on a hook. I don't see what's holding this one, and I don't want it turning between us and the exit while I check.",
-      "At school I fixed a storage door that locked if you went in without somebody at the handle. I could see the latch there. Brock, do me a favor and stay where I can call you."
+      {
+        "text": "At school I fixed a storage door that locked if you went in without somebody at the handle. I could see the latch there. Brock, do me a favor and stay where I can call you.",
+        "when": [
+          {
+            "party": "brock"
+          }
+        ]
+      }
     ],
     "felix": [
       "There isn't a body between those sleeves. That leaves the clasps as the only parts I can follow when it turns. Can somebody on the other side call it if the second row moves first?",
@@ -3536,17 +3631,70 @@ export const combatDialogue = {
       "I had a practice night all planned for kids who never got court time. Never got as far as asking my aunt for the lane. Looking at that empty date, I think I need to ask her the first day I get back."
     ],
     "candice": [
-      "I can see a space with no date. If it says that's when we agreed, ask who was there. A blank doesn't get to make five people into a yes.",
-      "At the radio station I wanted to start with the kid who'd lost their ride. This thing looks like it's starting with the date and working back to the person it wants. Riley, if one of us has something to say, give them room.",
-      "My sister is supposed to hear my first recording before anybody else. I can't tell whether the dates on that face mean a thing. I can tell you where I need all five of us to be by the time we're done."
+      {
+        "text": "I can see a space with no date. If it says that's when we agreed, ask who was there. A blank doesn't get to make five people into a yes.",
+        "when": [
+          {
+            "party": "brock"
+          },
+          {
+            "party": "max"
+          },
+          {
+            "party": "felix"
+          },
+          {
+            "party": "riley"
+          }
+        ]
+      },
+      {
+        "text": "At the radio station I wanted to start with the kid who'd lost their ride. This thing looks like it's starting with the date and working back to the person it wants. Riley, if one of us has something to say, give them room.",
+        "when": [
+          {
+            "party": "riley"
+          }
+        ]
+      },
+      {
+        "text": "My sister is supposed to hear my first recording before anybody else. I can't tell whether the dates on that face mean a thing. I can tell you where I need all five of us to be by the time we're done.",
+        "when": [
+          {
+            "party": "brock"
+          },
+          {
+            "party": "max"
+          },
+          {
+            "party": "felix"
+          },
+          {
+            "party": "riley"
+          }
+        ]
+      }
     ],
     "max": [
-      "Look how the brass ring sits against the paper. Every date has a notch and there's that clean gap. Felix, can you keep your eye on the gap while I see where it attaches?",
+      {
+        "text": "Look how the brass ring sits against the paper. Every date has a notch and there's that clean gap. Felix, can you keep your eye on the gap while I see where it attaches?",
+        "when": [
+          {
+            "party": "felix"
+          }
+        ]
+      },
       "I kept meaning to make a piece for the shop interview that would hold up if somebody asked how I'd done it. This thing left an empty spot on purpose. I want to see what catches when that spot comes around.",
       "That ring moves around a paper face. It's tempting to reach for the blank because it looks like the only clean part. Watch where the brass edge goes before you put a hand there."
     ],
     "felix": [
-      "There's one clean space in the ring. I want to know what comes before and after it, then we can decide if it's a missing date. Max, tell me right away if getting closer is a bad idea.",
+      {
+        "text": "There's one clean space in the ring. I want to know what comes before and after it, then we can decide if it's a missing date. Max, tell me right away if getting closer is a bad idea.",
+        "when": [
+          {
+            "party": "max"
+          }
+        ]
+      },
       "If it tells us when we got here, I'd like to ask for the last thing it saw before that. I know how easy it is to start the story at the part you want somebody to believe. Let's hear each other first.",
       "I was going to count moths at the same hour all summer because the hour was something I could keep steady. Here I can't even fill in the date. Somebody tell me what the ring just did and I'll start with that."
     ],
@@ -3618,7 +3766,23 @@ export const combatDialogue = {
     ],
     "candice": [
       "When the pale bit goes flat, I want everybody clear of the hull.",
-      "Which side gives all five of us somewhere to go?",
+      {
+        "text": "Which side gives all five of us somewhere to go?",
+        "when": [
+          {
+            "party": "brock"
+          },
+          {
+            "party": "max"
+          },
+          {
+            "party": "felix"
+          },
+          {
+            "party": "riley"
+          }
+        ]
+      },
       "Can we agree to leave the black glass exactly where we find it?"
     ],
     "max": [
@@ -4126,7 +4290,23 @@ export const combatDialogue = {
   "moon-whitewater-triad": {
     "brock": [
       "I've got the fan. Somebody keep the ribbon off the loop if you can.",
-      "Three of them, five of us. I still want to know who's watching our backs.",
+      {
+        "text": "Three of them, five of us. I still want to know who's watching our backs.",
+        "when": [
+          {
+            "party": "candice"
+          },
+          {
+            "party": "max"
+          },
+          {
+            "party": "felix"
+          },
+          {
+            "party": "riley"
+          }
+        ]
+      },
       "The ribbon and the bead are both headed inward. Anybody still out on that side?"
     ],
     "candice": [
@@ -4289,27 +4469,71 @@ export const combatDialogue = {
     "brock": [
       "I left a door once because two kids were on the wrong side of it. If this one starts closing, tell me where you need me. I'll tell you before I move.",
       "That white pin's carrying the whole breakwater. I can take a side, but I need somebody to tell me who's around the other one.",
-      "Five of us came down to the water. Before we take a swing at that hinge, I want to know where all five of us go if it swings back."
+      {
+        "text": "Five of us came down to the water. Before we take a swing at that hinge, I want to know where all five of us go if it swings back.",
+        "when": [
+          {
+            "party": "candice"
+          },
+          {
+            "party": "max"
+          },
+          {
+            "party": "felix"
+          },
+          {
+            "party": "riley"
+          }
+        ]
+      }
     ],
     "candice": [
-      "Brock, I can see both slabs from here. Tell me where you want me counting people. We can hand this door off out loud this time.",
+      {
+        "text": "Brock, I can see both slabs from here. Tell me where you want me counting people. We can hand this door off out loud this time.",
+        "when": [
+          {
+            "party": "brock"
+          }
+        ]
+      },
       "If that hinge blocks the way home, we'll get everyone to the same side and decide what to do together. Whoever's at the back gets to speak first.",
       "We told people we'd come back from the shore. Before we walk up to that pivot, I want to hear where each of you is going if it closes."
     ],
     "max": [
       "I've fixed doors that only worked because everyone knew how to lift the handle. That pivot's carrying two slabs, and it's walking. Let me see what the white part does before anybody puts a hand on it.",
       "When a hinge pin has this much weight on it, pulling it changes where the weight goes. See that slab on the near side? I want everybody clear of the whole swing before I touch anything.",
-      "Felix, look at the end of that pin with me. Tell me if I missed something while it's still just a guess. Once that slab moves, I won't have time to ask twice."
+      {
+        "text": "Felix, look at the end of that pin with me. Tell me if I missed something while it's still just a guess. Once that slab moves, I won't have time to ask twice.",
+        "when": [
+          {
+            "party": "felix"
+          }
+        ]
+      }
     ],
     "felix": [
       "I can see the pivot turning. I can't yet tell which slab carries the load. Someone watch the near one while I check the far one, and then we'll decide.",
-      "At the showcase, I stopped Max to ask for another measurement after we'd both seen the problem. This time I only need to see whether that pin moves with the stone. Then we go.",
+      {
+        "text": "At the showcase, I stopped Max to ask for another measurement after we'd both seen the problem. This time I only need to see whether that pin moves with the stone. Then we go.",
+        "when": [
+          {
+            "party": "max"
+          }
+        ]
+      },
       "There are two feet of clear sand at the end of that slab. That's the part I know. I haven't seen it swing all the way, so leave some of that room for being wrong."
     ],
     "riley": [
       "If this door closes, you might hear me make a really great joke about it. That's me being scared. Tell me which side you're on so I can get to you.",
       "I used to wedge the gym door open with my board so the freshmen could sneak in after practice. I don't have my board. I do have your hand if that thing starts to move.",
-      "Candice, I can keep us talking if the hinge gets loud. Give me the signal if you need the room, okay?"
+      {
+        "text": "Candice, I can keep us talking if the hinge gets loud. Give me the signal if you need the room, okay?",
+        "when": [
+          {
+            "party": "candice"
+          }
+        ]
+      }
     ]
   },
   "moon-tide-by-another-clock": {
@@ -4320,7 +4544,14 @@ export const combatDialogue = {
     ],
     "candice": [
       "At school I ran meetings by the clock because people had buses to catch. I don't think that thing cares who gets left standing. We'll move on a call everybody hears.",
-      "The bobbin crosses before I finish counting. Riley, will you keep an eye on my hand? I'd like somebody to know if I've lost the beat.",
+      {
+        "text": "The bobbin crosses before I finish counting. Riley, will you keep an eye on my hand? I'd like somebody to know if I've lost the beat.",
+        "when": [
+          {
+            "party": "riley"
+          }
+        ]
+      },
       "I promised my sister the first listen if I ever made something for the radio. I wish I could play her this sound and ask what she heard. From here it sounds like the same pass getting shorter."
     ],
     "max": [
@@ -4335,7 +4566,14 @@ export const combatDialogue = {
     ],
     "riley": [
       "My sibling always left a little space before a take so you could hear me push off. There's no space before that shuttle comes back. If you need a second anyway, ask me for one.",
-      "I want to do the countdown and I want to get it right. Candice, watch the far rib for me. Tell me if it moves while I'm counting.",
+      {
+        "text": "I want to do the countdown and I want to get it right. Candice, watch the far rib for me. Tell me if it moves while I'm counting.",
+        "when": [
+          {
+            "party": "candice"
+          }
+        ]
+      },
       "That thing's making the sound I kept hearing the first night back at my desk. I can still move. Somebody say my name when it's time."
     ]
   },
@@ -4459,7 +4697,14 @@ export const combatDialogue = {
     ],
     "candice": [
       "Choose a side of the step now so we have room to move when it jumps.",
-      "Brock, can you see where it'll land from there? I can only see the legs.",
+      {
+        "text": "Brock, can you see where it'll land from there? I can only see the legs.",
+        "when": [
+          {
+            "party": "brock"
+          }
+        ]
+      },
       "One of us can watch the hare. Who has eyes on the ground behind us?"
     ],
     "max": [
@@ -4487,7 +4732,14 @@ export const combatDialogue = {
     "candice": [
       "Call out where the drip lands. We need to know which stones are slick.",
       "No one needs to stand directly under it. Pick a spot with a clear view.",
-      "Felix, see if the low corner tracks us. I'll watch the stave."
+      {
+        "text": "Felix, see if the low corner tracks us. I'll watch the stave.",
+        "when": [
+          {
+            "party": "felix"
+          }
+        ]
+      }
     ],
     "max": [
       "Fish skin pulled onto staves. The long one's free to swing.",
@@ -4593,7 +4845,14 @@ export const combatDialogue = {
       "Those shutters would cover two of us standing up. Fan out."
     ],
     "candice": [
-      "Max, can you see where the shells meet? Tell us before anyone tries to get between them.",
+      {
+        "text": "Max, can you see where the shells meet? Tell us before anyone tries to get between them.",
+        "when": [
+          {
+            "party": "max"
+          }
+        ]
+      },
       "If the shells shut, give us a place to step back to. This side stays clear.",
       "Keep your partner in view if we go around the mussel. Those shells are tall enough to hide someone."
     ],
@@ -4675,7 +4934,14 @@ export const combatDialogue = {
     ],
     "candice": [
       "Nobody gets in front of it on the steps. Pick a side and leave each other space.",
-      "Felix, how many seams can you see? I can call them from here if it turns.",
+      {
+        "text": "Felix, how many seams can you see? I can call them from here if it turns.",
+        "when": [
+          {
+            "party": "felix"
+          }
+        ]
+      },
       "Let's agree which side to move to before that thing comes down the slope."
     ],
     "max": [
@@ -4689,7 +4955,14 @@ export const combatDialogue = {
       "The pearly part is separate plates. The dark lines go all the way through."
     ],
     "riley": [
-      "Shiny as a bowling ball. Brock, do they usually sprout legs if you leave them in a puddle?",
+      {
+        "text": "Shiny as a bowling ball. Brock, do they usually sprout legs if you leave them in a puddle?",
+        "when": [
+          {
+            "party": "brock"
+          }
+        ]
+      },
       "The pearl's wearing twelve tiny dinner plates and I can't even keep track of a fork.",
       "If a giant pearl rolls down the steps, you are allowed to step aside with dignity. Watch."
     ]
@@ -4809,7 +5082,14 @@ export const combatDialogue = {
       "Look up once, then at your shoes. Neither one's standing where you'd expect."
     ],
     "candice": [
-      "Brock, if you take the heron, say who's watching the needle behind you.",
+      {
+        "text": "Brock, if you take the heron, say who's watching the needle behind you.",
+        "when": [
+          {
+            "party": "brock"
+          }
+        ]
+      },
       "We need a clear patch of paving. Can we move off the spot it's leaning over?",
       "The twine's low enough to reach your wrists. Make room between us so we can get loose."
     ],
@@ -5101,27 +5381,85 @@ export const combatDialogue = {
   },
   "parish-two-tolls": {
     "brock": [
-      "That bell could close across the whole doorway. Candice, put me somewhere you can see me and tell me who needs to get past. I'll stay there this time.",
-      "Everybody give me one word before this thing rings. I want to know what five voices sound like in here while I can still hear them.",
-      "Thought for a second that was the bell back at school. I used to wait for the halls to thin out so I could ask Candice stuff. Anybody need us to go through where we're standing one more time?"
+      {
+        "text": "That bell could close across the whole doorway. Candice, put me somewhere you can see me and tell me who needs to get past. I'll stay there this time.",
+        "when": [
+          {
+            "party": "candice"
+          }
+        ]
+      },
+      {
+        "text": "Everybody give me one word before this thing rings. I want to know what five voices sound like in here while I can still hear them.",
+        "when": [
+          {
+            "party": "candice"
+          },
+          {
+            "party": "max"
+          },
+          {
+            "party": "felix"
+          },
+          {
+            "party": "riley"
+          }
+        ]
+      },
+      {
+        "text": "Thought for a second that was the bell back at school. I used to wait for the halls to thin out so I could ask Candice stuff. Anybody need us to go through where we're standing one more time?",
+        "when": [
+          {
+            "party": "candice"
+          }
+        ]
+      }
     ],
     "candice": [
-      "When this thing starts ringing, you won't hear me call a change. Brock, can you stay at the opening while I count? I'll come and get you myself when it's time to move.",
+      {
+        "text": "When this thing starts ringing, you won't hear me call a change. Brock, can you stay at the opening while I count? I'll come and get you myself when it's time to move.",
+        "when": [
+          {
+            "party": "brock"
+          }
+        ]
+      },
       "The mouth of that bell is the size of the gym doors. At the blackout I could only see the exit where somebody stayed put. I need each of us to pick a person and stay where they can find us.",
       "Before we get close enough to lose our hearing, tell me what's going to make you stop. We can stand here for the whole conversation. I'd like to hear it once in your own words."
     ],
     "max": [
-      "Two strap hinges on a bell that big. See the chalk seam above them? Felix, tell me what you think that seam is before I go put any weight on it.",
+      {
+        "text": "Two strap hinges on a bell that big. See the chalk seam above them? Felix, tell me what you think that seam is before I go put any weight on it.",
+        "when": [
+          {
+            "party": "felix"
+          }
+        ]
+      },
       "I could fix the gym door so it shut quietly. These hinges have the whole bell hanging off them. If you hear the strap tear, get your hands clear even if I'm still down there.",
       "Look at the hinge feet. There's a clean patch where one of them's been sliding. Find me a spot where we can see both of them at once and I'll show you what I'm checking."
     ],
     "felix": [
-      "The chalk seam stops at the bell's mouth. The feet look like parts of hinges. Max, before you get closer, can you tell me whether those two things would move together?",
+      {
+        "text": "The chalk seam stops at the bell's mouth. The feet look like parts of hinges. Max, before you get closer, can you tell me whether those two things would move together?",
+        "when": [
+          {
+            "party": "max"
+          }
+        ]
+      },
       "If I say I heard two bells, ask me where I was standing. There's enough stone here to send the sound back at us. I'd rather have your count from over there too.",
       "I drew the gym bell as a landmark after we got here. I nearly marked this as a second one from the sound alone. Let me write down what we're actually looking at before we get any closer."
     ],
     "riley": [
-      "I thought that was the bell they ring when the fundraiser's over. I was still looking for Candice in the wing for a second. Hey, if it gets too loud, I'll watch for your hand.",
+      {
+        "text": "I thought that was the bell they ring when the fundraiser's over. I was still looking for Candice in the wing for a second. Hey, if it gets too loud, I'll watch for your hand.",
+        "when": [
+          {
+            "party": "candice"
+          }
+        ]
+      },
       "I'm trying to think of a joke where that bell doesn't get to ring. It hasn't moved far and I'm already talking too much. Who needs a second before we step into the doorway?",
       "It's about the size of a school door with the whole bell stuck to it. If it shuts between us, you can come back the way we came. I'll look for you there."
     ]
@@ -5135,7 +5473,14 @@ export const combatDialogue = {
     "candice": [
       "That hook is empty and the Custodian's holding its palm right under it. We have time for one quick decision. What are we doing if something comes down to meet that hand?",
       "We're going to come back with the same group that walks past this arch. If the porch comes down between us, go back to the last clear stone and call your partner's name. Tell me which stone from where you're standing.",
-      "At the fundraiser I was signaling from the wing and nobody in the room could see me. Riley, can we pick a signal for the hook together? I want you to see it from wherever that arch lets you stand."
+      {
+        "text": "At the fundraiser I was signaling from the wing and nobody in the room could see me. Riley, can we pick a signal for the hook together? I want you to see it from wherever that arch lets you stand.",
+        "when": [
+          {
+            "party": "riley"
+          }
+        ]
+      }
     ],
     "max": [
       "See where the arch rests on the shoulder? The hook's got a load waiting for it and there's no brace on that side. Leave me room to walk around and get a look underneath.",
@@ -5148,7 +5493,14 @@ export const combatDialogue = {
       "The arch is the first thing in here I'd recognize on a second trip, if it stayed put long enough to draw. Could one of you keep an eye on the hook while I check which part of the porch is actually moving?"
     ],
     "riley": [
-      "At the fundraiser I kept talking because I thought Candice wanted the room held. I know what I'm looking for this time. Candice, I'm on the side where I can see your hands and the hook.",
+      {
+        "text": "At the fundraiser I kept talking because I thought Candice wanted the room held. I know what I'm looking for this time. Candice, I'm on the side where I can see your hands and the hook.",
+        "when": [
+          {
+            "party": "candice"
+          }
+        ]
+      },
       "That thing looks like it's been carrying its front porch for a very long time. I hope it gets to set it down. I hope it sets it down way over there.",
       "I know the look somebody gives you before they say they can carry the whole thing. I'm seeing it from a rock now, so that's fun. Hey, does anyone need a hand getting around the arch?"
     ]

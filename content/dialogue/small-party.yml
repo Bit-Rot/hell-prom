@@ -1,0 +1,14 @@
+id: small-party-opening
+name: The breathing door
+trigger: {on: opening}
+skippable: true
+cast: {}
+beats:
+  - id: door
+    type: narration
+    segments:
+      - text: Where the gym stood an hour ago, a door stands breathing in the dark.
+  - id: music
+    type: narration
+    segments:
+      - text: On the next exhale, you hear the first notes of the prom song. You slip through together.

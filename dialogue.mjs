@@ -98,7 +98,11 @@ export function activeDialogueScene(game) {
 }
 
 function pickCombatLines(game, encounter, pool) {
-  const available = game.characterIds?.filter(id => pool[id]?.length) ?? [];
+  const available = [];
+  for (const speaker of game.characterIds ?? []) {
+    const lines = pool[speaker]?.filter(line => dialogueMatches(game,line.when));
+    if (lines?.length) available.push({speaker,lines});
+  }
   if (!available.length) return [];
   const boss = (game.previewEncounters ?? encounters)[encounter]?.tier === 'boss';
   const roll = boss ? 1 : game.dialogueRng();
@@ -106,11 +110,19 @@ function pickCombatLines(game, encounter, pool) {
   const count = Math.min(available.length, roll < .2 ? 0 : roll < .6 ? 1 : 2);
   return Array.from({length:count}, () => {
     const index = Math.floor(game.dialogueRng() * available.length);
-    const [speaker] = available.splice(index, 1);
-    const lines = pool[speaker];
+    const [{speaker,lines}] = available.splice(index, 1);
     const line = lines[Math.floor(game.dialogueRng() * lines.length)];
     return [speaker,combatLineText(game,line)];
   });
+}
+
+function castPresent(game, scene) {
+  const {left,right} = castSides(scene.cast);
+  return [...left,...right].every(id => !Object.hasOwn(playableCharacters,id) || game.characterIds?.includes(id));
+}
+
+export function sceneMatches(game, scene) {
+  return castPresent(game,scene) && dialogueMatches(game,scene.trigger.when);
 }
 
 export function dialogueCandidates(game, on, encounter) {
@@ -123,7 +135,7 @@ export function dialogueCandidates(game, on, encounter) {
 export function enterDialogue(game, on, encounter) {
   const pool = on === 'battle' ? game.combatDialogue[encounter] : undefined;
   const candidates = dialogueCandidates(game, on, encounter)
-    .filter(scene => dialogueMatches(game, scene.trigger.when));
+    .filter(scene => sceneMatches(game,scene));
   const selectLegacyCamp = on === 'camp' ? game.dialogueScenes.selectLegacyCamp : undefined;
   let scene = selectLegacyCamp ? selectLegacyCamp(game,candidates) : candidates[0];
   let combatLines;
@@ -193,7 +205,7 @@ export function restoreDialogue(game) {
     return entry && (!entry.variants || lineSegments(entry, step)) &&
       (step.option === undefined || entry.options?.some(option => option.id === step.option));
   };
-  if (game.phase !== expectedPhase ||
+  if (!scene || game.phase !== expectedPhase || !castPresent(game,scene) ||
       (expectedPhase === 'battle' && scene.trigger.encounter !== game.battle.encounter) ||
       !['line', 'narration', 'choice'].includes(beat?.type) ||
       !Array.isArray(state.path) || state.path.at(-1)?.beat !== state.beat || !state.path.every(validStep) ||

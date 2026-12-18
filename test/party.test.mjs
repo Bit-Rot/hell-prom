@@ -12,10 +12,13 @@ import {decodeProfile, decodeRun, encodeProfile, encodeRun} from '../run-storage
 const listed = pool => Object.values(pool).flat();
 const gameFor = (seed, selection = playableIds, unlocks = []) => new Game(seededRandom(seed),selection,{},unlocks);
 
-test('a new run requires five distinct roster IDs and is independent of selection order', () => {
-  for (const invalid of [[],playableIds.slice(1),[...playableIds,'warrior'],[...playableIds.slice(1),'warrior'],
-    [...playableIds.slice(1),'riley']]) {
-    assert.throws(() => gameFor('party-order',invalid),/Choose five distinct characters/);
+test('a new run requires 2–5 distinct roster IDs and is independent of selection order', () => {
+  const save = JSON.parse(encodeRun(gameFor('invalid')));
+  for (const invalid of [[],['max'],['brock','brock'],['felix','missing'],['max',['felix']],
+    [...playableIds,'brock'],[...playableIds.slice(1),'warrior'],[...playableIds.slice(1),'riley']]) {
+    assert.throws(() => gameFor('party-order',invalid),/Choose 2–5 distinct characters/);
+    save.state.characterIds = invalid;
+    assert.equal(decodeRun(JSON.stringify(save)),null);
   }
   const forward = gameFor('party-order',playableIds,['brace','chisel-burst']);
   const reverse = gameFor('party-order',[...playableIds].reverse(),['chisel-burst','brace']);
@@ -26,6 +29,37 @@ test('a new run requires five distinct roster IDs and is independent of selectio
   assert.equal(encodeRun(forward),encodeRun(reverse));
   for (const game of [forward,reverse]) game.startBattle(encounterPools[0].easy[0]);
   assert.equal(encodeRun(forward),encodeRun(reverse));
+});
+
+test('all 26 parties build and resume with only their starters, traits and reward pools', () => {
+  const baseline = gameFor('rosters');
+  let count = 0;
+  for (let mask = 0; mask < 2 ** playableIds.length; mask++) {
+    const ids = playableIds.filter((id,index) => mask & (1 << index));
+    if (ids.length < 2) continue;
+    count++;
+    const chosen = ids.map(id => playableCharacters[id]);
+    const base = chosen.flatMap(member => member.base);
+    const pairs = pairUnlocks.filter(pair => pair.ids.every(id => ids.includes(id)));
+    const enabled = [...base,...chosen.flatMap(member => member.unlocks),...pairs.flatMap(pair => pair.cards)];
+    const game = gameFor('rosters',[...ids].reverse(),unlockCardIds);
+    assert.deepEqual(game.map,baseline.map);
+    assert.equal(game.hp,baseline.hp);
+    assert.equal(game.openingDice,baseline.openingDice);
+    assert.deepEqual(new Set(listed(gameFor('rosters',ids).pool)),new Set(base));
+    const roster = Object.fromEntries(playableIds.map(id => [id,{...playableCharacters[id],relics:[id]}]));
+    assert.deepEqual(buildRunContent(ids,[],{roster,sharedRelics:['shared']}).relicPool,['shared',...ids]);
+    for (const run of [game,decodeRun(encodeRun(game))]) {
+      assert.deepEqual(run.characterIds,ids);
+      assert.deepEqual(run.deck.map(card => card.key),
+        ['strike','strike','strike','defend','defend','defend',...chosen.map(member => member.starter)]);
+      assert.deepEqual(run.tags.runEntries(),chosen.map(member => member.traitTag));
+      assert.deepEqual(new Set(listed(run.pool)),new Set(enabled));
+      assert.deepEqual(run.relicPool,ordinaryRelics);
+      assert.ok(run.reward('normal').every(id => enabled.includes(id)));
+    }
+  }
+  assert.equal(count,26);
 });
 
 test('every Warrior draft card is assigned once alongside five Knight cards and Flex', () => {

@@ -11,6 +11,8 @@ import {frontier} from '../campaign-map.mjs';
 import {combatDialogue, dialogueScenes} from '../dialogue-scenes.mjs';
 import {eldritchEncounters} from '../eldritch-catalogue.mjs';
 import {currentDialogue, dialogueAction, enterDialogue} from '../dialogue.mjs';
+import {validateCombatPool} from '../dialogue-schema.mjs';
+import {playableIds} from '../roster.mjs';
 import {Game, seededRandom} from '../game.mjs';
 import {decodeRun, encodeRun} from '../run-storage.mjs';
 import {readScene, validateScene} from '../tools/build-dialogue.mjs';
@@ -78,6 +80,39 @@ test('the opening casts the five party members and encounters can name an enemy 
   assert.ok(game.startBattle('parish-candlewater'));
   assert.equal(currentDialogue(game).name, 'Wicklimpet');
   assert.deepEqual(currentDialogue(game).cast, {left:['brock','felix'], right:['parish-wicklimpet']});
+});
+
+test('party composition controls openings, campsites and the Candlewater fallback', () => {
+  const lantern = dialogueScenes.find(scene => scene.id === 'campfire-lantern');
+  for (let mask = 0; mask < 2 ** playableIds.length; mask++) {
+    const ids = playableIds.filter((id,index) => mask & (1 << index));
+    if (ids.length < 2) continue;
+    const game = new Game(seededRandom('cast'),ids,{},[],{dialogueScenes,combatDialogue});
+    const opening = currentDialogue(game);
+    assert.equal(opening.scene,ids.length === 5 ? 'run-opening' : 'small-party-opening');
+    if (ids.length < 5) assert.deepEqual(opening.cast,{left:[],right:[]});
+    assert.deepEqual(currentDialogue(decodeRun(encodeRun(game))),opening);
+    finish(game);
+    const camp = enterDialogue(game,'camp');
+    assert.ok(camp);
+    const {left,right} = currentDialogue(game).cast;
+    assert.ok([...left,...right].every(id => ids.includes(id)));
+    finish(game);
+    assert.notEqual(enterDialogue(game,'camp'),camp);
+    finish(game);
+    // This scene has only a tag condition, so both sides of its cast must also be checked.
+    game.dialogueScenes = [lantern];
+    assert.equal(enterDialogue(game,'camp'),ids.includes('max') && ids.includes('riley') ? lantern.id : undefined);
+    finish(game);
+    game.dialogueScenes = dialogueScenes;
+    game.dialogueRng = () => .9;
+    assert.ok(game.startBattle('parish-candlewater'));
+    const view = currentDialogue(game);
+    const scripted = ids.includes('brock') && ids.includes('felix');
+    assert.equal(view.scene,scripted ? 'candlewater' : 'combat-parish-candlewater');
+    assert.equal(view.cast.left.length,2);
+    assert.ok(view.cast.left.every(id => ids.includes(id)));
+  }
 });
 
 test('opening snapshots and restores the random line without perturbing campaign RNG', () => {
@@ -340,6 +375,39 @@ test('combat banter uses variable lists, skips empty speakers and saves the spok
   assert.ok(quiet.startBattle(encounter));
   assert.equal(currentDialogue(quiet),null);
   assert.equal(quiet.dialogueRng.getState(),before);
+});
+
+test('banter checks every required teammate before drawing and saves the resolved callback', () => {
+  const encounter = 'parish-two-tolls';
+  const missing = {text:'Wait for Max.',when:[{party:'felix'},{party:'max'}]};
+  const callback = {text:'Here.',when:[{party:'brock'}],runTag:'heard',taggedText:'Again.'};
+  const pool = {brock:[missing],candice:['Absent.'],max:[],felix:[missing,callback],riley:[]};
+  validateCombatPool(pool,encounter);
+  for (const when of [[],[{party:'unknown'}],[{party:'max',extra:true}],[{runTag:'heard'}]]) {
+    assert.throws(() => validateCombatPool({...pool,brock:[{text:'Hello',when}]},encounter),/party conditions/);
+  }
+  const game = new Game(seededRandom('callback'),['brock','felix'],{},[],{combatDialogue:{[encounter]:pool}});
+  game.tags.addRunTag('heard');
+  assert.ok(game.startBattle(encounter));
+  assert.deepEqual(game.dialogue.combatLines,[['felix','Again.']]);
+  game.tags.removeRunTag('heard');
+  assert.equal(currentDialogue(decodeRun(encodeRun(game),{combatDialogue:{}})).text,'Again.');
+});
+
+test('published banter requires named teammates and a full roster for five-person references', () => {
+  for (const pool of Object.values(combatDialogue)) {
+    for (const [speaker,lines] of Object.entries(pool)) {
+      for (const line of lines) {
+        const text = line.text ?? line;
+        const required = [speaker,...(line.when ?? []).map(condition => condition.party)];
+        for (const id of playableIds) {
+          if (/five (people|voices|of (our|us))/i.test(text) || new RegExp('\\b' + id + '\\b','i').test(text)) {
+            assert.ok(required.includes(id),text);
+          }
+        }
+      }
+    }
+  }
 });
 
 test('Candlewater prefers a matching scene and uses tagged banter when conditions fail', () => {

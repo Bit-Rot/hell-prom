@@ -29,7 +29,8 @@ parish-hare-step:
     - "Keep your toes off the edge. I'll be the closest thing it sees."
   candice:
     - "Choose a side of the step now so we have room to move when it jumps."
-    - "Brock, can you see where it'll land from there? I can only see the legs."
+    - text: "Brock, can you see where it'll land from there? I can only see the legs."
+      when: [{party: brock}]
     - "One of us can watch the hare. Who has eyes on the ground behind us?"
   max:
     - "The reeds are bent way past straight. That's got spring in it."
@@ -52,7 +53,8 @@ parish-dripping-eaves:
   candice:
     - "Call out where the drip lands. We need to know which stones are slick."
     - "No one needs to stand directly under it. Pick a spot with a clear view."
-    - "Felix, see if the low corner tracks us. I'll watch the stave."
+    - text: "Felix, see if the low corner tracks us. I'll watch the stave."
+      when: [{party: felix}]
   max:
     - "Fish skin pulled onto staves. The long one's free to swing."
     - "That ice is only hung by a thread. Watch below the tip."
@@ -138,7 +140,8 @@ parish-locked-windows:
     - "I'll stay where I can see between the shells. Call it if either one moves."
     - "Those shutters would cover two of us standing up. Fan out."
   candice:
-    - "Max, can you see where the shells meet? Tell us before anyone tries to get between them."
+    - text: "Max, can you see where the shells meet? Tell us before anyone tries to get between them."
+      when: [{party: max}]
     - "If the shells shut, give us a place to step back to. This side stays clear."
     - "Keep your partner in view if we go around the mussel. Those shells are tall enough to hide someone."
   max:
@@ -205,7 +208,8 @@ parish-pearl-in-the-font:
     - "I can see black between the plates. Want me up close for a better look?"
   candice:
     - "Nobody gets in front of it on the steps. Pick a side and leave each other space."
-    - "Felix, how many seams can you see? I can call them from here if it turns."
+    - text: "Felix, how many seams can you see? I can call them from here if it turns."
+      when: [{party: felix}]
     - "Let's agree which side to move to before that thing comes down the slope."
   max:
     - "Work the gaps between the pearl. Smacking the broad side will hurt your hand."
@@ -216,7 +220,8 @@ parish-pearl-in-the-font:
     - "We can check its balance by which stalk lifts first."
     - "The pearly part is separate plates. The dark lines go all the way through."
   riley:
-    - "Shiny as a bowling ball. Brock, do they usually sprout legs if you leave them in a puddle?"
+    - text: "Shiny as a bowling ball. Brock, do they usually sprout legs if you leave them in a puddle?"
+      when: [{party: brock}]
     - "The pearl's wearing twelve tiny dinner plates and I can't even keep track of a fork."
     - "If a giant pearl rolls down the steps, you are allowed to step aside with dignity. Watch."
 
@@ -314,7 +319,8 @@ parish-twine-perch:
     - "I'll go under the bird. Can somebody take the little pin before it gets to my heels?"
     - "Look up once, then at your shoes. Neither one's standing where you'd expect."
   candice:
-    - "Brock, if you take the heron, say who's watching the needle behind you."
+    - text: "Brock, if you take the heron, say who's watching the needle behind you."
+      when: [{party: brock}]
     - "We need a clear patch of paving. Can we move off the spot it's leaning over?"
     - "The twine's low enough to reach your wrists. Make room between us so we can get loose."
   max:
@@ -552,23 +558,30 @@ parish-heavy-offering:
 
 parish-two-tolls:
   brock:
-    - "That bell could close across the whole doorway. Candice, put me somewhere you can see me and tell me who needs to get past. I'll stay there this time."
-    - "Everybody give me one word before this thing rings. I want to know what five voices sound like in here while I can still hear them."
-    - "Thought for a second that was the bell back at school. I used to wait for the halls to thin out so I could ask Candice stuff. Anybody need us to go through where we're standing one more time?"
+    - text: "That bell could close across the whole doorway. Candice, put me somewhere you can see me and tell me who needs to get past. I'll stay there this time."
+      when: [{party: candice}]
+    - text: "Everybody give me one word before this thing rings. I want to know what five voices sound like in here while I can still hear them."
+      when: [{party: candice}, {party: max}, {party: felix}, {party: riley}]
+    - text: "Thought for a second that was the bell back at school. I used to wait for the halls to thin out so I could ask Candice stuff. Anybody need us to go through where we're standing one more time?"
+      when: [{party: candice}]
   candice:
-    - "When this thing starts ringing, you won't hear me call a change. Brock, can you stay at the opening while I count? I'll come and get you myself when it's time to move."
+    - text: "When this thing starts ringing, you won't hear me call a change. Brock, can you stay at the opening while I count? I'll come and get you myself when it's time to move."
+      when: [{party: brock}]
     - "The mouth of that bell is the size of the gym doors. At the blackout I could only see the exit where somebody stayed put. I need each of us to pick a person and stay where they can find us."
     - "Before we get close enough to lose our hearing, tell me what's going to make you stop. We can stand here for the whole conversation. I'd like to hear it once in your own words."
   max:
-    - "Two strap hinges on a bell that big. See the chalk seam above them? Felix, tell me what you think that seam is before I go put any weight on it."
+    - text: "Two strap hinges on a bell that big. See the chalk seam above them? Felix, tell me what you think that seam is before I go put any weight on it."
+      when: [{party: felix}]
     - "I could fix the gym door so it shut quietly. These hinges have the whole bell hanging off them. If you hear the strap tear, get your hands clear even if I'm still down there."
     - "Look at the hinge feet. There's a clean patch where one of them's been sliding. Find me a spot where we can see both of them at once and I'll show you what I'm checking."
   felix:
-    - "The chalk seam stops at the bell's mouth. The feet look like parts of hinges. Max, before you get closer, can you tell me whether those two things would move together?"
+    - text: "The chalk seam stops at the bell's mouth. The feet look like parts of hinges. Max, before you get closer, can you tell me whether those two things would move together?"
+      when: [{party: max}]
     - "If I say I heard two bells, ask me where I was standing. There's enough stone here to send the sound back at us. I'd rather have your count from over there too."
     - "I drew the gym bell as a landmark after we got here. I nearly marked this as a second one from the sound alone. Let me write down what we're actually looking at before we get any closer."
   riley:
-    - "I thought that was the bell they ring when the fundraiser's over. I was still looking for Candice in the wing for a second. Hey, if it gets too loud, I'll watch for your hand."
+    - text: "I thought that was the bell they ring when the fundraiser's over. I was still looking for Candice in the wing for a second. Hey, if it gets too loud, I'll watch for your hand."
+      when: [{party: candice}]
     - "I'm trying to think of a joke where that bell doesn't get to ring. It hasn't moved far and I'm already talking too much. Who needs a second before we step into the doorway?"
     - "It's about the size of a school door with the whole bell stuck to it. If it shuts between us, you can come back the way we came. I'll look for you there."
 
@@ -580,7 +593,8 @@ parish-hanging-porch:
   candice:
     - "That hook is empty and the Custodian's holding its palm right under it. We have time for one quick decision. What are we doing if something comes down to meet that hand?"
     - "We're going to come back with the same group that walks past this arch. If the porch comes down between us, go back to the last clear stone and call your partner's name. Tell me which stone from where you're standing."
-    - "At the fundraiser I was signaling from the wing and nobody in the room could see me. Riley, can we pick a signal for the hook together? I want you to see it from wherever that arch lets you stand."
+    - text: "At the fundraiser I was signaling from the wing and nobody in the room could see me. Riley, can we pick a signal for the hook together? I want you to see it from wherever that arch lets you stand."
+      when: [{party: riley}]
   max:
     - "See where the arch rests on the shoulder? The hook's got a load waiting for it and there's no brace on that side. Leave me room to walk around and get a look underneath."
     - "I'd have failed shop for leaving a hook over somebody's open hand. Look which way the point faces. Give me a shout before you try to catch anything swinging from that."
@@ -590,7 +604,8 @@ parish-hanging-porch:
     - "I have two notes about that hook. It's free and the hand is under it. Everything past that is my guess about what it wants to hang there."
     - "The arch is the first thing in here I'd recognize on a second trip, if it stayed put long enough to draw. Could one of you keep an eye on the hook while I check which part of the porch is actually moving?"
   riley:
-    - "At the fundraiser I kept talking because I thought Candice wanted the room held. I know what I'm looking for this time. Candice, I'm on the side where I can see your hands and the hook."
+    - text: "At the fundraiser I kept talking because I thought Candice wanted the room held. I know what I'm looking for this time. Candice, I'm on the side where I can see your hands and the hook."
+      when: [{party: candice}]
     - "That thing looks like it's been carrying its front porch for a very long time. I hope it gets to set it down. I hope it sets it down way over there."
     - "I know the look somebody gives you before they say they can carry the whole thing. I'm seeing it from a rock now, so that's fun. Hey, does anyone need a hand getting around the arch?"
 

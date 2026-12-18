@@ -28,6 +28,11 @@ try {
     await preview.getByText('The gym was here', {exact:false}).waitFor();
     assert.equal(await expanded(),0);
 
+    const felix = page.locator('#preview-party').getByLabel('Felix');
+    await felix.uncheck();
+    await page.locator('#run-preview').click();
+    await preview.getByText('Where the gym stood', {exact:false}).waitFor();
+    await felix.check();
     await openBeat('dress-code');
     const variants = editor.locator('[data-beat-id="dress-code"] .beat-fields');
     assert.equal(await variants.locator('.order-controls').count(),0);
@@ -248,12 +253,18 @@ try {
     await search.fill('Candlewater');
     await page.getByRole('link', {name:/^Candlewater/}).click();
     await editor.getByLabel('Brock banter line 1', {exact:true}).fill('Stay on the high stones.');
+    const line = editor.locator('[data-banter-speaker="brock"] .combat-line').first();
+    await line.getByLabel('Max').check();
+    await line.getByRole('button',{name:'Add callback'}).click();
+    assert.ok(await line.getByLabel('Max').isChecked());
+    await line.getByRole('button',{name:'Remove callback'}).click();
     const downloadReady = page.waitForEvent('download');
     await page.getByRole('button', {name:'Export edits', exact:true}).click();
     const download = await downloadReady;
     const data = JSON.parse(await readFile(await download.path(), 'utf8'));
     assert.equal(data.scenes.length, 3);
     assert.equal(data.combat.length, 1);
+    assert.deepEqual(data.combat[0].after.brock[0],{text:'Stay on the high stones.',when:[{party:'max'}]});
     const edited = data.scenes.find(change => change.after.id === 'camp-east-exit').after;
     const segment = edited.beats.find(beat => beat.id === 'count-me').segments[0];
     assert.deepEqual(segment.expressions,{candice:'happy',brock:'angry'});

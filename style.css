@@ -390,7 +390,8 @@ h1 { font-size: clamp(30px, 5vw, 52px); line-height: 1.05; letter-spacing: -.024
   position: absolute;
   isolation: isolate;
   z-index: calc(5 - var(--depth));
-  left: calc(17% + var(--depth) * 16%);
+  --spacing: min(28%, 64% / (var(--party-size) - 1));
+  left: calc(50% + (var(--depth) - (var(--party-size) - 1) / 2) * var(--spacing));
   bottom: calc(var(--depth) * 5%);
   width: 34%;
   height: calc(83% - var(--depth) * 1.5%);

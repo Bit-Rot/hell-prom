@@ -69,7 +69,7 @@ export function validateScene(scene, source = 'scene', {
       'cast ' + side + ' must list up to ' + castLimits[side] + ' characters outside to inside');
   }
   const cast = Object.values(scene.cast).flat();
-  require(cast.length > 0 && new Set(cast).size === cast.length &&
+  require(new Set(cast).size === cast.length &&
     cast.every(id => typeof id === 'string' && (playableIds.includes(id) || Object.hasOwn(foes, id))), 'invalid cast');
   require(scene.retired || cast.every(id => !foes[id]?.retired), 'active scene casts a disabled enemy');
   const beatIds = ids(scene.beats, 'beat');
@@ -193,9 +193,15 @@ export function validateCombatPool(pool, label) {
     if (!Array.isArray(lines)) throw new Error(label + ' needs a list of banter lines for ' + speaker);
     const texts = lines.map(line => {
       if (hasText(line)) return line;
-      if (mapping(line) && Object.keys(line).length === 3 &&
-          [line.text, line.runTag, line.taggedText].every(hasText)) return line.text;
-      return null;
+      if (!mapping(line) || !Object.keys(line).every(key => ['text','when','runTag','taggedText'].includes(key))) return null;
+      if (line.when !== undefined && (!nonempty(line.when) || !line.when.every(condition =>
+          mapping(condition) && Object.keys(condition).length === 1 && playableIds.includes(condition.party)))) {
+        throw new Error(label + ' needs valid party conditions for ' + speaker);
+      }
+      if ('runTag' in line || 'taggedText' in line) {
+        if (!hasText(line.runTag) || !hasText(line.taggedText)) return null;
+      }
+      return line.text;
     });
     if (!texts.every(hasText) || new Set(texts).size !== texts.length) {
       throw new Error(label + ' needs distinct, non-empty lines for ' + speaker);

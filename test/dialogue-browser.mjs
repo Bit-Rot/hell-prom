@@ -14,7 +14,7 @@ const evidence = process.env.DIALOGUE_EVIDENCE;
 const live = process.env.DIALOGUE_URL;
 if (evidence) await mkdir(evidence, {recursive:true});
 
-async function campaign(browser, base, width, height, seed = routeSeed) {
+async function campaign(browser, base, width, height, seed = routeSeed, party = playableIds) {
   const page = await browser.newPage({viewport:{width,height}, hasTouch:width < 600});
   page.setDefaultTimeout(5000);
   const errors = [];
@@ -54,9 +54,68 @@ async function campaign(browser, base, width, height, seed = routeSeed) {
 
   await page.goto(new URL('?seed=' + seed, base).href);
   await press('new-game');
-  for (const id of playableIds) await activate(page, page.locator('.character-choice:has([data-character-id="' + id + '"])'));
-  await press('start-run');
+  await page.getByRole('heading',{name:'Choose 2–5 characters'}).waitFor();
+  const start = action(page,'start-run');
+  let count = 0;
+  const check = async () => {
+    assert.equal(await page.locator('#party-count').innerText(),count + ' of 5 selected');
+    assert.equal(await start.isEnabled(),count >= 2);
+  };
+  const toggle = async id => {
+    const input = page.locator('[data-character-id="' + id + '"]');
+    if (width < 600) await input.locator('..').tap();
+    else await input.press('Space');
+    count += await input.isChecked() ? 1 : -1;
+    await check();
+  };
+  await check();
+  for (const id of party) await toggle(id);
+  if (party.length === 2) {
+    await toggle(party[0]);
+    await toggle(party[0]);
+    await capture('picker-' + width);
+  }
+  if (width < 600) await start.tap();
+  else await start.press('Enter');
   return {page, press, overlay, line, revealed, audio, save, plot, beat, capture, errors};
+}
+
+async function duo(browser, base, width, height) {
+  const {page,press,overlay,save,plot,beat,capture,errors} =
+    await campaign(browser,base,width,height,'lantern-route-30',['riley','max']);
+  try {
+    await beat('small-party-opening','door');
+    assert.deepEqual(await plot(),[]);
+    assert.deepEqual((await save()).characterIds,['max','riley']);
+    assert.equal((await save()).deck.length,8);
+    await page.reload();
+    await press('continue-run');
+    await beat('small-party-opening','door');
+    const advance = async () => {
+      await revealDialogueLine(page);
+      await press('dialogue-advance');
+    };
+    await advance();
+    await beat('small-party-opening','music');
+    await advance();
+    await press('explore','1,0');
+    assert.equal((await save()).phase,'battle');
+    while (await overlay.isVisible()) {
+      assert.ok((await plot()).every(([id]) => ['max','riley'].includes(id)));
+      await advance();
+    }
+    const sprites = page.getByRole('group',{name:'Party',exact:true}).getByRole('img');
+    const names = () => sprites.evaluateAll(images => images.map(image => image.alt));
+    assert.deepEqual(await names(),['Max','Riley']);
+    await page.reload();
+    await press('continue-run');
+    assert.deepEqual(await names(),['Max','Riley']);
+    await sprites.evaluateAll(images => Promise.all(images.map(image => image.decode())));
+    await capture('duo-combat-' + width);
+    assert.deepEqual(errors,[]);
+  } finally {
+    await page.close();
+  }
 }
 
 async function shipped(browser, base, width, height) {
@@ -276,6 +335,7 @@ async function choices() {
 const {browser,server,base} = await openHarness();
 try {
   for (const [width, height] of [[1280,720], [320,568]]) {
+    await duo(browser, live ?? base, width, height);
     await shipped(browser, live ?? base, width, height);
     console.log('Dialogue passed at ' + width + ' × ' + height + (live ? ' on GitHub Pages.' : ' in local Chromium.'));
   }

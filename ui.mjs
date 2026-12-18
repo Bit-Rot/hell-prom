@@ -12,7 +12,7 @@ import {showCampaignMap} from './map-view.mjs';
 import {enemyIntentKinds, intentDetails,enemyEffects,obstructions,playerDebuffs} from './enemy-rules.mjs';
 import {autoBattle, autoTurn} from './combat-ai.mjs';
 import {normalizeProgression,progressionOptions,stepProgression} from './progression.mjs';
-import {normalizeUnlockIds, pairUnlocks, partySize, playableCharacters, playableIds, unlockCardIds} from './roster.mjs';
+import {normalizeUnlockIds, pairUnlocks, minPartySize, maxPartySize, validPartySize, playableCharacters, playableIds, unlockCardIds} from './roster.mjs';
 import {PROFILE_KEY,RUN_KEY,decodeProfile,decodeRun,encodeProfile,encodeRun,isActiveRun,migrateLegacyProfile} from './run-storage.mjs';
 
 const seed = new URLSearchParams(location.search).get('seed');
@@ -436,7 +436,7 @@ function playerUnit(animate) {
     '<span class="party-member" style="--depth:' + depth + '"><img src="./assets/party/' +
     key + '.webp" alt="' + escapeHtml(playableCharacters[key].name) + '" draggable="false"></span>').join('');
   return '<div class="unit player party' + (animate && battle.lost ? ' hit' : '') +
-    '"><span class="intent"></span><span class="sprite party-formation" role="group" aria-label="Party">' +
+    '"><span class="intent"></span><span class="sprite party-formation" style="--party-size:' + game.characterIds.length + '" role="group" aria-label="Party">' +
     sprites + '</span><span class="unit-name">Party</span>' + healthBar(game.hp,game.maxHp,'Player') +
     '<span class="unit-stats">' + (battle.block ? stat('Block',battle.block,'shield','ward') : '') +
     (battle.strength + battle.tempStrength ? stat('Strength',battle.strength + battle.tempStrength,'fist','buff',battle.tempStrength ? 'Strength ' + battle.strength + ' and ' + battle.tempStrength + ' this turn' : 'Strength') : '') +
@@ -648,8 +648,8 @@ function characterSelectView() {
       '" aria-label="' + escapeHtml(name) + '">' + icon(glyph) + '<span><strong>' + escapeHtml(name) + '</strong>' +
       '<small>' + escapeHtml(archetype) + ' · ' + escapeHtml(cards[starter].name) + '</small></span></label>';
   });
-  return screen('Choose five characters','<div class="run-characters">' + choices.join('') + '</div>' +
-    '<output id="party-count" class="party-count">0 of ' + partySize + ' selected</output>',
+  return screen(`Choose ${minPartySize}–${maxPartySize} characters`,'<div class="run-characters">' + choices.join('') + '</div>' +
+    '<output id="party-count" aria-live="polite" class="party-count">0 of ' + maxPartySize + ' selected</output>',
     button('Back','main-menu','back') + button('Start Run','start-run','','button primary',true),'character-select');
 }
 
@@ -905,7 +905,7 @@ function handleMenuAction(action, value) {
 }
 
 function handleAction(action, value) {
-  if (action === 'start-run' && !game && !activeRun && menuScreen === 'character-select' && selectedCharacters.size === partySize) {
+  if (action === 'start-run' && !game && !activeRun && menuScreen === 'character-select' && validPartySize(selectedCharacters.size)) {
     game = newGame([...selectedCharacters]);
     return true;
   }
@@ -1076,10 +1076,10 @@ room.addEventListener('change',event => {
   const {progressionToggle,unlockId,characterId} = event.target.dataset;
   if (menuScreen === 'character-select' && playableIds.includes(characterId)) {
     if (!event.target.checked) selectedCharacters.delete(characterId);
-    else if (selectedCharacters.size < partySize) selectedCharacters.add(characterId);
+    else if (selectedCharacters.size < maxPartySize) selectedCharacters.add(characterId);
     else event.target.checked = false;
-    room.querySelector('#party-count').value = selectedCharacters.size + ' of ' + partySize + ' selected';
-    room.querySelector('[data-action="start-run"]').disabled = selectedCharacters.size !== partySize;
+    room.querySelector('#party-count').value = selectedCharacters.size + ' of ' + maxPartySize + ' selected';
+    room.querySelector('[data-action="start-run"]').disabled = !validPartySize(selectedCharacters.size);
   }
   if (menuScreen !== 'progression') return;
   if (progressionOptions[progressionToggle]?.checkbox) {

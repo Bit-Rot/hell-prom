@@ -1,6 +1,7 @@
 id: run-opening
 name: Run opening
 trigger: {on: opening}
+priority: 0
 skippable: true
 cast: {left: [candice, brock, riley, max, felix]}
 beats:

@@ -73,7 +73,7 @@ async function open(seed,width,height,{picker = false, openingEncounter, unlocks
     assert.equal(await page.getByRole('button',{name:'Deck, ' + game.deck.length + ' cards'}).count(),1);
   } else {
     await activate(page,action(page,'new-game'));
-    await page.getByRole('heading',{name:'Choose five characters'}).waitFor();
+    await page.getByRole('heading',{name:'Choose 2–5 characters'}).waitFor();
     assert.equal(await phase(page),'character-select');
   }
   return page;
@@ -466,7 +466,7 @@ async function checkPartySetup(width,height) {
   assert.equal(await count.innerText(),'0 of 5 selected');
   for (const key of playableIds.slice(0,4)) await activate(page,characterChoice(page,key));
   assert.equal(await count.innerText(),'4 of 5 selected');
-  assert.ok(await action(page,'start-run').isDisabled());
+  assert.ok(await action(page,'start-run').isEnabled());
   await activate(page,characterChoice(page,'riley'));
   assert.equal(await count.innerText(),'5 of 5 selected');
   const startBox = await action(page,'start-run').boundingBox();

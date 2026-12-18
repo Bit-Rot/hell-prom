@@ -1,7 +1,7 @@
 # Direct agent playtesting
 
 Use Node 22 from the repo root. Balance evaluation defaults to **Hell-Prom,
-all five characters, zero permanent bonuses, and card unlocks off**. Omit `--stats`
+all five characters, zero permanent bonuses, and card unlocks off**. Omit `--party`, `--stats`,
 and `--unlocks` for that setup, and record the seed and revision. Playing and advancing the run can still earn experience, draft
 cards, and unlock run rewards.
 
@@ -17,6 +17,10 @@ not evaluate difficulty. See the [evidence record](playtest-evidence.md).
 ```sh
 node tools/playtest.mjs play --seed party-direct-01 --trace out/playtest/agent.json --metrics out/playtest/agent.jsonl
 ```
+
+Use `--party brock,felix` to choose a smaller group. Supply 2–5 distinct IDs
+from `brock`, `candice`, `max`, `felix`, and `riley`. Traces record the chosen
+characters in roster order in `spec.characterIds`.
 
 Read the first JSON response. It includes `seq`, the visible `state`, and
 legal action IDs in `actions`. Send one JSON request per input line and read

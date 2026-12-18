@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {BOSS_TURNS, actAt, frontier, visibleTile} from '../campaign-map.mjs';
 import {cards} from '../content.mjs';
-import {buildRunContent, normalizeUnlockIds, playableIds, unlockCardIds} from '../roster.mjs';
+import {buildRunContent, normalizeParty, normalizeUnlockIds, playableIds, unlockCardIds} from '../roster.mjs';
 import {encounters} from '../encounters.mjs';
 import {currentDialogue, dialogueAction} from '../dialogue.mjs';
 import {combatDialogue, dialogueScenes} from '../dialogue-scenes.mjs';
@@ -20,12 +20,12 @@ const visibleEnemies = battle => battle.enemies.filter(enemy =>
   enemy.hp > 0 || enemy.revive || enemy.fuse || enemy.form);
 const handIndex = (game, cardId) => game.battle.hand.findIndex(card => card?.id === cardId);
 
-export function gameSpec(seed, stats = {}, fixture = null, unlockIds = []) {
+export function gameSpec(seed, stats = {}, fixture = null, unlockIds = [], party = playableIds) {
   if (typeof seed !== 'string' || !seed.length) throw new Error('Use a nonempty string seed');
   for (const id of unlockIds) {
     if (!unlockCardIds.includes(id)) throw new Error('Unknown unlock ID ' + JSON.stringify(id));
   }
-  return {seed, characterIds:[...playableIds], unlockIds:normalizeUnlockIds(unlockIds), stats:startingStats(stats), fixture,
+  return {seed, characterIds:normalizeParty(party), unlockIds:normalizeUnlockIds(unlockIds), stats:startingStats(stats), fixture,
     dialogue:true, combatDialogue:true, campsiteSelection:'priority'};
 }
 
