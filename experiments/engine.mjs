@@ -1,4 +1,4 @@
-import {acts, curses, encounters, items, normalizeSettings, partyTraits, relics, rules} from './config.mjs';
+import {acts, curses, encounters, items, normalizeSettings, partyTraits, relics, rules, supportsExperiment} from './config.mjs';
 import {actLayout, center, thresholds, hash, interiorPath, layouts, makeSchool, sameCell} from './school.mjs';
 
 export const newProfile = () => ({stash: rules.initialStash, wings: 0});
@@ -25,11 +25,12 @@ function freshWing(run, profile) {
   return {layout: actLayout(settings.layout, run.act), turn: 0,
     charges: settings.knowledge === 'scouting' ? settings.charges + stat(run, 'scouting') +
       Number(profile.wings >= rules.unlockWings) : 0,
-    visited: ['lobby'], scouted: [], bosses: [], cleared: ['lobby'], resolved: {}, unlocked: [],
+    visited: ['lobby'], scouted: [], cleared: ['lobby'], resolved: {}, unlocked: [],
     room: 'lobby', cell: [...center], movement: movementLimit(run)};
 }
 
 export function createExpedition(preset, settings, profile = newProfile(), {replay = false, startingScoutingBonus = Number(profile.wings >= rules.unlockWings)} = {}) {
+  if (!supportsExperiment(preset, settings?.pressure)) throw new Error('This experiment is unavailable.');
   settings = normalizeSettings(preset, settings);
   const cost = settings.equipment === 'purchase' ? settings.loadout.reduce((sum, id) => sum + items[id].price, 0) : 0;
   if (!replay && cost > profile.stash) throw new Error('The stash cannot cover this loadout.');
@@ -84,32 +85,16 @@ export function shortestRoute(run, school, target, cell) {
   return best;
 }
 
-function isBoss(run, to) { return to === 'bell' || run.wing.bosses.includes(to); }
-
 function frontier(run, school) {
   return run.wing.cleared.flatMap(from => activeExits(run, school, from)
     .filter(([, {to}]) => !visited(run, to))
-    .map(([dir, {to}]) => ({id: from + '/' + dir, from, dir, to, boss: isBoss(run, to)})));
+    .map(([dir, {to}]) => ({id: from + '/' + dir, from, dir, to, boss: to === 'bell'})));
 }
 
 const closed = run => run.settings.pressure === 'finish' && run.wing.turn >= allowance(run);
 const immediate = run => run.settings.pressure === 'immediate' && run.wing.turn >= allowance(run);
 function bossAtWill(run, school) {
-  return bellRung(run) || !frontier(run, school).some(door => !door.boss);
-}
-
-function spread(run, school) {
-  if (run.settings.pressure !== 'spreading' || !bellRung(run)) return;
-  const overtime = run.wing.turn - allowance(run);
-  const remaining = Object.keys(school).filter(id => !visited(run, id) && !isBoss(run, id));
-  const reachable = new Set(frontier(run, school).map(door => door.to));
-  const order = (a, b) => Number(reachable.has(b)) - Number(reachable.has(a)) || school[a].roll - school[b].roll;
-  remaining.sort(order);
-  if (overtime === 0 && !reachable.has(remaining[0])) return;
-  const quantity = overtime === 0 ? 1 : overtime >= 3 ? remaining.length : Math.ceil(remaining.length / 3);
-  const converted = remaining.slice(0, quantity);
-  run.wing.bosses.push(...converted);
-  if (converted.length) tell(run, converted.length === 1 ? 'The bell marks another room.' : 'The bell spreads through the school.');
+  return closed(run) || !frontier(run, school).some(door => !door.boss);
 }
 
 const tell = (run, message) => { run.log = [message, ...run.log].slice(0, 5); };
@@ -183,10 +168,9 @@ function advanceClock(run) {
   if (allowance(run) !== null) run.wing.turn += 1;
   run.wing.movement = movementLimit(run);
 }
-function afterTurn(run, school) {
+function afterTurn(run) {
   revealFrontier(run);
   if (immediate(run)) run.pending = {type: 'boss'};
-  else spread(run, school);
 }
 
 function reveal(run, ids) {
@@ -288,7 +272,7 @@ function resolveEntrance(run, profile, school, {choice, item}) {
   }
   run.wing.cleared.push(room.id);
   run.pending = null;
-  afterTurn(run, school);
+  afterTurn(run);
 }
 
 function finishBoss(run, profile, school) {
@@ -342,7 +326,7 @@ function doorRoute(run, school, door) {
 function scoutingTargets(run, school, door) {
   const ids = run.settings.range === 'adjacent' ?
     activeExits(run, school, door.from).map(([, {to}]) => to) : [door.to];
-  return ids.filter(id => !isBoss(run, id) && !visible(run, id));
+  return ids.filter(id => id !== 'bell' && !visible(run, id));
 }
 const scoutingCost = run => 1 + stat(run, 'scoutingCost');
 
@@ -399,7 +383,7 @@ export function applyAction(run, profile, action) {
       if (next.settings.pressure === 'immediate' && next.wing.turn + 1 === allowance(next) &&
           !action.confirm) throw new Error('Confirm the final exploration turn.');
       advanceClock(next);
-      afterTurn(next, school);
+      afterTurn(next);
       break;
     }
     case 'interact': {
@@ -420,7 +404,7 @@ export function applyAction(run, profile, action) {
           !action.confirm) throw new Error('Confirm the final exploration turn.');
       useOption(next, school, room, option, action.item, feature);
       (next.wing.resolved[room.id] ??= []).push(feature.id);
-      if (option.turns) afterTurn(next, school);
+      if (option.turns) afterTurn(next);
       break;
     }
     case 'item': {
@@ -482,10 +466,10 @@ export function inspectExpedition(run) {
   }
   const rooms = Object.values(school).filter(room => visible(run, room.id)).map(room => ({
     id: room.id, name: room.name, tile: room.tile, rect: room.rect, shape: room.shape,
-    state: visited(run, room.id) ? 'visited' : 'scouted', current: room.id === wing.room, boss: isBoss(run, room.id),
-    encounter: encounterView(run, room, isBoss(run, room.id)),
+    state: visited(run, room.id) ? 'visited' : 'scouted', current: room.id === wing.room, boss: room.id === 'bell',
+    encounter: encounterView(run, room, room.id === 'bell'),
     route: routeView(shortestRoute(run, school, room.id), school),
-    features: (visited(run, room.id) || settings.knowledge === 'full' || wing.scouted.includes(room.id)) && !isBoss(run, room.id) ?
+    features: (visited(run, room.id) || settings.knowledge === 'full' || wing.scouted.includes(room.id)) && room.id !== 'bell' ?
       roomFeatures(run, room).filter(feature => !wing.resolved[room.id]?.includes(feature.id)).map(feature => ({
         id: feature.id, name: feature.name, at: feature.at, options: optionsView(run, feature.options)
           .map(option => ({...option, ...(!visited(run, room.id) && run.curses.includes('fog') ? {label: 'Examine feature', effects: null} : {})})),

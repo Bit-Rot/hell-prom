@@ -219,16 +219,14 @@ test('finish-up closes ordinary doors while allowing free interactions and direc
 });
 
 test('the deadline allows a direct boss fight even with no movement left', () => {
-  for (const pressure of ['finish', 'spreading']) {
-    const trial = expedition({turns:4, pressure, movement:'room'});
-    visitFour(trial);
-    act(trial, 'move', {room:'shop'});
-    assert.equal(state(trial).movement, 0);
-    assert.ok(state(trial).directBoss);
-    act(trial, 'boss');
-    act(trial, 'resolve-boss');
-    assert.equal(trial.run.status, 'cleared');
-  }
+  const trial = expedition({turns:4, pressure:'finish', movement:'room'});
+  visitFour(trial);
+  act(trial, 'move', {room:'shop'});
+  assert.equal(state(trial).movement, 0);
+  assert.ok(state(trial).directBoss);
+  act(trial, 'boss');
+  act(trial, 'resolve-boss');
+  assert.equal(trial.run.status, 'cleared');
 });
 
 test('Open Campus ignores the turn allowance and lets the party reach a boss via its door', () => {
@@ -249,24 +247,22 @@ test('Open Campus ignores the turn allowance and lets the party reach a boss via
   assert.equal(trial.run.status, 'cleared');
 });
 
-test('spreading converts one reachable destination, then thirds, then all after three more turns', () => {
-  const trial = expedition({turns:4, pressure:'spreading', movement:'room'});
-  visitFour(trial);
-  assert.equal(trial.run.wing.bosses.length, 1);
-  assert.ok(state(trial).doors.find(door => door.boss));
-  const total = Object.keys(makeSchool('west', trial.run.settings.seed)).length;
-  for (let overtime = 1; overtime <= 3; overtime++) {
-    const before = trial.run.wing.bosses.length;
-    const unconverted = total - trial.run.wing.visited.length - 1 - before;
-    act(trial, 'move', {room:overtime % 2 ? 'hall' : 'library'});
-    act(trial, 'rest');
-    assert.equal(trial.run.wing.bosses.length - before, overtime === 3 ? unconverted : Math.ceil(unconverted / 3));
+test('retired experiments cannot be started, shared or resumed under different rules', () => {
+  const base = 'https://example.test/experiments.html';
+  for (const [preset, pressure] of [['bell', 'finish'], ['tiles', 'spreading']]) {
+    assert.equal(settingsFromUrl(shareUrl(base, preset, {pressure})), null);
+    assert.throws(() => new ExperimentSession(preset, {pressure}), /preset|unavailable/);
+    const data = new Map();
+    const storage = {getItem:key => data.get(key), setItem:(key, value) => data.set(key, value)};
+    const profile = {stash:12, wings:4};
+    const settings = {pressure};
+    storeSettings(storage, preset, settings);
+    const revision = storeExperiment(storage, {preset, settings}, profile, null);
+    assert.deepEqual(loadExperiment(storage), {settings:null, run:null, profile, revision});
+    const next = createExpedition('untimed', {}, profile);
+    storeExperiment(storage, next.run, next.profile, revision);
+    assert.deepEqual(loadExperiment(storage).run, next.run);
   }
-  assert.ok(state(trial).doors.every(door => door.boss));
-  assert.ok(state(trial).directBoss);
-  act(trial, 'boss');
-  act(trial, 'resolve-boss');
-  assert.equal(trial.run.status, 'cleared');
 });
 
 test('three acts preserve gear and bank supplies while resetting discoveries and drafting eligible curses', () => {
@@ -388,8 +384,8 @@ test('versioned saves and shared URLs restore the scenario independently of the 
   assert.ok(data.has(storageKeys.settings) && data.has(storageKeys.profile) && data.has(storageKeys.run));
 });
 
-test('the bell reveals reachable stakes and Into the Unknown conceals them', () => {
-  const trial = expedition({}, 'bell');
+test('adjacent knowledge reveals reachable stakes and Into the Unknown conceals them', () => {
+  const trial = expedition({knowledge:'adjacent'});
   assert.equal(state(trial).rooms.length, 4);
   assert.ok(state(trial).doors.every(door => door.to && door.scouting === 0));
   enter(trial, 'lobby/e');

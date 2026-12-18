@@ -13,14 +13,13 @@ The comparison baseline uses the West Wing and the `first-bell` content seed, Ma
 | Into the Unknown | Concealed exploration | Were decisions under concealment tense, arbitrary or predictable? Compare with Scouting and Fully Revealed. |
 | Search the School | Single encounter per room | Which individual decisions were lost when there was only one encounter to resolve? |
 | Open Campus | No timer or bell | How far did you explore before taking the boss door? |
-| The Last Bell | Spreading pressure and visible adjacent rooms | Which visible opportunities made you risk another turn? Compare the same seed under Immediate, Finish up and Spreading. |
 | Descent | Three rotating wings with a curse draft after each of the first two bosses | Which curse changed your next decision? When did the longer route become more engaging or tiring? |
 | The Supply Table | Buy up to two exclusive consumables for special caches | Did a purchase change which rooms or locks you pursued? Which tool was still unused at the end? |
 | Art Studies | Switch between top-down and isometric school maps | Can you distinguish room boundaries and landmarks in each view? Do the tall back walls obscure anything important? |
 
 ## Controls
 
-Tap a gold door icon to enter immediately. A crown marks a boss entrance and a padlock marks a closed door. To scout without entering, select the eye on the HUD, then an eligible door. Select the eye again or press Escape to cancel. Into the Unknown hides the same information until you enter. The Last Bell reveals adjacent destinations, including their entrance encounters, as you explore.
+Tap a gold door icon to enter immediately. A crown marks a boss entrance and a padlock marks a closed door. To scout without entering, select the eye on the HUD, then an eligible door. Select the eye again or press Escape to cancel. Into the Unknown hides the same information until you enter. Choose **Reveal adjacent rooms** under Scouting to see the destinations and entrance encounters next to each cleared room.
 
 Select a feature icon to see its rewards and requirements. Green icons have an available interaction. Peach icons need something. A small badge shows a tool or key. Select an item in the inventory to see where you can spend it and highlight those locations. Free movement lets you interact with any cleared room directly.
 
@@ -28,7 +27,7 @@ Party Movement charges one point for each doorway crossed on a return trip. Insi
 
 Pan with a drag, touch or arrow keys while the map is focused. Use the zoom buttons or pinch. The center button returns to the party. Open the upper-right menu for sound, relics, curses, sharing, restarts and the experiment list. Escape dismisses previews.
 
-At the bell, **Finish up** and **Spreading** both offer **Face the boss** from anywhere, even with no movement left. Finish up closes unexplored ordinary doors but allows free interactions. Spreading converts more rooms to boss entrances as you keep exploring. **Immediate** starts the boss fight after the final encounter.
+At the bell, **Finish up** closes unexplored ordinary doors and lets you choose **Face the boss** from anywhere. You can still use free interactions first. **Immediate** starts the boss fight after the final encounter.
 
 **Open Campus** has no timer. Explore until you choose to enter a crowned door. To play any other preset without a timer, choose **Tune → Expedition → Boss pressure → No timer**.
 

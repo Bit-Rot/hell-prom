@@ -47,6 +47,8 @@ try {
   await link(desktop, 'Experiments').focus();
   await desktop.keyboard.press('Enter');
   await desktop.getByRole('heading', {name:'Experiments', exact:true}).waitFor();
+  assert.equal(await desktop.getByText('The Last Bell', {exact:true}).count(), 0);
+  await button(desktop, 'Play Open Campus').waitFor();
   await capture(desktop, 'catalogue-1280');
   await button(desktop, 'Play Floor Plan').focus();
   await desktop.keyboard.press('Enter');
@@ -136,9 +138,10 @@ try {
   assert.equal(await bell.locator('.map-room.visited').count(), 1);
   await bell.close();
 
-  for (const pressure of ['finish', 'spreading', 'untimed']) {
+  for (const pressure of ['finish', 'untimed']) {
     const page = await newPage(1280, 720);
     await page.goto(base + 'experiments.html?preset=tiles&turns=4&knowledge=adjacent&pressure=' + pressure);
+    assert.equal(await page.locator('select[data-setting="pressure"] option[value="spreading"]').count(), 0);
     assert.equal(await page.getByLabel('Exploration allowance').count(), pressure === 'untimed' ? 0 : 1);
     await button(page, 'Start expedition').click();
     for (const [door, choice] of fourRooms) {

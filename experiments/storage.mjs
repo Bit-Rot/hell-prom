@@ -1,4 +1,4 @@
-import {normalizeSettings, presets} from './config.mjs';
+import {normalizeSettings, supportsExperiment} from './config.mjs';
 import {newProfile} from './engine.mjs';
 
 export const storageKeys = {
@@ -19,7 +19,10 @@ export function loadExperiment(storage) {
   // Expedition actions commit the run and resulting progression together. The
   // separate progression record is also usable if the active run is cleared.
   const profile = session?.profile ?? saved ?? newProfile();
-  return {settings, profile, run: session?.run ?? null, revision: session?.revision ?? null};
+  // Retired experiments cannot resume, but keep progression and the revision for the next save.
+  const supported = entry => supportsExperiment(entry?.preset, entry?.settings?.pressure);
+  return {settings: supported(settings) ? settings : null, profile,
+    run: supported(session?.run) ? session.run : null, revision: session?.revision ?? null};
 }
 
 export function storeExperiment(storage, run, profile, expected) {
@@ -47,8 +50,8 @@ export function shareUrl(location, preset, settings, startingScoutingBonus) {
 export function settingsFromUrl(location) {
   const params = new URL(location).searchParams;
   const preset = params.get('preset');
-  if (!Object.hasOwn(presets, preset)) return null;
   const values = Object.fromEntries(params);
+  if (!supportsExperiment(preset, values.pressure)) return null;
   values.party = (values.party ?? '').split(',').filter(Boolean);
   values.loadout = (values.loadout ?? '').split(',').filter(Boolean);
   const bonus = params.get('scoutingBonus');

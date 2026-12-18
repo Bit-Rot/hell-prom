@@ -68,7 +68,6 @@ export const presets = {
   unknown: ['Into the Unknown', 'How much information should you have before opening a door?', {knowledge: 'concealed'}],
   search: ['Search the School', 'Do rooms containing multiple opportunities improve on one-encounter rooms?', {contents: 'single'}],
   untimed: ['Open Campus', 'With no turn limit, how far will you explore before facing the boss?', {pressure: 'untimed'}],
-  bell: ['The Last Bell', 'Which form of boss pressure produces the best pacing?', {pressure: 'spreading', knowledge: 'adjacent'}],
   descent: ['Descent', 'Do fresh maps, escalating costs and drafted curses sustain a longer expedition?', {length: 'three', modifiers: 'draft'}],
   supplies: ['The Supply Table', 'Which one-use tools are worth buying to reach exclusive rewards?', {equipment: 'purchase'}],
   art: ['Art Studies', 'How can the two map representations support Hell Prom’s visual identity?'],
@@ -88,7 +87,7 @@ export const settingGroups = {
   },
   Expedition: {
     turns: ['Exploration allowance', [4, 12]],
-    pressure: ['Boss pressure', {immediate: 'Immediate', finish: 'Finish up', spreading: 'Spreading', untimed: 'No timer'}],
+    pressure: ['Boss pressure', {immediate: 'Immediate', finish: 'Finish up', untimed: 'No timer'}],
     length: ['Campaign length', {wing: 'One wing', three: 'Three acts'}],
     modifiers: ['Supernatural modifiers', {off: 'Off', draft: 'Drafted curses'}],
     layout: ['Scenario', {west: 'West Wing', east: 'East Annex', field: 'Field House'}],
@@ -99,6 +98,11 @@ export const settingGroups = {
     death: ['Death consequences', {keep: 'Keep supplies', lose: 'Lose unbanked supplies', half: 'Lose half'}],
   },
 };
+
+export function supportsExperiment(preset, pressure) {
+  return Object.hasOwn(presets, preset) &&
+    (pressure === undefined || Object.hasOwn(settingGroups.Expedition.pressure[1], pressure));
+}
 
 export function presetSettings(preset) {
   return {...baseline, ...(Object.hasOwn(presets, preset) ? presets[preset][2] : null),
