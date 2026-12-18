@@ -56,21 +56,19 @@ try {
   const eastDoor = desktop.getByRole('button', {name:/East door from Main Lobby/});
   const doorPath = glyph('door').match(/<path d="([^"]+)"/)[1];
   assert.equal(await eastDoor.locator('path').getAttribute('d'), doorPath);
-  await eastDoor.focus();
+  await button(desktop, 'Scout a door').focus();
   await desktop.keyboard.press('Enter');
-  await desktop.getByRole('heading', {name:'Unknown room'}).waitFor();
-  await button(desktop, 'Scout · 1 charge').focus();
+  await desktop.getByRole('button', {name:/Scout East door from Main Lobby/}).focus();
   await desktop.keyboard.press('Enter');
-  await desktop.locator('.context h2', {hasText:'Hallway'}).waitFor();
+  await desktop.locator('.map-room.scouted').waitFor();
+  assert.equal(await desktop.getByRole('dialog').count(), 0);
   assert.equal(await desktop.locator('.map-room.scouted').count(), 1);
-  await button(desktop, 'Close').click();
   assert.equal(await desktop.locator('.map-door.e path').getAttribute('d'), doorPath);
   const frame = await desktop.locator('.map-scroll').boundingBox();
   assert.equal(frame.width, 1280);
   assert.equal(frame.height, 720);
   assert.equal(await desktop.locator('.context').count(), 0);
-  await desktop.locator('.map-door.e').click();
-  await button(desktop, 'Open door').focus();
+  await eastDoor.focus();
   await desktop.keyboard.press('Enter');
   await desktop.getByRole('dialog', {name:'Hallway'}).waitFor();
   await button(desktop, 'Clear the room').focus();
@@ -114,18 +112,18 @@ try {
   const bell = await newPage(1280, 720);
   await bell.goto(base + 'experiments.html?preset=descent&turns=4&pressure=immediate&knowledge=full');
   await button(bell, 'Start expedition').click();
-  for (const [door, choice] of [
+  const fourRooms = [
     ['East door from Main Lobby · Hallway', 'Clear the room'],
     ['South door from Main Lobby · Woodshop', 'Clear the room'],
     ['North door from Main Lobby · Nurse’s Office', 'Salvage medical supplies'],
     ['East door from Hallway · Library', 'Read the evacuation manual'],
-  ]) {
-    await button(bell, door).click();
+  ];
+  for (const [door, choice] of fourRooms) {
     if (choice === 'Read the evacuation manual') {
       await bell.getByText('1 turn left', {exact:true}).waitFor();
-      bell.once('dialog', dialog => dialog.accept());
+      await bell.locator('.door-hint').waitFor();
     }
-    await button(bell, choice === 'Read the evacuation manual' ? 'Open door · Last turn' : 'Open door').click();
+    await button(bell, door).click();
     await button(bell, choice).click();
   }
   await bell.getByRole('dialog', {name:'Face the bell'}).waitFor();
@@ -138,6 +136,28 @@ try {
   assert.equal(await bell.locator('.map-room.visited').count(), 1);
   await bell.close();
 
+  for (const pressure of ['finish', 'spreading', 'untimed']) {
+    const page = await newPage(1280, 720);
+    await page.goto(base + 'experiments.html?preset=tiles&turns=4&knowledge=adjacent&pressure=' + pressure);
+    assert.equal(await page.getByLabel('Exploration allowance').count(), pressure === 'untimed' ? 0 : 1);
+    await button(page, 'Start expedition').click();
+    for (const [door, choice] of fourRooms) {
+      await button(page, door).click();
+      await button(page, choice).click();
+      await page.getByRole('dialog').waitFor({state:'hidden'});
+    }
+    if (pressure === 'untimed') {
+      assert.equal(await page.locator('.stat.bell, .map-door.closed').count(), 0);
+      assert.equal(await button(page, 'Face the boss').count(), 0);
+      await page.locator('.map-door[data-value="hall/s"]').click();
+      await page.getByRole('dialog', {name:'Cafeteria'}).waitFor();
+    } else {
+      await button(page, 'Face the boss').click();
+      await button(page, 'Resolve boss').waitFor();
+    }
+    await page.close();
+  }
+
   const mobile = await newPage(320, 568);
   await mobile.goto(base + 'experiments.html');
   await mobile.getByRole('heading', {name:'Experiments', exact:true}).waitFor();
@@ -145,7 +165,6 @@ try {
   await button(mobile, 'Play Inside the Room').tap();
   await mobile.locator('.map-door.e').waitFor();
   await mobile.locator('.map-door.e').tap();
-  await button(mobile, 'Open door').tap();
   await button(mobile, 'Clear the room').tap();
   await mobile.getByRole('button', {name:/Lost property · Hallway/}).tap();
   await button(mobile, 'Move to feature').tap();
@@ -169,7 +188,6 @@ try {
   await moving.goto(base + 'experiments.html?preset=interior');
   await button(moving, 'Start expedition').click();
   await moving.locator('.map-door.e').click();
-  await button(moving, 'Open door').click();
   await button(moving, 'Clear the room').click();
   await moving.locator('.feature-pin').click();
   assert.equal(await moving.locator('.path-dot').count(), 2);
@@ -189,7 +207,6 @@ try {
   await button(tools, 'Start expedition').click();
   for (const [door, outcome] of [['lobby/s', 'Clear the room'], ['lobby/e', 'Clear the room'], ['hall/ne', 'Resolve fight']]) {
     await tools.locator('.map-door[data-value="' + door + '"]').click();
-    await button(tools, 'Open door').click();
     await button(tools, outcome).click();
     await tools.getByRole('dialog').waitFor({state:'hidden'});
   }
@@ -204,7 +221,9 @@ try {
   }
   await capture(tools, 'scrap-uses');
   await tools.locator('[data-value="shop/tools"]').click();
-  await button(tools, 'Auditorium · Backstage entrance').click();
+  assert.doesNotMatch(await tools.locator('.context').innerText(), /Other known uses|Backstage entrance/i);
+  await button(tools, 'Close').click();
+  await tools.locator('[data-value="auditorium/backstage"]').click();
   await button(tools, 'Use Scrap').click();
   await button(tools, 'Scrap ×1').waitFor();
   await tools.close();
@@ -230,7 +249,6 @@ try {
   await button(supplies, 'Add Faculty pass').click();
   await button(supplies, 'Start expedition').click();
   await supplies.locator('.map-door.e').click();
-  await button(supplies, 'Open door').click();
   await button(supplies, 'Clear the room').click();
   await button(supplies, 'Treasurer’s seal ×1').click();
   await button(supplies, 'Highlight on map').click();

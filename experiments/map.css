@@ -81,7 +81,22 @@
 }
 .game .map-door.closed { background: #383547; color: #b5b0bb; }
 .game .boss-door { color: white; background: #a8263d; border-color: #ff9271; }
-.game .map-door:hover, .game .feature-pin:hover { background: #fff0ab; color: #281438; }
+.game .map-door sup {
+  position: absolute; right: -8px; bottom: -7px; padding: 1px 4px; border: 1px solid #fff2cc;
+  background: #171528; border-radius: 5px; color: #fff2cc; font-size: 12px;
+}
+.game .map-door:disabled { opacity: .62; }
+.game .scouting .map-door:enabled, .game .stat.scout[aria-pressed="true"] {
+  background: var(--blue); color: #101829; border-color: #101829;
+}
+.game .stat.scout[aria-pressed="true"] :is(small, .glyph) { color: inherit; }
+.game .stat.scout:enabled { border-color: #86cbe7; }
+.door-hint {
+  position: absolute; top: 17%; left: 50%; transform: translateX(-50%); z-index: 6;
+  background: var(--hud); padding: 6px 10px; border-radius: 6px; pointer-events: none;
+  color: var(--gold); font-size: .85rem; width: max-content; max-width: 95vw; text-align: center;
+}
+.game .map-door:enabled:hover, .game .feature-pin:hover { background: #fff0ab; color: #281438; }
 .passage { width: 24px; height: 8px; background: #e6be79; border: 2px solid #523a42; z-index: 1; pointer-events: none; }
 .passage.e, .passage.w { width: 8px; height: 24px; }
 .passage.locked { width: 28px; height: 28px; color: #ffe5b2; background: #431f28; }
@@ -135,10 +150,10 @@
   .game .map-popup.near-right { margin-right: auto; margin-left: 3vw; }
 }
 .game .close-popup { position: absolute; top: 6px; right: 6px; background: transparent; border: none; font-size: 1.4rem; }
-.context, .stack, .other-uses { display: grid; gap: 8px; }
+.context, .stack { display: grid; gap: 8px; }
 .context { margin: 0; }
 .context h2 { padding-right: 30px; color: #ffe69d; }
-.context h3, .context small, .other-uses strong { color: #bbb9cb; font-size: .85rem; }
+.context h3, .context small { color: #bbb9cb; font-size: .85rem; }
 .context button, .game .choice button { background: #303552; border-color: #585d7e; }
 .context button.accent, .game .choice button.accent { color: #241931; background: var(--gold); }
 .context button.accent:hover, .game .choice button.accent:hover { background: #ffecb2; }
@@ -146,7 +161,6 @@
 .context .feature-preview { display: grid; gap: 6px; }
 .context .route, .context .activity { color: #bcdaef; font-size: .88rem; }
 .game .choice { border-color: #49445e; }
-.other-uses { margin-top: 5px; }
 .discovery { position: fixed; bottom: 16%; left: 50%; transform: translateX(-50%); padding: 8px 14px; background: #101526ed;
   border-radius: 8px; color: #ffe5a8; pointer-events: none; z-index: 6; animation: vanish 2.2s both; }
 @keyframes vanish { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }

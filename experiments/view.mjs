@@ -80,7 +80,7 @@ function roomArt(room, rect, view, highlight, southExit) {
       'inspect-room', room.id, '<strong>' + esc(room.name) + '</strong>' + combat, 'room-label') + buttons.join('') + '</div>';
 }
 
-export function schoolMap(view, zoom, highlight, selection) {
+export function schoolMap(view, zoom, highlight, selection, scouting) {
   const tiles = view.settings.map === 'tiles';
   const interior = view.settings.movement === 'interior';
   const scale = zoom * (interior ? 1.48 : 1);
@@ -102,10 +102,16 @@ export function schoolMap(view, zoom, highlight, selection) {
       (edge.locked ? glyph('lock') : '') + '</span>').join('');
   const doors = view.doors.map(door => {
     const from = view.rooms.find(room => room.id === door.from).name;
-    const label = thresholds[door.dir].name + ' door from ' + from + ' · ' + door.label + (door.closed ? ' · Closed' : '');
+    const cost = door.route?.cost ?? 0;
+    const fee = scouting ? door.scouting === 1 ? '1 scout charge' : door.scouting + ' scout charges' : cost + ' MP';
+    const label = (scouting ? 'Scout ' : '') + thresholds[door.dir].name + ' door from ' + from + ' · ' + door.label +
+      (door.closed ? ' · Closed' : scouting && !door.scouting ? ' · Unavailable' : scouting || cost ? ' · ' + fee : '');
     const warning = door.boss ? glyph('crown') : door.closed ? glyph('lock') : '';
     const style = 'map-door ' + door.dir[0] + (door.boss ? ' boss-door' : door.closed ? ' closed' : '');
-    return iconButton(label, 'inspect-door', door.id, glyph('door') + warning, style, false, at(threshold(door)));
+    const off = scouting ? !door.scouting || door.scouting > view.charges : door.closed || !door.route || cost > view.movement;
+    const mark = scouting && door.scouting ? glyph('scout') : glyph('door');
+    const price = !scouting && cost && !door.closed ? '<sup>' + cost + '</sup>' : '';
+    return iconButton(label, scouting ? 'scout' : 'enter', door.id, mark + warning + price, style, off, at(threshold(door)));
   }).join('');
   const [kind, key] = selection ?? [];
   let route;
@@ -114,14 +120,13 @@ export function schoolMap(view, zoom, highlight, selection) {
     route = view.rooms.find(room => room.id === id)?.features.find(entry => entry.id === feature)?.route;
   } else if (kind === 'room') route = view.rooms.find(room => room.id === key)?.route;
   else if (kind === 'cell') route = view.grid.moves.find(move => move.cell.join() === key)?.route;
-  else if (kind === 'door') route = view.doors.find(door => door.id === key)?.route;
   const trail = route?.trail.slice(1).map(([room, cell]) =>
     '<span class="path-dot" ' + at(cellCenter(rects[room], cell)) + '></span>').join('') ?? '';
   const token = view.settings.movement === 'free' ? '' :
     '<span class="party-token" aria-label="Party location" ' + at(cellCenter(rects[view.current], view.grid?.cell ?? [2, 2])) +
     '><img alt="" src="./assets/party/' + view.settings.party[0] + '.webp"></span>';
   return '<div class="map-scroll" role="region" tabindex="0" aria-label="School map. Arrow keys pan the map.">' +
-    '<div class="map-paper"><div class="map-plan ' + (tiles ? 'tiles' : 'floor') + (interior ? ' inside' : '') +
+    '<div class="map-paper"><div class="map-plan ' + (scouting ? 'scouting ' : '') + (tiles ? 'tiles' : 'floor') + (interior ? ' inside' : '') +
     '" style="width:' + width * scale + 'px;height:' + height * scale + 'px;--scale:' + scale + '">' +
     rooms + openings + doors + trail + token + '</div></div></div>';
 }

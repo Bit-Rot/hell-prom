@@ -45,9 +45,12 @@ export const curses = {
   lockdown: {name: 'Lockdown', description: 'Selected rooms gain an optional locked emergency cabinet.',
     eligible: s => s.contents === 'multiple'},
   hunger: {name: 'Hunger', description: 'Recover three fewer HP whenever you heal.', healing: -3},
-  periods: {name: 'Short Periods', description: 'Spend one fewer exploration turn in each remaining act.', turns: -1},
+  periods: {name: 'Short Periods', description: 'Spend one fewer exploration turn in each remaining act.', turns: -1,
+    eligible: s => s.pressure !== 'untimed'},
   fog: {name: 'Heavy Fog', description: 'Rewards stay hidden until you enter a room, even when it’s revealed.',
     eligible: s => s.knowledge !== 'concealed'},
+  toll: {name: 'Bell Toll', description: 'Bosses deal two additional HP of damage.', bossDamage: 2,
+    reserve: true, eligible: s => s.pressure === 'untimed'},
   thinWalls: {name: 'Thin Walls', description: 'Fights and bosses deal one additional HP of damage.', damage: 1, reserve: true},
 };
 
@@ -64,6 +67,7 @@ export const presets = {
   interior: ['Inside the Room', 'Does moving between individual features justify the additional interaction?', {movement: 'interior'}],
   unknown: ['Into the Unknown', 'How much information should you have before opening a door?', {knowledge: 'concealed'}],
   search: ['Search the School', 'Do rooms containing multiple opportunities improve on one-encounter rooms?', {contents: 'single'}],
+  untimed: ['Open Campus', 'With no turn limit, how far will you explore before facing the boss?', {pressure: 'untimed'}],
   bell: ['The Last Bell', 'Which form of boss pressure produces the best pacing?', {pressure: 'spreading', knowledge: 'adjacent'}],
   descent: ['Descent', 'Do fresh maps, escalating costs and drafted curses sustain a longer expedition?', {length: 'three', modifiers: 'draft'}],
   supplies: ['The Supply Table', 'Which one-use tools are worth buying to reach exclusive rewards?', {equipment: 'purchase'}],
@@ -84,7 +88,7 @@ export const settingGroups = {
   },
   Expedition: {
     turns: ['Exploration allowance', [4, 12]],
-    pressure: ['Boss pressure', {immediate: 'Immediate', finish: 'Finish up', spreading: 'Spreading'}],
+    pressure: ['Boss pressure', {immediate: 'Immediate', finish: 'Finish up', spreading: 'Spreading', untimed: 'No timer'}],
     length: ['Campaign length', {wing: 'One wing', three: 'Three acts'}],
     modifiers: ['Supernatural modifiers', {off: 'Off', draft: 'Drafted curses'}],
     layout: ['Scenario', {west: 'West Wing', east: 'East Annex', field: 'Field House'}],

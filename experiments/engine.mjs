@@ -6,7 +6,8 @@ const increment = (values, id, amount) => { values[id] = (values[id] ?? 0) + amo
 const stat = (run, key) => run.relics.reduce((sum, id) => sum + (relics[id][key] ?? 0), 0) +
   run.curses.reduce((sum, id) => sum + (curses[id][key] ?? 0), 0);
 const maxHp = run => rules.hp + stat(run, 'maxHp');
-const allowance = run => run.settings.turns + stat(run, 'turns');
+const allowance = run => run.settings.pressure === 'untimed' ? null : run.settings.turns + stat(run, 'turns');
+const bellRung = run => run.settings.pressure !== 'untimed' && run.wing.turn >= allowance(run);
 const movementLimit = run => run.settings.movement === 'free' ? 0 :
   (run.settings.movement === 'room' ? rules.roomMoves : rules.interiorMoves) + stat(run, 'movement');
 const lab = run => makeSchool(run.wing.layout, run.settings.seed, run.act, run.curses.includes('lockdown'), run.settings.equipment === 'purchase', run.settings.map === 'floor');
@@ -94,13 +95,12 @@ function frontier(run, school) {
 const closed = run => run.settings.pressure === 'finish' && run.wing.turn >= allowance(run);
 const immediate = run => run.settings.pressure === 'immediate' && run.wing.turn >= allowance(run);
 function bossAtWill(run, school) {
-  const doors = frontier(run, school);
-  return closed(run) || !doors.some(door => !door.boss);
+  return bellRung(run) || !frontier(run, school).some(door => !door.boss);
 }
 
 function spread(run, school) {
+  if (run.settings.pressure !== 'spreading' || !bellRung(run)) return;
   const overtime = run.wing.turn - allowance(run);
-  if (overtime < 0 || run.settings.pressure !== 'spreading') return;
   const remaining = Object.keys(school).filter(id => !visited(run, id) && !isBoss(run, id));
   const reachable = new Set(frontier(run, school).map(door => door.to));
   const order = (a, b) => Number(reachable.has(b)) - Number(reachable.has(a)) || school[a].roll - school[b].roll;
@@ -113,7 +113,10 @@ function spread(run, school) {
 }
 
 const tell = (run, message) => { run.log = [message, ...run.log].slice(0, 5); };
-const damageCost = (run, encounter) => Math.max(0, encounters[encounter].damage + rules.actDamage * run.act + stat(run, 'damage') - stat(run, 'armor'));
+function damageCost(run, encounter) {
+  const bossBonus = encounter === 'boss' ? stat(run, 'bossDamage') : 0;
+  return Math.max(0, encounters[encounter].damage + rules.actDamage * run.act + stat(run, 'damage') + bossBonus - stat(run, 'armor'));
+}
 const healing = (run, hp) => Math.max(0, hp + stat(run, 'healing'));
 function heal(run, hp) {
   const amount = Math.min(healing(run, hp), maxHp(run) - run.hp);
@@ -177,7 +180,7 @@ function discover(run, room, dir) {
 }
 
 function advanceClock(run) {
-  run.wing.turn += 1;
+  if (allowance(run) !== null) run.wing.turn += 1;
   run.wing.movement = movementLimit(run);
 }
 function afterTurn(run, school) {
@@ -242,7 +245,7 @@ function useOption(run, school, room, option, item, feature) {
     run.wing.unlocked.push(feature.id);
     revealFrontier(run);
   }
-  if (option.turns) advanceClock(run);
+  if (option.turns && allowance(run) !== null) advanceClock(run);
   tell(run, option.label + '.');
 }
 
@@ -324,7 +327,7 @@ function nextAct(run, curse) {
 }
 
 function walk(run, route) {
-  if (!route || route.cost > run.wing.movement) throw new Error('Spend another turn to refresh movement.');
+  if (!route || route.cost > run.wing.movement) throw new Error('Move closer or refresh movement.');
   run.metrics.revisits += route.steps.length - 1;
   run.metrics.movement += route.cost;
   run.wing.movement -= route.cost;
@@ -365,8 +368,6 @@ export function applyAction(run, profile, action) {
     case 'enter': {
       if (!door || (closed(next) && !door.boss)) throw new Error('This doorway is closed.');
       if (immediate(next)) throw new Error('The bell has rung.');
-      if (!door.boss && next.settings.pressure === 'immediate' &&
-          next.wing.turn + 1 === allowance(next) && !action.confirm) throw new Error('Confirm the final exploration turn.');
       walk(next, doorRoute(next, school, door));
       if (door.boss) next.pending = {type: 'boss', entrance: door.id};
       else {
@@ -433,7 +434,7 @@ export function applyAction(run, profile, action) {
       break;
     }
     case 'boss':
-      if (!bossAtWill(next, school)) throw new Error('Find a boss entrance or reach the deadline.');
+      if (!bossAtWill(next, school)) throw new Error('Find a boss entrance first.');
       next.pending = {type: 'boss'};
       break;
     default: throw new Error('Unknown experiment action.');
@@ -462,7 +463,7 @@ function routeView(route, school) {
 }
 function optionsView(run, list) {
   return list.flatMap((option, index) => optionVisible(run, option) ? [{
-    index, label: option.label, effects: describeEffects(run, option.effects), turns: option.turns ?? 0,
+    index, label: option.label, effects: describeEffects(run, option.effects), turns: allowance(run) === null ? 0 : option.turns ?? 0,
     ...optionState(run, option), ...(option.turns && closed(run) ? {allowed: false, needs: 'more exploration time'} : {}),
   }] : []);
 }
@@ -520,7 +521,7 @@ export function inspectExpedition(run) {
     relics: run.relics.map(id => relics[id]), curses: run.curses.map(id => ({name: curses[id].name, description: curses[id].description})),
     turn: wing.turn, allowance: allowance(run), movement: wing.movement, movementLimit: movementLimit(run),
     lastTurn: settings.pressure === 'immediate' && wing.turn + 1 === allowance(run),
-    bell: wing.turn >= allowance(run), bossDamage: damageCost(run, 'boss'), directBoss: bossAtWill(run, school), rooms, connections, doors,
+    bell: bellRung(run), bossDamage: damageCost(run, 'boss'), directBoss: bossAtWill(run, school), rooms, connections, doors,
     current: current.id, grid, pending, log: run.log,
     summary: run.status === 'playing' ? null : {...run.metrics, curses: run.curses.map(id => curses[id].name)},
   };

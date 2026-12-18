@@ -26,22 +26,20 @@ export function itemDetail(view, item) {
       held?.usable ? '' : '<p>No known uses yet.</p>');
 }
 
-export function competingUses(view, feature) {
-  const resources = new Set(feature.options.flatMap(option => option.choices?.map(choice => choice.id) ?? []));
-  const alternatives = new Map();
-  for (const id of resources) {
-    for (const entry of knownUses(view, id)) {
-      if (entry.feature === feature) continue;
-      const key = featureKey(entry.room, entry.feature);
-      if (!alternatives.has(key)) alternatives.set(key, {...entry, tools:[]});
-      alternatives.get(key).tools.push(items[id].name);
-    }
-  }
-  if (!alternatives.size) return '';
-  return '<div class="other-uses"><strong>Other known uses</strong>' +
-    [...alternatives].map(([key, {room, feature, tools}]) =>
-      '<small>' + esc(tools.join(' or ')) + '</small>' +
-      command(room.name + ' · ' + feature.name, 'inspect-feature', key)).join('') + '</div>';
+function clock(view) {
+  if (view.allowance === null) return '';
+  const remaining = view.allowance - view.turn;
+  const time = view.bell ? 'Bell rung' : remaining + (remaining === 1 ? ' turn left' : ' turns left');
+  return stat('bell', time, view.bell ? '!' : remaining, view.bell ? 'Bell rung' : 'Turns', remaining <= 1);
+}
+
+function scoutControl(view, scouting) {
+  if (view.settings.knowledge !== 'scouting') return '';
+  const cost = view.doors.find(door => door.scouting)?.scouting;
+  const label = scouting ? 'Cancel scouting' : 'Scout a door';
+  return iconButton(label, 'toggle-scout', '', glyph('scout') + '<b>' + view.charges + '</b><small>' +
+    (scouting ? 'Cancel' : 'Scout') + '</small>', 'stat scout', !scouting && (!cost || view.charges < cost),
+    'aria-pressed="' + scouting + '"');
 }
 
 function stat(mark, label, value, text, warn = false) {
@@ -49,19 +47,20 @@ function stat(mark, label, value, text, warn = false) {
     '<b>' + esc(value) + '</b><small>' + esc(text) + '</small><span class="sr-only">' + esc(label) + '</span></span>';
 }
 
-export function hud(view, zoom, highlight) {
-  const remaining = view.allowance - view.turn;
-  const time = view.bell ? 'Bell rung' : remaining + (remaining === 1 ? ' turn left' : ' turns left');
-  const danger = view.bell || remaining <= 1;
+export function hud(view, zoom, highlight, scouting) {
+  const cost = view.doors.find(door => door.scouting)?.scouting;
+  const hint = scouting ? 'Choose a door to scout · ' + cost + (cost === 1 ? ' charge' : ' charges') :
+    view.lastTurn && !view.pending ? 'Final turn · The boss follows this action' : '';
+  const refresh = view.allowance === null ? 'Refresh movement' : 'Refresh · 1 turn';
   const controls = iconButton('Zoom out', 'zoom', '-1', glyph('minus'), '', zoom <= .72) +
     iconButton('Recenter map', 'center', '', glyph('center')) +
     iconButton('Zoom in', 'zoom', '1', glyph('plus'), '', zoom >= 2.6);
   const inventory = view.inventory.map(item => iconButton(item.name + ' ×' + item.amount, 'inspect-item', item.id,
     itemIcon(item.id) + '<span>' + esc(item.name) + '</span> ×' + item.amount, 'tool' + (highlight === item.id ? ' highlight' : ''))).join('');
-  return '<div class="hud-top">' + portraits(view.settings.party) +
+  return (hint ? '<output class="door-hint">' + hint + '</output>' : '') +
+    '<div class="hud-top">' + portraits(view.settings.party) +
     '<div class="stats">' + stat('heart', 'Party HP', view.hp + '/' + view.maxHp, 'HP') +
-    stat('bell', time, view.bell ? '!' : remaining, view.bell ? 'Bell rung' : 'Turns', danger) +
-    (view.settings.knowledge === 'scouting' ? stat('scout', 'Scouting charges', view.charges, 'Scout') : '') +
+    clock(view) + scoutControl(view, scouting) +
     stat('supplies', 'Unbanked supplies', view.supplies, 'Supplies') +
     (view.movementLimit ? stat('steps', 'Movement points', view.movement + '/' + view.movementLimit, 'Move') : '') + '</div>' +
     iconButton('Expedition menu', 'inspect-menu', '', glyph('menu'), 'menu-button') + '</div>' +
@@ -69,8 +68,8 @@ export function hud(view, zoom, highlight) {
     '<div class="inventory" aria-label="Inventory">' + inventory +
     (highlight ? command('Clear highlight', 'highlight') : '') + '</div>' +
     '<div class="commands">' +
-    (view.movementLimit ? iconButton('Spend a turn · Refresh movement', 'action', JSON.stringify({type:'rest'}),
-      glyph('reroll') + ' Refresh · 1 turn', 'refresh', view.movement === view.movementLimit) : '') +
+    (view.movementLimit ? iconButton(refresh, 'action', JSON.stringify({type:'rest'}),
+      glyph('reroll') + refresh, 'refresh', view.movement === view.movementLimit) : '') +
     (view.directBoss ? command('Face the boss', 'action', JSON.stringify({type:'boss'}), {style:'danger'}) : '') +
     '</div><div class="map-controls">' + controls + '</div></div>';
 }

@@ -3,7 +3,7 @@ import {items, normalizeSettings, presetSettings, presets, rules, settingGroups}
 import {applyAction, createExpedition, inspectExpedition, newProfile} from './engine.mjs';
 import {loadExperiment, settingsFromUrl, shareUrl, storageKeys, storeExperiment, storeSettings} from './storage.mjs';
 import {animateParty, command, disabled, esc, portraits, schoolMap} from './view.mjs';
-import {hud, findFeature, itemDetail, competingUses} from './hud.mjs';
+import {hud, findFeature, itemDetail} from './hud.mjs';
 import {artView} from './art.mjs';
 
 const root = document.querySelector('#experiments');
@@ -14,6 +14,7 @@ let settings = normalizeSettings(preset, shared?.settings ?? savedSettings?.sett
 let sharedBonus = shared?.startingScoutingBonus;
 let screen = shared ? preset === 'art' ? 'art' : 'prepare' : 'catalogue';
 let selection = null;
+let scouting = false;
 let zoom = 1;
 let highlight = '';
 let beforeHighlight;
@@ -55,6 +56,7 @@ function catalogue() {
 }
 
 function settingField(key, title, choices) {
+  if (key === 'turns' && settings.pressure === 'untimed') return '';
   const label = '<label class="setting-field"><span>' + esc(title) + '</span>';
   if (Array.isArray(choices)) return label + '<input type="number" data-setting="' + key + '" min="' + choices[0] +
     '" max="' + choices[1] + '" value="' + settings[key] + '"></label>';
@@ -129,6 +131,7 @@ async function start(restart = false) {
 }
 
 function resetMap() {
+  scouting = false;
   selection = null;
   highlight = '';
   motion = null;
@@ -153,13 +156,13 @@ async function playAction(action) {
   if (action.type === 'enter') motion = before.doors.find(door => door.id === action.door)?.route.trail;
   const result = applyAction(run, profile, action);
   await commit(result);
-  const preservePreview = action.type === 'scout' ||
-    (action.type === 'move' && selection?.[0] === 'feature');
+  const preservePreview = action.type === 'move' && selection?.[0] === 'feature';
+  scouting = false;
   if (!preservePreview) selection = null;
   if (action.type === 'enter' && !run.pending?.entrance && motion) motion = [...motion, [run.wing.room, run.wing.cell]];
   if (action.type === 'interact' || action.type === 'item') setHighlight('');
   if (action.type === 'next-act') resetMap();
-  const bell = (!before.bell && run.wing.turn >= before.allowance) || action.type === 'resolve-boss';
+  const bell = (before.allowance !== null && !before.bell && run.wing.turn >= before.allowance) || action.type === 'resolve-boss';
   feedback = bell ? 'bell' : run.hp < before.hp ? 'damage' :
     ['enter', 'scout'].includes(action.type) ? 'discovery' : action.type === 'move' ? 'move' : '';
   if (['bell', 'damage', 'discovery'].includes(feedback)) playTone(feedback);
@@ -188,7 +191,7 @@ function playTone(event) {
 function routeText(route) {
   if (!route || !view.movementLimit) return '';
   return '<p class="route"><strong>' + route.cost + ' MP</strong> · ' + esc(route.rooms.join(' → ')) +
-    (route.cost > view.movement ? '<br>Choose a nearer stop or spend a turn to refresh movement.' : '') + '</p>';
+    (route.cost > view.movement ? '<br>Move closer or refresh movement.' : '') + '</p>';
 }
 function encounterText(encounter) {
   return '<p><strong>' + esc(encounter.name) + '</strong>' +
@@ -224,8 +227,13 @@ function roomDetail(room) {
       '</div>';
   }).join('');
   const related = view.doors.filter(door => door.from === room.id || door.to === room.id);
-  const threshold = related.map(door => btn(door.to === room.id ? 'Door from ' + view.rooms.find(entry => entry.id === door.from)?.name :
-    door.dir.toUpperCase() + ' · ' + door.label, 'inspect-door', door.id, {style: door.boss ? 'danger' : ''})).join('');
+  const threshold = related.map(door => {
+    const source = view.rooms.find(entry => entry.id === door.from);
+    const label = door.to === room.id ? 'Enter from ' + source.name : door.dir.toUpperCase() + ' · ' + door.label;
+    const cost = door.route?.cost ?? 0;
+    return btn(label + (door.closed ? ' · Closed' : cost ? ' · ' + cost + ' MP' : ''), 'enter', door.id,
+      {style:door.boss ? 'danger' : '', off:door.closed || !door.route || cost > view.movement});
+  }).join('');
   return '<h2 tabindex="-1">' + esc(room.name) + '</h2>' + (!current || room.state !== 'visited' ? encounterText(room.encounter) : '') +
     (move ? routeText(room.route) + actionButton('Move here', {type:'move', room:room.id},
       {style:'accent', off: !room.route || room.route.cost > view.movement}) : '') +
@@ -239,26 +247,10 @@ function context() {
   if (type === 'item') return itemDetail(view, id);
   if (type === 'menu') return '<h2>' + esc(presets[run.preset][0]) + '</h2><p>' + esc(view.layout + ' · ' + view.act) + '</p>' +
     (run.practice ? '<p>Practice replay · Progression paused</p>' : '') +
-    (view.movementLimit ? '<p>Travel costs movement. Entering a new room refreshes it. You can also spend a turn to refresh.</p>' : '') +
+    (view.movementLimit ? '<p>Travel costs movement. Entering a new room refreshes it. Use Refresh for more movement.</p>' : '') +
     extras() + btn('Experiments', 'catalogue') + btn('Restart Same Scenario', 'restart') +
     btn('Copy Experiment Link', 'copy-link') + btn('Tune preset', 'tune-run') +
     btn(sound ? 'Sound on' : 'Sound off', 'sound') + '<a href="./index.html">Main Menu</a>';
-  if (type === 'door') {
-    const door = view.doors.find(door => door.id === id);
-    if (door) {
-      const room = view.rooms.find(room => room.id === door.to);
-      const damage = door.boss ? view.bossDamage : 0;
-      return '<h2 tabindex="-1">' + esc(door.label) + '</h2>' +
-        (room ? encounterText(room.encounter) : damage ? '<p>Boss · ' + damage + ' HP damage</p>' : '<p>Open the door to discover what’s inside.</p>') +
-        routeText(door.route) + (door.closed ? '<p>The bell closed this door.</p>' :
-          actionButton(door.boss ? 'Enter boss doorway' : view.lastTurn ? 'Open door · Last turn' : 'Open door',
-            {type:'enter', door:id}, {style: door.boss || view.lastTurn ? 'danger' : 'accent',
-              off: !door.route || door.route.cost > view.movement})) +
-        (door.scouting ? actionButton('Scout · ' + door.scouting + (door.scouting === 1 ? ' charge' : ' charges'),
-          {type:'scout', door:id}, {off: view.charges < door.scouting}) : '') +
-        (room && !door.boss ? btn('Inspect room details', 'inspect-room', room.id) : '');
-    }
-  }
   if (type === 'cell') {
     const move = view.grid?.moves.find(move => move.cell.join() === id);
     if (move?.route) return '<h2 tabindex="-1">Move within ' + esc(current.name) + '</h2>' + routeText(move.route) +
@@ -270,7 +262,7 @@ function context() {
       (feature.inRange ? '' : feature.route ? routeText(feature.route) + actionButton('Move to feature',
         {type:'move', room:room.id, cell:feature.at}, {style:'accent', off: feature.route.cost > view.movement}) :
         btn('Inspect room', 'inspect-room', room.id)) +
-      choiceButtons(feature.options, 'interact', feature.id, feature.inRange, room.id) + competingUses(view, feature);
+      choiceButtons(feature.options, 'interact', feature.id, feature.inRange, room.id);
   }
   return roomDetail(view.rooms.find(room => type === 'room' && room.id === id) ?? current);
 }
@@ -317,7 +309,7 @@ function gameplay() {
     '<dialog class="map-popup" aria-label="Map details">' + btn('×', 'dismiss', '', {style:'close-popup', extra:'aria-label="Close"'}) +
       '<div class="context">' + context() + '</div>' + (notice ? '<p role="status">' + esc(notice) + '</p>' : '') + '</dialog>' : '';
   return '<main class="game act-' + view.actNumber + ' feedback-' + feedback + '"><h1 class="sr-only">' +
-    esc(presets[run.preset][0]) + '</h1>' + schoolMap(view, zoom, highlight, selection) + hud(view, zoom, highlight) +
+    esc(presets[run.preset][0]) + '</h1>' + schoolMap(view, zoom, highlight, selection, scouting) + hud(view, zoom, highlight, scouting) +
     (feedback && view.log[0] ? '<output class="discovery">' + esc(view.log[0]) + '</output>' : '') +
     popup + pendingDialog() + '</main>';
 }
@@ -419,7 +411,7 @@ function recenter() {
   const plan = scroll?.querySelector('.map-plan');
   const current = scroll?.querySelector('.current');
   const fits = plan && plan.offsetWidth < scroll.clientWidth - 36 && plan.offsetHeight < scroll.clientHeight - 125;
-  const room = fits || highlight || (view.settings.knowledge === 'full' && view.turn === 0) ? plan : current;
+  const room = fits || highlight || (view.settings.knowledge === 'full' && run.wing.visited.length === 1) ? plan : current;
   if (!room) return;
   const frame = scroll.getBoundingClientRect();
   const bounds = room.getBoundingClientRect();
@@ -498,10 +490,17 @@ root.addEventListener('click', async event => {
   let centerMap;
   try {
     if (type.startsWith('inspect-')) {
+      scouting = false;
       if (!selection) lastTrigger = {...button.dataset, right:button.getBoundingClientRect().left > innerWidth / 2};
       selection = [type.split('-')[1], value];
       focus = 'inspect';
     } else switch (type) {
+      case 'toggle-scout': scouting = !scouting; break;
+      case 'enter':
+      case 'scout':
+        await playAction({type, door:value});
+        centerMap = type === 'enter';
+        break;
       case 'dismiss': dismiss(); return;
       case 'highlight': setHighlight(value); selection = null; centerMap = true; break;
       case 'catalogue': screen = 'catalogue'; focus = 'page'; break;
@@ -558,24 +557,37 @@ root.addEventListener('click', async event => {
         const action = JSON.parse(value);
         const option = action.type === 'interact' && view.rooms.find(room => room.id === action.room)?.features
           .find(feature => feature.id === action.feature)?.options.find(option => option.index === action.choice);
-        if (view.lastTurn && (action.type === 'rest' || option?.turns || (action.type === 'enter' &&
-            !view.doors.find(door => door.id === action.door)?.boss))) {
+        if (view.lastTurn && (action.type === 'rest' || option?.turns)) {
           if (!window.confirm('This is the final exploration turn. The boss begins after this action. Continue?')) return;
           action.confirm = true;
         }
         await playAction(action);
-        if (['move', 'enter', 'next-act', 'interact', 'item'].includes(action.type)) centerMap = true;
+        if (['move', 'next-act', 'interact', 'item'].includes(action.type)) centerMap = true;
         if (action.type === 'move' || action.type === 'resolve' || action.type === 'interact') focus = 'inspect';
         break;
       }
     }
   } catch (error) { notice = error.message; }
   render({focus, centerMap});
+  if (type === 'scout' && !scouting) {
+    const room = view.doors.find(door => door.id === value)?.to;
+    const target = root.querySelector('.map-room[data-room="' + room + '"] .room-label');
+    target?.scrollIntoView({block:'nearest', inline:'nearest'});
+    target?.focus({preventScroll:true});
+  }
 });
+window.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && scouting) {
+    scouting = false;
+    render();
+  }
+});
+
 window.addEventListener('storage', event => {
   if (event.key !== storageKeys.run) return;
   ({run, profile, revision} = loadExperiment(localStorage));
   selection = null;
+  scouting = false;
   if (screen === 'game' && !run) screen = 'catalogue';
   render();
 });

@@ -12,6 +12,7 @@ The comparison baseline uses the West Wing and the `first-bell` content seed, Ma
 | Inside the Room | Six movement points and an interior grid | Which objects made positioning worth the extra steps? Where did the grid get in the way? |
 | Into the Unknown | Concealed exploration | Were decisions under concealment tense, arbitrary or predictable? Compare with Scouting and Fully Revealed. |
 | Search the School | Single encounter per room | Which individual decisions were lost when there was only one encounter to resolve? |
+| Open Campus | No timer or bell | How far did you explore before taking the boss door? |
 | The Last Bell | Spreading pressure and visible adjacent rooms | Which visible opportunities made you risk another turn? Compare the same seed under Immediate, Finish up and Spreading. |
 | Descent | Three rotating wings with a curse draft after each of the first two bosses | Which curse changed your next decision? When did the longer route become more engaging or tiring? |
 | The Supply Table | Buy up to two exclusive consumables for special caches | Did a purchase change which rooms or locks you pursued? Which tool was still unused at the end? |
@@ -19,17 +20,19 @@ The comparison baseline uses the West Wing and the `first-bell` content seed, Ma
 
 ## Controls
 
-Tap a gold door icon to preview entry. A crown marks a boss entrance and a padlock marks a closed door. In Scouting mode, **Scout** reveals the room without spending a turn. Into the Unknown hides the same information until you enter. The Last Bell reveals adjacent destinations, including their entrance encounters, as you explore.
+Tap a gold door icon to enter immediately. A crown marks a boss entrance and a padlock marks a closed door. To scout without entering, select the eye on the HUD, then an eligible door. Select the eye again or press Escape to cancel. Into the Unknown hides the same information until you enter. The Last Bell reveals adjacent destinations, including their entrance encounters, as you explore.
 
-Select a feature icon to see its rewards and requirements. Green icons have an available interaction. Peach icons need something. A small badge shows a tool or key. Select an item in the inventory to see where you can spend it and highlight those locations. The spending prompt also lists competing uses. Free movement lets you interact with any cleared room directly.
+Select a feature icon to see its rewards and requirements. Green icons have an available interaction. Peach icons need something. A small badge shows a tool or key. Select an item in the inventory to see where you can spend it and highlight those locations. Free movement lets you interact with any cleared room directly.
 
-Party Movement charges one point for each doorway crossed on a return trip. Inside the Room tracks each step to a door or feature, including paths around furniture. Select a destination to preview the cost and route, then confirm the move. A new room refreshes movement. **Refresh** buys more movement for one exploration turn.
+Party Movement charges one point for each doorway crossed on a return trip. Inside the Room tracks each step to a door or feature, including paths around furniture. Door badges show the movement cost to reach each threshold. Select a cleared room or feature to preview the route. Entering a new room refreshes movement. **Refresh** costs one exploration turn and is free in untimed runs.
 
 Pan with a drag, touch or arrow keys while the map is focused. Use the zoom buttons or pinch. The center button returns to the party. Open the upper-right menu for sound, relics, curses, sharing, restarts and the experiment list. Escape dismisses previews.
 
-The bell closes unexplored ordinary doors under Finish up. You can still revisit cleared rooms and use free interactions before choosing **Face the boss**. Spreading marks boss entrances with a warning. Immediate asks you to confirm the last exploration action and queues the boss after that room’s encounter.
+At the bell, **Finish up** and **Spreading** both offer **Face the boss** from anywhere, even with no movement left. Finish up closes unexplored ordinary doors but allows free interactions. Spreading converts more rooms to boss entrances as you keep exploring. **Immediate** starts the boss fight after the final encounter.
 
-**Copy Experiment Link** preserves the preset, settings, party, loadout, layout, seed and starting scouting bonus. **Restart Same Scenario** restores the original opening conditions. Restarts with purchased gear are practice replays, so you can reuse the same loadout while pausing progression. The stash starts at eight supplies. A cleared wing banks supplies and counts toward the permanent scouting charge at three wing clears. **Reset experiment progression** resets the stash and wing counter. When other settings leave fewer than three eligible curses, the draft can include Thin Walls, which adds one HP of encounter damage. The run summary counts missed features in visited rooms. Copy it when reporting a run and include any decision you would try differently.
+**Open Campus** has no timer. Explore until you choose to enter a crowned door. To play any other preset without a timer, choose **Tune → Expedition → Boss pressure → No timer**.
+
+**Copy Experiment Link** preserves the preset, settings, party, loadout, layout, seed and starting scouting bonus. **Restart Same Scenario** restores the original opening conditions. Restarts with purchased gear are practice replays, so you can reuse the same loadout while pausing progression. The stash starts at eight supplies. A cleared wing banks supplies and counts toward the permanent scouting charge at three wing clears. **Reset experiment progression** resets the stash and wing counter. When other settings leave fewer than three eligible curses, the draft can include Thin Walls, which adds one HP of encounter damage. Untimed drafts exclude Short Periods and can offer Bell Toll, which adds two HP of boss damage. The run summary counts missed features in visited rooms. Copy it when reporting a run and include any decision you would try differently.
 
 ## The Supply Table
 
@@ -51,13 +54,13 @@ node tools/playtest.mjs replay out/experiment-trace.json
 CHROME_BIN=/usr/bin/chromium PLAYWRIGHT_CORE=/path/to/playwright-core node test/experiments-browser.mjs
 ```
 
-Presets accept `tiles`, `floor`, `party`, `interior`, `unknown`, `search`, `bell`, `descent` and `supplies`. Use `--settings` with a JSON object to override rules. The CLI emits redacted player-visible state and a sequence number. Some example requests are:
+Presets accept `tiles`, `floor`, `party`, `interior`, `unknown`, `search`, `untimed`, `bell`, `descent` and `supplies`. Use `--settings` with a JSON object to override rules. The CLI emits redacted player-visible state and a sequence number. Some example requests are:
 
 ```jsonl
 {"op":"state"}
 {"op":"inspect","door":"lobby/e"}
 {"op":"act","seq":0,"action":{"type":"scout","door":"lobby/e"}}
-{"op":"act","seq":1,"action":{"type":"enter","door":"lobby/e","confirm":true}}
+{"op":"act","seq":1,"action":{"type":"enter","door":"lobby/e"}}
 {"op":"act","seq":2,"action":{"type":"resolve","choice":0}}
 ```
 

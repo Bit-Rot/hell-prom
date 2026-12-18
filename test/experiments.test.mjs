@@ -11,8 +11,8 @@ function expedition(settings, preset = 'tiles') {
 }
 const state = trial => inspectExpedition(trial.run);
 const act = (trial, type, args = {}) => Object.assign(trial, applyAction(trial.run, trial.profile, {type, ...args}));
-function enter(trial, door, choice = 0, confirm = true) {
-  act(trial, 'enter', {door, confirm});
+function enter(trial, door, choice = 0) {
+  act(trial, 'enter', {door});
   if (trial.run.pending.type === 'entrance') act(trial, 'resolve', {choice});
 }
 const visitFour = trial => {
@@ -187,14 +187,13 @@ test('hostile entrances gate single-use features, with item alternatives and exa
   assert.equal(state(single).rooms.find(room => room.current).features.length, 0);
 });
 
-test('immediate bell requires confirmation and waits for the last encounter', () => {
+test('immediate bell opens the last door directly and waits for the encounter', () => {
   const trial = expedition({turns:4, pressure:'immediate'});
   enter(trial, 'lobby/e');
   enter(trial, 'lobby/s');
   enter(trial, 'lobby/n');
   assert.equal(state(trial).lastTurn, true);
-  assert.throws(() => act(trial, 'enter', {door:'hall/e'}), /Confirm/);
-  act(trial, 'enter', {door:'hall/e', confirm:true});
+  act(trial, 'enter', {door:'hall/e'});
   assert.equal(state(trial).pending.type, 'entrance');
   act(trial, 'resolve', {choice:0});
   assert.equal(state(trial).pending.type, 'boss');
@@ -217,6 +216,37 @@ test('finish-up closes ordinary doors while allowing free interactions and direc
   act(trial, 'boss');
   act(trial, 'resolve-boss');
   assert.equal(trial.profile.stash, 10);
+});
+
+test('the deadline allows a direct boss fight even with no movement left', () => {
+  for (const pressure of ['finish', 'spreading']) {
+    const trial = expedition({turns:4, pressure, movement:'room'});
+    visitFour(trial);
+    act(trial, 'move', {room:'shop'});
+    assert.equal(state(trial).movement, 0);
+    assert.ok(state(trial).directBoss);
+    act(trial, 'boss');
+    act(trial, 'resolve-boss');
+    assert.equal(trial.run.status, 'cleared');
+  }
+});
+
+test('Open Campus ignores the turn allowance and lets the party reach a boss via its door', () => {
+  const trial = expedition({turns:4}, 'untimed');
+  visitFour(trial);
+  enter(trial, 'hall/s');
+  enter(trial, 'hall/n');
+  enter(trial, 'math/e');
+  const view = state(trial);
+  assert.equal(view.allowance, null);
+  assert.equal(view.turn, 0);
+  assert.equal(view.bell, false);
+  assert.equal(view.directBoss, false);
+  assert.ok(view.doors.every(door => !door.closed));
+  enter(trial, 'auditorium/e');
+  assert.equal(state(trial).pending.type, 'boss');
+  act(trial, 'resolve-boss');
+  assert.equal(trial.run.status, 'cleared');
 });
 
 test('spreading converts one reachable destination, then thirds, then all after three more turns', () => {
@@ -287,6 +317,29 @@ test('both curse drafts offer three effective choices in a concealed single-enco
   assert.deepEqual([...trial.run.draft].sort(), ['exhaustion', 'hunger', 'thinWalls']);
   act(trial, 'next-act', {curse:'thinWalls'});
   assert.equal(state(trial).bossDamage, 13);
+});
+
+test('untimed curse drafts retain three choices without shortening the clock', () => {
+  const trial = expedition({pressure:'untimed', knowledge:'concealed', contents:'single', map:'floor'}, 'descent');
+  enter(trial, 'lobby/e');
+  enter(trial, 'hall/ne');
+  enter(trial, 'auditorium/e');
+  act(trial, 'resolve-boss');
+  assert.equal(trial.run.draft.length, 3);
+  assert.ok(!trial.run.draft.includes('periods'));
+  act(trial, 'next-act', {curse:'hunger'});
+  enter(trial, 'lobby/w');
+  enter(trial, 'cafe/n');
+  enter(trial, 'science/e');
+  enter(trial, 'hall/nw');
+  enter(trial, 'auditorium/w');
+  act(trial, 'resolve-boss');
+  assert.deepEqual([...trial.run.draft].sort(), ['exhaustion', 'thinWalls', 'toll']);
+  const alternative = structuredClone(trial);
+  act(alternative, 'next-act', {curse:'exhaustion'});
+  act(trial, 'next-act', {curse:'toll'});
+  assert.equal(state(trial).bossDamage, state(alternative).bossDamage + 2);
+  assert.equal(state(trial).allowance, null);
 });
 
 test('death consequences, equipment, upgrades and practice replay use only experiment supplies', () => {
