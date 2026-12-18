@@ -187,6 +187,7 @@ h1 { font-size: clamp(30px, 5vw, 52px); line-height: 1.05; letter-spacing: -.024
 
 .main-menu .scene-panel { max-width: 430px; }
 .main-menu-actions { display: grid; gap: 10px; }
+.experiments-link { text-align: center; text-decoration: none; }
 .progression-screen .scene-panel { max-width: 570px; }
 .progression-list { display: grid; gap: 6px; }
 .progression-row, .stat-stepper { display: flex; align-items: center; gap: 8px; }

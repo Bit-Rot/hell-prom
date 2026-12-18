@@ -2,18 +2,20 @@ import {mkdir, mkdtemp, readFile, writeFile} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';
 import {createInterface} from 'node:readline';
 import {parseArgs} from 'node:util';
+import {ExperimentSession, replayExperiment} from './playtest-experiments.mjs';
 import {PlaySession, gameSpec} from './playtest-game.mjs';
 import {summarizeMetrics} from './playtest-metrics.mjs';
 import {replayEngine, sourceRevision} from './playtest-results.mjs';
 
 const help = `Usage: node tools/playtest.mjs <command>
   play --seed SEED [--party brock,felix] [--fixture FILE | --dialogue-fixture YAML] [--stats JSON] [--unlocks ID,ID] [--trace FILE] [--metrics FILE]
+  play --experiment PRESET --seed SEED [--party max,felix,riley] [--settings JSON] [--trace FILE] [--metrics FILE]
   metrics FILE [--out FILE]
   replay TRACE [--browser] [--viewport desktop|mobile] [--evidence DIR]
 See docs/playtest.md for the interactive protocol and fixtures.`;
 
 const commandOptions = {
-  play:['seed', 'party', 'fixture', 'dialogue-fixture', 'stats', 'unlocks', 'trace', 'metrics'],
+  play:['experiment', 'settings', 'seed', 'party', 'fixture', 'dialogue-fixture', 'stats', 'unlocks', 'trace', 'metrics'],
   metrics:['out'],
   replay:['browser', 'viewport', 'evidence'],
 };
@@ -67,12 +69,21 @@ async function play(options) {
   }
   const unlockIds = options.unlocks ? options.unlocks.split(',').map(id => id.trim()) : [];
   const party = options.party?.split(',').map(id => id.trim());
-  const spec = gameSpec(options.seed[0], settings(options.stats), fixture, unlockIds, party);
-  if (dialogueFile) {
-    const {readScene} = await import('./build-dialogue.mjs');
-    spec.dialogueFixture = await readScene(resolve(dialogueFile));
+  if (options.experiment && (fixture || dialogueFile || options.stats || options.unlocks)) {
+    throw new Error('Use --settings for experiment rules. Campaign fixtures and progression apply to campaign play.');
   }
-  const session = new PlaySession(spec, sourceRevision(), !!options.metrics);
+  if (!options.experiment && options.settings) throw new Error('--settings requires --experiment');
+  const session = options.experiment ? new ExperimentSession(options.experiment, {
+    ...settings(options.settings), seed:options.seed[0], ...(party ? {party} : {}),
+  }, sourceRevision()) : new PlaySession(await campaignSpec(), sourceRevision(), !!options.metrics);
+  async function campaignSpec() {
+    const spec = gameSpec(options.seed[0], settings(options.stats), fixture, unlockIds, party);
+    if (dialogueFile) {
+      const {readScene} = await import('./build-dialogue.mjs');
+      spec.dialogueFixture = await readScene(resolve(dialogueFile));
+    }
+    return spec;
+  }
   const input = createInterface({input:process.stdin, crlfDelay:Infinity});
   emit(session.state());
   try {
@@ -135,7 +146,10 @@ async function main() {
   }
   const trace = await parseJson(positionals[0]);
   let result;
-  if (values.browser) {
+  if (trace.kind === 'experiment') {
+    if (values.browser) throw new Error('Use test/experiments-browser.mjs for experiment browser coverage.');
+    result = replayExperiment(trace);
+  } else if (values.browser) {
     const {replayBrowser} = await import('./playtest-browser.mjs');
     result = await replayBrowser(trace, {
       viewport:values.viewport ?? 'desktop',

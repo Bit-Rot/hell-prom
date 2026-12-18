@@ -1,0 +1,47 @@
+import {isDeepStrictEqual} from 'node:util';
+import {presets} from '../experiments/config.mjs';
+import {applyAction, createExpedition, inspectExpedition} from '../experiments/engine.mjs';
+
+export class ExperimentSession {
+  serial = 0;
+  attempt = null;
+  constructor(preset, settings, revision) {
+    if (!Object.hasOwn(presets, preset) || preset === 'art') throw new Error('Choose a playable experiment preset.');
+    ({run:this.run, profile:this.profile} = createExpedition(preset, settings));
+    this.trace = {kind:'experiment', version:1, revision, preset, settings:this.run.settings, steps:[]};
+  }
+  state() { return {seq:this.serial, ...inspectExpedition(this.run), profile:{...this.profile}}; }
+  inspect(request) {
+    const state = this.state();
+    if (request.door) {
+      const target = state.doors.find(door => door.id === request.door);
+      if (!target) throw new Error('Choose a visible doorway.');
+      return {door:target, room:state.rooms.find(room => room.id === target.to)};
+    }
+    const target = state.rooms.find(room => room.id === (request.room ?? state.current));
+    if (!target) throw new Error('Choose a visible room.');
+    return target;
+  }
+  act(action, seq) {
+    if (seq !== undefined && seq !== this.serial) return {error:'stale-action', seq:this.serial};
+    try {
+      ({run:this.run, profile:this.profile} = applyAction(this.run, this.profile, action));
+    } catch (error) {
+      return {error:'unavailable-action', message:error.message, seq:this.serial};
+    }
+    this.serial += 1;
+    const state = this.state();
+    this.trace.steps.push({action, state});
+    return state;
+  }
+  result(failure) { return {status:this.run.status, failure, ...this.run.metrics, curses:this.run.curses}; }
+  metricsRecord(result) { return {kind:'experiment', revision:this.trace.revision, settings:this.run.settings, result}; }
+}
+
+export function replayExperiment(trace) {
+  const session = new ExperimentSession(trace.preset, trace.settings, trace.revision);
+  for (const step of trace.steps) {
+    if (!isDeepStrictEqual(session.act(step.action, session.serial), step.state)) return {ok:false, step:session.serial};
+  }
+  return {ok:true, steps:session.serial, result:session.result()};
+}

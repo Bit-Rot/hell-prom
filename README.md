@@ -12,6 +12,10 @@ Serve this directory with any static HTTP server. For example, use
 
 The game opens on the **Main Menu**. Select **New Game** to choose 2–5 characters. You can change your selection until you press **Start Run**. Select **Continue** to resume the active run. Saves are stored in this browser and survive reloading. On first launch, Hell-Prom can copy Ember Lite progression settings. Campaign saves are separate, and existing Hell-Prom party runs can continue. Return to the main menu from the in-run menu or combat rewards. **Abandon Run** clears the active run after confirmation. **Achievements** is currently empty.
 
+## Exploration experiments
+
+Choose **Experiments** from the main menu to play a school wing with adjustable traversal, scouting, and boss rules. The [experiment guide](docs/experiments.md) describes the presets and the direct CLI workflow.
+
 ## Dialogue
 
 The full party opens with a roll call. Smaller parties get a short narrated opening.

@@ -1,0 +1,195 @@
+const reward = (label, effects, requirement, turns) => ({label, effects, requirement, turns});
+const object = (id, name, at, ...options) => ({id, name, at, options});
+const supplies = amount => ({supplies: amount});
+const take = (item, amount = 1) => ({item, amount});
+const resource = (...items) => ({items});
+const check = (character, trait) => ({character, trait});
+const drawer = object('drawer', 'Desk drawer', [1, 1], reward('Search the drawer', supplies(1)));
+const locker = object('locker', 'Hall locker', [3, 3], reward('Open the locker', supplies(3), resource('brass', 'lockpick')));
+const battery = object('battery', 'Flashlight batteries', [1, 3], reward('Collect the batteries', {scout: 1, scoutingReward: true}));
+
+export const emergencyCabinet = object('emergency', 'Emergency cabinet', [3, 3],
+  reward('Open the cabinet', supplies(2), resource('staff', 'lockpick')));
+
+export const rooms = {
+  lobby: {name: 'Main Lobby', entrance: 'safe', shape: 'wide', features: []},
+  hall: {name: 'Hallway', entrance: 'safe', shape: 'cross', features: [
+    object('lost', 'Lost property', [1, 1], reward('Check the box', take('brass'))),
+  ]},
+  cafe: {name: 'Cafeteria', entrance: 'fight', shape: 'large', features: [
+    object('pump', 'Water pump', [3, 1], reward('Power the pump', supplies(4), resource('fuse'))),
+    object('cupboard', 'Supply cupboard', [1, 3], reward('Open the cupboard', supplies(2))),
+  ]},
+  nurse: {name: 'Nurse’s Office', entrance: 'healing', shape: 'small', features: [
+    object('medicine', 'Medical cabinet', [3, 1], reward('Take a first-aid kit', take('aid')),
+      reward('Treat the party', {heal: 8})),
+  ]},
+  auditorium: {name: 'Auditorium', entrance: 'elite', shape: 'large', features: [
+    object('case', 'Equipment case', [1, 1], reward('Open the case', supplies(5), resource('staff', 'lockpick'))),
+    object('backstage', 'Backstage entrance', [3, 1], reward('Unbolt backstage passage', {shortcut: true}, resource('scrap', 'toolkit'))),
+  ]},
+  shop: {name: 'Woodshop', entrance: 'safe', shape: 'wide', features: [
+    object('bench', 'Work bench', [1, 1], reward('Salvage scrap', take('scrap', 2))),
+    object('tools', 'Broken tool chest', [3, 1], reward('Repair the hinge', take('toolkit'), resource('scrap', 'toolkit'))),
+  ]},
+  library: {name: 'Library', entrance: 'mystery', shape: 'large', mystery: [
+    reward('Read the evacuation manual', supplies(2)), reward('Pocket the staff key', take('staff')),
+    reward('Decode the hidden map', {adjacent: true}, check('felix', 'analytical')),
+  ], features: [
+    object('research', 'Reference shelves', [1, 1], reward('Read the floor plans', {adjacent: true}, null, 1)),
+    object('hidden', 'Hidden locker', [1, 3], reward('Open the locker', supplies(4), resource('brass', 'lockpick'))),
+  ]},
+  security: {name: 'Security Office', entrance: 'fight', shape: 'small', features: [
+    object('cameras', 'Security cameras', [3, 1], reward('Power the cameras', {adjacent: true}, resource('fuse')),
+      reward('Patch Felix’s camera feed', {adjacent: true}, check('felix', 'analytical'))),
+  ]},
+  pool: {name: 'Swimming Pool', entrance: 'mystery', shape: 'large', mystery: [
+    reward('Fish out a maintenance fuse', take('fuse')), reward('Search the bleachers', supplies(2)),
+  ], features: [
+    object('drain', 'Pump controls', [1, 1], reward('Drain the service passage', {shortcut: true}, resource('fuse')),
+      reward('Turn the manual valve', {shortcut: true}, check('brock', 'strong'))),
+  ]},
+  math: {name: 'Math Classroom', entrance: ['safe', 'fight'], shape: 'wide', features: [drawer, locker]},
+  science: {name: 'Science Lab', entrance: ['safe', 'mystery'], shape: 'wide', mystery: [
+    reward('Take a spare fuse', take('fuse')), reward('Collect sealed materials', supplies(2)),
+    reward('Read Candice’s notes', {scout: 2}, check('candice', 'analytical')),
+  ], features: [object('fuse', 'Parts tray', [1, 1], reward('Collect a fuse', take('fuse'))), battery]},
+  english: {name: 'English Classroom', entrance: ['safe', 'fight'], shape: 'small', features: [
+    drawer, object('journal', 'Abandoned journal', [3, 1], reward('Recover the spare key', take('brass')),
+      reward('Follow Riley’s lead', supplies(4), check('riley', 'resourceful'))),
+  ]},
+  art: {name: 'Art Classroom', entrance: ['safe', 'fight'], shape: 'wide', features: [drawer, battery]},
+  music: {name: 'Music Classroom', entrance: 'mystery', shape: 'wide', mystery: [
+    reward('Search the instrument cases', supplies(2)), reward('Take the spare batteries', {scout: 1, scoutingReward: true}),
+  ], features: [locker]},
+  gym: {name: 'Gymnasium', entrance: 'elite', shape: 'large', features: [
+    object('bleachers', 'Retractable bleachers', [3, 1], reward('Shift the bleachers', supplies(4), check('max', 'strong')),
+      reward('Lift with a tool kit', supplies(4), resource('toolkit'))),
+  ]},
+  courtyard: {name: 'Courtyard', entrance: 'safe', shape: 'outdoor', features: [
+    object('shed', 'Groundskeeper shed', [1, 1], reward('Take maintenance scrap', take('scrap'))),
+  ]},
+  council: {name: 'Student Council Room', entrance: 'safe', shape: 'small', features: [
+    object('file', 'Filing cabinet', [1, 1], reward('Look for the staff key', take('staff'))), battery,
+  ]},
+  utility: {name: 'Utility Closet', entrance: 'safe', shape: 'small', features: [
+    object('box', 'Breaker box', [3, 1], reward('Pull a spare fuse', take('fuse'))),
+  ]},
+  bell: {name: 'Bell Tower', entrance: 'boss', shape: 'small', features: []},
+};
+
+export const directions = {
+  n: {name: 'North', delta: [0, -1], cell: [2, 0], opposite: 's'},
+  e: {name: 'East', delta: [1, 0], cell: [4, 2], opposite: 'w'},
+  s: {name: 'South', delta: [0, 1], cell: [2, 4], opposite: 'n'},
+  w: {name: 'West', delta: [-1, 0], cell: [0, 2], opposite: 'e'},
+};
+export const center = [2, 2];
+export const interiorSize = 5;
+
+// The perimeter and central crossing stay walkable. Furniture occupies the marked cells.
+export const shapes = {
+  wide: {size: [140, 78], blocked: [[3, 3]]},
+  small: {size: [96, 74], blocked: [[3, 3], [1, 3]]},
+  large: {size: [154, 114], blocked: []},
+  cross: {size: [146, 58], blocked: [[1, 3], [3, 3], [3, 1]]},
+  outdoor: {size: [144, 110], blocked: [[3, 3]]},
+};
+
+export const layouts = {
+  west: {
+    name: 'West Wing',
+    rows: [
+      ['nurse', 'math', 'auditorium', 'bell'],
+      ['lobby', 'hall', 'library', 'english'],
+      ['shop', 'cafe', 'security', 'science'],
+      [null, 'courtyard', 'utility', 'music'],
+    ],
+    walls: ['bell/english', 'library/security', 'shop/cafe', 'science/music'],
+    shortcuts: {'auditorium/library': 'backstage'},
+    columns: [149, 129, 181, 140], heights: [134, 102, 129, 104],
+  },
+  east: {
+    name: 'East Annex',
+    rows: [
+      ['bell', 'auditorium', 'music', 'council'],
+      ['library', 'science', 'hall', 'nurse'],
+      ['art', 'cafe', 'lobby', 'utility'],
+      [null, 'shop', 'english', 'security'],
+    ],
+    walls: ['bell/library', 'music/hall', 'nurse/utility', 'library/art', 'hall/lobby', 'shop/english'],
+    shortcuts: {'auditorium/science': 'backstage'},
+    columns: [147, 178, 134, 143], heights: [139, 113, 123, 112],
+  },
+  field: {
+    name: 'Field House',
+    rows: [
+      ['bell', 'gym', 'council', 'security'],
+      ['utility', 'pool', 'hall', 'nurse'],
+      ['shop', 'courtyard', 'lobby', 'science'],
+      ['art', 'math', 'cafe', null],
+    ],
+    walls: ['bell/utility', 'council/security', 'nurse/science', 'courtyard/math', 'lobby/cafe'],
+    shortcuts: {'pool/utility': 'drain'},
+    columns: [138, 178, 142, 147], heights: [133, 134, 112, 106],
+  },
+};
+
+const layoutIds = Object.keys(layouts);
+export const actLayout = (start, act) => layoutIds[(layoutIds.indexOf(start) + act) % layoutIds.length];
+export function hash(value) {
+  let result = 2166136261;
+  for (const character of value) result = Math.imul(result ^ character.codePointAt(0), 16777619);
+  return result >>> 0;
+}
+const prefixSum = (positions, index) => positions.slice(0, index).reduce((sum, length) => sum + length, 0);
+const pairValue = (records, a, b) => records[a + '/' + b] ?? records[b + '/' + a];
+
+export function makeSchool(layoutId, seed, act = 0, lockdown = false) {
+  const layout = layouts[layoutId];
+  const school = {};
+  layout.rows.forEach((row, y) => row.forEach((id, x) => {
+    if (!id) return;
+    const template = rooms[id];
+    const roll = hash([seed, act, layoutId, id].join('/'));
+    const entrance = Array.isArray(template.entrance) ? template.entrance[roll % template.entrance.length] : template.entrance;
+    const features = [...template.features];
+    if (lockdown && id !== 'lobby' && id !== 'bell' && (id === 'hall' || roll % 3 === 0) && !features.some(f => f.id === 'locker')) {
+      features.push(emergencyCabinet);
+    }
+    const shape = shapes[template.shape];
+    const roomCenter = [prefixSum(layout.columns, x) + layout.columns[x] / 2,
+      prefixSum(layout.heights, y) + layout.heights[y] / 2];
+    const size = shape.size.map((length, axis) => Math.min(length, (axis ? layout.heights[y] : layout.columns[x]) - 14));
+    const rect = [...roomCenter.map((value, axis) => value - size[axis] / 2), ...size];
+    const exits = {};
+    for (const [dir, {delta: [dx, dy]}] of Object.entries(directions)) {
+      const to = layout.rows[y + dy]?.[x + dx];
+      if (!to || layout.walls.includes(id + '/' + to) || layout.walls.includes(to + '/' + id)) continue;
+      exits[dir] = {to, shortcut: pairValue(layout.shortcuts, id, to)};
+    }
+    const blocked = shape.blocked.filter(cell => !features.some(feature => sameCell(feature.at, cell)));
+    school[id] = {...template, id, entrance, features, blocked, tile: [x, y], rect, exits, roll};
+  }));
+  return school;
+}
+
+export const sameCell = (a, b) => a[0] === b[0] && a[1] === b[1];
+
+export function interiorPath(room, from, to) {
+  if (!to || to.length !== 2 || to.some(value => !Number.isInteger(value) || value < 0 || value >= interiorSize)) return null;
+  const queue = [[from]];
+  const seen = new Set([from.join()]);
+  for (const path of queue) {
+    const cell = path.at(-1);
+    if (sameCell(cell, to)) return path;
+    for (const {delta: [dx, dy]} of Object.values(directions)) {
+      const next = [cell[0] + dx, cell[1] + dy];
+      if (next.some(value => value < 0 || value >= interiorSize) || seen.has(next.join()) ||
+          room.blocked.some(blocked => sameCell(blocked, next))) continue;
+      seen.add(next.join());
+      queue.push([...path, next]);
+    }
+  }
+  return null;
+}

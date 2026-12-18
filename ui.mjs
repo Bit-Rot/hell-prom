@@ -660,6 +660,7 @@ function roomView(phase,animate) {
         button(activeRun ? 'Continue' : 'New Game',activeRun ? 'continue-run' : 'new-game','','button primary') +
         button('Abandon Run','abandon-run','','button',!activeRun) +
         button('Progression','progression','','button',!!activeRun) +
+        '<a class="button experiments-link" href="./experiments.html">Experiments</a>' +
         button('Achievements','achievements') + '</div>','','main-menu');
     case 'progression': return progressionView();
     case 'achievements': return screen('Achievements','',button('Back','main-menu','back'),'main-menu');

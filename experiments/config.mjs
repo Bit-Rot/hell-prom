@@ -1,0 +1,121 @@
+import {normalizeParty, playableCharacters} from '../roster.mjs';
+
+export const defaultParty = ['max', 'felix', 'riley'];
+export const traits = {
+  brock: ['hearty', 'strong'], candice: ['composed', 'analytical'], max: ['resourceful', 'strong'],
+  felix: ['analytical', 'curious'], riley: ['empathetic', 'resourceful'],
+};
+export const partyTraits = party => [...new Set(party.flatMap(id => [playableCharacters[id].traitTag, ...traits[id]]))];
+export const acts = ['The School', 'The Breach', 'Descent'];
+export const rules = {
+  hp: 32, actDamage: 2, recovery: 12, roomMoves: 3, interiorMoves: 6,
+  initialStash: 8, unlockWings: 3, equipmentSlots: 2,
+};
+export const encounters = {
+  safe: {name: 'Safe'},
+  fight: {name: 'Standard fight', damage: 4, supplies: 2},
+  elite: {name: 'Elite', damage: 8, supplies: 4, relic: true},
+  healing: {name: 'Healing', heal: 8},
+  mystery: {name: 'Mystery'},
+  boss: {name: 'Boss', damage: 8},
+};
+export const items = {
+  film: {name: 'Camera film', price: 3, effect: 'Gain two scouting charges', charges: 2},
+  lockpick: {name: 'Lockpick', price: 3, effect: 'Open one ordinary lock'},
+  fuse: {name: 'Fuse', price: 4, effect: 'Power one device'},
+  aid: {name: 'First-aid kit', price: 5, effect: 'Restore eight HP', heal: 8},
+  toolkit: {name: 'Tool kit', price: 5, effect: 'Substitute for one scrap or repair requirement'},
+  scrap: {name: 'Scrap'}, brass: {name: 'Brass key'}, staff: {name: 'Staff key'},
+  battery: {name: 'Flashlight batteries'},
+};
+export const relics = {
+  sneakers: {name: 'Track spikes', movement: 1, description: '+1 movement per turn'},
+  thermos: {name: 'Enamel thermos', healing: 2, description: '+2 HP each time you heal'},
+  lens: {name: 'Prism lens', scouting: 1, description: '+1 scouting charge when found and at each new act'},
+  pouch: {name: 'Tool belt', supplies: 1, description: '+1 supply per supply reward'},
+  badge: {name: 'Hall monitor badge', armor: 1, description: 'Reduce each encounter’s damage by 1'},
+};
+export const curses = {
+  blackout: {name: 'Blackout', description: 'Each scouting action spends one additional charge.', scoutingCost: 1,
+    eligible: s => s.knowledge === 'scouting'},
+  exhaustion: {name: 'Exhaustion', description: 'Maximum HP falls by four.', maxHp: -4},
+  lockdown: {name: 'Lockdown', description: 'Selected rooms gain an optional locked emergency cabinet.',
+    eligible: s => s.contents === 'multiple'},
+  hunger: {name: 'Hunger', description: 'Recover three fewer HP whenever you heal.', healing: -3},
+  periods: {name: 'Short Periods', description: 'Spend one fewer exploration turn in each remaining act.', turns: -1},
+  fog: {name: 'Heavy Fog', description: 'Rewards stay hidden until you enter a room, even when it’s revealed.',
+    eligible: s => s.knowledge !== 'concealed'},
+  thinWalls: {name: 'Thin Walls', description: 'Fights and bosses deal one additional HP of damage.', damage: 1, reserve: true},
+};
+
+export const baseline = {
+  map: 'tiles', movement: 'free', contents: 'multiple', knowledge: 'scouting', charges: 2,
+  scoutingRewards: 'normal', range: 'one', turns: 6, pressure: 'finish', characters: 'specific',
+  equipment: 'none', length: 'wing', modifiers: 'off', death: 'lose', layout: 'west', seed: 'first-bell',
+  party: defaultParty, loadout: [],
+};
+export const presets = {
+  tiles: ['Room Tiles', 'Does discovering equally sized rooms make exploration satisfying?', {}],
+  floor: ['Floor Plan', 'Do recognizable room shapes and spatial relationships improve navigation and immersion?', {map: 'floor'}],
+  party: ['Party Movement', 'Does tracking the party’s location make route planning more interesting?', {movement: 'room'}],
+  interior: ['Inside the Room', 'Does moving between individual features justify the additional interaction?', {movement: 'interior'}],
+  unknown: ['Into the Unknown', 'How much information should you have before opening a door?', {knowledge: 'concealed'}],
+  search: ['Search the School', 'Do rooms containing multiple opportunities improve on one-encounter rooms?', {contents: 'single'}],
+  bell: ['The Last Bell', 'Which form of boss pressure produces the best pacing?', {pressure: 'spreading'}],
+  descent: ['Descent', 'Do fresh maps, escalating costs and drafted curses sustain a longer expedition?', {length: 'three', modifiers: 'draft'}],
+  supplies: ['The Supply Table', 'Does bringing consumables into an expedition create interesting strategic decisions?', {equipment: 'purchase'}],
+  art: ['Art Studies', 'How can the two map representations support Hell Prom’s visual identity?'],
+};
+export const settingGroups = {
+  Traversal: {
+    map: ['Map representation', {tiles: 'Equal tiles', floor: 'Schematic floor plan'}],
+    movement: ['Movement', {free: 'Free', room: 'Room-to-room', interior: 'Within rooms'}],
+    contents: ['Room contents', {single: 'Single encounter', multiple: 'Multiple features'}],
+    characters: ['Character interactions', {off: 'Off', specific: 'Specific characters', traits: 'Traits'}],
+  },
+  Scouting: {
+    knowledge: ['Knowledge', {concealed: 'Concealed', scouting: 'Scouting', full: 'Fully revealed'}],
+    charges: ['Starting scouting charges', [0, 6]],
+    scoutingRewards: ['Scouting rewards', {off: 'Off', normal: 'Normal', frequent: 'Frequent'}],
+    range: ['Scouting range', {one: 'One room', adjacent: 'All adjacent rooms'}],
+  },
+  Expedition: {
+    turns: ['Exploration allowance', [4, 12]],
+    pressure: ['Boss pressure', {immediate: 'Immediate', finish: 'Finish up', spreading: 'Spreading'}],
+    length: ['Campaign length', {wing: 'One wing', three: 'Three acts'}],
+    modifiers: ['Supernatural modifiers', {off: 'Off', draft: 'Drafted curses'}],
+    layout: ['Scenario', {west: 'West Wing', east: 'East Annex', field: 'Field House'}],
+    seed: ['Content seed', null],
+  },
+  Supplies: {
+    equipment: ['Starting equipment', {none: 'None', free: 'Free selection', purchase: 'Purchase'}],
+    death: ['Death consequences', {keep: 'Keep supplies', lose: 'Lose unbanked supplies', half: 'Lose half'}],
+  },
+};
+
+export function presetSettings(preset) {
+  return {...baseline, ...(Object.hasOwn(presets, preset) ? presets[preset][2] : null),
+    party: [...defaultParty], loadout: []};
+}
+
+export function normalizeSettings(preset, input = {}) {
+  const settings = presetSettings(preset);
+  input ??= {};
+  for (const group of Object.values(settingGroups)) {
+    for (const [key, [, choices]] of Object.entries(group)) {
+      const value = input[key];
+      if (typeof value !== 'string' && typeof value !== 'number') continue;
+      if (Array.isArray(choices)) {
+        const number = Number(value);
+        if (String(value).trim() && Number.isInteger(number) && number >= choices[0] && number <= choices[1]) settings[key] = number;
+      } else if (typeof value === 'string' && (choices ? Object.hasOwn(choices, value) : value.trim())) {
+        settings[key] = choices ? value : value.trim().slice(0, 64);
+      }
+    }
+  }
+  try { settings.party = normalizeParty(input.party); } catch { /* Invalid shared parties use the preset. */ }
+  if (settings.equipment !== 'none' && Array.isArray(input.loadout)) {
+    settings.loadout = input.loadout.filter(id => Object.hasOwn(items, id) && items[id].price).slice(0, rules.equipmentSlots);
+  }
+  return settings;
+}
