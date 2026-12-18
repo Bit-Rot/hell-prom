@@ -1,4 +1,5 @@
 import {active, command, esc, portraits} from './view.mjs';
+import {roomPlan} from './room-plans.mjs';
 import {rooms} from './school.mjs';
 import {glyph} from './map-icons.mjs';
 
@@ -27,19 +28,20 @@ function isoRoom([id, x, y, width, depth], selected) {
     '%;width:' + 400 * scale / 7 + '%;clip-path:polygon(' +
     [[l, tl], [tx, ty], [right, tr], [right, br], [bx, bottom], [l, bl]]
       .map(([x, y]) => x / 4 + '% ' + y / 4 + '%').join(',') + ')';
-  return artTile(id, 'studies', style, selected, width + ' × ' + depth);
+  const image = '<img draggable="false" alt="" src="./experiments/studies/' + id + '.webp">';
+  return artTile(id, image, style, selected, width + ' × ' + depth);
 }
-function artTile(id, folder, style, selected, size) {
+function artTile(id, image, style, selected, size) {
   const label = rooms[id].name + ' · ' + size;
   return '<button type="button" class="art-tile" title="' + esc(label) + '" aria-label="' + esc(label) +
     '" data-do="art-room" data-value="' + id + '" style="' + style + '"' + active(selected === id) +
-    '><img draggable="false" alt="" src="./experiments/' + folder + '/' + id + '.webp"></button>';
+    '>' + image + '</button>';
 }
 
 export function artView(mode, selected, zoom) {
   const iso = mode === 'iso';
   const arrangement = iso ? plan.map(entry => isoRoom(entry, selected)).join('') :
-    squares.map(id => artTile(id, 'rooms', '', selected, '1 × 1')).join('');
+    squares.map(id => artTile(id, roomPlan(id), '', selected, '1 × 1')).join('');
   const focus = plan.find(([id]) => id === selected);
   const size = iso && focus ? focus[3] + ' × ' + focus[4] : '1 × 1';
   return '<main class="art-page"><div class="study-switch">' +

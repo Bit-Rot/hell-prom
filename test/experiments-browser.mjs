@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {Game, seededRandom} from '../game.mjs';
 import {encodeProfile, encodeRun, PROFILE_KEY, RUN_KEY} from '../run-storage.mjs';
+import {glyph} from '../experiments/map-icons.mjs';
 import {storageKeys} from '../experiments/storage.mjs';
 import {action, openHarness, phase} from '../tools/browser-harness.mjs';
 
@@ -53,6 +54,8 @@ try {
   assert.equal(await desktop.locator('.map-room').count(), 1);
   assert.equal(await desktop.locator('.map-room:has-text("Hallway")').count(), 0);
   const eastDoor = desktop.getByRole('button', {name:/East door from Main Lobby/});
+  const doorPath = glyph('door').match(/<path d="([^"]+)"/)[1];
+  assert.equal(await eastDoor.locator('path').getAttribute('d'), doorPath);
   await eastDoor.focus();
   await desktop.keyboard.press('Enter');
   await desktop.getByRole('heading', {name:'Unknown room'}).waitFor();
@@ -61,6 +64,7 @@ try {
   await desktop.locator('.context h2', {hasText:'Hallway'}).waitFor();
   assert.equal(await desktop.locator('.map-room.scouted').count(), 1);
   await button(desktop, 'Close').click();
+  assert.equal(await desktop.locator('.map-door.e path').getAttribute('d'), doorPath);
   const frame = await desktop.locator('.map-scroll').boundingBox();
   assert.equal(frame.width, 1280);
   assert.equal(frame.height, 720);
@@ -209,7 +213,11 @@ try {
   await artDesktop.goto(base + 'experiments.html?preset=art');
   for (const [mode, count, file] of [['Top-down tiles', 9, 'tiles'], ['Isometric rooms', 7, 'iso']]) {
     await button(artDesktop, mode).click();
-    await artDesktop.waitForFunction(() => [...document.querySelectorAll('.art-tile img')].every(img => img.naturalWidth > 0));
+    if (file === 'iso') {
+      await artDesktop.waitForFunction(() => [...document.querySelectorAll('.art-tile img')].every(img => img.naturalWidth > 0));
+    } else {
+      assert.equal(await artDesktop.locator('.art-tile .room-plan').count(), count);
+    }
     assert.equal(await artDesktop.locator('.art-tile').count(), count);
     await capture(artDesktop, 'study-' + file);
   }

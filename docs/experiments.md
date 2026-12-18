@@ -19,7 +19,7 @@ The comparison baseline uses the West Wing and the `first-bell` content seed, Ma
 
 ## Controls
 
-Tap a gold doorway to preview entry. In Scouting mode, **Scout** reveals the room without spending a turn. Into the Unknown hides the same information until you enter. The Last Bell reveals adjacent destinations, including their entrance encounters, as you explore.
+Tap a gold door icon to preview entry. A crown marks a boss entrance and a padlock marks a closed door. In Scouting mode, **Scout** reveals the room without spending a turn. Into the Unknown hides the same information until you enter. The Last Bell reveals adjacent destinations, including their entrance encounters, as you explore.
 
 Select a feature icon to see its rewards and requirements. Green icons have an available interaction. Peach icons need something. A small badge shows a tool or key. Select an item in the inventory to see where you can spend it and highlight those locations. The spending prompt also lists competing uses. Free movement lets you interact with any cleared room directly.
 
@@ -65,4 +65,4 @@ Other action types include `move` with a visible room ID and optional grid cell,
 
 ## Art Studies
 
-The overhead study joins nine individually selectable square tiles. The isometric study fits seven rooms onto a four-by-three grid. Select a room to check its footprint or zoom in to inspect the seams. Both are visual studies. The playable experiments use the overhead illustrations. [Art sources and assembly notes](../experiments/studies/prompts.md)
+The overhead study joins nine individually selectable square tiles. The isometric study fits seven rooms onto a four-by-three grid. Select a room to check its footprint or zoom in to inspect the seams. Both are visual studies. The playable experiments and top-down study share the same minimalist sepia room plans. [Art sources and assembly notes](../experiments/studies/prompts.md)

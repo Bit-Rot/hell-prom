@@ -19,15 +19,25 @@
 .act-3 .map-paper { background-color: #360f23; }
 .game::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 12vmin #05071299; }
 .map-plan { position: relative; filter: drop-shadow(0 12px 14px #05081799); }
-.map-room { position: absolute; background: #191e31; box-shadow: inset 0 0 0 1px #756987; }
-.map-room::before { content: ''; position: absolute; inset: 2px; background: var(--room) center / 112% 112% no-repeat; }
-.map-room::after { content: ''; position: absolute; inset: 0; pointer-events: none;
-  box-shadow: inset 0 0 0 3px #121729, inset 0 0 0 5px #434659; }
-.map-room.scouted::before { opacity: .55; filter: saturate(.65); }
-.map-room.scouted { outline: 1px dashed #9ccfe4; outline-offset: -3px; }
-.map-room.boss-room { outline: 3px solid #ff614e; outline-offset: -3px; }
-.map-room.current { outline: 2px solid var(--gold); outline-offset: -2px; }
-.floor .map-room.hallway::before { background-size: 112% auto; }
+.map-room, .art-stage.overhead .art-tile {
+  position: relative;
+  background: #eeddbb;
+  border: 3px solid #483929;
+  box-shadow: inset 0 0 0 2px #cdb58c;
+}
+.map-room { position: absolute; }
+.room-plan {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  color: #a78b62; fill: #ddc79f;
+}
+.map-room.scouted { background: #c5ae8b; box-shadow: inset 0 0 0 2px #ab926c; }
+.scouted .room-plan { color: #9a805a; fill: #bda17b; }
+.map-room.current { border-color: #ffce6a; box-shadow: inset 0 0 0 2px #75502d; }
+.map-room.boss-room { border-color: #9f3929; background: #d6ab8b; }
+.art-stage.overhead .art-tile:is(:focus-visible, :hover, [aria-pressed="true"]) {
+  background: #fff0cf; border-color: #f9bd5b;
+}
+.art-stage.overhead .room-plan { color: #82633f; fill: #d8bf91; }
 .path-dot { position: absolute; transform: translate(-50%, -50%); z-index: 2; background: #fff7aa; border: 2px solid #472737;
   box-shadow: 0 0 10px #ffcb54; width: 13px; height: 13px; border-radius: 50%; pointer-events: none; }
 .game .room-label, .game .room-label:hover:not(:disabled) {
@@ -35,13 +45,15 @@
   display: flex; align-items: center; justify-content: center; color: white;
 }
 .room-label strong, .encounter-tag {
-  position: absolute; padding: 3px 7px; background: #0c1020eb; color: #fff4d7; border-radius: 4px;
-  font: 700 clamp(10px, calc(11px * var(--scale)), 16px)/1.1 system-ui; box-shadow: 0 2px 4px #0006; text-wrap: balance;
+  position: absolute; padding: 3px 6px; border-radius: 4px; text-wrap: balance;
+  font: 750 clamp(11px, calc(11px * var(--scale)), 16px)/1.12 system-ui;
 }
-.room-label strong { bottom: 7%; max-width: 92%; }
-.encounter-tag { top: 30%; color: var(--gold); display: flex; align-items: center; gap: 5px; }
-.south-exit .room-label strong { bottom: 20px; }
-.room-label:hover strong { outline: 1px solid var(--gold); }
+.room-label strong { bottom: 6%; max-width: 97%; color: #362714; background: #eeddbb; }
+.scouted .room-label strong { background: #c5ae8b; color: #271b10; }
+.boss-room .room-label strong { background: #d6ab8b; }
+.encounter-tag { top: 30%; background: #211f2b; color: #ffdf93; display: flex; align-items: center; gap: 4px; }
+.south-exit .room-label strong { bottom: 18px; }
+.room-label:hover strong { background: #fff7df; }
 .inside .current .room-label { z-index: 2; pointer-events: none; }
 .inside .current .room-label strong { pointer-events: auto; }
 .game .map-door, .game .feature-pin, .party-token, .passage, .walk-cell, .obstacle {
@@ -62,7 +74,11 @@
 .game .feature-pin.dim { opacity: .45; }
 .game .feature-pin.matched { box-shadow: 0 0 0 4px #fff1a0, 0 0 22px #ffdb63; }
 .game .map-door { background: #ffc864; color: #291a28; border: 2px solid #301d35; z-index: 5; border-radius: 10px; }
-.game .map-door .glyph { stroke-width: 2.5; }
+.game .map-door .glyph { width: 25px; height: 25px; stroke-width: 2.1; }
+.game .map-door .glyph + .glyph {
+  position: absolute; top: -9px; right: -9px; padding: 2px; width: 20px; height: 20px;
+  border-radius: 50%; background: inherit; border: 1px solid currentColor;
+}
 .game .map-door.closed { background: #383547; color: #b5b0bb; }
 .game .boss-door { color: white; background: #a8263d; border-color: #ff9271; }
 .game .map-door:hover, .game .feature-pin:hover { background: #fff0ab; color: #281438; }
@@ -70,10 +86,10 @@
 .passage.e, .passage.w { width: 8px; height: 24px; }
 .passage.locked { width: 28px; height: 28px; color: #ffe5b2; background: #431f28; }
 .game .walk-cell, .game .obstacle {
-  width: 20%; height: 20%; min-height: 0; background: #1a142925; border-radius: 0; border: 1px solid #f0e5cb36;
+  width: 20%; height: 20%; min-height: 0; background: transparent; border-radius: 0; border: 1px solid #78593632;
 }
 .game .walk-cell:hover:not(:disabled) { background: #ffc86957; }
-.game .obstacle { background: repeating-linear-gradient(45deg, #1a122e88 0 4px, #29112244 4px 8px); }
+.game .obstacle { background: repeating-linear-gradient(45deg, #87663b55 0 3px, #87663b15 3px 7px); }
 .party-token { z-index: 4; pointer-events: none; width: 35px; height: 35px; outline: 2px solid #171120; background: #332440; }
 .party-token img { border-radius: 50%; width: 100%; height: 100%; object-fit: cover; }
 .party-token::after { content: ''; border: 6px solid transparent; border-top-color: var(--gold); position: absolute; top: 100%; }

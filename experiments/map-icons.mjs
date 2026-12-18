@@ -1,6 +1,7 @@
 import {icon} from '../icons.mjs';
 
 const marks = {
+  door: 'M2 21h20M5 21V3h14v18M5 3l10 3v15L5 19M12 13h-.5',
   scout: 'M2 12Q12 -2 22 12Q12 26 2 12ZM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
   supplies: 'M3 7h18v13H3zM7 7V4h10v3M3 12h18m-12-2v5m6-5v5',
   bell: 'M4 17h16l-2-3V9a6 6 0 0 0-12 0v5zM10 20q2 3 4 0M12 2v1',

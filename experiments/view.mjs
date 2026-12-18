@@ -1,4 +1,5 @@
 import {playableCharacters} from '../roster.mjs';
+import {roomPlan} from './room-plans.mjs';
 import {thresholds} from './school.mjs';
 import {featureIcon, glyph, itemIcon} from './map-icons.mjs';
 
@@ -52,8 +53,7 @@ const encounterMarks = {'Boss':'crown', 'Standard fight':'blade', 'Elite':'flame
 function roomArt(room, rect, view, highlight, southExit) {
   const [, , w, h] = rect;
   const visited = room.state === 'visited';
-  const imageId = room.id === 'english' ? 'math' : room.id;
-  const style = 'style="' + position(rect) + ';width:' + w + 'px;height:' + h + 'px;--room:url(../experiments/rooms/' + imageId + '.webp)"';
+  const style = 'style="' + position(rect) + ';width:' + w + 'px;height:' + h + 'px"';
   const buttons = [];
   const interior = view.settings.movement === 'interior';
   if (visited && interior && room.current) {
@@ -74,8 +74,8 @@ function roomArt(room, rect, view, highlight, southExit) {
   const {encounter} = room;
   const combat = !visited ? '<span class="encounter-tag">' + glyph(encounterMarks[encounter.name]) +
     (encounter.damage ? '−' + encounter.damage : esc(encounter.name)) + '</span>' : '';
-  return '<div class="map-room ' + room.state + (southExit ? ' south-exit' : '') + (room.id === 'hall' ? ' hallway' : '') + (room.current ? ' current' : '') + (room.boss ? ' boss-room' : '') +
-    '" data-room="' + room.id + '" ' + style + '>' +
+  return '<div class="map-room ' + room.state + (southExit ? ' south-exit' : '') + (room.current ? ' current' : '') + (room.boss ? ' boss-room' : '') +
+    '" data-room="' + room.id + '" ' + style + '>' + roomPlan(room.id) +
     iconButton(room.name + ', ' + (visited ? room.features.length + ' features' : encounter.name),
       'inspect-room', room.id, '<strong>' + esc(room.name) + '</strong>' + combat, 'room-label') + buttons.join('') + '</div>';
 }
@@ -103,9 +103,9 @@ export function schoolMap(view, zoom, highlight, selection) {
   const doors = view.doors.map(door => {
     const from = view.rooms.find(room => room.id === door.from).name;
     const label = thresholds[door.dir].name + ' door from ' + from + ' · ' + door.label + (door.closed ? ' · Closed' : '');
-    const badge = door.boss ? 'crown' : door.closed ? 'lock' : door.to ? 'door' : 'question';
+    const warning = door.boss ? glyph('crown') : door.closed ? glyph('lock') : '';
     const style = 'map-door ' + door.dir[0] + (door.boss ? ' boss-door' : door.closed ? ' closed' : '');
-    return iconButton(label, 'inspect-door', door.id, glyph(badge), style, false, at(threshold(door)));
+    return iconButton(label, 'inspect-door', door.id, glyph('door') + warning, style, false, at(threshold(door)));
   }).join('');
   const [kind, key] = selection ?? [];
   let route;

@@ -1,6 +1,8 @@
 # Room artwork
 
-The built-in image generation tool produced four sprite sheets. The overhead sheets share a style reference and split into eighteen 418-pixel square assets in [rooms](../rooms/). Both classroom types use the desk illustration. The playable floor plan stretches each illustration to its authored wall boundaries.
+The playable map and overhead study use [sepia floor plans](../room-plans.mjs). Each drawing shows furniture from directly above, leaving space for navigation and interaction icons.
+
+The original illustrated [overhead tiles](../rooms/) and isometric rooms came from four sprite sheets made with the built-in image generation tool. The overhead sheets shared a style reference and split into eighteen square assets.
 
 The isometric sheets use a consistent camera and separate room cutaways. Each selected drawing was cropped into a square WebP and registered to six measured corners. The study clips the background at those corners, projects each footprint onto a four-by-three floor grid, and draws from back to front. [Study layout](../art.mjs)
 
