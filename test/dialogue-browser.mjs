@@ -14,9 +14,15 @@ const evidence = process.env.DIALOGUE_EVIDENCE;
 const live = process.env.DIALOGUE_URL;
 if (evidence) await mkdir(evidence, {recursive:true});
 
+async function waitForArt(page) {
+  // Rapid transitions on Pages can cancel the preceding room's image requests.
+  if (live) await page.waitForFunction(() =>
+    [...document.querySelectorAll('#room img')].every(image => image.complete && image.naturalWidth));
+}
+
 async function campaign(browser, base, width, height, seed = routeSeed, party = playableIds) {
   const page = await browser.newPage({viewport:{width,height}, hasTouch:width < 600});
-  page.setDefaultTimeout(5000);
+  page.setDefaultTimeout(live ? 30000 : 5000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('response', response => {
@@ -37,7 +43,10 @@ async function campaign(browser, base, width, height, seed = routeSeed, party = 
     };
   });
 
-  const press = (name, value) => activate(page, action(page, name, value));
+  const press = async (name, value) => {
+    await activate(page, action(page, name, value));
+    if (!name.startsWith('dialogue-')) await waitForArt(page);
+  };
   const overlay = page.locator('#dialogue');
   const line = overlay.locator('.dialogue-line');
   const revealed = overlay.locator('.dialogue-line[data-revealed="true"]');
@@ -77,6 +86,7 @@ async function campaign(browser, base, width, height, seed = routeSeed, party = 
   }
   if (width < 600) await start.tap();
   else await start.press('Enter');
+  await waitForArt(page);
   return {page, press, overlay, line, revealed, audio, save, plot, beat, capture, errors};
 }
 
@@ -152,7 +162,7 @@ async function shipped(browser, base, width, height) {
     await action(page, 'explore', '-1,1').evaluate(button => button.click());
     assert.equal((await save()).map.turn, 0);
 
-    await next();
+    await revealDialogueLine(page);
     await revealed.waitFor();
     assert.equal(await overlay.locator('.is-focused').getAttribute('data-character'), 'brock');
     assert.equal(await overlay.locator('.is-speaker').getAttribute('data-character'), 'candice');
