@@ -59,20 +59,20 @@ export const rooms = {
       reward('Follow Riley’s lead', supplies(4), check('riley', 'resourceful'))),
   ]},
   art: {name: 'Art Classroom', entrance: ['safe', 'fight'], shape: 'wide', features: [drawer, battery]},
-  music: {name: 'Music Classroom', entrance: 'mystery', shape: 'wide', mystery: [
+  music: {name: 'Music Room', entrance: 'mystery', shape: 'wide', mystery: [
     reward('Search the instrument cases', supplies(2)), reward('Take the spare batteries', {scout: 1, scoutingReward: true}),
   ], features: [locker]},
   gym: {name: 'Gymnasium', entrance: 'elite', shape: 'large', features: [
     object('bleachers', 'Retractable bleachers', [3, 1], reward('Shift the bleachers', supplies(4), check('max', 'strong')),
       reward('Lift with a tool kit', supplies(4), resource('toolkit'))),
   ]},
-  courtyard: {name: 'Courtyard', entrance: 'safe', shape: 'outdoor', features: [
-    object('shed', 'Groundskeeper shed', [1, 1], reward('Take maintenance scrap', take('scrap'))),
+  courtyard: {name: 'Garden', entrance: 'safe', shape: 'outdoor', features: [
+    object('shed', 'Groundskeeping shed', [1, 1], reward('Take maintenance scrap', take('scrap'))),
   ]},
-  council: {name: 'Student Council Room', entrance: 'safe', shape: 'small', features: [
+  council: {name: 'Principal’s Office', entrance: 'safe', shape: 'small', features: [
     object('file', 'Filing cabinet', [1, 1], reward('Look for the staff key', take('staff'))), battery,
   ]},
-  utility: {name: 'Utility Closet', entrance: 'safe', shape: 'small', features: [
+  utility: {name: 'Custodian’s Closet', entrance: 'safe', shape: 'small', features: [
     object('box', 'Breaker box', [3, 1], reward('Pull a spare fuse', take('fuse'))),
   ]},
   bell: {name: 'Bell Tower', entrance: 'boss', shape: 'small', features: []},
