@@ -1,5 +1,6 @@
 import {playableCharacters} from '../roster.mjs';
-import {directions} from './school.mjs';
+import {thresholds} from './school.mjs';
+import {featureIcon, glyph, itemIcon} from './map-icons.mjs';
 
 export const esc = value => String(value ?? '').replace(/[&<>"']/g,
   char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char]));
@@ -16,114 +17,125 @@ export function portraits(party) {
   }).join('') + '</div>';
 }
 
-const tileRect = ([x, y]) => [x * 122, y * 122, 100, 100];
-function centerOf([x, y, w, h]) { return [x + w / 2, y + h / 2]; }
-function doorway([x, y, w, h], dir) {
-  return ({n: [x + w / 2, y], s: [x + w / 2, y + h], w: [x, y + h / 2], e: [x + w, y + h / 2]})[dir];
+
+export function iconButton(label, type, value, content, style = '', off = false, extra = '') {
+  return '<button type="button" class="' + style + '" data-do="' + type + '" data-value="' + esc(value) +
+    '" aria-label="' + esc(label) + '" title="' + esc(label) + '"' + disabled(off) + ' ' + extra + '>' + content + '</button>';
 }
+
+export function uses(feature, id) {
+  return feature.options.some(option => option.choices?.some(choice => choice.id === id));
+}
+
+function featurePin(room, feature, highlight, at) {
+  const resources = feature.options.flatMap(option => option.choices ?? []);
+  const requirement = resources.find(resource => resource.held) ?? resources[0];
+  const enabled = feature.options.some(option => option.allowed);
+  const matches = !highlight || uses(feature, highlight);
+  const style = ['feature-pin', enabled ? 'ready' : 'requires', !matches && 'dim',
+    highlight && matches && 'matched'].filter(Boolean).join(' ');
+  const title = [feature.name, room.name, resources.map(resource => resource.name + ' ×' + resource.held).join(' or '),
+    ...feature.options.map(option => option.effects)].filter(Boolean).join(' · ');
+  return iconButton(title, 'inspect-feature', room.id + '/' + feature.id, featureIcon(feature.id) +
+    (requirement ? '<i>' + itemIcon(requirement.id) + '</i>' : ''), style, false, at);
+}
+
 const position = ([x, y]) => 'left:' + x + 'px;top:' + y + 'px';
-const rectStyle = ([x, y, w, h]) => position([x, y]) + ';width:' + w + 'px;height:' + h + 'px';
-const lineStyle = (a, b) => rectStyle([Math.min(a[0], b[0]), Math.min(a[1], b[1]),
-  Math.max(3, Math.abs(a[0] - b[0])), Math.max(3, Math.abs(a[1] - b[1]))]);
-const roomFlag = room => room.boss ? 'Bell' : room.features.length ? room.features.length + (room.features.length === 1 ? ' feature' : ' features') :
-  room.state === 'scouted' ? 'Revealed' : 'Cleared';
+const cellCenter = ([x, y, w, h], [cx, cy]) => [x + w * (cx + .5) / 5, y + h * (cy + .5) / 5];
+const at = point => 'style="' + position(point) + '"';
+const tile = ([x, y]) => [x * 176, y * 176, 176, 176];
+function wall([x, y, w, h], dir, offset) {
+  return ({n:[x + w * offset, y], s:[x + w * offset, y + h], w:[x, y + h * offset], e:[x + w, y + h * offset]})[dir];
+}
+const encounterMarks = {'Boss':'crown', 'Standard fight':'blade', 'Elite':'flame', 'Mystery':'question', 'Healing':'heart', 'Safe':'check'};
 
-export function interiorGrid(view, selected, compact = false) {
-  if (!view.grid) return '';
-  const room = view.rooms.find(entry => entry.current);
-  const exits = view.doors.filter(door => door.from === room.id);
-  const connections = view.connections.filter(edge => edge.from === room.id || edge.to === room.id);
-  const preview = selected?.[0] === 'cell' ? view.grid.moves.find(move => move.cell.join() === selected[1])?.route?.cells :
-    selected?.[0] === 'feature' ? room.features.find(feature => feature.id === selected[1])?.route?.cells : null;
-  return '<div class="interior-grid' + (compact ? ' on-plan' : '') + '" aria-label="' + esc(room.name) + ' interior">' +
-    view.grid.moves.map(({cell, route}) => {
-      const key = cell.join();
-      const here = key === view.grid.cell.join();
-      const blocked = view.grid.blocked.some(square => square.join() === key);
-      const feature = room.features.find(entry => entry.at.join() === key);
-      const exit = exits.find(door => directions[door.dir].cell.join() === key);
-      const connection = connections.find(edge => {
-        const dir = edge.from === room.id ? edge.dir : directions[edge.dir].opposite;
-        return directions[dir].cell.join() === key;
-      });
-      const target = connection && (connection.from === room.id ? connection.to : connection.from);
-      const otherRoom = target && view.rooms.find(entry => entry.id === target);
-      const label = here ? 'Party' : feature ? feature.name : exit || connection ? 'Door' : blocked ? 'Furniture' : 'Floor';
-      const style = ['grid-cell', here && 'party-cell', blocked && 'blocked', feature && 'feature-cell',
-        (exit || connection) && 'exit-cell', preview?.some(point => point.join() === key) && 'route-cell'].filter(Boolean).join(' ');
-      const title = label + ', column ' + (cell[0] + 1) + ', row ' + (cell[1] + 1);
-      const text = here ? '●' : feature ? '◇' : exit || connection ? '▯' : blocked ? '▧' : '·';
-      if (blocked) return '<span class="' + style + '" title="' + esc(title) + '">' + text + '</span>';
-      if (exit) return command(text, 'inspect-door', exit.id, {style, extra: 'aria-label="' + esc(exit.label + ' · ' + directions[exit.dir].name) + '"'});
-      if (otherRoom && !connection.locked) return command(text, 'inspect-room', otherRoom.id, {style, extra: 'aria-label="' + esc('Door to ' + otherRoom.name) + '"'});
-      return command(text, feature ? 'inspect-feature' : 'inspect-cell', feature?.id ?? key, {
-        style, off: !route, extra: 'aria-label="' + esc(title) + '" title="' + esc(title) + '"',
-      });
-    }).join('') + '</div>';
+function roomArt(room, rect, view, highlight, southExit) {
+  const [, , w, h] = rect;
+  const visited = room.state === 'visited';
+  const imageId = room.id === 'english' ? 'math' : room.id;
+  const style = 'style="' + position(rect) + ';width:' + w + 'px;height:' + h + 'px;--room:url(../experiments/rooms/' + imageId + '.webp)"';
+  const buttons = [];
+  const interior = view.settings.movement === 'interior';
+  if (visited && interior && room.current) {
+    for (const move of view.grid.moves) {
+      const cell = move.cell;
+      if (room.features.some(feature => feature.at.join() === cell.join())) continue;
+      const pos = at(cellCenter([0, 0, w, h], cell));
+      buttons.push(move.route ? iconButton('Move to column ' + (cell[0] + 1) + ', row ' + (cell[1] + 1),
+        'inspect-cell', cell.join(), '', 'walk-cell', false, pos) : '<span class="obstacle" ' + pos + '></span>');
+    }
+  }
+  if (visited || highlight) {
+    for (const feature of room.features) {
+      if (!visited && !uses(feature, highlight)) continue;
+      buttons.push(featurePin(room, feature, highlight, at(cellCenter([0, 0, w, h], feature.at))));
+    }
+  }
+  const {encounter} = room;
+  const combat = !visited ? '<span class="encounter-tag">' + glyph(encounterMarks[encounter.name]) +
+    (encounter.damage ? '−' + encounter.damage : esc(encounter.name)) + '</span>' : '';
+  return '<div class="map-room ' + room.state + (southExit ? ' south-exit' : '') + (room.id === 'hall' ? ' hallway' : '') + (room.current ? ' current' : '') + (room.boss ? ' boss-room' : '') +
+    '" data-room="' + room.id + '" ' + style + '>' +
+    iconButton(room.name + ', ' + (visited ? room.features.length + ' features' : encounter.name),
+      'inspect-room', room.id, '<strong>' + esc(room.name) + '</strong>' + combat, 'room-label') + buttons.join('') + '</div>';
 }
 
-export function schoolMap(view, zoom, selected, local) {
+export function schoolMap(view, zoom, highlight, selection) {
   const tiles = view.settings.map === 'tiles';
-  const appendGrid = !tiles && view.grid && zoom >= 1.5;
-  const roomRects = Object.fromEntries(view.rooms.map(room => [room.id, tiles ? tileRect(room.tile) : room.rect]));
-  const squares = Object.values(roomRects);
-  const left = Math.min(...squares.map(rect => rect[0])) - 36;
-  const top = Math.min(...squares.map(rect => rect[1])) - 36;
-  const width = Math.max(...squares.map(([x, , w]) => x + w)) - left + 36;
-  const height = Math.max(...squares.map(([, y, , h]) => y + h)) - top + 36;
-  const translate = ([x, y]) => [(x - left) * zoom, (y - top) * zoom];
-  const scaled = ([x, y, w, h]) => [...translate([x, y]), w * zoom, h * zoom];
-
-  const [kind, id] = selected ?? [];
-  const selectedDoor = view.doors.find(door => kind === 'door' && door.id === id);
-  const selectedRoom = view.rooms.find(room => (kind === 'room' && id === room.id) || selectedDoor?.to === room.id);
-  const feature = view.rooms.find(room => room.current)?.features.find(entry => kind === 'feature' && entry.id === id);
-  const route = selectedDoor?.route ?? selectedRoom?.route ?? feature?.route;
-  const onPath = name => route?.rooms.includes(name);
-  const names = Object.fromEntries(view.rooms.map(room => [room.id, room.name]));
-  const followsRoute = (from, to) => route?.rooms.some((name, index) =>
-    name === names[from] && route.rooms[index + 1] === names[to]);
-  const lines = view.connections.filter(edge => edge.from in roomRects && edge.to in roomRects).map(edge => {
-    const a = translate(doorway(roomRects[edge.from], edge.dir));
-    const b = translate(doorway(roomRects[edge.to], directions[edge.dir].opposite));
-    return '<span aria-hidden="true" class="connector' + (edge.locked ? ' locked' : '') +
-      (followsRoute(edge.from, edge.to) || followsRoute(edge.to, edge.from) ? ' on-route' : '') + '" style="' + lineStyle(a, b) + '"></span>';
-  }).join('');
-
-  const rooms = view.rooms.map(room => {
-    const style = ['map-room', room.state, room.shape, room.current && 'current', room.boss && 'boss-room',
-      selectedRoom?.id === room.id && 'selected', onPath(room.name) && 'on-route'].filter(Boolean).join(' ');
-    const party = room.current && view.settings.movement !== 'free' ? '<span class="party-token" aria-hidden="true"></span>' : '';
-    const tools = room.features.some(feature => feature.options.some(option => option.choices?.some(choice => choice.held)));
-    const attributes = ' ' + active(selectedRoom?.id === room.id) + ' aria-label="' + esc(room.name + ', ' + roomFlag(room)) + '"';
-    return '<div class="' + style + '" style="' + rectStyle(scaled(roomRects[room.id])) + '">' +
-      '<button type="button" class="room-label" data-do="inspect-room" data-value="' + room.id + '"' + attributes + '>' +
-      '<strong>' + esc(room.name) + '</strong><small>' + esc(roomFlag(room)) + (tools ? ' · Tool ready' : '') + '</small>' +
-      (!appendGrid ? party : '') + '</button>' + (appendGrid && room.current ? interiorGrid(view, selected, true) : '') + '</div>';
-  }).join('');
-
+  const interior = view.settings.movement === 'interior';
+  const scale = zoom * (interior ? 1.48 : 1);
+  const rects = Object.fromEntries(view.rooms.map(room => [room.id, tiles ? tile(room.tile) : room.rect]));
+  const boxes = Object.values(rects);
+  const left = Math.min(...boxes.map(rect => rect[0]));
+  const top = Math.min(...boxes.map(rect => rect[1]));
+  const width = Math.max(...boxes.map(([x, , w]) => x + w)) - left;
+  const height = Math.max(...boxes.map(([, y, , h]) => y + h)) - top;
+  for (const [id, [x, y, w, h]] of Object.entries(rects)) {
+    rects[id] = [(x - left) * scale, (y - top) * scale, w * scale, h * scale];
+  }
+  const rooms = view.rooms.map(room => roomArt(room, rects[room.id], view, highlight,
+    view.doors.some(door => door.from === room.id && door.dir === 's'))).join('');
+  const threshold = door => wall(rects[door.from], door.dir[0], tiles ? .5 : door.offset);
+  const openings = view.connections.filter(edge => !view.doors.some(door => door.to &&
+    [edge.from, edge.to].includes(door.from) && [edge.from, edge.to].includes(door.to))).map(edge =>
+      '<span class="passage ' + edge.dir + (edge.locked ? ' locked' : '') + '" ' + at(threshold(edge)) + '>' +
+      (edge.locked ? glyph('lock') : '') + '</span>').join('');
   const doors = view.doors.map(door => {
-    const at = translate(doorway(roomRects[door.from], door.dir));
-    const flags = ['map-door', door.dir, door.boss && 'boss-door', door.closed && 'closed',
-      (door.id === selectedDoor?.id || door.to === selectedRoom?.id) && 'selected'].filter(Boolean).join(' ');
-    const from = view.rooms.find(room => room.id === door.from)?.name;
-    const label = directions[door.dir].name + ' door from ' + from + ' · ' + door.label + (door.closed ? ' · Closed' : '');
-    return command(door.boss ? '!' : door.closed ? '×' : '+', 'inspect-door', door.id, {
-      style: flags, extra: 'style="' + position(at) + '" aria-label="' + esc(label) + '" title="' + esc(label) + '"',
-    });
+    const from = view.rooms.find(room => room.id === door.from).name;
+    const label = thresholds[door.dir].name + ' door from ' + from + ' · ' + door.label + (door.closed ? ' · Closed' : '');
+    const badge = door.boss ? 'crown' : door.closed ? 'lock' : door.to ? 'door' : 'question';
+    const style = 'map-door ' + door.dir[0] + (door.boss ? ' boss-door' : door.closed ? ' closed' : '');
+    return iconButton(label, 'inspect-door', door.id, glyph(badge), style, false, at(threshold(door)));
   }).join('');
+  const [kind, key] = selection ?? [];
+  let route;
+  if (kind === 'feature') {
+    const [id, feature] = key.split('/');
+    route = view.rooms.find(room => room.id === id)?.features.find(entry => entry.id === feature)?.route;
+  } else if (kind === 'room') route = view.rooms.find(room => room.id === key)?.route;
+  else if (kind === 'cell') route = view.grid.moves.find(move => move.cell.join() === key)?.route;
+  else if (kind === 'door') route = view.doors.find(door => door.id === key)?.route;
+  const trail = route?.trail.slice(1).map(([room, cell]) =>
+    '<span class="path-dot" ' + at(cellCenter(rects[room], cell)) + '></span>').join('') ?? '';
+  const token = view.settings.movement === 'free' ? '' :
+    '<span class="party-token" aria-label="Party location" ' + at(cellCenter(rects[view.current], view.grid?.cell ?? [2, 2])) +
+    '><img alt="" src="./assets/party/' + view.settings.party[0] + '.webp"></span>';
+  return '<div class="map-scroll" role="region" tabindex="0" aria-label="School map. Arrow keys pan the map.">' +
+    '<div class="map-paper"><div class="map-plan ' + (tiles ? 'tiles' : 'floor') + (interior ? ' inside' : '') +
+    '" style="width:' + width * scale + 'px;height:' + height * scale + 'px;--scale:' + scale + '">' +
+    rooms + openings + doors + trail + token + '</div></div></div>';
+}
 
-  const frame = '<div class="map-scroll" tabindex="0" role="region" aria-label="School map. Use arrow keys to pan.">' +
-    '<div class="map-paper ' + (tiles ? 'tiles-paper' : 'floor-paper') + '"><div class="map-plan" style="width:' +
-    width * zoom + 'px;height:' + height * zoom + 'px">' + lines + rooms + doors + '</div></div></div>';
-  const current = view.rooms.find(room => room.current);
-  return '<section class="map-panel"><div class="map-tools"><div><h2>' + esc(view.layout) + '</h2><small>' +
-    (local ? esc(current.name) + ' interior' : tiles ? 'Room tile map' : 'Schematic floor plan') +
-    '</small></div><div class="map-controls">' +
-    (view.grid && tiles ? command(local ? 'School map' : 'Room grid', 'toggle-local', '', {extra: active(local)}) : '') +
-    (!local ? command('−', 'zoom', '-1', {off: zoom <= 0.65, extra:'aria-label="Zoom out"'}) +
-      command('+', 'zoom', '1', {off: zoom >= 2.6, extra:'aria-label="Zoom in"'}) +
-      command('Center', 'center', '', {extra:'aria-label="Recenter map"'}) : '') +
-    '</div></div>' + (local ? '<div class="local-room"><h3>' + esc(current.name) + '</h3>' +
-      interiorGrid(view, selected) + '<p>Choose a floor square, feature or doorway.</p></div>' : frame) + '</section>';
+// Use the same grid coordinates as the pathfinder. Each doorway crossing adds
+// a waypoint in the next room; turns around furniture stay visible in motion.
+export function animateParty(root, trail, interior) {
+  const token = root.querySelector('.party-token');
+  if (!token || !trail?.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const frames = trail.map(([id, cell]) => {
+    const room = root.querySelector('[data-room="' + id + '"]');
+    const point = cellCenter([room.offsetLeft, room.offsetTop, room.offsetWidth, room.offsetHeight],
+      interior ? cell : [2, 2]);
+    return {left:point[0] + 'px', top:point[1] + 'px'};
+  });
+  if (frames.length > 1) return token.animate(frames, {duration:(frames.length - 1) * (interior ? 135 : 240), easing:'ease-in-out'});
 }

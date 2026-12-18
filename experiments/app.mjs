@@ -2,7 +2,8 @@ import {playableCharacters, validPartySize} from '../roster.mjs';
 import {items, normalizeSettings, presetSettings, presets, rules, settingGroups} from './config.mjs';
 import {applyAction, createExpedition, inspectExpedition, newProfile} from './engine.mjs';
 import {loadExperiment, settingsFromUrl, shareUrl, storageKeys, storeExperiment, storeSettings} from './storage.mjs';
-import {active, command, disabled, esc, portraits, schoolMap} from './view.mjs';
+import {animateParty, command, disabled, esc, portraits, schoolMap} from './view.mjs';
+import {hud, findFeature, itemDetail, competingUses} from './hud.mjs';
 import {artView} from './art.mjs';
 
 const root = document.querySelector('#experiments');
@@ -14,10 +15,13 @@ let sharedBonus = shared?.startingScoutingBonus;
 let screen = shared ? preset === 'art' ? 'art' : 'prepare' : 'catalogue';
 let selection = null;
 let zoom = 1;
-let local = false;
-let artAxis = 'time';
-let artPick = 'tiles';
-let artFocus = true;
+let highlight = '';
+let beforeHighlight;
+let motion;
+let lastTrigger;
+let artMode = 'top';
+let artRoom = '';
+let artZoom = false;
 let notice = '';
 let copiedText = '';
 let view;
@@ -28,10 +32,10 @@ let openGroups = new Set();
 
 const btn = command;
 function header() {
+  if (screen === 'game') return '';
   return '<header class="site-bar"><a class="brand" href="./index.html">HELL PROM</a><div class="site-actions">' +
     (screen !== 'catalogue' ? btn('Experiments', 'catalogue') : '<a href="./index.html">Main Menu</a>') +
-    (run && screen !== 'game' ? btn('Resume expedition', 'resume', '', {style: 'accent'}) : '') +
-    (screen === 'game' ? btn(sound ? 'Sound on' : 'Sound off', 'sound', '', {extra: active(sound)}) : '') +
+    (run ? btn('Resume expedition', 'resume', '', {style: 'accent'}) : '') +
     '</div></header>';
 }
 
@@ -63,9 +67,11 @@ function price(loadout = settings.loadout) {
 }
 function loadoutView() {
   if (settings.equipment === 'none') return '';
-  return '<fieldset><legend>Starting equipment</legend><p>' + settings.loadout.length + ' / ' + rules.equipmentSlots +
+  const shopping = settings.equipment === 'purchase';
+  return '<fieldset><legend>' + (shopping ? 'Supply Table' : 'Starting equipment') + '</legend>' +
+    (shopping ? '<p>Buy up to two consumables. Each opens one special cache and can only be purchased here.</p>' : '') + '<p>' + settings.loadout.length + ' / ' + rules.equipmentSlots +
     ' slots' + (settings.equipment === 'purchase' ? ' · ' + price() + ' / ' + profile.stash + ' supplies' : '') + '</p>' +
-    '<div class="loadout">' + Object.entries(items).filter(([, item]) => item.price).map(([id, item]) => {
+    '<div class="loadout">' + Object.entries(items).filter(([id, item]) => item.price && (settings.loadout.includes(id) || Boolean(item.exclusive) === shopping)).map(([id, item]) => {
       const count = settings.loadout.filter(held => held === id).length;
       return '<div><strong>' + esc(item.name) + '</strong><small>' + esc(item.effect) +
         (settings.equipment === 'purchase' ? ' · ' + item.price + ' supplies' : '') + '</small><div class="actions">' +
@@ -122,15 +128,36 @@ async function start(restart = false) {
   screen = 'game';
 }
 
-function resetMap() { selection = null; zoom = 1; local = false; }
+function resetMap() {
+  selection = null;
+  highlight = '';
+  motion = null;
+  beforeHighlight = undefined;
+  const mobile = matchMedia('(max-width: 720px)').matches;
+  zoom = mobile ? 1 : 1.28;
+  if (run.settings.knowledge === 'full') {
+    zoom = boundedZoom(Math.min((innerWidth - 48) / 814, (innerHeight - 135) / 704));
+  } else if (run.settings.knowledge === 'adjacent' && !mobile) {
+    zoom = boundedZoom(Math.min(1.28, (innerHeight - 145) / 528));
+  }
+}
 
 async function playAction(action) {
   const before = view;
+  if (action.type === 'move') {
+    const target = before.rooms.find(room => room.id === action.room);
+    const selected = selection?.[0] === 'feature' && findFeature(before, selection[1]).feature;
+    const route = selected?.route ?? before.grid?.moves.find(move => move.cell.join() === action.cell?.join())?.route ?? target.route;
+    motion = route?.trail;
+  }
+  if (action.type === 'enter') motion = before.doors.find(door => door.id === action.door)?.route.trail;
   const result = applyAction(run, profile, action);
   await commit(result);
-  const preservePreview = ['scout', 'item'].includes(action.type) ||
+  const preservePreview = action.type === 'scout' ||
     (action.type === 'move' && selection?.[0] === 'feature');
   if (!preservePreview) selection = null;
+  if (action.type === 'enter' && !run.pending?.entrance && motion) motion = [...motion, [run.wing.room, run.wing.cell]];
+  if (action.type === 'interact' || action.type === 'item') setHighlight('');
   if (action.type === 'next-act') resetMap();
   const bell = (!before.bell && run.wing.turn >= before.allowance) || action.type === 'resolve-boss';
   feedback = bell ? 'bell' : run.hp < before.hp ? 'damage' :
@@ -159,7 +186,7 @@ function playTone(event) {
 }
 
 function routeText(route) {
-  if (!route) return '';
+  if (!route || !view.movementLimit) return '';
   return '<p class="route"><strong>' + route.cost + ' MP</strong> · ' + esc(route.rooms.join(' → ')) +
     (route.cost > view.movement ? '<br>Choose a nearer stop or spend a turn to refresh movement.' : '') + '</p>';
 }
@@ -171,16 +198,16 @@ function encounterText(encounter) {
 function actionButton(label, action, {style = '', off = false} = {}) {
   return btn(label, 'action', JSON.stringify(action), {style, off});
 }
-function choiceButtons(options, type, feature, inRange = true) {
+function choiceButtons(options, type, feature, inRange = true, room) {
   return '<div class="choice-list">' + options.map(option => {
     const requirements = option.choices?.map(choice => choice.name + ' (' + choice.held + ')').join(' or ') ||
       (option.needs ? playableCharacters[option.needs]?.name ?? option.needs : '');
     const details = [option.effects, option.turns && '+' + option.turns + ' turn', requirements && 'Needs ' + requirements].filter(Boolean).join(' · ');
-    const action = {type, feature, choice: option.index};
+    const action = {type, room, feature, choice: option.index};
     const buttons = option.choices ? option.choices.filter(choice => choice.held > 0).map(choice =>
-      actionButton('Use ' + choice.name, {...action, item:choice.id}, {off: !option.allowed || !inRange})) :
+      actionButton('Use ' + choice.name, {...action, item:choice.id}, {off: !option.allowed || !inRange, style:'accent'})).join('') :
       actionButton(option.label, action, {off: !option.allowed || !inRange, style: 'accent'});
-    return '<div class="choice"><strong>' + esc(option.label) + '</strong>' +
+    return '<div class="choice">' + (option.choices ? '<strong>' + esc(option.label) + '</strong>' : '') +
       (details ? '<small>' + esc(details) + '</small>' : '') + buttons + '</div>';
   }).join('') + '</div>';
 }
@@ -189,8 +216,8 @@ function roomDetail(room) {
   const move = !current && room.state === 'visited';
   const featureLabels = room.features.map(feature => {
     const use = feature.options.some(option => option.choices?.some(item => item.held > 0));
-    return current && !view.pending ?
-      btn(feature.name + (use ? ' · Tool ready' : ''), 'inspect-feature', feature.id) :
+    return room.state === 'visited' && !view.pending ?
+      btn(feature.name + (use ? ' · Tool ready' : ''), 'inspect-feature', room.id + '/' + feature.id) :
       '<div class="feature-preview"><strong>' + esc(feature.name) + '</strong>' +
         feature.options.map(option => '<small>' + esc([option.label, option.effects, option.choices?.map(choice => choice.name).join(' or '),
           option.needs && (playableCharacters[option.needs]?.name ?? option.needs), option.turns && '+' + option.turns + ' turn'].filter(Boolean).join(' · ')) + '</small>').join('') +
@@ -209,6 +236,13 @@ function roomDetail(room) {
 function context() {
   const [type, id] = selection ?? [];
   const current = view.rooms.find(room => room.current);
+  if (type === 'item') return itemDetail(view, id);
+  if (type === 'menu') return '<h2>' + esc(presets[run.preset][0]) + '</h2><p>' + esc(view.layout + ' · ' + view.act) + '</p>' +
+    (run.practice ? '<p>Practice replay · Progression paused</p>' : '') +
+    (view.movementLimit ? '<p>Travel costs movement. Entering a new room refreshes it. You can also spend a turn to refresh.</p>' : '') +
+    extras() + btn('Experiments', 'catalogue') + btn('Restart Same Scenario', 'restart') +
+    btn('Copy Experiment Link', 'copy-link') + btn('Tune preset', 'tune-run') +
+    btn(sound ? 'Sound on' : 'Sound off', 'sound') + '<a href="./index.html">Main Menu</a>';
   if (type === 'door') {
     const door = view.doors.find(door => door.id === id);
     if (door) {
@@ -231,34 +265,14 @@ function context() {
       actionButton('Move here', {type:'move', room:current.id, cell:move.cell}, {style:'accent', off: move.route.cost > view.movement});
   }
   if (type === 'feature') {
-    const feature = current.features.find(candidate => candidate.id === id);
-    if (feature) return '<h2 tabindex="-1">' + esc(feature.name) + '</h2>' +
-      (!feature.inRange ? routeText(feature.route) + actionButton('Move to feature',
-        {type:'move', room:current.id, cell:feature.at}, {style:'accent', off: !feature.route || feature.route.cost > view.movement}) : '') +
-      choiceButtons(feature.options, 'interact', feature.id, feature.inRange);
+    const {room, feature} = findFeature(view, id);
+    if (feature) return '<small>' + esc(room.name) + '</small><h2>' + esc(feature.name) + '</h2>' +
+      (feature.inRange ? '' : feature.route ? routeText(feature.route) + actionButton('Move to feature',
+        {type:'move', room:room.id, cell:feature.at}, {style:'accent', off: feature.route.cost > view.movement}) :
+        btn('Inspect room', 'inspect-room', room.id)) +
+      choiceButtons(feature.options, 'interact', feature.id, feature.inRange, room.id) + competingUses(view, feature);
   }
   return roomDetail(view.rooms.find(room => type === 'room' && room.id === id) ?? current);
-}
-function inventory() {
-  const elements = view.inventory.map(item => item.usable ?
-    actionButton(item.name + ' ×' + item.amount, {type:'item', item:item.id}, {off: !!view.pending}) :
-    '<span>' + esc(item.name) + ' ×' + item.amount + '</span>');
-  return '<div class="inventory" aria-label="Inventory"><strong>Inventory</strong>' +
-    (elements.length ? elements.join('') : '<span>Empty</span>') + '</div>';
-}
-function status() {
-  const tick = Math.min(view.turn, view.allowance);
-  const remaining = view.allowance - view.turn;
-  const clock = view.bell ? 'Bell rung' + (view.turn > view.allowance ? ' · +' + (view.turn - view.allowance) : '') :
-    remaining + (remaining === 1 ? ' turn left' : ' turns left');
-  return '<div class="status-bar"><div class="act-name"><small>Act ' + view.actNumber + '</small><strong>' + esc(view.act) +
-    '</strong></div>' + portraits(view.settings.party) + '<div class="hp status-value"><small>Party HP</small><strong>' + view.hp + ' / ' +
-    view.maxHp + '</strong><meter min="0" max="' + view.maxHp + '" value="' + view.hp + '" aria-label="Party HP"></meter></div>' +
-    '<div class="clock status-value' + (view.bell || view.lastTurn ? ' warning' : '') + '"><small>' + clock + '</small><strong>' +
-    tick + ' / ' + view.allowance + '</strong></div>' +
-    (view.movementLimit ? '<div class="status-value"><small>Movement</small><strong>' + view.movement + ' / ' + view.movementLimit + '</strong></div>' : '') +
-    (view.settings.knowledge === 'scouting' ? '<div class="status-value"><small>Scouting</small><strong>' + view.charges + '</strong></div>' : '') +
-    '<div class="status-value"><small>Supplies</small><strong>' + view.supplies + '</strong></div></div>';
 }
 function extras() {
   const effects = [...view.relics, ...view.curses];
@@ -299,48 +313,71 @@ function pendingDialog() {
 }
 function gameplay() {
   view = inspectExpedition(run);
-  return '<main class="game act-' + view.actNumber + ' feedback-' + feedback + '"><h1 class="sr-only">' + esc(presets[run.preset][0]) + '</h1><div class="play-hud">' + status() + inventory() + '</div>' +
-    '<div class="play-layout">' + schoolMap(view, zoom, selection, local) +
-    '<aside class="context"><div class="context-main">' + context() + '</div><div class="context-actions">' +
-    (view.movementLimit ? actionButton('Spend a turn · Refresh movement', {type:'rest'}, {off: view.movement === view.movementLimit}) : '') +
-    (view.directBoss ? actionButton('Face the boss', {type:'boss'}, {style:'danger'}) : '') + extras() + '</div></aside></div>' +
-    '<div class="run-footer">' + (run.practice ? '<span>Practice replay · Progression paused</span>' : '') +
-    btn('Restart Same Scenario', 'restart', '', {style:'subtle'}) +
-    btn('Copy Experiment Link', 'copy-link', '', {style:'subtle'}) +
-    btn('Tune preset', 'tune-run', '', {style:'subtle'}) + '</div>' + pendingDialog() + '</main>';
+  const popup = selection && !view.pending && !view.summary ?
+    '<dialog class="map-popup" aria-label="Map details">' + btn('×', 'dismiss', '', {style:'close-popup', extra:'aria-label="Close"'}) +
+      '<div class="context">' + context() + '</div>' + (notice ? '<p role="status">' + esc(notice) + '</p>' : '') + '</dialog>' : '';
+  return '<main class="game act-' + view.actNumber + ' feedback-' + feedback + '"><h1 class="sr-only">' +
+    esc(presets[run.preset][0]) + '</h1>' + schoolMap(view, zoom, highlight, selection) + hud(view, zoom, highlight) +
+    (feedback && view.log[0] ? '<output class="discovery">' + esc(view.log[0]) + '</output>' : '') +
+    popup + pendingDialog() + '</main>';
 }
 
 function render({focus, centerMap = false} = {}) {
   openGroups = new Set([...root.querySelectorAll('details[data-group][open]')].map(node => node.dataset.group));
-  const oldScroll = root.querySelector('.map-scroll');
-  const mapPan = oldScroll ? [oldScroll.scrollLeft, oldScroll.scrollTop] : null;
+  const artViewport = root.querySelector('.art-viewport');
   const activeElement = document.activeElement;
   const key = activeElement?.dataset;
-  const contextScroll = root.querySelector('.context')?.scrollTop ?? 0;
-  root.innerHTML = header() + (screen === 'art' ? artView(artAxis, artPick, artFocus) : screen === 'prepare' ?
+  const oldParty = root.querySelector('.map-room.current')?.getBoundingClientRect();
+  root.inert = false;
+  root.innerHTML = header() + (screen === 'art' ? artView(artMode, artRoom, artZoom) : screen === 'prepare' ?
     preparation() : screen === 'game' && run ? gameplay() : catalogue()) +
     (notice && !(screen === 'game' && (view.pending || view.summary)) ? '<div class="toast" role="status">' + esc(notice) + '</div>' : '') +
     (copiedText ? '<dialog class="copy-modal" aria-labelledby="copy-title"><h2 id="copy-title">Copy text</h2><textarea readonly aria-label="Text to copy">' +
       esc(copiedText) + '</textarea>' + btn('Done', 'close-copy') + '</dialog>' : '');
 
+  const art = root.querySelector('.art-viewport');
+  if (art && artViewport && artZoom) {
+    art.scrollLeft = artViewport.scrollLeft;
+    art.scrollTop = artViewport.scrollTop;
+  }
   feedback = '';
   const scroll = root.querySelector('.map-scroll');
-  if (scroll && mapPan && !centerMap) [scroll.scrollLeft, scroll.scrollTop] = mapPan;
-  else if (scroll) recenter();
-  const context = root.querySelector('.context');
-  if (context) context.scrollTop = contextScroll;
-  const modal = root.querySelector('.copy-modal') ?? root.querySelector('.encounter-modal');
+  if (scroll && !centerMap && oldParty) {
+    const party = scroll.querySelector('.map-room.current').getBoundingClientRect();
+    scroll.scrollLeft = party.left - oldParty.left;
+    scroll.scrollTop = party.top - oldParty.top;
+  } else if (scroll) recenter();
+  const travel = motion && animateParty(root, motion, view.grid);
+  motion = null;
+  const modal = root.querySelector('.copy-modal') ??
+    root.querySelector('.encounter-modal, .map-popup');
   if (modal) {
-    modal.showModal();
-    if (modal.classList.contains('encounter-modal')) modal.addEventListener('cancel', event => event.preventDefault());
+    if (travel) {
+      root.inert = true;
+      travel.finished.catch(() => {}).then(() => {
+        if (!modal.isConnected) return;
+        root.inert = false;
+        modal.showModal();
+        modal.querySelector('.context button:not(:disabled)')?.focus({preventScroll:true});
+      });
+    } else modal.showModal();
+    if (modal.classList.contains('map-popup')) {
+      if (lastTrigger?.right && selection?.[0] !== 'menu') modal.classList.add('near-right');
+      modal.addEventListener('cancel', event => { event.preventDefault(); dismiss(); });
+      modal.addEventListener('click', event => {
+        if (event.target !== modal || event.detail === 0) return;
+        const bounds = modal.getBoundingClientRect();
+        if (event.clientX < bounds.left || event.clientX > bounds.right ||
+            event.clientY < bounds.top || event.clientY > bounds.bottom) dismiss();
+      });
+      modal.querySelector('.context button:not(:disabled)')?.focus({preventScroll:true});
+    } else if (modal.classList.contains('encounter-modal')) modal.addEventListener('cancel', event => event.preventDefault());
     else {
       modal.querySelector('textarea').select();
       modal.addEventListener('cancel', () => { copiedText = ''; render(); });
     }
   } else if (focus === 'inspect') {
-    const heading = root.querySelector('.context h2');
-    heading?.focus({preventScroll:true});
-    if (matchMedia('(max-width: 720px)').matches) heading?.scrollIntoView({block:'nearest'});
+    scroll?.focus({preventScroll:true});
   } else if (focus === 'page') {
     const heading = root.querySelector('h1:not(.sr-only)') ?? root.querySelector('.map-scroll') ?? root.querySelector('.map-panel h2');
     heading?.setAttribute('tabindex', '0');
@@ -355,9 +392,34 @@ function render({focus, centerMap = false} = {}) {
   if (scroll) bindMap(scroll);
 }
 
+function dismiss() {
+  selection = null;
+  notice = '';
+  render();
+  const trigger = [...root.querySelectorAll('[data-do]')].find(node => node.dataset.do === lastTrigger?.do &&
+    node.dataset.value === lastTrigger?.value);
+  trigger?.focus({preventScroll:true});
+}
+
+function setHighlight(item) {
+  if (item) {
+    const plan = root.querySelector('.map-plan');
+    beforeHighlight ??= zoom;
+    const fit = Math.min((innerWidth - 45) / plan.offsetWidth, (innerHeight - 180) / plan.offsetHeight);
+    zoom = boundedZoom(zoom * Math.min(1, fit));
+  } else if (beforeHighlight !== undefined) {
+    zoom = beforeHighlight;
+    beforeHighlight = undefined;
+  }
+  highlight = item;
+}
+
 function recenter() {
   const scroll = root.querySelector('.map-scroll');
-  const room = scroll?.querySelector('.current');
+  const plan = scroll?.querySelector('.map-plan');
+  const current = scroll?.querySelector('.current');
+  const fits = plan && plan.offsetWidth < scroll.clientWidth - 36 && plan.offsetHeight < scroll.clientHeight - 125;
+  const room = fits || highlight || (view.settings.knowledge === 'full' && view.turn === 0) ? plan : current;
   if (!room) return;
   const frame = scroll.getBoundingClientRect();
   const bounds = room.getBoundingClientRect();
@@ -366,18 +428,25 @@ function recenter() {
 }
 
 function bindMap(scroll) {
-  let grip, span;
+  let grip, span, dragged = false;
   const distance = touches => Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
   scroll.addEventListener('pointerdown', event => {
-    if (event.pointerType === 'touch' || event.button !== 0 || event.target.closest('button')) return;
+    dragged = false;
+    if (event.pointerType === 'touch' || event.button !== 0) return;
     grip = [event.clientX, event.clientY, scroll.scrollLeft, scroll.scrollTop];
-    scroll.setPointerCapture(event.pointerId);
+    event.preventDefault();
   });
   scroll.addEventListener('pointermove', event => {
-    if (!grip) return;
+    if (!grip || !(event.buttons & 1)) return;
+    if (!dragged && Math.hypot(event.clientX - grip[0], event.clientY - grip[1]) < 5) return;
+    dragged = true;
+    scroll.setPointerCapture(event.pointerId);
     scroll.scrollLeft = grip[2] + grip[0] - event.clientX;
     scroll.scrollTop = grip[3] + grip[1] - event.clientY;
   });
+  scroll.addEventListener('click', event => {
+    if (dragged && event.detail > 0) event.stopPropagation();
+  }, true);
   for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) scroll.addEventListener(event, () => { grip = null; });
   scroll.addEventListener('touchstart', event => { if (event.touches.length === 2) span = distance(event.touches); }, {passive:true});
   scroll.addEventListener('touchmove', event => { if (span && event.touches.length === 2) event.preventDefault(); }, {passive:false});
@@ -398,7 +467,7 @@ function bindMap(scroll) {
     scroll.scrollBy(...delta);
   });
 }
-const boundedZoom = value => Math.min(2.6, Math.max(0.65, value));
+const boundedZoom = value => Math.min(2.6, Math.max(.72, value));
 async function copy(text, label) {
   try {
     await navigator.clipboard.writeText(text);
@@ -429,21 +498,24 @@ root.addEventListener('click', async event => {
   let centerMap;
   try {
     if (type.startsWith('inspect-')) {
+      if (!selection) lastTrigger = {...button.dataset, right:button.getBoundingClientRect().left > innerWidth / 2};
       selection = [type.split('-')[1], value];
       focus = 'inspect';
     } else switch (type) {
+      case 'dismiss': dismiss(); return;
+      case 'highlight': setHighlight(value); selection = null; centerMap = true; break;
       case 'catalogue': screen = 'catalogue'; focus = 'page'; break;
       case 'art': screen = 'art'; focus = 'page'; break;
-      case 'art-axis': artAxis = value; artPick = value === 'time' ? 'tiles' : 'early'; break;
-      case 'art-pick': artPick = value; break;
-      case 'art-focus': artFocus = !artFocus; break;
+      case 'art-mode': artMode = value; artRoom = ''; break;
+      case 'art-room': artRoom = value; break;
+      case 'art-zoom': artZoom = !artZoom; break;
       case 'prepare':
       case 'quick-play':
         preset = value;
         sharedBonus = undefined;
         changeSettings(presetSettings(preset));
         screen = 'prepare';
-        if (type === 'quick-play') await start();
+        if (type === 'quick-play' && settings.equipment !== 'purchase') await start();
         focus = 'page';
         break;
       case 'tune-run':
@@ -479,13 +551,12 @@ root.addEventListener('click', async event => {
         await copy(JSON.stringify({preset:run.preset, settings:run.settings, status:run.status, ...view.summary}, null, 2), 'Summary');
         break;
       case 'close-copy': copiedText = ''; break;
-      case 'toggle-local': local = !local; break;
       case 'zoom': zoom = boundedZoom(zoom * (value === '1' ? 1.35 : 1 / 1.35)); centerMap = true; break;
       case 'center': recenter(); return;
       case 'sound': sound = !sound; break;
       case 'action': {
         const action = JSON.parse(value);
-        const option = action.type === 'interact' && view.rooms.find(room => room.current)?.features
+        const option = action.type === 'interact' && view.rooms.find(room => room.id === action.room)?.features
           .find(feature => feature.id === action.feature)?.options.find(option => option.index === action.choice);
         if (view.lastTurn && (action.type === 'rest' || option?.turns || (action.type === 'enter' &&
             !view.doors.find(door => door.id === action.door)?.boss))) {
@@ -493,7 +564,7 @@ root.addEventListener('click', async event => {
           action.confirm = true;
         }
         await playAction(action);
-        if (['move', 'enter', 'next-act'].includes(action.type)) centerMap = true;
+        if (['move', 'enter', 'next-act', 'interact', 'item'].includes(action.type)) centerMap = true;
         if (action.type === 'move' || action.type === 'resolve' || action.type === 'interact') focus = 'inspect';
         break;
       }
@@ -501,7 +572,6 @@ root.addEventListener('click', async event => {
   } catch (error) { notice = error.message; }
   render({focus, centerMap});
 });
-
 window.addEventListener('storage', event => {
   if (event.key !== storageKeys.run) return;
   ({run, profile, revision} = loadExperiment(localStorage));

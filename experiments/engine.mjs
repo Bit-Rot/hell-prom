@@ -1,5 +1,5 @@
 import {acts, curses, encounters, items, normalizeSettings, partyTraits, relics, rules} from './config.mjs';
-import {actLayout, center, directions, hash, interiorPath, layouts, makeSchool, sameCell} from './school.mjs';
+import {actLayout, center, thresholds, hash, interiorPath, layouts, makeSchool, sameCell} from './school.mjs';
 
 export const newProfile = () => ({stash: rules.initialStash, wings: 0});
 const increment = (values, id, amount) => { values[id] = (values[id] ?? 0) + amount; };
@@ -9,8 +9,14 @@ const maxHp = run => rules.hp + stat(run, 'maxHp');
 const allowance = run => run.settings.turns + stat(run, 'turns');
 const movementLimit = run => run.settings.movement === 'free' ? 0 :
   (run.settings.movement === 'room' ? rules.roomMoves : rules.interiorMoves) + stat(run, 'movement');
-const lab = run => makeSchool(run.wing.layout, run.settings.seed, run.act, run.curses.includes('lockdown'));
+const lab = run => makeSchool(run.wing.layout, run.settings.seed, run.act, run.curses.includes('lockdown'), run.settings.equipment === 'purchase', run.settings.map === 'floor');
 const visited = (run, id) => run.wing.visited.includes(id);
+function revealFrontier(run) {
+  if (run.settings.knowledge !== 'adjacent') return;
+  for (const {to} of frontier(run, lab(run))) {
+    if (!run.wing.scouted.includes(to)) run.wing.scouted.push(to);
+  }
+}
 const visible = (run, id) => visited(run, id) || run.settings.knowledge === 'full' || run.wing.scouted.includes(id);
 
 function freshWing(run, profile) {
@@ -32,6 +38,7 @@ export function createExpedition(preset, settings, profile = newProfile(), {repl
     metrics: {rooms: 0, movement: 0, revisits: 0, scouts: 0, charges: 0, damage: 0, supplies: 0, banked: 0, missed: 0}};
   for (const item of settings.loadout) increment(run.inventory, item, 1);
   run.wing = freshWing(run, {wings: run.startingScoutingBonus * rules.unlockWings});
+  revealFrontier(run);
   return {run, profile: nextProfile};
 }
 
@@ -40,7 +47,7 @@ function activeExits(run, school, id) {
 }
 
 export function shortestRoute(run, school, target, cell) {
-  const start = {id: run.wing.room, cell: run.wing.cell, cost: 0, steps: [run.wing.room], cells: [run.wing.cell]};
+  const start = {id: run.wing.room, cell: run.wing.cell, cost: 0, steps: [run.wing.room], cells: [run.wing.cell], trail: [[run.wing.room, run.wing.cell]]};
   if (!run.wing.cleared.includes(target)) return null;
   const mode = run.settings.movement;
   if (mode === 'free') return {...start, id: target, steps: target === start.id ? [target] : [start.id, target]};
@@ -58,17 +65,19 @@ export function shortestRoute(run, school, target, cell) {
       const path = mode === 'interior' && cell ? interiorPath(school[target], current.cell, cell) : [current.cell];
       if (path && (!best || current.cost + path.length - 1 < best.cost)) {
         best = {...current, cell: path.at(-1), cost: current.cost + path.length - 1,
-          cells: [...current.cells, ...path.slice(1)]};
+          cells: [...current.cells, ...path.slice(1)],
+          trail: [...current.trail, ...path.slice(1).map(point => [target, point])]};
       }
     }
     for (const [dir, {to}] of activeExits(run, school, current.id)) {
       if (!run.wing.cleared.includes(to)) continue;
-      const {cell: threshold, opposite} = directions[dir];
+      const {cell: threshold, opposite} = thresholds[dir];
       const path = mode === 'interior' ? interiorPath(school[current.id], current.cell, threshold) : [current.cell];
       if (!path) continue;
-      const arrival = mode === 'interior' ? directions[opposite].cell : center;
+      const arrival = mode === 'interior' ? thresholds[opposite].cell : center;
       queue.push({id: to, cell: arrival, cost: current.cost + path.length,
-        steps: [...current.steps, to], cells: [arrival]});
+        steps: [...current.steps, to], cells: [arrival],
+        trail: [...current.trail, ...path.slice(1).map(point => [current.id, point]), [to, arrival]]});
     }
   }
   return best;
@@ -119,8 +128,10 @@ function giveSupplies(run, supplies) {
 }
 
 function addRelic(run, room) {
-  const available = Object.keys(relics).filter(id => !run.relics.includes(id));
-  if (available.length === 0) return;
+  const available = Object.keys(relics).filter(id => !run.relics.includes(id) &&
+    (!relics[id].scouting || run.settings.knowledge === 'scouting') &&
+    (!relics[id].movement || run.settings.movement !== 'free'));
+  if (available.length === 0) return giveSupplies(run, 4);
   const id = available[room.roll % available.length];
   run.relics.push(id);
   run.wing.movement += relics[id].movement ?? 0;
@@ -129,8 +140,9 @@ function addRelic(run, room) {
 }
 
 function roomFeatures(run, room) {
-  return run.settings.contents === 'multiple' ? room.features.filter(feature =>
-    feature.options.some(option => optionVisible(run, option))) : [];
+  return room.features.filter(feature => feature.options.some(option =>
+    optionVisible(run, option) && (run.settings.contents === 'multiple' ||
+      option.requirement?.items?.some(id => items[id].exclusive))));
 }
 function countMissed(run, school) {
   return run.wing.visited.reduce((total, id) => total + roomFeatures(run, school[id])
@@ -159,7 +171,7 @@ function discover(run, room, dir) {
   run.wing.visited.push(room.id);
   run.metrics.rooms += 1;
   run.wing.room = room.id;
-  run.wing.cell = run.settings.movement === 'interior' ? directions[dir].cell : [...center];
+  run.wing.cell = run.settings.movement === 'interior' ? thresholds[dir].cell : [...center];
   run.pending = {type: 'entrance', room: room.id};
   tell(run, room.name + ' discovered.');
 }
@@ -169,6 +181,7 @@ function advanceClock(run) {
   run.wing.movement = movementLimit(run);
 }
 function afterTurn(run, school) {
+  revealFrontier(run);
   if (immediate(run)) run.pending = {type: 'boss'};
   else spread(run, school);
 }
@@ -207,6 +220,7 @@ function describeEffects(run, effects) {
     effects.scout && '+' + effects.scout + ' scouting',
     effects.adjacent && 'Reveal nearby rooms',
     effects.shortcut && 'Open an alternate route',
+    effects.relic && 'One traversal relic',
   ].filter(Boolean).join(' · ');
 }
 function useOption(run, school, room, option, item, feature) {
@@ -223,7 +237,11 @@ function useOption(run, school, room, option, item, feature) {
   if (effects.item) increment(run.inventory, effects.item, effects.amount);
   if (effects.scout) run.wing.charges += effects.scout;
   if (effects.adjacent) reveal(run, activeExits(run, school, room.id).map(([, {to}]) => to));
-  if (effects.shortcut) run.wing.unlocked.push(feature.id);
+  if (effects.relic) addRelic(run, room);
+  if (effects.shortcut) {
+    run.wing.unlocked.push(feature.id);
+    revealFrontier(run);
+  }
   if (option.turns) advanceClock(run);
   tell(run, option.label + '.');
 }
@@ -299,6 +317,7 @@ function nextAct(run, curse) {
   run.hp = Math.min(run.hp, maxHp(run));
   heal(run, rules.recovery);
   run.wing = freshWing(run, {wings: run.startingScoutingBonus * rules.unlockWings});
+  revealFrontier(run);
   run.draft = [];
   run.pending = null;
   tell(run, acts[run.act] + ' lies ahead.');
@@ -314,7 +333,7 @@ function walk(run, route) {
 }
 
 function doorRoute(run, school, door) {
-  return shortestRoute(run, school, door.from, directions[door.dir].cell);
+  return shortestRoute(run, school, door.from, thresholds[door.dir].cell);
 }
 
 function scoutingTargets(run, school, door) {
@@ -352,7 +371,7 @@ export function applyAction(run, profile, action) {
       if (door.boss) next.pending = {type: 'boss', entrance: door.id};
       else {
         advanceClock(next);
-        discover(next, school[door.to], directions[door.dir].opposite);
+        discover(next, school[door.to], thresholds[door.dir].opposite);
       }
       break;
     }
@@ -383,7 +402,11 @@ export function applyAction(run, profile, action) {
       break;
     }
     case 'interact': {
-      const room = school[next.wing.room];
+      const id = action.room ?? next.wing.room;
+      if (!next.wing.cleared.includes(id) || (next.settings.movement !== 'free' && id !== next.wing.room)) {
+        throw new Error('Move to this room before interacting.');
+      }
+      const room = school[id];
       const feature = roomFeatures(next, room).find(candidate => candidate.id === action.feature);
       if (!feature || !next.wing.cleared.includes(room.id) || next.wing.resolved[room.id]?.includes(feature.id)) {
         throw new Error('This feature cannot be used.');
@@ -435,7 +458,7 @@ function encounterView(run, room, boss = false, forceRewards = false) {
     ].filter(Boolean).join(' + ')) : null};
 }
 function routeView(route, school) {
-  return route ? {cost: route.cost, rooms: route.steps.map(id => school[id].name), cells: route.cells} : null;
+  return route ? {cost: route.cost, rooms: route.steps.map(id => school[id].name), cells: route.cells, trail: route.trail} : null;
 }
 function optionsView(run, list) {
   return list.flatMap((option, index) => optionVisible(run, option) ? [{
@@ -453,7 +476,7 @@ export function inspectExpedition(run) {
   for (const id of Object.keys(school).filter(id => visible(run, id))) {
     for (const [dir, {to, shortcut}] of Object.entries(school[id].exits)) {
       if (id >= to || !visible(run, to) || (shortcut && !wing.unlocked.includes(shortcut) && settings.knowledge !== 'full')) continue;
-      connections.push({from: id, dir, to, locked: !!shortcut && !wing.unlocked.includes(shortcut)});
+      connections.push({from: id, dir, to, offset: school[id].exits[dir].offset, locked: !!shortcut && !wing.unlocked.includes(shortcut)});
     }
   }
   const rooms = Object.values(school).filter(room => visible(run, room.id)).map(room => ({
@@ -465,12 +488,13 @@ export function inspectExpedition(run) {
       roomFeatures(run, room).filter(feature => !wing.resolved[room.id]?.includes(feature.id)).map(feature => ({
         id: feature.id, name: feature.name, at: feature.at, options: optionsView(run, feature.options)
           .map(option => ({...option, ...(!visited(run, room.id) && run.curses.includes('fog') ? {label: 'Examine feature', effects: null} : {})})),
-        inRange: room.id === wing.room && (settings.movement !== 'interior' || sameCell(feature.at, wing.cell)),
+        inRange: wing.cleared.includes(room.id) && (settings.movement === 'free' ||
+          (room.id === wing.room && (settings.movement !== 'interior' || sameCell(feature.at, wing.cell)))),
         route: room.id === wing.room || visited(run, room.id) ? routeView(shortestRoute(run, school, room.id, feature.at), school) : null,
       })) : [],
   }));
   const doors = frontier(run, school).map(door => ({
-    id: door.id, from: door.from, dir: door.dir, to: visible(run, door.to) ? door.to : null,
+    id: door.id, from: door.from, dir: door.dir, offset: school[door.from].exits[door.dir].offset, to: visible(run, door.to) ? door.to : null,
     label: door.boss ? 'Boss entrance' : visible(run, door.to) ? school[door.to].name : 'Unknown room',
     boss: door.boss, closed: closed(run) && !door.boss, route: routeView(doorRoute(run, school, door), school),
     scouting: settings.knowledge === 'scouting' && !door.boss && !closed(run) &&

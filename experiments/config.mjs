@@ -20,6 +20,9 @@ export const encounters = {
   boss: {name: 'Boss', damage: 8},
 };
 export const items = {
+  seal: {name: 'Treasurer’s seal', price: 4, exclusive: true, effect: 'Break a fundraiser seal for 7 supplies. Check hallways, cafeterias and the gym.'},
+  pass: {name: 'Faculty pass', price: 3, exclusive: true, effect: 'Open a staff reserve for a relic. Check the nurse, library or principal’s office.'},
+  spool: {name: 'Ritual thread', price: 4, exclusive: true, effect: 'Mend a rift for 4 supplies and 8 HP. Check workshops, the stage or the pool.'},
   film: {name: 'Camera film', price: 3, effect: 'Gain two scouting charges', charges: 2},
   lockpick: {name: 'Lockpick', price: 3, effect: 'Open one ordinary lock'},
   fuse: {name: 'Fuse', price: 4, effect: 'Power one device'},
@@ -61,9 +64,9 @@ export const presets = {
   interior: ['Inside the Room', 'Does moving between individual features justify the additional interaction?', {movement: 'interior'}],
   unknown: ['Into the Unknown', 'How much information should you have before opening a door?', {knowledge: 'concealed'}],
   search: ['Search the School', 'Do rooms containing multiple opportunities improve on one-encounter rooms?', {contents: 'single'}],
-  bell: ['The Last Bell', 'Which form of boss pressure produces the best pacing?', {pressure: 'spreading'}],
+  bell: ['The Last Bell', 'Which form of boss pressure produces the best pacing?', {pressure: 'spreading', knowledge: 'adjacent'}],
   descent: ['Descent', 'Do fresh maps, escalating costs and drafted curses sustain a longer expedition?', {length: 'three', modifiers: 'draft'}],
-  supplies: ['The Supply Table', 'Does bringing consumables into an expedition create interesting strategic decisions?', {equipment: 'purchase'}],
+  supplies: ['The Supply Table', 'Which one-use tools are worth buying to reach exclusive rewards?', {equipment: 'purchase'}],
   art: ['Art Studies', 'How can the two map representations support Hell Prom’s visual identity?'],
 };
 export const settingGroups = {
@@ -74,7 +77,7 @@ export const settingGroups = {
     characters: ['Character interactions', {off: 'Off', specific: 'Specific characters', traits: 'Traits'}],
   },
   Scouting: {
-    knowledge: ['Knowledge', {concealed: 'Concealed', scouting: 'Scouting', full: 'Fully revealed'}],
+    knowledge: ['Knowledge', {concealed: 'Concealed', adjacent: 'Reveal adjacent rooms', scouting: 'Scouting', full: 'Fully revealed'}],
     charges: ['Starting scouting charges', [0, 6]],
     scoutingRewards: ['Scouting rewards', {off: 'Off', normal: 'Normal', frequent: 'Frequent'}],
     range: ['Scouting range', {one: 'One room', adjacent: 'All adjacent rooms'}],
@@ -115,7 +118,8 @@ export function normalizeSettings(preset, input = {}) {
   }
   try { settings.party = normalizeParty(input.party); } catch { /* Invalid shared parties use the preset. */ }
   if (settings.equipment !== 'none' && Array.isArray(input.loadout)) {
-    settings.loadout = input.loadout.filter(id => Object.hasOwn(items, id) && items[id].price).slice(0, rules.equipmentSlots);
+    settings.loadout = input.loadout.filter(id => Object.hasOwn(items, id) && items[id].price &&
+      (!items[id].exclusive || settings.equipment === 'purchase')).slice(0, rules.equipmentSlots);
   }
   return settings;
 }

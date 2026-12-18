@@ -15,6 +15,7 @@ const button = (page, name) => page.getByRole('button', {name, exact:true});
 const link = (page, name) => page.getByRole('link', {name, exact:true});
 async function newPage(width, height) {
   const page = await browser.newPage({viewport:{width, height}, hasTouch:width <= 320, reducedMotion:'reduce'});
+  page.setDefaultTimeout(12000);
   page.on('pageerror', error => failures.push(error.message));
   page.on('response', response => {
     if (response.status() >= 400 && response.url().startsWith(base)) failures.push(response.status() + ' ' + response.url());
@@ -48,7 +49,7 @@ try {
   await capture(desktop, 'catalogue-1280');
   await button(desktop, 'Play Floor Plan').focus();
   await desktop.keyboard.press('Enter');
-  await desktop.getByText('Schematic floor plan', {exact:true}).waitFor();
+  await desktop.locator('.map-plan.floor').waitFor();
   assert.equal(await desktop.locator('.map-room').count(), 1);
   assert.equal(await desktop.locator('.map-room:has-text("Hallway")').count(), 0);
   const eastDoor = desktop.getByRole('button', {name:/East door from Main Lobby/});
@@ -59,9 +60,12 @@ try {
   await desktop.keyboard.press('Enter');
   await desktop.locator('.context h2', {hasText:'Hallway'}).waitFor();
   assert.equal(await desktop.locator('.map-room.scouted').count(), 1);
-  const frame = await desktop.locator('.map-panel').boundingBox();
-  const context = await desktop.locator('.context').boundingBox();
-  assert.ok(frame.width > context.width * 2);
+  await button(desktop, 'Close').click();
+  const frame = await desktop.locator('.map-scroll').boundingBox();
+  assert.equal(frame.width, 1280);
+  assert.equal(frame.height, 720);
+  assert.equal(await desktop.locator('.context').count(), 0);
+  await desktop.locator('.map-door.e').click();
   await button(desktop, 'Open door').focus();
   await desktop.keyboard.press('Enter');
   await desktop.getByRole('dialog', {name:'Hallway'}).waitFor();
@@ -76,6 +80,7 @@ try {
   const snapshot = JSON.parse(await read(desktop, storageKeys.run));
   assert.deepEqual(snapshot.run.wing.visited, ['lobby', 'hall']);
   await desktop.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await button(desktop, 'Expedition menu').click();
   await button(desktop, 'Copy Experiment Link').click();
   const url = await desktop.evaluate(() => navigator.clipboard.readText());
   assert.equal(new URL(url).searchParams.get('preset'), 'floor');
@@ -85,6 +90,7 @@ try {
   await desktop.getByText('Traversal', {exact:true}).click();
   assert.equal(await desktop.getByLabel('Map representation').inputValue(), 'floor');
   await button(desktop, 'Resume expedition').click();
+  await button(desktop, 'Expedition menu').click();
   desktop.once('dialog', dialog => dialog.accept());
   await button(desktop, 'Restart Same Scenario').click();
   await currentRoom(desktop).filter({hasText:'Main Lobby'}).waitFor();
@@ -93,7 +99,8 @@ try {
   assert.deepEqual(restarted.run.settings, snapshot.run.settings);
   assert.equal(await read(desktop, RUN_KEY), activeRun);
   assert.equal(await read(desktop, PROFILE_KEY), existingProfile);
-  await link(desktop, 'HELL PROM').click();
+  await button(desktop, 'Expedition menu').click();
+  await link(desktop, 'Main Menu').click();
   await button(desktop, 'Continue').waitFor();
   await button(desktop, 'Continue').click();
   await desktop.getByRole('heading', {name:'Campaign map'}).waitFor();
@@ -132,39 +139,99 @@ try {
   await mobile.getByRole('heading', {name:'Experiments', exact:true}).waitFor();
   await okWidth(mobile);
   await button(mobile, 'Play Inside the Room').tap();
-  await button(mobile, 'Room grid').tap();
-  await mobile.getByRole('button', {name:/Unknown room · East/}).tap();
+  await mobile.locator('.map-door.e').waitFor();
+  await mobile.locator('.map-door.e').tap();
   await button(mobile, 'Open door').tap();
   await button(mobile, 'Clear the room').tap();
-  await mobile.getByRole('button', {name:/Lost property, column/}).tap();
+  await mobile.getByRole('button', {name:/Lost property · Hallway/}).tap();
   await button(mobile, 'Move to feature').tap();
   await button(mobile, 'Check the box').tap();
   await mobile.locator('.inventory').getByText(/Brass key/).waitFor();
   assert.match(await mobile.locator('.inventory').innerText(), /Brass key/);
   await okWidth(mobile);
   await capture(mobile, 'interior-320');
+  await button(mobile, 'Expedition menu').tap();
   await button(mobile, 'Experiments').tap();
   await button(mobile, 'View Art Studies').tap();
-  await button(mobile, 'Compare tiles / floor plan').tap();
-  await button(mobile, 'Late').tap();
-  assert.equal(await mobile.locator('.study-card.late').count(), 2);
-  await mobile.waitForFunction(() => [...document.querySelectorAll('.study-plate')].every(img => img.naturalWidth > 0));
-  await button(mobile, 'Focus auditorium artwork').tap();
-  assert.equal(await mobile.locator('.study-floor-map .study-image').isVisible(), false);
+  await button(mobile, 'Isometric rooms').tap();
+  await mobile.getByRole('button', {name:'Auditorium · 2 × 2'}).tap();
+  await mobile.getByText('Auditorium · 2 × 2', {exact:true}).waitFor();
   await okWidth(mobile);
   await capture(mobile, 'studies-320');
   await mobile.close();
 
+  const moving = await newPage(1280, 720);
+  await moving.emulateMedia({reducedMotion:'no-preference'});
+  await moving.goto(base + 'experiments.html?preset=interior');
+  await button(moving, 'Start expedition').click();
+  await moving.locator('.map-door.e').click();
+  await button(moving, 'Open door').click();
+  await button(moving, 'Clear the room').click();
+  await moving.locator('.feature-pin').click();
+  assert.equal(await moving.locator('.path-dot').count(), 2);
+  await button(moving, 'Move to feature').click();
+  await moving.waitForFunction(() => document.querySelector('.party-token')?.getAnimations().length > 0);
+  await button(moving, 'Check the box').waitFor();
+  const distance = await moving.evaluate(() => {
+    const party = document.querySelector('.party-token').getBoundingClientRect();
+    const feature = document.querySelector('.feature-pin').getBoundingClientRect();
+    return Math.hypot(party.x - feature.x, party.y - feature.y);
+  });
+  assert.ok(distance < 25, 'party should arrive at the selected feature before the prompt opens');
+  await moving.close();
+
+  const tools = await newPage(1280, 720);
+  await tools.goto(base + 'experiments.html?preset=floor');
+  await button(tools, 'Start expedition').click();
+  for (const [door, outcome] of [['lobby/s', 'Clear the room'], ['lobby/e', 'Clear the room'], ['hall/ne', 'Resolve fight']]) {
+    await tools.locator('.map-door[data-value="' + door + '"]').click();
+    await button(tools, 'Open door').click();
+    await button(tools, outcome).click();
+    await tools.getByRole('dialog').waitFor({state:'hidden'});
+  }
+  await tools.locator('[data-value="shop/bench"]').click();
+  await button(tools, 'Salvage scrap').click();
+  await button(tools, 'Scrap ×2').click();
+  await button(tools, 'Highlight on map').click();
+  assert.equal(await tools.locator('.feature-pin.matched').count(), 2);
+  for (const pin of await tools.locator('.feature-pin.matched').all()) {
+    const box = await pin.boundingBox();
+    assert.ok(box.x >= 0 && box.x + box.width <= 1280 && box.y >= 55 && box.y + box.height <= 665);
+  }
+  await capture(tools, 'scrap-uses');
+  await tools.locator('[data-value="shop/tools"]').click();
+  await button(tools, 'Auditorium · Backstage entrance').click();
+  await button(tools, 'Use Scrap').click();
+  await button(tools, 'Scrap ×1').waitFor();
+  await tools.close();
+
   const artDesktop = await newPage(1280, 720);
   await artDesktop.goto(base + 'experiments.html?preset=art');
-  await button(artDesktop, 'Floor plan').click();
-  await artDesktop.waitForFunction(() => [...document.querySelectorAll('.study-plate')].every(img => img.naturalWidth > 0));
-  assert.equal(await artDesktop.locator('.study-card.floor').count(), 2);
-  await capture(artDesktop, 'studies-floor-1280');
-  await button(artDesktop, 'Equal tiles').click();
-  assert.equal(await artDesktop.locator('.study-card.tiles').count(), 2);
-  await capture(artDesktop, 'studies-tiles-1280');
+  for (const [mode, count, file] of [['Top-down tiles', 9, 'tiles'], ['Isometric rooms', 7, 'iso']]) {
+    await button(artDesktop, mode).click();
+    await artDesktop.waitForFunction(() => [...document.querySelectorAll('.art-tile img')].every(img => img.naturalWidth > 0));
+    assert.equal(await artDesktop.locator('.art-tile').count(), count);
+    await capture(artDesktop, 'study-' + file);
+  }
   await artDesktop.close();
+
+  const supplies = await newPage(1280, 720);
+  await supplies.goto(base + 'experiments.html');
+  await button(supplies, 'Play The Supply Table').click();
+  await button(supplies, 'Add Treasurer’s seal').click();
+  await button(supplies, 'Add Faculty pass').click();
+  await button(supplies, 'Start expedition').click();
+  await supplies.locator('.map-door.e').click();
+  await button(supplies, 'Open door').click();
+  await button(supplies, 'Clear the room').click();
+  await button(supplies, 'Treasurer’s seal ×1').click();
+  await button(supplies, 'Highlight on map').click();
+  await supplies.locator('.feature-pin.matched').click();
+  await button(supplies, 'Use Treasurer’s seal').click();
+  await supplies.locator('.stat.supplies b', {hasText:'7'}).waitFor();
+  assert.equal(await supplies.locator('.feature-pin.matched').count(), 0);
+  await capture(supplies, 'supply-reward');
+  await supplies.close();
   assert.deepEqual(failures, []);
   console.log('Experiment browser checks passed at 1280×720 and 320×568.');
 } finally {
