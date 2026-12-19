@@ -43,12 +43,18 @@ async function roomScene(page, room, choice) {
   const {width, height} = page.viewportSize();
   const advance = () => activate(page, action(page, 'dialogue-advance'));
   const portraits = page.locator('.dialogue-portrait');
+  const sizes = () => portraits.evaluateAll(images => images.map(image => {
+    const {width, height} = image.getBoundingClientRect();
+    return [image.dataset.character, width, height];
+  }));
   await page.locator('#dialogue[data-scene="room-' + room + '"]:visible').waitFor();
   assert.ok(await page.locator('#game').evaluate(el => el.inert));
   assert.equal(await page.locator('.encounter').count(), 0);
   assert.equal(await page.locator('#dialogue').evaluate(el => getComputedStyle(el, '::before').animationName), 'none');
+  const castSize = await sizes();
   for (let i = 0; i < 4; i++) {
     await dialogueBeat(page, 'intro-' + i);
+    assert.deepEqual(await sizes(), castSize);
     assert.equal(await page.locator('.dialogue-portrait.is-speaker').count(), 1);
     if (i === 2) {
       await portraits.evaluateAll(images => Promise.all(images.map(image => image.decode())));
@@ -69,6 +75,7 @@ async function roomScene(page, room, choice) {
     } else await advance();
   }
   await dialogueBeat(page, 'reward');
+  assert.deepEqual(await sizes(), castSize, 'the prompt must keep the dialogue portrait dimensions');
   await page.mouse.click(10, 12);
   assert.equal(await portraits.count(), 3);
   assert.equal(await page.locator('.dialogue-choices button:visible').count(), ['library','science'].includes(room) ? 3 : 2);
@@ -91,6 +98,7 @@ async function roomScene(page, room, choice) {
   await capture(page, room + '-choices-' + width);
   await activate(page, action(page, 'dialogue-choose', choice));
   await dialogueBeat(page, 'response-' + choice + '-0');
+  assert.deepEqual(await sizes(), castSize, 'the response must keep the same portrait dimensions');
   if (room === 'library') {
     await page.reload();
     await dialogueBeat(page, 'response-' + choice + '-0');
@@ -98,6 +106,7 @@ async function roomScene(page, room, choice) {
   }
   await advance();
   await dialogueBeat(page, 'response-' + choice + '-1');
+  assert.deepEqual(await sizes(), castSize);
   await advance();
   await currentRoom(page).waitFor();
   assert.equal(await page.locator('#dialogue').isVisible(), false);

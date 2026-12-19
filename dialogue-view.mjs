@@ -177,7 +177,10 @@ export function mountDialogue(overlay, gameSurface, act, decorateChoice) {
     revealed = false;
     if (newScene) {
       setCast(view.cast);
-      for (const beat of activeDialogueScene(game).beats) {
+      const {beats} = activeDialogueScene(game);
+      // Reserve the prompt's space for the entire conversation.
+      overlay.classList.toggle('has-choices', beats.some(beat => beat.type === 'choice'));
+      for (const beat of beats) {
         for (const segment of beat.segments ?? beat.variants?.flatMap(variant => variant.segments) ?? []) {
           for (const [character, expression] of Object.entries(segment.expressions ?? {})) {
             new Image().src = portraitPath(character, expression);

@@ -261,7 +261,7 @@ body:has(#dialogue:not([hidden])) #room[data-phase="battle"] .enemies { visibili
     min-height: 6em;
     font-size: clamp(18px, 3.8vw, 25px);
   }
-  .choosing .dialogue-stage { top: min(81%, calc(50% + 142px)); }
+  .has-choices .dialogue-stage { top: min(81%, calc(50% + 142px)); }
 }
 @media (max-width: 500px), (max-height: 480px) {
   .choosing .dialogue-panel { padding: 6px; }

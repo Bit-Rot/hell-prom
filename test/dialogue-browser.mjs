@@ -350,9 +350,13 @@ async function choices() {
       const {page,press,overlay,beat,save,capture,errors} = await campaign(browser, base, 390, 844, 'choice-test');
       try {
         await beat('lantern-choice', 'question');
+        const sizes = () => overlay.locator('.dialogue-portrait').evaluateAll(images =>
+          images.map(image => [image.offsetWidth, image.offsetHeight]));
+        const castSize = await sizes();
         await revealDialogueLine(page);
         await press('dialogue-advance');
         await beat('lantern-choice', 'decide');
+        assert.deepEqual(await sizes(), castSize);
         assert.equal(await action(page, 'dialogue-skip').count(), 0);
         assert.deepEqual(await overlay.getByRole('group', {name:'Choose a response'}).getByRole('button').allTextContents(),
           ['Take it.', 'Leave it here.']);
@@ -363,6 +367,7 @@ async function choices() {
         assert.equal(await overlay.getByRole('group', {name:'Choose a response'}).getByRole('button').count(), 2);
         await press('dialogue-choose', option);
         await beat('lantern-choice', outcome);
+        assert.deepEqual(await sizes(), castSize);
         assert.ok((await save()).runTags.includes(tag));
         await revealDialogueLine(page);
         await press('dialogue-advance');

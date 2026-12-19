@@ -93,8 +93,15 @@ body:has(#dialogue:not([hidden])) .top :is(.faces,.end) {display:none}
 }
 @media (orientation:landscape) {
   /* A pair on the left, one on the right. Keep faces outside the decision panel. */
-  #dialogue.choosing .dialogue-cast {
-    --portrait-width:min(49cqh, calc((100cqw - var(--choice-width)) * .36));
+  #dialogue.has-choices .dialogue-cast {
+    --portrait-width:min(49cqh, calc((100cqw - var(--choice-width)) * .39));
+  }
+}
+@media (orientation:landscape) and (max-width:920px) {
+  /* On compact screens the raised busts should end behind the bubble. */
+  #dialogue.has-choices:not(.choosing) .dialogue-panel {
+    width:94vw;bottom:max(12px,env(safe-area-inset-bottom));min-height:0;
+    padding:19px 34px 15px 18px;
   }
 }
 body:has(#dialogue:not([hidden])) #notice {z-index:31}
