@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { currentDialogue } from '../dialogue.mjs';
+import { advanceRoom, roomDialogue } from '../isometric/dialogue.mjs';
 import { framing, Lens } from '../isometric/camera.mjs';
 import { begin, Expedition } from '../isometric/expedition.mjs';
 import { roomModel, doorPoint } from '../isometric/rooms.mjs';
@@ -172,6 +174,69 @@ test('Science Lab keeps its event and leaves two scouting charges to collect sep
   game = new Expedition(structuredClone(game.run), game.profile).step(collect);
   assert.equal(game.w.charges, before + 2);
   assert.throws(() => game.step(collect));
+});
+
+function entrance(id, settings = {}) {
+  const game = begin({ layout: id === 'pool' ? 'field' : 'west', ...settings });
+  game.w.room = id;
+  game.w.visited.push(id);
+  game.run.pending = { type: 'entrance', room: id };
+  return new Expedition(game.run, game.profile);
+}
+
+test('all five room conversations lead to distinct responses and the original rewards', () => {
+  for (const id of ['nurse', 'library', 'music', 'science', 'pool']) {
+    const game = entrance(id, { party: ['candice', 'brock'], characters: 'traits' });
+    assert.deepEqual(game.s.party, ['max', 'felix', 'riley']);
+    game.run.hp -= 10;
+    const options = game.choices();
+    const replies = new Set();
+    for (const [index, option] of options.entries()) {
+      let story = roomDialogue(game);
+      const speakers = new Set();
+      for (let i = 0; i < 4; i++) {
+        const view = currentDialogue(story);
+        speakers.add(view.speaker);
+        assert.equal(view.choices.length, 0);
+        assert.equal(advanceRoom(story, 'dialogue-skip'), false);
+        assert.equal(advanceRoom(story, 'dialogue-advance'), true);
+      }
+      assert.deepEqual(speakers, new Set(game.s.party));
+      story = roomDialogue(game, story.dialogue);
+      const view = currentDialogue(story);
+      assert.deepEqual(
+        view.choices.map((o) => o.reward),
+        options
+      );
+      assert.equal(advanceRoom(story, 'dialogue-advance'), false);
+      assert.equal(advanceRoom(story, 'dialogue-choose', String(index)), true);
+      story = roomDialogue(game, story.dialogue);
+      replies.add(currentDialogue(story).text);
+      assert.equal(advanceRoom(story, 'dialogue-choose', '0'), false);
+      assert.equal(advanceRoom(story, 'dialogue-advance'), true);
+      const action = advanceRoom(story, 'dialogue-advance');
+      assert.equal(story.dialogue, null);
+      assert.deepEqual(action, { type: 'resolve', choice: index }, option.label);
+      const next = game.step(action);
+      assert.equal(roomDialogue(next), null);
+      assert.throws(() => next.step(action));
+    }
+    assert.equal(replies.size, options.length);
+  }
+});
+
+test('entrance dialogue respects combat, character requirements and scouting settings', () => {
+  for (const id of ['hall', 'cafe', 'auditorium', 'bell']) assert.equal(roomDialogue(entrance(id)), null);
+  const music = entrance('music', { scoutingRewards: 'off' });
+  assert.equal(roomDialogue(music), null);
+  assert.ok(music.features('music').some((f) => f.id === 'find'));
+  for (const characters of ['specific', 'off']) {
+    const lab = roomDialogue(entrance('science', { characters }));
+    for (let i = 0; i < 4; i++) advanceRoom(lab, 'dialogue-advance');
+    assert.equal(currentDialogue(lab).choices.length, characters === 'off' ? 2 : 3);
+    assert.equal(advanceRoom(lab, 'dialogue-choose', '2'), false);
+    assert.equal(advanceRoom(lab, 'dialogue-choose', '1'), true);
+  }
 });
 
 test('camera curve connects the high, exploration and combat views with eased motion', () => {

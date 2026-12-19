@@ -4,7 +4,7 @@ import {Game, seededRandom} from '../game.mjs';
 import {encodeProfile, encodeRun, PROFILE_KEY, RUN_KEY} from '../run-storage.mjs';
 import {glyph} from '../experiments/map-icons.mjs';
 import {storageKeys} from '../experiments/storage.mjs';
-import {action, openHarness, phase} from '../tools/browser-harness.mjs';
+import {action, activate, openHarness, phase, revealDialogueLine} from '../tools/browser-harness.mjs';
 
 const {browser, server, base:local} = await openHarness();
 const base = process.env.EXPERIMENTS_URL ?? local;
@@ -15,7 +15,7 @@ const failures = [];
 const button = (page, name) => page.getByRole('button', {name, exact:true});
 const link = (page, name) => page.getByRole('link', {name, exact:true});
 async function newPage(width, height) {
-  const page = await browser.newPage({viewport:{width, height}, hasTouch:width <= 320, reducedMotion:'reduce'});
+  const page = await browser.newPage({viewport:{width, height}, hasTouch:width < 600, reducedMotion:'reduce'});
   page.setDefaultTimeout(12000);
   page.on('pageerror', error => failures.push(error.message));
   page.on('response', response => {
@@ -33,6 +33,52 @@ async function partyInCurrentRoom(page) {
 }
 async function okWidth(page) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'page must fit the viewport');
+}
+
+async function dialogueBeat(page, id) {
+  await page.locator('#dialogue:not([hidden])[data-beat="' + id + '"]').waitFor();
+  await revealDialogueLine(page);
+}
+async function roomScene(page, room, choice) {
+  const width = page.viewportSize().width;
+  const advance = () => activate(page, action(page, 'dialogue-advance'));
+  const portraits = page.locator('.dialogue-portrait');
+  await page.locator('#dialogue[data-scene="room-' + room + '"]:visible').waitFor();
+  assert.ok(await page.locator('#game').evaluate(el => el.inert));
+  assert.equal(await page.locator('.encounter').count(), 0);
+  for (let i = 0; i < 4; i++) {
+    await dialogueBeat(page, 'intro-' + i);
+    assert.equal(await page.locator('.dialogue-portrait.is-speaker').count(), 1);
+    if (i === 2) {
+      await portraits.evaluateAll(images => Promise.all(images.map(image => image.decode())));
+      await capture(page, room + '-intro-' + width);
+    }
+    await advance();
+  }
+  await dialogueBeat(page, 'reward');
+  assert.equal(await portraits.count(), 3);
+  assert.equal(await page.locator('.dialogue-choices button:visible').count(), ['library','science'].includes(room) ? 3 : 2);
+  assert.equal(await page.locator('.dialogue-next').isVisible(), false);
+  assert.equal(await page.locator('.dialogue-choices button:focus').count(), 1);
+  if (room === 'science') {
+    assert.ok(await action(page, 'dialogue-choose', 2).isDisabled());
+    assert.match(await action(page, 'dialogue-choose', 2).innerText(), /Needs Candice/);
+  }
+  await okWidth(page);
+  await capture(page, room + '-choices-' + width);
+  await activate(page, action(page, 'dialogue-choose', choice));
+  await dialogueBeat(page, 'response-' + choice + '-0');
+  if (room === 'library') {
+    await page.reload();
+    await dialogueBeat(page, 'response-' + choice + '-0');
+    assert.equal(await page.locator('.dialogue-choices button').count(), 0);
+  }
+  await advance();
+  await dialogueBeat(page, 'response-' + choice + '-1');
+  await advance();
+  await currentRoom(page).waitFor();
+  assert.equal(await page.locator('#dialogue').isVisible(), false);
+  assert.equal(await page.locator('#game').evaluate(el => el.inert), false);
 }
 
 try {
@@ -249,6 +295,44 @@ try {
   assert.ok(distance < 25, 'party should arrive at the selected feature before the prompt opens');
   await moving.close();
 
+  for (const [width, height] of [[1280,720], [320,568]]) {
+    const scene = await newPage(width, height);
+    await scene.goto(base + 'isometric.html?play=1&party=brock,candice');
+    const door = id => activate(scene, scene.locator('.map-door[data-value="' + id + '"]'));
+    await door('lobby/n');
+    await roomScene(scene, 'nurse', 1);
+    assert.equal(await scene.locator('.supplies').innerText(), '2');
+    await scene.locator('.feature-pin[data-value="nurse/medicine"]').waitFor();
+    await door('lobby/e');
+    await door('hall/e');
+    await roomScene(scene, 'library', 1);
+    await button(scene, 'Staff key ×1').waitFor();
+    await door('library/e');
+    await button(scene, 'Resolve fight').click();
+    await door('english/s');
+    await roomScene(scene, 'science', 0);
+    await button(scene, 'Fuse ×1').waitFor();
+    await scene.locator('.feature-pin[data-value="science/scoutCache"]').waitFor();
+    await scene.close();
+  }
+
+  const music = await newPage(1280,720);
+  await music.goto(base + 'isometric.html?play=1');
+  for (const id of ['lobby/e','hall/s','cafe/s','courtyard/e','utility/e']) {
+    await music.locator('.map-door[data-value="' + id + '"]').click();
+    if (id === 'hall/s') await button(music, 'Resolve fight').click();
+  }
+  await roomScene(music, 'music', 1);
+  assert.equal(await button(music, 'Scout a door').innerText(), '3');
+  await music.close();
+
+  const field = await newPage(568,320);
+  await field.goto(base + 'isometric.html?play=1&layout=field');
+  for (const id of ['lobby/n','hall/w']) await field.locator('.map-door[data-value="' + id + '"]').click();
+  await roomScene(field, 'pool', 0);
+  await button(field, 'Fuse ×1').waitFor();
+  await field.close();
+
   const tools = await newPage(1280, 720);
   await tools.goto(base + 'experiments.html?preset=floor');
   await button(tools, 'Start expedition').click();
@@ -360,7 +444,7 @@ try {
   await capture(supplies, 'supply-reward');
   await supplies.close();
   assert.deepEqual(failures, []);
-  console.log('Experiment browser checks passed at 1280×720 and 320×568.');
+  console.log('Experiment browser checks passed at 1280×720, 320×568 and 568×320.');
 } finally {
   await browser.close();
   server.close();

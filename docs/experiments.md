@@ -14,6 +14,8 @@ Isometric Rooms and Uniform Grid start in the West Wing with Max, Felix and Rile
 
 [Play the standalone 3D demo](../isometric.html) or [choose a scenario](../isometric.html?setup=1). The demo needs WebGL 2. It uses the same experiment save slot and supply stash, so you can resume an existing expedition from the catalogue.
 
+Isometric Rooms uses a fixed party of Max, Felix and Riley, including when resuming an older save. The Nurse’s Office, Library, Music Room, Science Lab and Swimming Pool open with dialogue when there’s a reward choice. **Continue** reveals the line or moves the conversation forward. Choose a response to see how the party reacts. The reward applies after the last line. Reloading resumes the scene. For the Science Lab’s notes option, set **Traversal → Character interactions** to **Traits** so Felix can decipher them.
+
 Safe rooms open straight into exploration. Tap a cleared floor to walk there. The party follows the route through connecting doors. Tap an object to inspect its options. Pick up scouting kits marked with an eye and a +1 or +2 badge to gain charges. You can leave a kit and come back for it. In the single-encounter setting, safe rooms have a supply cache to collect.
 
 The camera glides between rooms at your chosen zoom. Scroll up or pinch outward for the close combat angle. Scroll down or pinch inward for a higher, wider view. Drag to pan, use the stacked cards button for an overview and use the crosshair to restore the default view of the party.

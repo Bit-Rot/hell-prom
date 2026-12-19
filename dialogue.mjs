@@ -199,7 +199,7 @@ export function restoreDialogue(game) {
   if (!state) return;
   const scene = activeDialogueScene(game);
   const beat = findBeat(scene, state.beat);
-  const expectedPhase = {opening:'map', camp:'camp', battle:'battle', victory:'victory'}[scene?.trigger.on];
+  const expectedPhase = {opening:'map', camp:'camp', battle:'battle', victory:'victory', room:'room'}[scene?.trigger.on];
   const validStep = step => {
     const entry = findBeat(scene, step?.beat);
     return entry && (!entry.variants || lineSegments(entry, step)) &&

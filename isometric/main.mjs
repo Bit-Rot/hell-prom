@@ -2,6 +2,8 @@ import { begin, configure, Expedition, price } from './expedition.mjs';
 import { wings, items, relics, curses, characters, encounters, settingGroups } from './content.mjs';
 import { icon } from './sprites.mjs';
 import { Stage } from './stage.mjs';
+import { mountDialogue } from '../dialogue-view.mjs';
+import { advanceRoom, roomDialogue } from './dialogue.mjs';
 
 document.addEventListener('contextmenu', (event) => event.preventDefault());
 
@@ -27,6 +29,7 @@ let settings = configure(Object.fromEntries(params));
 let bonus = ['0', '1'].includes(params.get('scoutingBonus')) ? Number(params.get('scoutingBonus')) : undefined;
 let game,
   stage,
+  story,
   busy = false,
   scouting = false,
   highlight = '',
@@ -78,11 +81,16 @@ function error(e) {
   console.error(e);
   say(e.message);
 }
-async function save(next) {
+async function save(next, dialogue) {
   function write() {
     if (read(sessionKey)?.revision !== session?.revision)
       throw Error('Expedition changed in another tab. Reload to resume.');
-    const data = { run: next.run, profile: next.profile, revision: crypto.randomUUID?.() ?? Date.now() + '/' + Math.random() };
+    const data = {
+      run: next.run,
+      profile: next.profile,
+      dialogue: structuredClone(dialogue),
+      revision: crypto.randomUUID?.() ?? Date.now() + '/' + Math.random(),
+    };
     localStorage.setItem(sessionKey, JSON.stringify(data));
     session = data;
     account = data.profile;
@@ -207,20 +215,8 @@ function prepare() {
     btn('Reset Preset', 'reset') +
     btn('Copy Experiment Link', 'copy') +
     '</div>' +
-    '<div class="stack"><h3>Choose 2–5 characters</h3><div class="row">' +
-    Object.entries(characters)
-      .map(
-        ([id, c]) =>
-          '<label class="party-choice">' +
-          portrait(id) +
-          c.name +
-          '<input type="checkbox" name="party" value="' +
-          id +
-          '"' +
-          (settings.party.includes(id) ? ' checked' + (settings.party.length === 2 ? ' disabled' : '') : '') +
-          '></label>'
-      )
-      .join('') +
+    '<div class="stack"><h3>Party</h3><div class="row">' +
+    settings.party.map((id) => portrait(id) + characters[id].name).join('') +
     '</div></div><div class="options">' +
     controls +
     '</div>' +
@@ -228,10 +224,7 @@ function prepare() {
 }
 setup.onchange = (e) => {
   const field = e.target;
-  const value =
-    field.name === 'party'
-      ? [...setup.querySelectorAll('[name=party]:checked')].map((input) => input.value)
-      : field.value;
+  const value = field.value;
   if (field.name === 'equipment') settings.loadout = [];
   settings = configure({ ...settings, [field.name]: value });
   prepare();
@@ -263,9 +256,7 @@ function options(list, action) {
         .filter(Boolean)
         .join(' · ');
       return (
-        '<div class="' +
-        (action.type === 'resolve' ? 'option' : 'choice') +
-        '">' +
+        '<div class="choice">' +
         (cost ? '<strong>' + o.label + '</strong>' : act(o.label, { ...action, choice }, '', !!needs)) +
         (details ? '<small>' + details + '</small>' : '') +
         (cost
@@ -279,14 +270,53 @@ function options(list, action) {
     })
     .join('');
 }
+function decorateReward(button, { reward, needs }) {
+  const e = reward.effects;
+  const symbol = e.item || (e.heal ? 'heart' : e.supplies ? 'supplies' : 'scout');
+  const gain = document.createElement('span');
+  gain.className = 'reward';
+  const label = e.heal && game.run.hp === game.maxHP ? 'Already at full HP' : effect(e);
+  gain.innerHTML = icon(symbol) + esc(label) + (needs ? ' · Needs ' + esc(needs) : '');
+  button.disabled = !!needs;
+  button.append(gain);
+}
+const dialogue = mountDialogue(
+  $('#dialogue'),
+  main,
+  (action, value) => respond(action, value).catch(error),
+  decorateReward
+);
+
+async function respond(action, value) {
+  if (busy || !story) return;
+  const result = advanceRoom(story, action, value);
+  if (!result) return;
+  try {
+    if (!story.dialogue) {
+      await play(result);
+      $('canvas').focus({ preventScroll: true });
+    } else {
+      busy = true;
+      await save(game, story.dialogue);
+      dialogue.update(story);
+    }
+  } catch (err) {
+    story = roomDialogue(game, session.dialogue);
+    dialogue.update(story, { restore: true });
+    throw err;
+  } finally {
+    busy = false;
+  }
+}
+
 function decision() {
-  const { run, encounter: room } = game;
-  if (!run.pending || !['entrance', 'boss'].includes(run.pending.type)) return '';
+  if (!game.fighting) return '';
+  const room = game.encounter;
   const boss = room.kind === 'boss';
   const stats = encounters[room.kind];
   const info = [
     room.name,
-    game.fighting && icon('heart') + ' −' + game.damage(room.kind),
+    icon('heart') + ' −' + game.damage(room.kind),
     stats.supplies && icon('supplies') + ' +' + (stats.supplies + game.stat('supplies')),
     stats.relic && icon('relic'),
   ]
@@ -296,9 +326,7 @@ function decision() {
     '<section class="encounter"><div class="info">' +
     info +
     '</div><div class="row">' +
-    (game.fighting
-      ? act('Resolve fight', { type: boss ? 'resolve-boss' : 'resolve', choice: 0 })
-      : options(game.choices(), { type: 'resolve' })) +
+    act('Resolve fight', { type: boss ? 'resolve-boss' : 'resolve', choice: 0 }) +
     '</div></section>'
   );
 }
@@ -515,8 +543,12 @@ async function update(action) {
     await stage.present(game, { scouting, highlight, action });
     drawHUD();
   } finally {
-    main.inert = busy = false;
+    busy = false;
+    main.inert = false;
   }
+  story = roomDialogue(game, session.dialogue);
+  if (story) $('.dialogue-room').textContent = game.encounter.name;
+  dialogue.update(story, { restore: !!session.dialogue });
 }
 async function launch(mode) {
   if (busy) return;

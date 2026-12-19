@@ -7,6 +7,7 @@
   <link rel="icon" href="./assets/favicon.png">
   <title>Isometric Rooms · Hell Prom</title>
   <link rel="stylesheet" href="./isometric/game.css">
+  <link rel="stylesheet" href="./dialogue.css">
 </head>
 <body>
   <main id="game" hidden>
@@ -14,6 +15,17 @@
     <div id="markers"></div>
     <div id="hud"></div>
   </main>
+  <section id="dialogue" aria-label="Dialogue" hidden>
+    <h2 class="dialogue-room"></h2>
+    <div class="dialogue-stage" aria-hidden="true"></div>
+    <div class="dialogue-panel">
+      <p class="dialogue-speaker" hidden></p>
+      <p class="dialogue-line" aria-hidden="true"></p>
+      <div class="dialogue-choices" role="group" aria-label="Choose a response" hidden></div>
+      <button type="button" class="button primary dialogue-next" data-action="dialogue-advance" data-value="">Continue</button>
+    </div>
+    <span class="dialogue-announcement sr-only" role="status"></span>
+  </section>
   <section id="setup" hidden></section>
   <dialog id="panel"></dialog>
   <output id="notice" role="status"></output>

@@ -2,10 +2,11 @@
 
 Serve the repository root over HTTP and open `isometric.html`. The demo is a static WebGL 2 application. No server-side application, external CDN or runtime install is required.
 
-- `content.mjs` holds the authored room footprints, exits, encounter data, party traits, equipment and icon paths. This is an independent snapshot. The only artwork loaded at runtime is the game's battle sprites.
+- `content.mjs` holds the authored room footprints, exits, encounter data, party traits, equipment and icon paths. This is an independent snapshot. The demo loads the game’s battle sprites and dialogue portraits.
 - `expedition.mjs` handles rules and routing. `report.mjs` exposes only known rooms and actions to the CLI. The `floor` identifier and experiment save format are retained for existing links and progression.
 - `rooms.mjs` constructs untextured meshes in eight-unit grid cells. The winding and normals of the shell point inward. The diorama uses one-sided Lambert materials.
 - `stage.mjs` owns the perspective camera, ground picking, sprite travel and projected controls. `camera.mjs` defines the zoom curve and easing shared by exploration and combat. `sprites.mjs` supplies the billboard artwork and synthesized footsteps.
+- `dialogue.mjs` turns the five authored room events into Hell Prom dialogue scenes. The shared engine and portrait overlay handle the dialogue beats. The browser stores dialogue progress alongside the experiment run and sends one normal `resolve` action after the response. The CLI still takes that action directly.
 - `main.mjs` handles setup, persistence and the HUD. Neither the browser entry nor its imports depend on Uniform Grid.
 
 Run `node --test test/isometric.test.mjs` for fixed comparisons with the original expedition. The browser checks in `test/experiments-browser.mjs` cover the catalogue, legacy links, save and resume, walking, audio, combat framing and mobile controls.

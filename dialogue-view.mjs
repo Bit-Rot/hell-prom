@@ -1,6 +1,6 @@
 import {activeDialogueScene, applyVisualCue, currentDialogue, dialogueSounds, portraitPath} from './dialogue.mjs';
 
-export function mountDialogue(overlay, gameSurface, act) {
+export function mountDialogue(overlay, gameSurface, act, decorateChoice) {
   const stage = overlay.querySelector('.dialogue-stage');
   const speaker = overlay.querySelector('.dialogue-speaker');
   const line = overlay.querySelector('.dialogue-line');
@@ -139,13 +139,14 @@ export function mountDialogue(overlay, gameSurface, act) {
     line.dataset.revealed = 'false';
     next.hidden = choosing;
     options.hidden = !choosing;
-    options.replaceChildren(...view.choices.map(({id, text}) => {
+    options.replaceChildren(...view.choices.map(choice => {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'button';
       button.dataset.action = 'dialogue-choose';
-      button.dataset.value = id;
-      button.textContent = text;
+      button.dataset.value = choice.id;
+      button.textContent = choice.text;
+      decorateChoice?.(button, choice);
       return button;
     }));
     overlay.hidden = false;

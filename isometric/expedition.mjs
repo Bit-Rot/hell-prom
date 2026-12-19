@@ -38,8 +38,6 @@ export function configure(input = {}) {
       } else if (values && Object.hasOwn(values, v)) result[field] = v;
     }
   }
-  const party = Object.keys(characters).filter((id) => list(input.party).includes(id));
-  if (party.length >= 2) result.party = party;
   if (result.equipment !== 'none')
     result.loadout = list(input.loadout)
       .filter((id) => items[id]?.price && (!items[id].exclusive || result.equipment === 'purchase'))
