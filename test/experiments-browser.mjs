@@ -132,7 +132,7 @@ try {
   await desktop.keyboard.press('Enter');
   await desktop.getByRole('heading', {name:'Experiments', exact:true}).waitFor();
   assert.deepEqual(await desktop.locator('.preset-card h2').allTextContents(),
-    ['Isometric Rooms', 'Uniform Grid', 'Descent']);
+    ['Isometric Rooms', 'Isometric Rooms Interior Art Pass 1', 'Uniform Grid', 'Descent']);
   await button(desktop, 'Play Uniform Grid').waitFor();
   await capture(desktop, 'catalogue-1280');
   await button(desktop, 'Play Isometric Rooms').focus();
@@ -161,8 +161,10 @@ try {
   await currentRoom(desktop).filter({hasText:'Hallway'}).waitFor();
   assert.equal(await desktop.locator('.encounter').count(),0);
   assert.match(await currentRoom(desktop).innerText(), /Hallway/);
-  const lost = desktop.locator('.feature-pin.painted[data-value="hall/lost"]');
+  const lost = desktop.locator('.feature-pin:not(.painted)[data-value="hall/lost"]');
   await lost.waitFor();
+  assert.equal(await desktop.locator('.faces img[src^="./assets/party/"]').count(),3);
+  assert.ok(await desktop.evaluate(() => !performance.getEntriesByType('resource').some(r => r.name.includes('/assets/isometric/'))));
   await capture(desktop, 'iso-hall');
   await lost.click();
   await button(desktop, 'Check the box').click();
@@ -174,6 +176,42 @@ try {
   assert.deepEqual(snapshot.run.wing.visited, ['lobby', 'hall']);
   assert.ok(snapshot.run.wing.resolved.hall.includes('lost'));
   await desktop.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  // The paint study must not replace a standard expedition, its stash, or its URL.
+  const originalRun = await read(desktop, storageKeys.run);
+  const originalProfile = await read(desktop, storageKeys.profile);
+  const passName = 'Isometric Rooms Interior Art Pass 1';
+  await desktop.goto(base + 'experiments.html');
+  await button(desktop, 'Tune ' + passName).click();
+  await desktop.getByRole('heading', {name:passName,exact:true}).waitFor();
+  await button(desktop, 'Copy Experiment Link').click();
+  const passUrl = new URL(await desktop.evaluate(() => navigator.clipboard.readText()));
+  assert.ok(passUrl.pathname.endsWith('/isometric-art-1.html'));
+  await desktop.goto(base + 'experiments.html');
+  await button(desktop, 'Play ' + passName).click();
+  await desktop.locator('canvas[data-room="lobby"][data-party="5"]').waitFor();
+  assert.match(desktop.url(), /isometric-art-1\.html\?resume=1/);
+  const artSprites = await desktop.locator('.faces img').evaluateAll(images => Promise.all(images.map(async img => {
+    await img.decode();
+    return img.getAttribute('src');
+  })));
+  assert.deepEqual(artSprites, ['brock','candice','max','felix','riley'].map(id => './assets/isometric/party/' + id + '.webp'));
+  await desktop.locator('.map-door[data-value="lobby/e"]').click();
+  const painted = desktop.locator('.feature-pin.painted[data-value="hall/lost"]');
+  await painted.waitFor();
+  await capture(desktop, 'art-hall');
+  await desktop.reload();
+  await painted.waitFor();
+  await painted.click();
+  await button(desktop, 'Check the box').click();
+  await painted.waitFor({state:'detached'});
+  await desktop.locator('.map-door[data-value="hall/s"]').click();
+  await desktop.locator('canvas[data-enemies="1"][data-pitch="23.00"][data-party="5"]').waitFor();
+  await capture(desktop, 'art-fight');
+  assert.equal(await read(desktop, storageKeys.run), originalRun);
+  assert.equal(await read(desktop, storageKeys.profile), originalProfile);
+  await desktop.goto(base + 'isometric.html?resume=1');
+  await desktop.locator('canvas[data-room="hall"][data-party="3"]').waitFor();
+  assert.equal(await desktop.locator('.feature-pin.painted').count(),0);
   await button(desktop, 'Expedition menu').click();
   await button(desktop, 'Copy Experiment Link').click();
   const url = await desktop.evaluate(() => navigator.clipboard.readText());
@@ -463,7 +501,7 @@ try {
   const retired = await newPage(1280, 720);
   await retired.goto(base + 'experiments.html?preset=art');
   await retired.getByRole('heading', {name:'Experiments', exact:true}).waitFor();
-  assert.equal(await retired.locator('.preset-card').count(), 3);
+  assert.equal(await retired.locator('.preset-card').count(), 4);
   await retired.close();
 
   const supplies = await newPage(1280, 720);

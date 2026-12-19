@@ -1,5 +1,8 @@
 import * as T from './three.mjs';
 
+export const party = ['brock', 'candice', 'max', 'felix', 'riley'];
+export const partyPath = 'isometric/party/';
+
 // Pixel coordinates refer to the original cutouts, before WebP downsampling.
 const sizes = {
   floor: [1774, 887],

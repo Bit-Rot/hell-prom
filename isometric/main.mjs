@@ -1,4 +1,4 @@
-import { begin, configure, Expedition, price } from './expedition.mjs';
+import { begin, configure as configureExpedition, Expedition, price } from './expedition.mjs';
 import { wings, items, relics, curses, characters, encounters, settingGroups } from './content.mjs';
 import { icon } from './sprites.mjs';
 import { Stage } from './stage.mjs';
@@ -14,8 +14,12 @@ const hud = $('#hud'),
   main = $('#game'),
   markers = $('#markers');
 const params = new URLSearchParams(location.search);
-const sessionKey = 'hell-prom.experiments.expedition.v1',
-  profileKey = 'hell-prom.experiments.profile.v1';
+const art = document.documentElement.dataset.artPass === '1' ? await import('./hallway.mjs') : null;
+const title = document.title.split(' · ')[0];
+const configure = (input) => configureExpedition(input, art?.party);
+const savePrefix = art ? 'hell-prom.experiments.interior-art-1' : 'hell-prom.experiments';
+const sessionKey = savePrefix + '.expedition.v1',
+  profileKey = savePrefix + '.profile.v1';
 const read = (k) => {
   try {
     return JSON.parse(localStorage.getItem(k));
@@ -54,7 +58,7 @@ const link = (url, text) => '<a class="link" href="' + url + '">' + text + '</a>
 const catalogue = link('./experiments.html', 'Experiments');
 const home = link('./index.html', 'Main Menu');
 const portrait = (id) =>
-  '<img class="portrait" src="./assets/party/' + id + '.webp" alt="' + characters[id].name + '">';
+  '<img class="portrait" src="./assets/' + (art?.partyPath ?? 'party/') + id + '.webp" alt="' + characters[id].name + '">';
 const resume = () => session?.run?.preset === 'floor';
 function say(text) {
   $('#notice').textContent = text;
@@ -104,7 +108,7 @@ async function save(next, dialogue) {
   else write();
 }
 function share() {
-  const url = new URL('isometric.html', location.href);
+  const url = new URL(location.pathname, location.href);
   url.searchParams.set('preset', 'floor');
   url.searchParams.set('setup', '1');
   const set = setup.hidden ? game.s : settings;
@@ -208,7 +212,7 @@ function prepare() {
     home +
     (resume() ? btn('Resume expedition', 'resume', '', 'end') : '') +
     '</div>' +
-    '<div class="stack"><span class="eyebrow">Hell Prom · 3D exploration</span><h1>Isometric Rooms</h1>' +
+    '<div class="stack"><span class="eyebrow">Hell Prom · 3D exploration</span><h1>' + esc(title) + '</h1>' +
     '<p class="muted">Walk through the school at your own pace. Select a door to enter or an eye to scout.</p></div>' +
     '<div class="row">' +
     btn('Start expedition', 'start', '', 'primary', price(settings) > account.stash) +
@@ -433,7 +437,7 @@ function drawHUD() {
 }
 function menu() {
   show(
-    'Isometric Rooms',
+    title,
     '<p>' +
       wings[game.w.layout].name +
       ' · ' +
@@ -528,7 +532,7 @@ function inventory(key) {
 function ensureStage() {
   if (stage) return;
   try {
-    stage = new Stage($('canvas'), markers, (a) => play(a).catch(error));
+    stage = new Stage($('canvas'), markers, (a) => play(a).catch(error), art);
   } catch (cause) {
     throw new Error('Isometric Rooms needs WebGL 2. Enable hardware acceleration or try another browser.', {cause});
   }
@@ -565,14 +569,14 @@ async function launch(mode) {
     )
       return prepare();
     const next = restart
-      ? begin(game.s, account, game.run.startingScoutingBonus, game.run.practice || !!price(game.s))
-      : begin(settings, account, bonus);
+      ? begin(game.s, account, game.run.startingScoutingBonus, game.run.practice || !!price(game.s), art?.party)
+      : begin(settings, account, bonus, false, art?.party);
     await save(next);
     game = next;
   }
   scouting = false;
   highlight = '';
-  history.replaceState(null, '', './isometric.html?resume=1');
+  history.replaceState(null, '', '?resume=1');
   await update('restart');
 }
 async function play(action) {

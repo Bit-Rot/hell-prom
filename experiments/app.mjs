@@ -36,10 +36,18 @@ function header() {
     '</div></header>';
 }
 
+// The art pass shares floor rules but has its own renderer and save slot.
+const cataloguePresets = {
+  floor: presets.floor,
+  'interior-art-1': ['Isometric Rooms Interior Art Pass 1',
+    'See all five fighters in the painted Hallway. Take the east door from the Main Lobby. This version saves separately.'],
+  ...presets,
+};
+
 function catalogue() {
   return '<main class="catalogue"><header class="page-intro"><p class="eyebrow">Hell Prom · School exploration</p>' +
     '<h1>Experiments</h1><p>Explore the same school under different rules. Pick a preset to play or tune it before departure.</p></header>' +
-    '<div class="preset-grid">' + Object.entries(presets).map(([id, [title, question]]) =>
+    '<div class="preset-grid">' + Object.entries(cataloguePresets).map(([id, [title, question]]) =>
       '<article class="preset-card"><h2>' + esc(title) + '</h2><p>' + esc(question) + '</p><div class="actions">' +
       btn('Play', 'quick-play', id, {style: 'accent', extra:'aria-label="' + esc('Play ' + title) + '"'}) +
       btn('Tune', 'prepare', id, {extra:'aria-label="' + esc('Tune ' + title) + '"'}) +
@@ -499,6 +507,10 @@ root.addEventListener('click', async event => {
       case 'catalogue': screen = 'catalogue'; focus = 'page'; break;
       case 'prepare':
       case 'quick-play':
+        if (value === 'interior-art-1') {
+          location.assign('./isometric-art-1.html' + (type === 'prepare' ? '?setup=1' : ''));
+          return;
+        }
         if (value === 'floor') {
           location.assign('./isometric.html?' + (type === 'prepare' ? 'setup=1' : 'play=1'));
           return;

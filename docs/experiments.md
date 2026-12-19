@@ -7,6 +7,7 @@ Isometric Rooms and Uniform Grid start in the West Wing with Max, Felix and Rile
 | Preset | Default rules | What feedback helps |
 | --- | --- | --- |
 | Isometric Rooms | Untimed, with rooms spanning whole grid squares and an extra door per wing | Did the footprints or the second door along a long wall change your route? |
+| Isometric Rooms Interior Art Pass 1 | Painted Hallway and five fighters with an independent expedition and stash | Are the characters and doors easy to recognize at each zoom level? |
 | Uniform Grid | Untimed, with equal square rooms | How far did you explore before taking the boss door? |
 | Descent | Three rotating wings with six turns per wing and a curse draft after each of the first two bosses | Which curse changed your next decision? When did the longer route become more engaging or tiring? |
 
@@ -21,6 +22,10 @@ Safe rooms open straight into exploration. Tap a cleared floor to walk there. Th
 The camera glides between rooms at your chosen zoom. Scroll up or pinch outward for the close combat angle. Scroll down or pinch inward for a higher, wider view. Drag to pan, use the stacked cards button for an overview and use the crosshair to restore the default view of the party.
 
 In combat the camera moves closer, with enemies on the left and the party on the right. The numbers above **Resolve fight** show HP cost and rewards. After the fight, the camera returns to your exploration zoom. Combat uses the expedition’s fixed outcomes. You can mute footsteps in the expedition menu. Reduced motion skips the walk and camera animation.
+
+## Isometric Rooms Interior Art Pass 1
+
+[Play or resume the art pass](../isometric-art-1.html) or [tune its settings](../isometric-art-1.html?setup=1). From the Main Lobby in the West Wing, take the east door to see the painted Hallway. Select the eye on the lost property chest to check the box. The full party includes Brock and Candice, so their character requirements can also be met. The art pass saves separately. The catalogue’s general Resume expedition button still opens the standard experiments.
 
 ## Controls
 

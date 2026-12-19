@@ -1,4 +1,3 @@
-import { hallwayModel, loadHallway } from './hallway.mjs';
 import { framing, Lens } from './camera.mjs';
 import * as T from './three.mjs';
 import { roomModel, point, onCell, doorPoint, unit } from './rooms.mjs';
@@ -45,7 +44,8 @@ function fadeRoom(model) {
 }
 
 export class Stage {
-  constructor(canvas, overlay, move) {
+  constructor(canvas, overlay, move, art = null) {
+    this.art = art;
     this.canvas = canvas;
     this.overlay = overlay;
     this.move = move;
@@ -265,13 +265,13 @@ export class Stage {
       const faded = g.fighting && !current;
       if (faded) fadeRoom(model);
       this.world.add(model);
-      if (id === 'hall') {
+      if (this.art && id === 'hall') {
         // Keep the playable shell until every texture is ready. A later
         // presentation may have replaced this room while the files loaded.
         const lost = g.features(id).some((obj) => obj.id === 'lost');
-        loadHallway().then((maps) => {
+        this.art.loadHallway().then((maps) => {
           if (model.parent !== this.world) return;
-          const hall = hallwayModel(room, unit, maps, {
+          const hall = this.art.hallwayModel(room, unit, maps, {
             active: current, cleared: cleared || current, doors: exits, lost,
           });
           hall.position.copy(model.position);
@@ -370,7 +370,7 @@ export class Stage {
     this.marks.sort((a, b) => a.rank - b.rank);
     const positions = this.partyPositions();
     this.party = g.s.party.map((id, i) => {
-      const body = this.actor('party/' + id, 2.04, positions[i], 'party');
+      const body = this.actor((this.art?.partyPath ?? 'party/') + id, 2.04, positions[i], 'party');
       body.userData.flip = g.fighting;
       return body;
     });
