@@ -61,13 +61,13 @@ export const baseline = {
   party: defaultParty, loadout: [],
 };
 export const presets = {
-  floor: ['Isometric Rooms', 'Explore an untimed school with rooms that span one or more grid squares. Do their shapes help you navigate?', {map: 'floor', pressure: 'untimed'}],
+  floor: ['Isometric Rooms', 'Explore a 3D school at your own pace. Lead your party through doorways and face enemies in the rooms.', {map: 'floor', pressure: 'untimed'}],
   untimed: ['Uniform Grid', 'With no turn limit, how far will you explore before facing the boss?', {pressure: 'untimed'}],
   descent: ['Descent', 'Do fresh maps, escalating costs and drafted curses sustain a longer expedition?', {length: 'three', modifiers: 'draft'}],
 };
 export const settingGroups = {
   Traversal: {
-    map: ['Map representation', {tiles: 'Uniform Grid', floor: 'Isometric Rooms'}],
+    map: ['Map representation', {tiles: 'Uniform Grid', floor: 'Multi-cell layout'}],
     movement: ['Movement', {free: 'Free', room: 'Room-to-room', interior: 'Within rooms'}],
     contents: ['Room contents', {single: 'Single encounter', multiple: 'Multiple features'}],
     characters: ['Character interactions', {off: 'Off', specific: 'Specific characters', traits: 'Traits'}],

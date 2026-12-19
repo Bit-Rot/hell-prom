@@ -24,7 +24,7 @@ async function newPage(width, height) {
   return page;
 }
 const read = (page, key) => page.evaluate(key => localStorage.getItem(key), key);
-function currentRoom(page) { return page.locator('.map-room.current .room-label'); }
+function currentRoom(page) { return page.locator('.location strong'); }
 async function partyInCurrentRoom(page) {
   const room = await page.locator('.map-room.current').boundingBox();
   const token = await page.locator('.party-token').boundingBox();
@@ -59,11 +59,9 @@ try {
   await capture(desktop, 'catalogue-1280');
   await button(desktop, 'Play Isometric Rooms').focus();
   await desktop.keyboard.press('Enter');
-  await desktop.locator('.map-plan.floor').waitFor();
-  assert.equal(await desktop.locator('.map-room').count(), 1);
-  assert.equal(await desktop.locator('.stat.bell').count(), 0);
-  await partyInCurrentRoom(desktop);
-  assert.equal(await desktop.locator('.map-room:has-text("Hallway")').count(), 0);
+  await desktop.locator('canvas[data-party="3"][data-rooms="1"][data-pitch="45.00"]').waitFor();
+  assert.match(desktop.url(), /isometric\.html/);
+  await capture(desktop, 'iso-start');
   const eastDoor = desktop.getByRole('button', {name:/East door from Main Lobby/});
   const doorPath = glyph('door').match(/<path d="([^"]+)"/)[1];
   assert.equal(await eastDoor.locator('path').getAttribute('d'), doorPath);
@@ -71,25 +69,24 @@ try {
   await desktop.keyboard.press('Enter');
   await desktop.getByRole('button', {name:/Scout East door from Main Lobby/}).focus();
   await desktop.keyboard.press('Enter');
-  await desktop.locator('.map-room.scouted').waitFor();
+  await desktop.locator('canvas[data-rooms="2"]').waitFor();
   assert.equal(await desktop.getByRole('dialog').count(), 0);
-  assert.equal(await desktop.locator('.map-room.scouted').count(), 1);
+  assert.equal(await desktop.locator('.room-tag').count(), 1);
   assert.equal(await desktop.locator('.map-door.e path').getAttribute('d'), doorPath);
-  const frame = await desktop.locator('.map-scroll').boundingBox();
+  const frame = await desktop.locator('canvas').boundingBox();
   assert.equal(frame.width, 1280);
   assert.equal(frame.height, 720);
   assert.equal(await desktop.locator('.context').count(), 0);
   await eastDoor.focus();
   await desktop.keyboard.press('Enter');
-  await desktop.getByRole('dialog', {name:'Hallway'}).waitFor();
+  await desktop.locator('.encounter').waitFor();
   await button(desktop, 'Clear the room').focus();
   await desktop.keyboard.press('Enter');
-  await desktop.getByRole('dialog', {name:'Hallway'}).waitFor({state:'hidden'});
+  await currentRoom(desktop).waitFor();
   assert.match(await currentRoom(desktop).innerText(), /Hallway/);
-  await partyInCurrentRoom(desktop);
-  await capture(desktop, 'schematic-1280');
+  await capture(desktop, 'iso-hall');
   await desktop.reload();
-  await button(desktop, 'Resume expedition').click();
+  await currentRoom(desktop).waitFor();
   assert.match(await currentRoom(desktop).innerText(), /Hallway/);
   const snapshot = JSON.parse(await read(desktop, storageKeys.run));
   assert.deepEqual(snapshot.run.wing.visited, ['lobby', 'hall']);
@@ -102,7 +99,7 @@ try {
   await desktop.goto(url);
   await desktop.getByRole('heading', {name:'Isometric Rooms', exact:true}).waitFor();
   await desktop.getByText('Traversal', {exact:true}).click();
-  assert.equal(await desktop.getByLabel('Map representation').inputValue(), 'floor');
+  assert.equal(await desktop.getByRole('combobox',{name:'Movement',exact:true}).inputValue(), 'free');
   await button(desktop, 'Resume expedition').click();
   await button(desktop, 'Expedition menu').click();
   desktop.once('dialog', dialog => dialog.accept());
@@ -152,17 +149,10 @@ try {
     const page = await newPage(1280, 720);
     await page.goto(base + 'experiments.html?preset=floor&knowledge=full&layout=' + layout);
     await button(page, 'Start expedition').click();
-    await partyInCurrentRoom(page);
-    const lobby = await page.locator('[data-room="lobby"]').boundingBox();
-    assert.equal(lobby.width, lobby.height);
-    const plan = await page.locator('.map-plan').boundingBox();
-    assert.ok(plan.y >= 65 && plan.y + plan.height <= 655, layout + ' must clear the HUD');
-    for (const room of await page.locator('.map-room').all()) {
-      const box = await room.boundingBox();
-      for (const value of [box.x - lobby.x, box.y - lobby.y, box.width, box.height]) {
-        assert.ok(Number.isInteger(value / lobby.width), layout + ' grid alignment');
-      }
-    }
+    await page.locator('canvas[data-rooms="15"][data-pitch="45.00"]').waitFor();
+    assert.ok(Number(await page.locator('canvas').getAttribute('data-enemies')) >= 3);
+    assert.equal(await page.evaluate(() => performance.getEntriesByType('resource')
+      .some(asset=>asset.name.includes('/experiments/'))),false);
     await capture(page, 'floor-' + layout);
     await page.close();
   }
@@ -170,6 +160,7 @@ try {
   for (const pressure of ['finish', 'untimed']) {
     const page = await newPage(1280, 720);
     await page.goto(base + 'experiments.html?preset=untimed&turns=4&knowledge=adjacent&pressure=' + pressure);
+    await button(page,'Start expedition').waitFor();
     assert.equal(await page.locator('select[data-setting="pressure"] option[value="spreading"]').count(), 0);
     assert.equal(await page.getByLabel('Exploration allowance').count(), pressure === 'untimed' ? 0 : 1);
     await button(page, 'Start expedition').click();
@@ -218,10 +209,19 @@ try {
   await button(phone, 'Start expedition').tap();
   await phone.locator('.map-door.e').tap();
   await button(phone, 'Clear the room').tap();
-  await partyInCurrentRoom(phone);
+  await phone.locator('canvas[data-room="hall"][data-party="3"]').waitFor();
   const east = await phone.locator('.map-door.e').boundingBox();
   assert.ok(east.x + east.width <= 320);
   await capture(phone, 'floor-320');
+  await phone.locator('.map-door[data-value="hall/s"]').tap();
+  await phone.locator('canvas[data-enemies="1"][data-pitch="23.00"]').waitFor();
+  const fight = button(phone,'Resolve fight');
+  const box = await fight.boundingBox();
+  assert.ok(Math.abs(box.x + box.width/2 - 160)<1 && box.y>450 && box.y+box.height<560);
+  assert.equal(await phone.locator('dialog[open]').count(),0);
+  await capture(phone,'combat-320');
+  await fight.tap();
+  await phone.locator('canvas[data-pitch="45.00"][data-enemies="0"]').waitFor();
   await phone.close();
 
   const moving = await newPage(1280, 720);
@@ -249,9 +249,10 @@ try {
   for (const [door, outcome] of [['lobby/s', 'Clear the room'], ['lobby/e', 'Clear the room'], ['hall/ne', 'Resolve fight']]) {
     await tools.locator('.map-door[data-value="' + door + '"]').click();
     await button(tools, outcome).click();
-    await tools.getByRole('dialog').waitFor({state:'hidden'});
+    await tools.locator('.location').waitFor();
   }
-  await tools.locator('[data-value="shop/bench"]').click();
+  await button(tools,'School overview').click();
+  await tools.locator('.feature-pin[data-value="shop/bench"]').click();
   await button(tools, 'Salvage scrap').click();
   await button(tools, 'Scrap ×2').click();
   await button(tools, 'Highlight on map').click();
@@ -261,13 +262,50 @@ try {
     assert.ok(box.x >= 0 && box.x + box.width <= 1280 && box.y >= 55 && box.y + box.height <= 665);
   }
   await capture(tools, 'scrap-uses');
-  await tools.locator('[data-value="shop/tools"]').click();
-  assert.doesNotMatch(await tools.locator('.context').innerText(), /Other known uses|Backstage entrance/i);
+  await tools.locator('.feature-pin[data-value="shop/tools"]').click();
+  assert.doesNotMatch(await tools.locator('dialog').innerText(), /Other known uses|Backstage entrance/i);
   await button(tools, 'Close').click();
-  await tools.locator('[data-value="auditorium/backstage"]').click();
+  await tools.locator('.feature-pin[data-value="auditorium/backstage"]').click();
   await button(tools, 'Use Scrap').click();
   await button(tools, 'Scrap ×1').waitFor();
   await tools.close();
+
+  const demo=await newPage(1280,720);
+  await demo.emulateMedia({reducedMotion:'no-preference'});
+  await demo.addInitScript(()=>{
+    const start=OscillatorNode.prototype.start;
+    window.taps=[];
+    OscillatorNode.prototype.start=function(...args) {
+      window.taps.push([this.context.currentTime,this.context.state]);
+      return start.apply(this,args);
+    };
+  });
+  await demo.goto(base+'isometric.html?play=1');
+  await demo.locator('canvas[data-room="lobby"]').waitFor();
+  await demo.mouse.click(610,475);
+  await demo.locator('canvas[data-moving]').waitFor();
+  await demo.locator('canvas[data-moving]').waitFor({state:'detached'});
+  assert.ok(JSON.parse(await read(demo,storageKeys.run)).run.wing.point);
+  const taps=await demo.evaluate(()=>window.taps);
+  assert.ok(taps.length>=2 && taps.every(([,state])=>state==='running'),'walking plays repeated audio');
+  await button(demo,'Expedition menu').click();
+  await button(demo,'Sound on').click();
+  await button(demo,'Close').click();
+  for (const door of ['lobby/e','hall/ne']) {
+    await demo.locator('.map-door[data-value="'+door+'"]').click();
+    await demo.locator('canvas[data-moving]').waitFor();
+    await demo.locator('.encounter').waitFor();
+    if (door==='lobby/e') await button(demo,'Clear the room').click();
+  }
+  await demo.locator('canvas[data-pitch="23.00"]').waitFor();
+  await capture(demo,'combat-1280');
+  assert.equal(await demo.evaluate(()=>window.taps.length),taps.length);
+  await button(demo,'Resolve fight').click();
+  await demo.locator('.map-door.boss').click();
+  await demo.locator('canvas[data-room="bell"][data-pitch="23.00"]').waitFor();
+  await button(demo,'Resolve fight').click();
+  await demo.getByText('Expedition cleared',{exact:true}).waitFor();
+  await demo.close();
 
   const retired = await newPage(1280, 720);
   await retired.goto(base + 'experiments.html?preset=art');

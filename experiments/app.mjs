@@ -499,6 +499,10 @@ root.addEventListener('click', async event => {
       case 'catalogue': screen = 'catalogue'; focus = 'page'; break;
       case 'prepare':
       case 'quick-play':
+        if (value === 'floor') {
+          location.assign('./isometric.html?' + (type === 'prepare' ? 'setup=1' : 'play=1'));
+          return;
+        }
         preset = value;
         sharedBonus = undefined;
         changeSettings(presetSettings(preset));
@@ -516,7 +520,12 @@ root.addEventListener('click', async event => {
       case 'reset-preset': sharedBonus = undefined; changeSettings(presetSettings(preset)); break;
       case 'start': await start(); focus = 'page'; break;
       case 'restart': await start(true); focus = 'page'; break;
-      case 'resume': resetMap(); screen = 'game'; focus = 'page'; break;
+      case 'resume':
+        if (run.preset === 'floor') {
+          location.assign('./isometric.html?resume=1');
+          return;
+        }
+        resetMap(); screen = 'game'; focus = 'page'; break;
       case 'add-item': changeSettings({...settings, loadout:[...settings.loadout, value]}); break;
       case 'remove-item': {
         const loadout = [...settings.loadout];
@@ -577,7 +586,7 @@ window.addEventListener('storage', event => {
   ({run, profile, revision} = loadExperiment(localStorage));
   selection = null;
   scouting = false;
-  if (screen === 'game' && !run) screen = 'catalogue';
+  if (screen === 'game' && (!run || run.preset === 'floor')) screen = 'catalogue';
   render();
 });
 

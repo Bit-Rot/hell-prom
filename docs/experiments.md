@@ -2,13 +2,21 @@
 
 Open **Experiments** from the main menu, even during a campaign. Pick **Play** to start with a preset’s defaults or **Tune** to adjust it.
 
-Isometric Rooms and Uniform Grid start in the West Wing with Max, Felix and Riley, free movement, multiple room features and two scouting charges. Both show the party’s lead portrait in the current room. Use the same seed (default `first-bell`) to compare layouts with matching encounters and rewards.
+Isometric Rooms and Uniform Grid start in the West Wing with Max, Felix and Riley, free movement, multiple room features and two scouting charges. Uniform Grid marks the current room with the party leader’s portrait. Isometric Rooms shows the whole party walking through the school. Use the same seed (default `first-bell`) to compare layouts with matching encounters and rewards.
 
 | Preset | Default rules | What feedback helps |
 | --- | --- | --- |
 | Isometric Rooms | Untimed, with rooms spanning whole grid squares and an extra door per wing | Did the footprints or the second door along a long wall change your route? |
 | Uniform Grid | Untimed, with equal square rooms | How far did you explore before taking the boss door? |
 | Descent | Three rotating wings with six turns per wing and a curse draft after each of the first two bosses | Which curse changed your next decision? When did the longer route become more engaging or tiring? |
+
+## Isometric Rooms
+
+[Play the standalone 3D demo](../isometric.html) or [choose a scenario](../isometric.html?setup=1). The demo needs WebGL 2. It uses the same experiment save slot and supply stash, so you can resume an existing expedition from the catalogue.
+
+Tap a cleared floor to walk there. The party follows the route through connecting doors. Tap a room object to inspect its options. Use the stacked cards button for an overview and the crosshair to return to your party. Drag to pan and pinch or scroll to zoom.
+
+In combat the camera moves closer, with enemies on the left and the party on the right. The numbers above **Resolve fight** show HP cost and rewards. Combat still uses the expedition’s fixed outcomes. You can mute footsteps in the expedition menu. Reduced motion skips the walk and camera animation.
 
 ## Controls
 
@@ -56,4 +64,4 @@ The playable presets are `floor`, `untimed` and `descent`. Use `--settings` with
 {"op":"act","seq":2,"action":{"type":"resolve","choice":0}}
 ```
 
-Other action types include `move` with a visible room ID and optional grid cell, `interact` with a feature ID and choice index, `item` with an inventory ID, `rest`, `boss`, `resolve-boss`, and `next-act` with an offered curse ID when required. Provide `item` when selecting a resource alternative. The same public state backs the browser and CLI.
+Other action types include `move` with a visible room ID and optional grid cell, `interact` with a feature ID and choice index, `item` with an inventory ID, `rest`, `boss`, `resolve-boss`, and `next-act` with an offered curse ID when required. Provide `item` when selecting a resource alternative. The `floor` CLI runs the standalone rules. Its move action also accepts a normalized room position such as `"point":[0.3,0.7]` when free movement is enabled.

@@ -1,0 +1,26 @@
+# Isometric Rooms
+
+Serve the repository root over HTTP and open `isometric.html`. The demo is a static WebGL 2 application. No server-side application, external CDN or runtime install is required.
+
+- `content.mjs` holds the authored room footprints, exits, encounter data, party traits, equipment and icon paths. This is an independent snapshot. The only artwork loaded at runtime is the game's battle sprites.
+- `expedition.mjs` handles rules and routing. `report.mjs` exposes only known rooms and actions to the CLI. The `floor` identifier and experiment save format are retained for existing links and progression.
+- `rooms.mjs` constructs untextured meshes in eight-unit grid cells. The winding and normals of the shell point inward. The diorama uses one-sided Lambert materials.
+- `stage.mjs` owns the perspective camera, ground picking, sprite travel and projected controls. `sprites.mjs` supplies the billboard artwork and synthesized footsteps.
+- `main.mjs` handles setup, persistence and the HUD. Neither the browser entry nor its imports depend on Uniform Grid.
+
+Run `node --test test/isometric.test.mjs` for fixed comparisons with the original expedition. The browser checks in `test/experiments-browser.mjs` cover the catalogue, legacy links, save and resume, walking, audio, combat framing and mobile controls.
+
+## Renderer dependency
+
+`three.mjs` is a local ES module bundle of Three.js 0.180.0 under the MIT license in `THREE-LICENSE.txt`. To reproduce it, run the following from the repository root in the development container.
+
+```sh
+mkdir -p out/playtest/iso-renderer
+npm install --prefix out/playtest/iso-renderer --no-audit --no-fund three@0.180.0
+cat > out/playtest/iso-renderer/entry.mjs <<'EOF'
+export {WebGLRenderer,Scene,PerspectiveCamera,BoxGeometry,Mesh,MeshLambertMaterial,MeshBasicMaterial,BufferGeometry,Float32BufferAttribute,Vector3,Color,Group,HemisphereLight,DirectionalLight,Sprite,SpriteMaterial,SRGBColorSpace,TextureLoader,CanvasTexture,CircleGeometry,Raycaster,Plane} from 'three';
+EOF
+node_modules/.bin/esbuild out/playtest/iso-renderer/entry.mjs --bundle --format=esm --minify --legal-comments=inline --outfile=isometric/three.mjs
+sed -i 's/[[:blank:]]*$//' isometric/three.mjs
+cp out/playtest/iso-renderer/node_modules/three/LICENSE isometric/THREE-LICENSE.txt
+```

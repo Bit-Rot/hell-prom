@@ -10,6 +10,12 @@
 </head>
 <body>
   <div id="experiments"></div>
-  <script type="module" src="./experiments/app.mjs"></script>
+  <script type="module">
+    if (new URLSearchParams(location.search).get('preset') === 'floor') {
+      location.replace('./isometric.html' + location.search);
+    } else {
+      await import('./experiments/app.mjs');
+    }
+  </script>
 </body>
 </html>

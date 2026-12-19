@@ -1,0 +1,669 @@
+import { begin, configure, Expedition, price } from './expedition.mjs';
+import { wings, items, relics, curses, characters, encounters, settingGroups } from './content.mjs';
+import { icon } from './sprites.mjs';
+import { Stage } from './stage.mjs';
+
+const $ = (selector) => document.querySelector(selector);
+const hud = $('#hud'),
+  panel = $('#panel'),
+  setup = $('#setup'),
+  main = $('#game'),
+  markers = $('#markers');
+const params = new URLSearchParams(location.search);
+const sessionKey = 'hell-prom.experiments.expedition.v1',
+  profileKey = 'hell-prom.experiments.profile.v1';
+const read = (k) => {
+  try {
+    return JSON.parse(localStorage.getItem(k));
+  } catch {
+    return null;
+  }
+};
+let session = read(sessionKey);
+let account = session?.profile ?? read(profileKey) ?? { stash: 8, wings: 0 };
+let settings = configure(Object.fromEntries(params));
+let bonus = ['0', '1'].includes(params.get('scoutingBonus')) ? Number(params.get('scoutingBonus')) : undefined;
+let game,
+  stage,
+  busy = false,
+  scouting = false,
+  highlight = '',
+  timer;
+const esc = (v) =>
+  String(v).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const btn = (label, op, value = '', style = '', off = false, name = '') =>
+  '<button type="button" data-op="' +
+  op +
+  '" data-value="' +
+  esc(value) +
+  '" class="' +
+  style +
+  '"' +
+  (name ? ' aria-label="' + esc(name) + '" title="' + esc(name) + '"' : '') +
+  (off ? ' disabled' : '') +
+  '>' +
+  label +
+  '</button>';
+const act = (label, a, style = '', off = false) => btn(label, 'act', JSON.stringify(a), style, off);
+const link = (url, text) => '<a class="link" href="' + url + '">' + text + '</a>';
+const catalogue = link('./experiments.html', 'Experiments');
+const home = link('./index.html', 'Main Menu');
+const portrait = (id) =>
+  '<img class="portrait" src="./assets/party/' + id + '.webp" alt="' + characters[id].name + '">';
+const resume = () => session?.run?.preset === 'floor';
+function say(text) {
+  $('#notice').textContent = text;
+  clearTimeout(timer);
+  timer = setTimeout(() => ($('#notice').textContent = ''), 2400);
+}
+panel.onclose = () => {
+  if (!panel.open) panel.replaceChildren();
+};
+function show(title, html, canClose = true) {
+  panel.innerHTML =
+    '<div class="stack"><h2>' +
+    esc(title) +
+    '</h2>' +
+    html +
+    '</div>' +
+    (canClose ? btn('×', 'close', '', 'close', false, 'Close') : '');
+  panel.oncancel = (e) => {
+    if (!canClose) e.preventDefault();
+  };
+  if (!panel.open) panel.showModal();
+}
+function error(e) {
+  console.error(e);
+  say(e.message);
+}
+async function save(next) {
+  function write() {
+    if (read(sessionKey)?.revision !== session?.revision)
+      throw Error('Expedition changed in another tab. Reload to resume.');
+    const data = { run: next.run, profile: next.profile, revision: crypto.randomUUID?.() ?? Date.now() + '/' + Math.random() };
+    localStorage.setItem(sessionKey, JSON.stringify(data));
+    session = data;
+    account = data.profile;
+    try {
+      localStorage.setItem(profileKey, JSON.stringify(account));
+    } catch {
+      /* saved in the session */
+    }
+  }
+  if (navigator.locks) await navigator.locks.request(sessionKey, write);
+  else write();
+}
+function share() {
+  const url = new URL('isometric.html', location.href);
+  url.searchParams.set('preset', 'floor');
+  url.searchParams.set('setup', '1');
+  const set = setup.hidden ? game.s : settings;
+  for (const [k, v] of Object.entries(set)) url.searchParams.set(k, v);
+  url.searchParams.set(
+    'scoutingBonus',
+    setup.hidden ? game.run.startingScoutingBonus : (bonus ?? Number(account.wings >= 3))
+  );
+  return url.href;
+}
+async function copy(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    say('Copied');
+  } catch {
+    show('Copy text', '<textarea readonly>' + esc(text) + '</textarea>');
+    $('textarea').select();
+  }
+}
+
+function prepare() {
+  main.hidden = true;
+  setup.hidden = false;
+  panel.close();
+  const controls = Object.entries(settingGroups)
+    .map(
+      ([group, fields]) =>
+        '<details ' +
+        (setup.querySelector('details[data-group="' + group + '"]')?.open ? 'open ' : '') +
+        'data-group="' +
+        group +
+        '"><summary>' +
+        group +
+        '</summary>' +
+        Object.entries(fields)
+          .map(([key, [name, choices]]) => {
+            const value = settings[key];
+            const field =
+              !choices || Array.isArray(choices)
+                ? '<input name="' +
+                  key +
+                  '" value="' +
+                  esc(value) +
+                  '" ' +
+                  (choices ? 'type="number" min="0" max="6"' : 'maxlength="64"') +
+                  '>'
+                : '<select name="' +
+                  key +
+                  '">' +
+                  Object.entries(choices)
+                    .map(
+                      ([id, label]) =>
+                        '<option value="' + id + '"' + (id === value ? ' selected' : '') + '>' + label + '</option>'
+                    )
+                    .join('') +
+                  '</select>';
+            return '<label>' + name + field + '</label>';
+          })
+          .join('') +
+        '</details>'
+    )
+    .join('');
+  const shop = settings.equipment === 'purchase';
+  const loadout =
+    settings.equipment === 'none'
+      ? ''
+      : '<div class="loadout stack"><strong>Starting equipment · ' +
+        settings.loadout.length +
+        '/2' +
+        (shop ? ' · ' + price(settings) + ' / ' + account.stash + ' supplies' : '') +
+        '</strong>' +
+        Object.entries(items)
+          .filter(([, v]) => v.price && Boolean(v.exclusive) === shop)
+          .map(([k, v]) => {
+            const count = settings.loadout.filter((i) => i === k).length;
+            return (
+              '<div class="row">' +
+              icon(k) +
+              v.name +
+              (shop ? ' · ' + v.price : '') +
+              btn('−', 'remove', k, 'end', !count, 'Remove ' + v.name) +
+              count +
+              btn(
+                '+',
+                'add',
+                k,
+                '',
+                settings.loadout.length >= 2 || (shop && price(settings) + v.price > account.stash),
+                'Add ' + v.name
+              ) +
+              '</div><small class="muted">' +
+              v.effect +
+              '</small>'
+            );
+          })
+          .join('') +
+        '</div>';
+  setup.innerHTML =
+    '<div class="row">' +
+    catalogue +
+    home +
+    (resume() ? btn('Resume expedition', 'resume', '', 'end') : '') +
+    '</div>' +
+    '<div class="stack"><span class="eyebrow">Hell Prom · 3D exploration</span><h1>Isometric Rooms</h1>' +
+    '<p class="muted">Walk through the school at your own pace. Select a door to enter or an eye to scout.</p></div>' +
+    '<div class="row">' +
+    btn('Start expedition', 'start', '', 'primary', price(settings) > account.stash) +
+    btn('Reset Preset', 'reset') +
+    btn('Copy Experiment Link', 'copy') +
+    '</div>' +
+    '<div class="stack"><h3>Choose 2–5 characters</h3><div class="row">' +
+    Object.entries(characters)
+      .map(
+        ([id, c]) =>
+          '<label class="party-choice">' +
+          portrait(id) +
+          c.name +
+          '<input type="checkbox" name="party" value="' +
+          id +
+          '"' +
+          (settings.party.includes(id) ? ' checked' + (settings.party.length === 2 ? ' disabled' : '') : '') +
+          '></label>'
+      )
+      .join('') +
+    '</div></div><div class="options">' +
+    controls +
+    '</div>' +
+    loadout;
+}
+setup.onchange = (e) => {
+  const field = e.target;
+  const value =
+    field.name === 'party'
+      ? [...setup.querySelectorAll('[name=party]:checked')].map((input) => input.value)
+      : field.value;
+  if (field.name === 'equipment') settings.loadout = [];
+  settings = configure({ ...settings, [field.name]: value });
+  prepare();
+};
+function effect(e) {
+  return [
+    e.supplies && '+' + (e.supplies + game.stat('supplies')) + ' supplies',
+    e.heal && '+' + Math.max(0, e.heal + game.stat('healing')) + ' HP',
+    e.item && '+' + e.amount + ' ' + items[e.item].name,
+    e.scout && '+' + e.scout + ' scouting',
+    e.shortcut && 'Open shortcut',
+    e.adjacent && 'Reveal adjacent rooms',
+    e.relic && 'One relic',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+function options(list, action) {
+  return list
+    .map((o, choice) => {
+      if (!game.available(o)) return '';
+      const needs = game.need(o),
+        cost = o.requirement?.items;
+      const details = [
+        effect(o.effects),
+        needs && 'Needs ' + needs,
+        cost?.map((k) => items[k].name + ' ×' + (game.run.inventory[k] || 0)).join(' or '),
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      return (
+        '<div class="' +
+        (action.type === 'resolve' ? 'option' : 'choice') +
+        '">' +
+        (cost ? '<strong>' + o.label + '</strong>' : act(o.label, { ...action, choice }, '', !!needs)) +
+        (details ? '<small>' + details + '</small>' : '') +
+        (cost
+          ? cost
+              .filter((k) => game.run.inventory[k])
+              .map((item) => act('Use ' + items[item].name, { ...action, choice, item }, 'primary'))
+              .join('')
+          : '') +
+        '</div>'
+      );
+    })
+    .join('');
+}
+function decision() {
+  const { run, encounter: room } = game;
+  if (!run.pending || !['entrance', 'boss'].includes(run.pending.type)) return '';
+  const boss = room.kind === 'boss';
+  const stats = encounters[room.kind];
+  const info = [
+    room.name,
+    game.fighting && icon('heart') + ' −' + game.damage(room.kind),
+    stats.supplies && icon('supplies') + ' +' + (stats.supplies + game.stat('supplies')),
+    stats.relic && icon('relic'),
+    !boss && game.scoutBonus(room) && icon('scout') + ' +' + game.scoutBonus(room),
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return (
+    '<section class="encounter"><div class="info">' +
+    info +
+    '</div><div class="row">' +
+    (game.fighting
+      ? act('Resolve fight', { type: boss ? 'resolve-boss' : 'resolve', choice: 0 })
+      : options(game.choices(), { type: 'resolve' })) +
+    '</div></section>'
+  );
+}
+function drawHUD() {
+  const { w, s, run } = game;
+  const showScout = s.knowledge === 'scouting';
+  const noScout = w.charges < game.scoutCost || !game.doors.some((d) => game.scoutable(d).length);
+  const inventory = Object.entries(run.inventory)
+    .filter(([, n]) => n > 0)
+    .map(([key, n]) => btn(icon(key) + items[key].name + ' ×' + n, 'item', key, 'tool'))
+    .join('');
+  hud.innerHTML =
+    '<div class="top"><div class="faces">' +
+    s.party.map(portrait).join('') +
+    '</div><div class="stats">' +
+    '<span class="badge hp" title="Party HP">' +
+    icon('heart') +
+    run.hp +
+    '/' +
+    game.maxHP +
+    '</span>' +
+    (showScout
+      ? btn(
+          icon('scout') + w.charges,
+          'scout',
+          '',
+          '',
+          !!run.pending || noScout,
+          scouting ? 'Cancel scouting' : 'Scout a door'
+        )
+      : '') +
+    '<span class="badge supplies" title="Unbanked supplies">' +
+    icon('supplies') +
+    run.supplies +
+    '</span>' +
+    (game.limit
+      ? btn(
+          icon('steps') + w.movement + '/' + game.limit,
+          'rest',
+          '',
+          '',
+          !!run.pending || w.movement === game.limit,
+          'Refresh movement'
+        )
+      : '') +
+    '</div>' +
+    btn(icon('menu'), 'menu', '', 'end', false, 'Expedition menu') +
+    '</div>' +
+    (scouting
+      ? '<p class="hint">Choose a door to scout · ' +
+        game.scoutCost +
+        ' charge' +
+        (game.scoutCost > 1 ? 's' : '') +
+        '</p>'
+      : '') +
+    (run.pending
+      ? decision()
+      : '<div class="bottom"><div class="location"><span class="eyebrow">' +
+        wings[w.layout].name +
+        '</span><strong>' +
+        game.encounter.name +
+        '</strong></div>' +
+        '<div class="inventory row">' +
+        inventory +
+        (highlight ? btn('Clear highlight', 'highlight') : '') +
+        '</div>' +
+        (game.doors.every((d) => d.to === 'bell') ? act('Face the boss', { type: 'boss' }, 'primary') : '') +
+        '<div class="row controls end">' +
+        btn(icon('minus'), 'out', '', '', false, 'Zoom out') +
+        btn(icon('center'), 'center', '', '', false, 'Recenter map') +
+        btn(icon('plus'), 'in', '', '', false, 'Zoom in') +
+        btn(icon('deck'), 'overview', '', '', false, 'School overview') +
+        '</div></div>');
+  if (run.status !== 'playing') {
+    show(
+      run.status === 'cleared' ? 'Expedition cleared' : 'Expedition ended',
+      Object.entries(run.metrics)
+        .map(
+          ([key, n]) =>
+            '<div class="row">' + key[0].toUpperCase() + key.slice(1) + '<b class="end">' + n + '</b></div>'
+        )
+        .join('') +
+        btn('Copy summary', 'summary') +
+        btn('Restart Same Scenario', 'restart') +
+        catalogue,
+      false
+    );
+  } else if (run.pending?.type === 'draft') {
+    show(
+      'Choose a curse',
+      run.draft
+        .map(
+          (c) =>
+            act('Choose ' + curses[c].name, { type: 'next-act', curse: c }) +
+            '<small>' +
+            curses[c].description +
+            '</small>'
+        )
+        .join(''),
+      false
+    );
+  } else if (run.pending?.type === 'transition')
+    show('Wing cleared', act('Continue to next act', { type: 'next-act' }), false);
+}
+function menu() {
+  show(
+    'Isometric Rooms',
+    '<p>' +
+      wings[game.w.layout].name +
+      ' · ' +
+      game.encounter.name +
+      '</p>' +
+      '<small>Tap the floor to walk. Select a door to enter. Drag to pan, pinch or scroll to zoom.</small>' +
+      [...game.run.relics.map((k) => relics[k]), ...game.run.curses.map((k) => curses[k])]
+        .map((v) => '<small>' + v.name + ' · ' + v.description + '</small>')
+        .join('') +
+      btn(stage.audio.enabled ? 'Sound on' : 'Sound off', 'sound') +
+      btn('Restart Same Scenario', 'restart') +
+      btn('Copy Experiment Link', 'copy') +
+      btn('Tune preset', 'tune') +
+      catalogue +
+      home
+  );
+}
+function detail(id) {
+  const r = game.school[id],
+    cleared = game.w.cleared.includes(id);
+  const accessible = game.doors.filter((d) => d.to === id);
+  const hidden = game.run.curses.includes('fog') && !cleared;
+  show(
+    r.name,
+    (cleared
+      ? act('Move here', { type: 'move', room: id })
+      : '<p>' +
+        encounters[r.kind].name +
+        (game.damage(r.kind) ? ' · −' + game.damage(r.kind) + ' HP' : '') +
+        '</p>' +
+        accessible
+          .map((d) => act('Enter from ' + game.school[d.from].name, { type: 'enter', door: d.id }))
+          .join('')) +
+      (!hidden
+        ? game
+            .features(id)
+            .map((o) =>
+              cleared
+                ? btn(o.name, 'feature', id + '/' + o.id)
+                : '<small>' +
+                  o.name +
+                  ' · ' +
+                  o.options
+                    .filter((v) => game.available(v))
+                    .map((v) => effect(v.effects))
+                    .join(' / ') +
+                  '</small>'
+            )
+            .join('')
+        : '')
+  );
+}
+function object(value) {
+  const [room, id] = value.split('/');
+  const f = game.features(room).find((o) => o.id === id);
+  if (!game.w.cleared.includes(room)) return detail(room);
+  const route = game.route(room, f.at);
+  const move = game.limit && route?.cost;
+  const content = move
+    ? act(
+        'Move to feature',
+        { type: 'move', room, cell: f.at, inspect: value },
+        'primary',
+        route.cost > game.w.movement
+      ) +
+      '<small>' +
+      route.cost +
+      ' movement points</small>'
+    : options(f.options, { type: 'interact', room, feature: id });
+  show(f.name, '<p>' + game.school[room].name + '</p>' + content);
+}
+function inventory(key) {
+  const uses = [];
+  for (const room of Object.keys(game.school))
+    if (game.known(room)) {
+      for (const f of game.features(room))
+        if (f.options.some((o) => o.requirement?.items?.includes(key)))
+          uses.push(btn(game.school[room].name + ' · ' + f.name, 'feature', room + '/' + f.id));
+    }
+  const item = items[key];
+  show(
+    item.name + ' ×' + game.run.inventory[key],
+    (item.effect ? '<p>' + item.effect + '</p>' : '') +
+      (item.heal || (item.charges && game.s.knowledge === 'scouting')
+        ? act('Use ' + item.name, { type: 'item', item: key })
+        : '') +
+      uses.join('') +
+      (uses.length ? btn('Highlight on map', 'highlight', key, 'primary') : '')
+  );
+}
+
+function ensureStage() {
+  if (stage) return;
+  try {
+    stage = new Stage($('canvas'), markers, (a) => play(a).catch(error));
+  } catch (cause) {
+    throw new Error('Isometric Rooms needs WebGL 2. Enable hardware acceleration or try another browser.', {cause});
+  }
+}
+async function update(action) {
+  main.hidden = false;
+  setup.hidden = true;
+  panel.close();
+  main.inert = busy = true;
+  hud.querySelector('.encounter')?.remove();
+  try {
+    await stage.present(game, { scouting, highlight, action });
+    drawHUD();
+  } finally {
+    main.inert = busy = false;
+  }
+}
+async function launch(mode) {
+  if (busy) return;
+  ensureStage();
+  if (mode === 'resume' && resume()) {
+    const r = structuredClone(session.run);
+    r.settings = configure(r.settings);
+    game = new Expedition(r, account);
+  } else {
+    const restart = mode === 'restart';
+    if (
+      session?.run?.status === 'playing' &&
+      !confirm(restart ? 'Restart this expedition from the lobby?' : 'Replace the active experiment expedition?')
+    )
+      return prepare();
+    const next = restart
+      ? begin(game.s, account, game.run.startingScoutingBonus, game.run.practice || !!price(game.s))
+      : begin(settings, account, bonus);
+    await save(next);
+    game = next;
+  }
+  scouting = false;
+  highlight = '';
+  history.replaceState(null, '', './isometric.html?resume=1');
+  await update('restart');
+}
+async function play(action) {
+  if (busy) return;
+  stage.audio.unlock();
+  const next = game.step(action);
+  busy = true;
+  try {
+    await save(next);
+  } finally {
+    busy = false;
+  }
+  game = next;
+  scouting = false;
+  if (['interact', 'item', 'next-act'].includes(action.type)) highlight = '';
+  await update(action.type);
+  if (action.inspect) object(action.inspect);
+}
+markers.onclick = (e) => {
+  const b = e.target.closest('button');
+  if (!b || busy) return;
+  if (b.classList.contains('map-door'))
+    play({ type: scouting ? 'scout' : 'enter', door: b.dataset.value }).catch(error);
+  else {
+    if (scouting) return;
+    if (b.classList.contains('feature-pin')) object(b.dataset.value);
+    else detail(b.dataset.value);
+  }
+};
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-op]');
+  if (!b || busy) return;
+  const { op, value } = b.dataset;
+  try {
+    switch (op) {
+      case 'close':
+        panel.close();
+        break;
+      case 'add':
+        settings.loadout.push(value);
+        prepare();
+        break;
+      case 'remove':
+        settings.loadout.splice(settings.loadout.indexOf(value), 1);
+        prepare();
+        break;
+      case 'reset':
+        settings = configure();
+        bonus = undefined;
+        prepare();
+        break;
+      case 'start':
+      case 'restart':
+      case 'resume':
+        await launch(op);
+        break;
+      case 'tune':
+        settings = structuredClone(game.s);
+        bonus = game.run.startingScoutingBonus;
+        prepare();
+        break;
+      case 'act':
+        await play(JSON.parse(value));
+        break;
+      case 'rest':
+        await play({ type: 'rest' });
+        break;
+      case 'menu':
+        menu();
+        break;
+      case 'sound':
+        stage.audio.enabled = !stage.audio.enabled;
+        menu();
+        break;
+      case 'scout':
+        scouting = !scouting;
+        await update();
+        break;
+      case 'copy':
+        await copy(share());
+        break;
+      case 'summary':
+        await copy(JSON.stringify({ settings: game.s, status: game.run.status, ...game.run.metrics }, null, 2));
+        break;
+      case 'item':
+        inventory(value);
+        break;
+      case 'feature':
+        object(value);
+        break;
+      case 'highlight':
+        highlight = value;
+        await update(value ? 'overview' : 'center');
+        break;
+      case 'overview':
+        stage.focus(true);
+        break;
+      case 'center':
+        stage.zoom = 1;
+        stage.focus();
+        break;
+      case 'in':
+      case 'out':
+        stage.magnify(op === 'in' ? 1.28 : 1 / 1.28);
+        break;
+    }
+  } catch (err) {
+    error(err);
+  }
+});
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && scouting && !busy) {
+    scouting = false;
+    update();
+  }
+});
+addEventListener('storage', (e) => {
+  if (e.key === sessionKey) location.reload();
+});
+try {
+  if (params.has('setup') || (params.get('preset') === 'floor' && !params.has('play'))) prepare();
+  else if (params.has('resume') && !resume()) prepare();
+  else await launch(!params.has('play') && resume() ? 'resume' : 'start');
+} catch (e) {
+  prepare();
+  error(e);
+}
