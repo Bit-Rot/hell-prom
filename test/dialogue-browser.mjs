@@ -146,12 +146,14 @@ async function shipped(browser, base, width, height) {
     assert.deepEqual(await overlay.locator('button, input').allTextContents(), ['Continue']);
     assert.equal(await page.locator('#game').evaluate(element => element.inert), true);
     const panel = await overlay.locator('.dialogue-panel').boundingBox();
-    assert.ok(panel.x > 0 && panel.x <= 30 && Math.abs(panel.x * 2 + panel.width - width) < 1);
-    assert.ok(height - panel.y - panel.height > 0 && height - panel.y - panel.height <= 30);
+    assert.ok(panel.x > 0 && panel.x + panel.width < width);
+    assert.ok(panel.y > 0 && panel.y + panel.height < height);
+    assert.equal(await overlay.locator('.dialogue-frame path[d]').count(), 2);
+    assert.ok(await overlay.evaluate(el => getComputedStyle(el, '::before').animationName === 'dialogue-dim'));
     const positions = await plot();
     assert.deepEqual(positions.map(([character]) => character), ['candice','brock','riley','max','felix']);
     for (const [index, [, x, y, w, h]] of positions.entries()) {
-      assert.ok(x >= 0 && x + w <= width && y >= 0 && Math.abs(y + h - panel.y) < 1);
+      assert.ok(x >= 0 && x + w <= width && y >= 0 && Math.abs(y + h - height) < 1);
       assert.ok(Math.abs(w / h - 2 / 3) < .004);
       if (index) {
         const [, previousX, , previousWidth] = positions[index - 1];

@@ -40,17 +40,23 @@ async function dialogueBeat(page, id) {
   await revealDialogueLine(page);
 }
 async function roomScene(page, room, choice) {
-  const width = page.viewportSize().width;
+  const {width, height} = page.viewportSize();
   const advance = () => activate(page, action(page, 'dialogue-advance'));
   const portraits = page.locator('.dialogue-portrait');
   await page.locator('#dialogue[data-scene="room-' + room + '"]:visible').waitFor();
   assert.ok(await page.locator('#game').evaluate(el => el.inert));
   assert.equal(await page.locator('.encounter').count(), 0);
+  assert.equal(await page.locator('#dialogue').evaluate(el => getComputedStyle(el, '::before').animationName), 'none');
   for (let i = 0; i < 4; i++) {
     await dialogueBeat(page, 'intro-' + i);
     assert.equal(await page.locator('.dialogue-portrait.is-speaker').count(), 1);
     if (i === 2) {
       await portraits.evaluateAll(images => Promise.all(images.map(image => image.decode())));
+      await page.evaluate(() => document.fonts.ready);
+      for (const portrait of await portraits.all()) {
+        const box = await portrait.boundingBox();
+        assert.ok(Math.abs(box.y + box.height - height) < 1);
+      }
       await capture(page, room + '-intro-' + width);
     }
     await advance();
@@ -65,6 +71,15 @@ async function roomScene(page, room, choice) {
     assert.match(await action(page, 'dialogue-choose', 2).innerText(), /Needs Candice/);
   }
   await okWidth(page);
+  const modal = await page.locator('.dialogue-panel').boundingBox();
+  assert.ok(Math.abs(modal.x * 2 + modal.width - width) < 1 && Math.abs(modal.y * 2 + modal.height - height) < 1);
+  if (width === 1280) assert.equal(modal.width, 456);
+  for (const portrait of await portraits.all()) {
+    const {x,y,width:w,height:h} = await portrait.boundingBox();
+    assert.ok(Math.abs(y + h - height) < 1);
+    assert.ok(y > modal.y + modal.height || x + w * .7 < modal.x || x + w * .3 > modal.x + modal.width,
+      'the decision should leave the party’s faces visible');
+  }
   await capture(page, room + '-choices-' + width);
   await activate(page, action(page, 'dialogue-choose', choice));
   await dialogueBeat(page, 'response-' + choice + '-0');

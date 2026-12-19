@@ -76,37 +76,27 @@ dialog .close {position:absolute;right:12px;top:12px;font-size:20px;padding:2px 
 .stack p,.stack small,.muted {color:#bdd0da}
 .choice {padding:.65rem;border:1px solid var(--trim);border-radius:10px;display:grid;gap:6px}
 
-#dialogue {
-  --bone:#f1dfbd; --amber:#f2ad61; --serif:Georgia,'Times New Roman',serif;
-  font:16px 'Trebuchet MS',system-ui,sans-serif;
-}
+#dialogue .sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 body:has(#dialogue:not([hidden])) .top :is(.faces,.end) {display:none}
-@media(max-width:720px) {
-  body:has(#dialogue:not([hidden])) .top {top:50px;justify-content:center}
+.dialogue-room {
+  position:absolute;top:clamp(12px,3vh,30px);left:50%;transform:translateX(-50%);
+  white-space:nowrap;color:#fff3ce;letter-spacing:.06em;
+  font:clamp(22px,2.3vw,38px)/1 Bangers,sans-serif;text-shadow:2px 3px #120e1a;
+}
+@media(max-width:780px) {
+  body:has(#dialogue:not([hidden])) .top {top:48px;justify-content:center}
   body:has(#dialogue:not([hidden])) .stats {justify-content:center}
 }
-.dialogue-room {margin:clamp(12px,3vh,30px) 0 0;align-self:center;font:700 clamp(18px,2vw,26px) var(--serif);text-shadow:0 2px 5px #000}
-#dialogue .sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#dialogue .button {
-  border:1px solid #80634c;border-radius:5px;background:#28231e;color:#f7e7ca;
-  font-size:14px;font-weight:700;padding:9px clamp(10px,1.6vw,21px);
-}
-#dialogue .button.primary {
-  background:linear-gradient(#cc894d,#a96335);border-color:#edb67a;color:#140e0c;
-  box-shadow:inset 0 0 0 2px #6136184d,0 3px 8px #09070588;
-}
-#dialogue .button:enabled:hover {border-color:#f1bc7b;filter:brightness(1.13)}
-#dialogue .button:focus-visible {outline-offset:1px}
-#dialogue .dialogue-choices button {justify-content:space-between;flex-wrap:wrap;gap:4px 16px}
-#dialogue .reward {display:inline-flex;align-items:center;gap:6px;color:var(--gold);font-size:13px}
-#dialogue .reward svg {width:18px;height:18px}
-#dialogue .dialogue-choices button:disabled {opacity:.7}
-@media(max-height:400px) {
+@media(max-height:460px) {
   body:has(#dialogue:not([hidden])) .top {display:none}
-  #dialogue .dialogue-room {margin-top:6px}
-  #dialogue .dialogue-panel {padding:6px 10px}
-  #dialogue .dialogue-choices {gap:4px}
-  #dialogue .dialogue-choices button {min-height:36px;padding:4px 8px}
+  #dialogue.choosing .dialogue-room {visibility:hidden}
+}
+#dialogue { --bubble-bottom:min(46dvh, calc(56vw + 44px)); }
+@media (orientation:landscape) {
+  /* A pair on the left, one on the right. Keep faces outside the decision panel. */
+  #dialogue.choosing .dialogue-cast {
+    --portrait-width:min(49cqh, calc((100cqw - var(--choice-width)) * .36));
+  }
 }
 body:has(#dialogue:not([hidden])) #notice {z-index:31}
 #setup {max-width:900px;margin:auto;padding:26px 18px;display:grid;gap:20px}
