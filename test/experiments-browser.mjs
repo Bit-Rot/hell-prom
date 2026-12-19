@@ -71,7 +71,8 @@ try {
   await desktop.keyboard.press('Enter');
   await desktop.locator('canvas[data-rooms="2"]').waitFor();
   assert.equal(await desktop.getByRole('dialog').count(), 0);
-  assert.equal(await desktop.locator('.room-tag').count(), 1);
+  await desktop.locator('.room-tag').filter({hasText:'Hallway'}).waitFor();
+  assert.equal(await desktop.locator('canvas').getAttribute('data-pitch'),'45.00');
   assert.equal(await desktop.locator('.map-door.e path').getAttribute('d'), doorPath);
   const frame = await desktop.locator('canvas').boundingBox();
   assert.equal(frame.width, 1280);
@@ -79,10 +80,8 @@ try {
   assert.equal(await desktop.locator('.context').count(), 0);
   await eastDoor.focus();
   await desktop.keyboard.press('Enter');
-  await desktop.locator('.encounter').waitFor();
-  await button(desktop, 'Clear the room').focus();
-  await desktop.keyboard.press('Enter');
-  await currentRoom(desktop).waitFor();
+  await currentRoom(desktop).filter({hasText:'Hallway'}).waitFor();
+  assert.equal(await desktop.locator('.encounter').count(),0);
   assert.match(await currentRoom(desktop).innerText(), /Hallway/);
   await capture(desktop, 'iso-hall');
   await desktop.reload();
@@ -149,7 +148,8 @@ try {
     const page = await newPage(1280, 720);
     await page.goto(base + 'experiments.html?preset=floor&knowledge=full&layout=' + layout);
     await button(page, 'Start expedition').click();
-    await page.locator('canvas[data-rooms="15"][data-pitch="45.00"]').waitFor();
+    await page.locator('canvas[data-rooms="15"][data-pitch]').waitFor();
+    assert.ok(Number(await page.locator('canvas').getAttribute('data-pitch')) > 45);
     assert.ok(Number(await page.locator('canvas').getAttribute('data-enemies')) >= 3);
     assert.equal(await page.evaluate(() => performance.getEntriesByType('resource')
       .some(asset=>asset.name.includes('/experiments/'))),false);
@@ -208,7 +208,6 @@ try {
   await phone.goto(base + 'experiments.html?preset=floor');
   await button(phone, 'Start expedition').tap();
   await phone.locator('.map-door.e').tap();
-  await button(phone, 'Clear the room').tap();
   await phone.locator('canvas[data-room="hall"][data-party="3"]').waitFor();
   const east = await phone.locator('.map-door.e').boundingBox();
   assert.ok(east.x + east.width <= 320);
@@ -222,6 +221,13 @@ try {
   await capture(phone,'combat-320');
   await fight.tap();
   await phone.locator('canvas[data-pitch="45.00"][data-enemies="0"]').waitFor();
+  const charges = async () => JSON.parse(await read(phone,storageKeys.run)).run.wing.charges;
+  assert.equal(await charges(),2);
+  const kit = phone.locator('.feature-pin[data-value="cafe/scoutCache"]');
+  await kit.tap();
+  await button(phone,'Collect scouting kit').tap();
+  await kit.waitFor({state:'detached'});
+  assert.equal(await charges(),3);
   await phone.close();
 
   const moving = await newPage(1280, 720);
@@ -246,20 +252,26 @@ try {
   const tools = await newPage(1280, 720);
   await tools.goto(base + 'experiments.html?preset=floor');
   await button(tools, 'Start expedition').click();
-  for (const [door, outcome] of [['lobby/s', 'Clear the room'], ['lobby/e', 'Clear the room'], ['hall/ne', 'Resolve fight']]) {
+  await button(tools, 'Zoom out').click();
+  await tools.waitForFunction(()=>Number(document.querySelector('canvas').dataset.pitch)>45);
+  const customDistance = await tools.locator('canvas').getAttribute('data-distance');
+  for (const [door, id] of [['lobby/s', 'shop'], ['lobby/e', 'hall'], ['hall/ne', 'auditorium']]) {
     await tools.locator('.map-door[data-value="' + door + '"]').click();
-    await button(tools, outcome).click();
+    await tools.locator('canvas[data-room="' + id + '"]').waitFor();
+    if (id==='auditorium') await button(tools,'Resolve fight').click();
     await tools.locator('.location').waitFor();
+    await tools.locator('canvas[data-distance="'+customDistance+'"]').waitFor();
   }
   await button(tools,'School overview').click();
   await tools.locator('.feature-pin[data-value="shop/bench"]').click();
   await button(tools, 'Salvage scrap').click();
   await button(tools, 'Scrap ×2').click();
   await button(tools, 'Highlight on map').click();
+  await tools.waitForFunction(()=>document.querySelector('.feature-pin.matched')?.style.left);
   assert.equal(await tools.locator('.feature-pin.matched').count(), 2);
   for (const pin of await tools.locator('.feature-pin.matched').all()) {
     const box = await pin.boundingBox();
-    assert.ok(box.x >= 0 && box.x + box.width <= 1280 && box.y >= 55 && box.y + box.height <= 665);
+    assert.ok(box.x >= 0 && box.x + box.width <= 1280 && box.y >= 55 && box.y + box.height <= 665,JSON.stringify(box));
   }
   await capture(tools, 'scrap-uses');
   await tools.locator('.feature-pin[data-value="shop/tools"]').click();
@@ -282,6 +294,9 @@ try {
   });
   await demo.goto(base+'isometric.html?play=1');
   await demo.locator('canvas[data-room="lobby"]').waitFor();
+  await demo.mouse.click(610,475,{button:'right'});
+  assert.equal(await demo.locator('canvas[data-moving]').count(),0);
+  assert.ok(await demo.locator('canvas').evaluate(el=>!el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))));
   await demo.mouse.click(610,475);
   await demo.locator('canvas[data-moving]').waitFor();
   await demo.locator('canvas[data-moving]').waitFor({state:'detached'});
@@ -291,13 +306,29 @@ try {
   await button(demo,'Expedition menu').click();
   await button(demo,'Sound on').click();
   await button(demo,'Close').click();
+  const cameraDistance = async () => Number(await demo.locator('canvas').getAttribute('data-distance'));
+  const normal = await cameraDistance();
+  await demo.mouse.move(640,360);
+  await demo.mouse.wheel(0,-1250);
+  await demo.locator('canvas[data-pitch="23.00"]').waitFor();
+  const near = await cameraDistance();
+  assert.ok(near < normal);
+  await demo.mouse.wheel(0,2200);
+  await demo.locator('canvas[data-pitch="55.00"]').waitFor();
+  assert.ok(await cameraDistance() > normal);
+  await button(demo,'Recenter map').click();
+  await demo.locator('canvas[data-pitch="45.00"]').waitFor();
   for (const door of ['lobby/e','hall/ne']) {
     await demo.locator('.map-door[data-value="'+door+'"]').click();
     await demo.locator('canvas[data-moving]').waitFor();
-    await demo.locator('.encounter').waitFor();
-    if (door==='lobby/e') await button(demo,'Clear the room').click();
+    await demo.locator('canvas[data-moving]').waitFor({state:'detached'});
+    if (door==='lobby/e') {
+      assert.equal(await demo.locator('.encounter').count(),0);
+      assert.equal(await cameraDistance(),normal);
+    }
   }
   await demo.locator('canvas[data-pitch="23.00"]').waitFor();
+  assert.ok(Math.abs(await cameraDistance()-near)<0.05);
   await capture(demo,'combat-1280');
   assert.equal(await demo.evaluate(()=>window.taps.length),taps.length);
   await button(demo,'Resolve fight').click();

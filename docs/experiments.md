@@ -14,9 +14,11 @@ Isometric Rooms and Uniform Grid start in the West Wing with Max, Felix and Rile
 
 [Play the standalone 3D demo](../isometric.html) or [choose a scenario](../isometric.html?setup=1). The demo needs WebGL 2. It uses the same experiment save slot and supply stash, so you can resume an existing expedition from the catalogue.
 
-Tap a cleared floor to walk there. The party follows the route through connecting doors. Tap a room object to inspect its options. Use the stacked cards button for an overview and the crosshair to return to your party. Drag to pan and pinch or scroll to zoom.
+Safe rooms open straight into exploration. Tap a cleared floor to walk there. The party follows the route through connecting doors. Tap an object to inspect its options. Pick up scouting kits marked with an eye and a +1 or +2 badge to gain charges. You can leave a kit and come back for it. In the single-encounter setting, safe rooms have a supply cache to collect.
 
-In combat the camera moves closer, with enemies on the left and the party on the right. The numbers above **Resolve fight** show HP cost and rewards. Combat still uses the expedition’s fixed outcomes. You can mute footsteps in the expedition menu. Reduced motion skips the walk and camera animation.
+The camera glides between rooms at your chosen zoom. Scroll up or pinch outward for the close combat angle. Scroll down or pinch inward for a higher, wider view. Drag to pan, use the stacked cards button for an overview and use the crosshair to restore the default view of the party.
+
+In combat the camera moves closer, with enemies on the left and the party on the right. The numbers above **Resolve fight** show HP cost and rewards. After the fight, the camera returns to your exploration zoom. Combat uses the expedition’s fixed outcomes. You can mute footsteps in the expedition menu. Reduced motion skips the walk and camera animation.
 
 ## Controls
 

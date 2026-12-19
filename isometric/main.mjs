@@ -3,6 +3,8 @@ import { wings, items, relics, curses, characters, encounters, settingGroups } f
 import { icon } from './sprites.mjs';
 import { Stage } from './stage.mjs';
 
+document.addEventListener('contextmenu', (event) => event.preventDefault());
+
 const $ = (selector) => document.querySelector(selector);
 const hud = $('#hud'),
   panel = $('#panel'),
@@ -287,7 +289,6 @@ function decision() {
     game.fighting && icon('heart') + ' −' + game.damage(room.kind),
     stats.supplies && icon('supplies') + ' +' + (stats.supplies + game.stat('supplies')),
     stats.relic && icon('relic'),
-    !boss && game.scoutBonus(room) && icon('scout') + ' +' + game.scoutBonus(room),
   ]
     .filter(Boolean)
     .join(' ');
@@ -635,15 +636,15 @@ document.addEventListener('click', async (e) => {
         await update(value ? 'overview' : 'center');
         break;
       case 'overview':
-        stage.focus(true);
+        stage.focus({ overview: true });
         break;
       case 'center':
-        stage.zoom = 1;
+        stage.zoom = 0;
         stage.focus();
         break;
       case 'in':
       case 'out':
-        stage.magnify(op === 'in' ? 1.28 : 1 / 1.28);
+        stage.magnify(op === 'in' ? 0.25 : -0.25);
         break;
     }
   } catch (err) {

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { framing, Lens } from '../isometric/camera.mjs';
 import { begin, Expedition } from '../isometric/expedition.mjs';
 import { roomModel, doorPoint } from '../isometric/rooms.mjs';
 import { createExpedition, applyAction } from '../experiments/engine.mjs';
@@ -22,7 +23,10 @@ test('the standalone school retains all authored footprints, thresholds and seed
     for (const [id, room] of Object.entries(school)) {
       assert.deepEqual(room.rect, old[id].rect);
       assert.equal(room.kind, old[id].entrance);
-      assert.deepEqual(room.objects, JSON.parse(JSON.stringify(old[id].features)));
+      assert.deepEqual(
+        room.objects.filter((o) => !o.pickup),
+        JSON.parse(JSON.stringify(old[id].features))
+      );
       assert.deepEqual(room.exits, JSON.parse(JSON.stringify(old[id].exits)));
       for (const [dir, d] of Object.entries(room.exits)) {
         const other = school[d.to];
@@ -50,11 +54,14 @@ test('the shell uses untextured one-sided geometry with inward normals', () => {
 });
 
 function compare(settings, actions) {
+  settings = { ...settings, scoutingRewards: 'off' };
   let game = begin(settings),
     old = createExpedition('floor', settings);
   for (const action of actions) {
     old = applyAction(old.run, old.profile, action);
     game = game.step(action);
+    if (action.type === 'enter' && !game.run.pending)
+      old = applyAction(old.run, old.profile, { type: 'resolve', choice: 0 });
     const { run } = game;
     for (const key of [
       'status',
@@ -76,6 +83,7 @@ function compare(settings, actions) {
   }
   return game;
 }
+const safe = (door) => [{ type: 'enter', door }];
 const enter = (door) => [
   { type: 'enter', door },
   { type: 'resolve', choice: 0 },
@@ -85,9 +93,9 @@ const boss = (door) => [{ type: 'enter', door }, { type: 'resolve-boss' }];
 test('scouting, consumables, free travel, locks and fights match the earlier expedition', () => {
   compare({ equipment: 'purchase', loadout: ['seal', 'spool'] }, [
     { type: 'scout', door: 'lobby/e' },
-    ...enter('lobby/s'),
+    ...safe('lobby/s'),
     { type: 'interact', feature: 'bench', choice: 0 },
-    ...enter('lobby/e'),
+    ...safe('lobby/e'),
     { type: 'interact', feature: 'fund', choice: 0, item: 'seal' },
     ...enter('hall/s'),
     ...enter('hall/ne'),
@@ -98,19 +106,15 @@ test('scouting, consumables, free travel, locks and fights match the earlier exp
 });
 test('paid movement, mysteries, healing and extra wings keep their rules', () => {
   compare({ movement: 'interior' }, [
-    ...enter('lobby/e'),
+    ...safe('lobby/e'),
     { type: 'move', room: 'hall', cell: [1, 1] },
     { type: 'interact', feature: 'lost', choice: 0 },
     { type: 'rest' },
     ...enter('hall/ne'),
   ]);
-  compare({ movement: 'room', knowledge: 'adjacent' }, [
-    ...enter('lobby/n'),
-    ...enter('lobby/e'),
-    ...enter('hall/e'),
-  ]);
+  compare({ movement: 'room', knowledge: 'adjacent' }, [...enter('lobby/n'), ...safe('lobby/e'), ...enter('hall/e')]);
   const game = compare({ length: 'three', modifiers: 'draft' }, [
-    ...enter('lobby/e'),
+    ...safe('lobby/e'),
     ...enter('hall/ne'),
     ...boss('auditorium/e'),
   ]);
@@ -118,7 +122,7 @@ test('paid movement, mysteries, healing and extra wings keep their rules', () =>
 });
 test('door travel follows cleared rooms and leaves the original save unchanged', () => {
   let game = begin();
-  for (const a of [...enter('lobby/e'), ...enter('hall/s')]) game = game.step(a);
+  for (const a of [...safe('lobby/e'), ...enter('hall/s')]) game = game.step(a);
   const next = game.step({ type: 'enter', door: 'lobby/n' });
   assert.deepEqual(
     next.travel.map((s) => s.room),
@@ -127,4 +131,70 @@ test('door travel follows cleared rooms and leaves the original save unchanged',
   assert.equal(game.w.room, 'cafe');
   assert.equal(next.w.room, 'nurse');
   assert.throws(() => next.step({ type: 'enter', door: 'lobby/s' }));
+});
+
+test('safe rooms open immediately, and a supply cache replaces the single encounter reward', () => {
+  const game = begin({ contents: 'single' }).step(safe('lobby/e')[0]);
+  assert.equal(game.run.pending, null);
+  assert.ok(game.w.cleared.includes('hall'));
+  assert.equal(game.run.supplies, 0);
+  const collect = { type: 'interact', feature: 'supplyCache', choice: 0 };
+  const collected = game.step(collect);
+  assert.equal(collected.run.supplies, 1);
+  assert.throws(() => collected.step(collect));
+
+  const old = structuredClone(game.run);
+  delete old.manualPickups;
+  old.supplies = 1;
+  assert.throws(() => new Expedition(structuredClone(old), game.profile).step(collect));
+  old.pending = { type: 'entrance', room: 'hall' };
+  old.wing.cleared = ['lobby'];
+  old.supplies = 0;
+  const resumed = new Expedition(old, game.profile);
+  assert.equal(resumed.run.pending, null);
+  assert.equal(resumed.step(collect).run.supplies, 1);
+});
+
+test('Science Lab keeps its event and leaves two scouting charges to collect separately', () => {
+  let game = begin();
+  for (const a of [
+    ...safe('lobby/e'),
+    ...enter('hall/e'),
+    ...enter('library/e'),
+    { type: 'enter', door: 'english/s' },
+  ])
+    game = game.step(a);
+  const before = game.w.charges;
+  assert.equal(game.choices().length, 3);
+  game = game.step({ type: 'resolve', choice: 0 });
+  assert.equal(game.w.charges, before);
+  const collect = { type: 'interact', feature: 'scoutCache', choice: 0 };
+  game = new Expedition(structuredClone(game.run), game.profile).step(collect);
+  assert.equal(game.w.charges, before + 2);
+  assert.throws(() => game.step(collect));
+});
+
+test('camera curve connects the high, exploration and combat views with eased motion', () => {
+  for (const aspect of [16 / 9, 320 / 568]) {
+    const view = (z) => framing(z, aspect, 3);
+    assert.deepEqual(
+      [-1, 0, 1].map((z) => view(z).pitch),
+      [55, 45, 23]
+    );
+    for (let i = -10; i < 10; i++) {
+      const a = view(i / 10),
+        b = view((i + 1) / 10);
+      assert.ok(a.dist > b.dist && a.pitch > b.pitch);
+    }
+  }
+  const lens = new Lens();
+  lens.set(1, 0, true);
+  lens.tick(20);
+  assert.ok(lens.value > 0 && lens.value < 0.1);
+  lens.tick(100);
+  assert.ok(lens.value > 0.3 && lens.value < 0.6);
+  assert.equal(lens.tick(900), false);
+  assert.equal(lens.value, 1);
+  lens.set(-1, 900, false);
+  assert.equal(lens.value, -1);
 });

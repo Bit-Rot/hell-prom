@@ -11,6 +11,9 @@ export const itemSymbol = {
   battery: 'bolt',
 };
 export const objectSymbol = {
+  scoutCache: 'scout',
+  supplyCache: 'supplies',
+  find: 'supplies',
   pump: 'bolt',
   cameras: 'scout',
   research: 'deck',

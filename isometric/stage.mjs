@@ -1,3 +1,4 @@
+import { framing, Lens } from './camera.mjs';
 import * as T from './three.mjs';
 import { roomModel, point, onCell, doorPoint, unit } from './rooms.mjs';
 import { sprite, objectSprite, objectSymbol, icon, shadow, Steps } from './sprites.mjs';
@@ -41,7 +42,8 @@ export class Stage {
     const fill = new T.DirectionalLight(0x9ec5ff, 0.85);
     fill.position.set(-5, 3, 1);
     this.scene.add(fill);
-    this.zoom = 1;
+    this.zoom = 0;
+    this.lens = new Lens();
     this.world = new T.Group();
     this.scene.add(this.world);
     this.invalidate = () => {
@@ -55,7 +57,7 @@ export class Stage {
       this.camera.aspect = innerWidth / innerHeight;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(innerWidth, innerHeight, false);
-      if (this.game) this.focus(this.overview, false);
+      if (this.game) this.invalidate();
     };
     addEventListener('resize', this.resize);
     this.resize();
@@ -69,11 +71,10 @@ export class Stage {
       return Math.hypot(a.x - b.x, a.y - b.y);
     };
     this.canvas.onpointerdown = (e) => {
-      if (this.busy || this.game.run.pending || this.game.run.status !== 'playing') return;
+      if (e.button !== 0 || this.busy || this.game.run.pending || this.game.run.status !== 'playing') return;
       this.canvas.setPointerCapture(e.pointerId);
       contacts.set(e.pointerId, e);
       drag = { x: e.x, y: e.y, at: this.pose.target.clone(), moved: false };
-      this.tween = null;
       if (contacts.size === 2) {
         span = distance();
         drag.moved = true;
@@ -84,16 +85,17 @@ export class Stage {
       contacts.set(e.pointerId, e);
       if (contacts.size === 2) {
         const next = distance();
-        if (span && next) this.magnify(next / span);
+        if (span && next) this.magnify(Math.log(next / span));
         span = next;
         return;
       }
       const dx = drag.x - e.x,
         dy = drag.y - e.y;
       if (Math.hypot(dx, dy) < 5) return;
+      this.tween = null;
       drag.moved = true;
       const ratio = (2 * this.pose.dist * Math.tan(17 * rad)) / innerHeight;
-      this.pose.target = offset(drag.at, dx * ratio, (dy * ratio) / Math.SQRT1_2);
+      this.pose.target = offset(drag.at, dx * ratio, (dy * ratio) / Math.sin(this.pose.pitch * rad));
       this.invalidate();
     };
     this.canvas.onlostpointercapture = (e) => {
@@ -101,6 +103,7 @@ export class Stage {
       drag = null;
     };
     this.canvas.onpointerup = (e) => {
+      if (!contacts.has(e.pointerId) || e.button !== 0) return;
       if (drag && !drag.moved && !this.busy) this.pick(e);
       contacts.delete(e.pointerId);
       drag = null;
@@ -113,10 +116,16 @@ export class Stage {
       this.pose.target = offset(this.pose.target, ...step.map((x) => x * this.pose.dist * 0.07));
       this.invalidate();
     };
-    this.canvas.onwheel = (e) => {
-      e.preventDefault();
-      this.magnify(Math.exp(-e.deltaY * 0.0012));
-    };
+    this.canvas.parentElement.addEventListener(
+      'wheel',
+      (e) => {
+        if (e.target.closest('.inventory')) return;
+        e.preventDefault();
+        const pixels = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+        this.magnify(-pixels * 0.0012);
+      },
+      { passive: false }
+    );
   }
   pick(e) {
     const ray = new T.Raycaster();
@@ -137,45 +146,40 @@ export class Stage {
       break;
     }
   }
-  magnify(factor) {
+  magnify(delta) {
     if (!this.pose || this.busy || this.game.fighting) return;
-    this.tween = null;
-    this.overview = false;
-    const next = clamp(this.pose.dist / factor, 8, 180);
-    this.zoom = clamp((this.zoom * this.pose.dist) / next, 0.38, 2.1);
-    this.pose.dist = next;
+    this.zoom = clamp(this.zoom + delta, -1, 1);
+    if (this.zoom === 1 && this.lens.goal !== 1) return this.focus();
+    this.lens.set(this.zoom, performance.now(), !reduced());
     this.invalidate();
   }
-  focus(overview = false, animate = true) {
-    const g = this.game,
-      room = g.encounter,
-      battle = g.fighting;
-    this.overview = overview && !battle;
-    let target = point(room),
-      size = room.rect[2] + room.rect[3];
-    if (this.overview) {
+  focus({ overview = false, animate = true, ms = 520, scouted = [] } = {}) {
+    const g = this.game;
+    const target = point(g.encounter);
+    if (scouted.length) {
+      // Show the reveal and keep the originating door in view at the same zoom.
+      const middle = new T.Vector3();
+      for (const id of scouted) middle.add(point(g.school[id]));
+      target.lerpVectors(this.pose.target, middle.divideScalar(scouted.length), 0.5);
+    } else if (overview && !g.fighting) {
       const bounds = Object.values(g.school)
         .filter((r) => g.known(r.id))
         .map((r) => r.rect);
       const x = Math.min(...bounds.map((b) => b[0])),
         z = Math.min(...bounds.map((b) => b[1]));
-      const w = Math.max(...bounds.map((b) => b[0] + b[2])) - x,
-        d = Math.max(...bounds.map((b) => b[1] + b[3])) - z;
+      const w = Math.max(...bounds.map((b) => b[0] + b[2])) - x;
+      const d = Math.max(...bounds.map((b) => b[1] + b[3])) - z;
       target.set((x + w / 2) * unit, 0, (z + d / 2) * unit);
-      size = w + d;
+      const width = unit * (w + d) * Math.SQRT1_2;
+      const fit = (Math.max(width * 0.91 + 2.55, (width + 2.1) / this.camera.aspect) * 1.11) / 0.61;
+      const normal = framing(0, this.camera.aspect, g.s.party.length).dist;
+      this.zoom = clamp(Math.log(normal / fit), -1, 0);
     }
-    target.y = battle ? 1.05 : 0.72;
-    const aspect = this.camera.aspect;
-    const width = unit * size * Math.SQRT1_2;
-    const normal = Math.max(width * 0.91 + 2.55, (width + 2.1) / aspect) * (this.overview ? 1.11 : 1);
-    const dist = battle
-      ? Math.max(11.8, (g.s.party.length > 3 ? 16 : 14.4) / aspect)
-      : normal / 0.61 / (this.overview ? 1 : this.zoom);
-    const end = { target, dist, pitch: battle ? 23 : 45 };
-    this.tween = null;
-    if (this.pose && animate && !reduced()) {
-      this.tween = { start: performance.now(), from: this.pose, end, ms: battle ? 690 : 460 };
-    } else this.pose = end;
+    const now = performance.now();
+    const glide = this.pose && animate && !reduced();
+    this.lens.set(g.fighting ? 1 : this.zoom, now, glide);
+    this.tween = glide ? { start: now, from: this.pose.target.clone(), target, ms } : null;
+    if (!glide) this.pose = { target };
     this.invalidate();
   }
   mark(p, kind, value, label, html, disabled = false) {
@@ -296,7 +300,11 @@ export class Stage {
           'feature-pin' + (matched ? ' matched' : ''),
           id + '/' + obj.id,
           obj.name + ' · ' + room.name + (choice ? ' · ' + items[choice].name : ''),
-          choice ? '<i>' + icon(choice) + '</i>' : ''
+          obj.id === 'scoutCache'
+            ? '<i>+' + variants[0].effects.scout + '</i>'
+            : choice
+              ? '<i>' + icon(choice) + '</i>'
+              : ''
         );
         tag.dataset.room = id;
       }
@@ -351,22 +359,24 @@ export class Stage {
     const duration = moving ? (crossings ? crossings * 480 : Math.max(360, (g.travel?.length || 1) * 270)) : 0;
     const lag = 105;
     const total = moving ? duration + lag * (this.party.length - 1) : 0;
-    if (first) this.zoom = 1;
+    if (first) this.zoom = 0;
+    const overview = action === 'overview' || (first && g.s.knowledge === 'full');
     if (
       first ||
-      highlight ||
+      overview ||
       action === 'scout' ||
       action === 'center' ||
       prev.current !== g.current ||
-      prev.fighting !== g.fighting ||
-      (moving && this.overview)
+      prev.fighting !== g.fighting
     ) {
-      this.focus(!!highlight || action === 'scout' || (first && g.s.knowledge === 'full'), !first);
-      if (moving && this.tween) {
-        this.tween.ms = duration + (g.fighting ? 240 : 0);
-        this.tween.walkTime = duration;
-        this.tween.track = [this.tween.from.target, ...route.map((p) => p.clone().setY(0.72)), this.tween.end.target];
-      }
+      // Only the party follows doorway waypoints. The camera glides directly
+      // to the new centre, keeping the player's exploration lens between rooms.
+      this.focus({
+        overview,
+        animate: !first,
+        ms: Math.max(520, duration + 100),
+        scouted: action === 'scout' ? g.w.scouted.slice(prev.w.scouted.length) : [],
+      });
     }
     this.invalidate();
     if (!moving) return;
@@ -447,16 +457,16 @@ export class Stage {
   paint(now) {
     if (!this.game) return;
     if (this.tween) {
-      const { start, from, end, ms, track, walkTime } = this.tween;
-      const f = ease(clamp((now - start - Math.max(0, ms - 680)) / Math.min(ms, 680)));
-      const target = track ? follow(track, (now - start) / walkTime) : from.target.clone().lerp(end.target, f);
-      this.pose = {
-        target,
-        dist: from.dist + (end.dist - from.dist) * f,
-        pitch: from.pitch + (end.pitch - from.pitch) * f,
-      };
-      if (f === 1) this.tween = null;
+      const { start, from, target, ms } = this.tween;
+      const t = clamp((now - start) / ms);
+      this.pose.target.lerpVectors(from, target, ease(t));
+      if (t === 1) this.tween = null;
     }
+    const zooming = this.lens.tick(now);
+    const lens = framing(this.lens.value, this.camera.aspect, this.game.s.party.length);
+    this.pose.target.y = lens.height;
+    this.pose.dist = lens.dist;
+    this.pose.pitch = lens.pitch;
     if (this.walk) {
       const w = this.walk,
         t = now - w.start;
@@ -492,6 +502,7 @@ export class Stage {
     this.camera.lookAt(target);
     this.camera.updateMatrixWorld();
     this.canvas.dataset.pitch = pitch.toFixed(2);
+    this.canvas.dataset.distance = dist.toFixed(3);
     for (const { body, disc } of this.actors) {
       const img = body.material.map.image,
         h = body.userData.height;
@@ -510,6 +521,6 @@ export class Stage {
     }
     this.placeMarkers(project);
     this.renderer.render(this.scene, this.camera);
-    if (this.walk || this.tween) this.invalidate();
+    if (this.walk || this.tween || zooming) this.invalidate();
   }
 }

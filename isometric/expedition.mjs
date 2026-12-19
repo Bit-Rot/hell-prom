@@ -124,17 +124,34 @@ export class Expedition {
         !objects.some((o) => o.id === 'locker')
       )
         objects.push(emergencyCabinet);
-      if (this.s.equipment === 'purchase' && caches[id]) {
-        const at = [
-          [1, 3],
-          [3, 1],
-          [1, 1],
-          [3, 3],
-        ].find((p) => !objects.some((o) => same(o.at, p)));
-        objects.push({ ...caches[id], at });
+      // Reserve doorway cells and the party's starting cell for travel.
+      const slots = [
+        [1, 3],
+        [3, 1],
+        [1, 1],
+        [3, 3],
+        [3, 4],
+        [4, 1],
+      ];
+      const place = (obj) => {
+        const at = slots.find((p) => !objects.some((o) => same(o.at, p)));
+        objects.push({ ...obj, at });
+      };
+      if (this.s.equipment === 'purchase' && caches[id]) place(caches[id]);
+      const pickups = this.pickups(id, kind, seed);
+      // Older saves already received these effects when the entrance was resolved.
+      if (!run.manualPickups && this.w.cleared.includes(id) && pickups.length) {
+        (this.w.resolved[id] ??= []).push(...pickups.map((f) => f.id));
       }
+      pickups.forEach(place);
       const blocked = shapes[spec.shape].blocked.filter((p) => !objects.some((o) => same(o.at, p)));
       this.school[id] = { id, ...site, seed, kind, name: spec.name, objects, blocked };
+    }
+    run.manualPickups = true;
+    // Also release saves paused on an old one-button entrance.
+    if (run.pending?.type === 'entrance' && !this.fighting && !this.choices().length) {
+      this.w.cleared.push(this.w.room);
+      run.pending = null;
     }
     if (this.s.knowledge === 'adjacent') this.reveal(this.doors.map((d) => d.to));
   }
@@ -252,22 +269,19 @@ export class Expedition {
         f.options.some(
           (o) =>
             this.available(o) &&
-            (this.s.contents === 'multiple' || o.requirement?.items?.some((k) => items[k].exclusive))
+            (f.pickup || this.s.contents === 'multiple' || o.requirement?.items?.some((k) => items[k].exclusive))
         )
     );
   }
   choices() {
     const { kind, id } = this.encounter;
-    if (kind === 'mystery') return rooms[id].mystery;
+    if (kind === 'mystery') return this.mysteryOptions(id).length > 1 ? rooms[id].mystery : [];
     if (kind === 'healing')
       return [
         { label: 'Treat the party', effects: { heal: 8 } },
         { label: 'Salvage medical supplies', effects: { supplies: 2 } },
       ];
-    if (kind === 'safe')
-      return this.s.contents === 'single'
-        ? [{ label: 'Collect supplies', effects: { supplies: 1 } }]
-        : [{ label: 'Clear the room', effects: {} }];
+    if (kind === 'safe') return [];
     return [{ label: 'Resolve fight', effects: {} }];
   }
   need(option) {
@@ -277,13 +291,25 @@ export class Expedition {
       return this.s.party.includes(req.character) ? '' : characters[req.character].name;
     return this.s.party.some((k) => characters[k].traits.includes(req.trait)) ? '' : req.trait;
   }
-  scoutBonus(room) {
-    if (
-      this.s.knowledge !== 'scouting' ||
-      room.seed % 10 >= { off: 0, normal: 2, frequent: 5 }[this.s.scoutingRewards]
-    )
-      return 0;
-    return room.seed % 2 ? 2 : 1;
+  mysteryOptions(id) {
+    return rooms[id].mystery.filter((o) => this.available(o));
+  }
+  pickups(id, kind, seed) {
+    if (id === 'lobby' || kind === 'boss') return [];
+    const found = [];
+    const add = (key, name, option) => found.push({ id: key, name, pickup: true, options: [option] });
+    const frequency = { off: 0, normal: 2, frequent: 5 }[this.s.scoutingRewards];
+    if (this.s.knowledge === 'scouting' && seed % 10 < frequency) {
+      add('scoutCache', 'Scouting kit', { label: 'Collect scouting kit', effects: { scout: seed % 2 ? 2 : 1 } });
+    }
+    if (kind === 'safe' && this.s.contents === 'single') {
+      add('supplyCache', 'Supply cache', { label: 'Collect supplies', effects: { supplies: 1 } });
+    }
+    if (kind === 'mystery') {
+      const options = this.mysteryOptions(id);
+      if (options.length === 1) add('find', id === 'music' ? 'Instrument cases' : rooms[id].name, options[0]);
+    }
+    return found;
   }
   supply(count) {
     const amount = count + this.stat('supplies');
@@ -378,7 +404,6 @@ export class Expedition {
       this.supply(outcome.supplies);
       if (outcome.relic) this.relic(room);
     } else this.use(this.choices()[action.choice], action.item);
-    this.w.charges += this.scoutBonus(room);
     this.w.cleared.push(room.id);
     r.pending = null;
   }
