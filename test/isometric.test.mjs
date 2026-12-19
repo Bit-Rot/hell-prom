@@ -4,7 +4,8 @@ import { currentDialogue } from '../dialogue.mjs';
 import { advanceRoom, roomDialogue } from '../isometric/dialogue.mjs';
 import { framing, Lens } from '../isometric/camera.mjs';
 import { begin, Expedition } from '../isometric/expedition.mjs';
-import { roomModel, doorPoint } from '../isometric/rooms.mjs';
+import { hallwayModel } from '../isometric/hallway.mjs';
+import { roomModel, doorPoint, unit } from '../isometric/rooms.mjs';
 import { createExpedition, applyAction } from '../experiments/engine.mjs';
 import { ExperimentSession, replayExperiment } from '../tools/playtest-experiments.mjs';
 import { makeSchool } from '../experiments/school.mjs';
@@ -52,6 +53,36 @@ test('the shell uses untextured one-sided geometry with inward normals', () => {
         position.getZ(i) * normal.getZ(i) <
         0
     );
+  }
+});
+
+test('painted Hallways fit each footprint and keep a single projection across each rope', () => {
+  for (const layout of ['west', 'east', 'field']) {
+    const { hall } = begin({ layout }).school;
+    const options = { active: true, cleared: true, doors: [], lost: true };
+    const painted = hallwayModel(hall, unit, {}, options);
+    const floor = painted.getObjectByName('floor').geometry;
+    floor.computeBoundingBox();
+    assert.equal(floor.boundingBox.max.x - floor.boundingBox.min.x, hall.rect[2] * unit);
+    assert.equal(floor.boundingBox.max.z - floor.boundingBox.min.z, hall.rect[3] * unit);
+    const doors = Object.keys(hall.exits).filter((dir) => dir.startsWith('n'));
+    assert.equal(painted.getObjectByName('door').geometry.attributes.position.count, doors.length * 6);
+    const bell = painted.getObjectByName('bell');
+    assert.equal(bell.material.alphaTest, 0.5);
+    const { position, uv } = bell.geometry.attributes;
+    assert.equal(position.count, hall.rect[2] * unit / 4 * 6);
+    // Opposite corners of both parallelograms must have the same midpoint.
+    for (let i = 0; i < position.count; i += 6) {
+      for (const attr of [position, uv]) {
+        for (let j = 0; j < attr.itemSize; j++) {
+          const at = (n) => attr.getComponent(i + n, j);
+          assert.ok(Math.abs(at(0) + at(2) - at(1) - at(5)) < 1e-5);
+        }
+      }
+    }
+    assert.ok(painted.getObjectByName('chest'));
+    const searched = hallwayModel(hall, unit, {}, { ...options, lost: false });
+    assert.equal(searched.getObjectByName('chest'), undefined);
   }
 });
 

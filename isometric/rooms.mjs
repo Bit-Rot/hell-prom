@@ -11,8 +11,8 @@ export function doorPoint(room, door) {
   return point(room, ...{ n: [n, 0], e: [1, n], w: [0, n], s: [n, 1] }[door.dir[0]]);
 }
 
-// Each shell is one inward-wound cube. Face colours and the trim are geometry,
-// so the only images in the scene belong to the billboards.
+// Procedural shells use inward-wound cubes. The Hallway also uses this
+// shell as a fallback while its painted surfaces load.
 const ink = 0x303245,
   brass = 0xefbb71,
   wood = 0x865044,

@@ -161,12 +161,18 @@ try {
   await currentRoom(desktop).filter({hasText:'Hallway'}).waitFor();
   assert.equal(await desktop.locator('.encounter').count(),0);
   assert.match(await currentRoom(desktop).innerText(), /Hallway/);
+  const lost = desktop.locator('.feature-pin.painted[data-value="hall/lost"]');
+  await lost.waitFor();
   await capture(desktop, 'iso-hall');
+  await lost.click();
+  await button(desktop, 'Check the box').click();
+  await lost.waitFor({state:'detached'});
   await desktop.reload();
   await currentRoom(desktop).waitFor();
   assert.match(await currentRoom(desktop).innerText(), /Hallway/);
   const snapshot = JSON.parse(await read(desktop, storageKeys.run));
   assert.deepEqual(snapshot.run.wing.visited, ['lobby', 'hall']);
+  assert.ok(snapshot.run.wing.resolved.hall.includes('lost'));
   await desktop.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await button(desktop, 'Expedition menu').click();
   await button(desktop, 'Copy Experiment Link').click();

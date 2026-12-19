@@ -1,3 +1,4 @@
+import { hallwayModel, loadHallway } from './hallway.mjs';
 import { framing, Lens } from './camera.mjs';
 import * as T from './three.mjs';
 import { roomModel, point, onCell, doorPoint, unit } from './rooms.mjs';
@@ -23,6 +24,24 @@ function follow(points, t) {
     remain -= lengths[i];
   }
   return points.at(-1).clone();
+}
+
+function disposeModel(model) {
+  model.traverse((o) => {
+    o.geometry?.dispose();
+    o.material?.dispose();
+  });
+}
+
+function fadeRoom(model) {
+  model.traverse(({ material }) => {
+    if (!material) return;
+    material.transparent = true;
+    material.opacity = 0.1;
+    // Alpha testing runs after opacity, including on faded cutouts.
+    material.alphaTest *= material.opacity;
+    material.depthWrite = false;
+  });
 }
 
 export class Stage {
@@ -226,10 +245,7 @@ export class Stage {
     const origins = this.party?.map((b) => b.position.clone());
     const first = !prev || prev.run.act !== game.run.act || action === 'restart';
     this.game = game;
-    this.world.traverse((o) => {
-      o.geometry?.dispose();
-      o.material?.dispose();
-    });
+    disposeModel(this.world);
     this.world.clear();
     this.marks = [];
     this.actors = [];
@@ -243,18 +259,35 @@ export class Stage {
       if (!g.known(id)) continue;
       const current = id === g.current,
         cleared = g.w.cleared.includes(id);
-      const model = roomModel(
-        room,
-        current,
-        cleared || current,
-        doors.filter((d) => d.from === id)
-      );
-      if (g.fighting && !current) {
-        model.material.transparent = true;
-        model.material.opacity = 0.1;
-        model.material.depthWrite = false;
-      }
+      let lostMarker;
+      const exits = doors.filter((d) => d.from === id);
+      const model = roomModel(room, current, cleared || current, exits);
+      const faded = g.fighting && !current;
+      if (faded) fadeRoom(model);
       this.world.add(model);
+      if (id === 'hall') {
+        // Keep the playable shell until every texture is ready. A later
+        // presentation may have replaced this room while the files loaded.
+        const lost = g.features(id).some((obj) => obj.id === 'lost');
+        loadHallway().then((maps) => {
+          if (model.parent !== this.world) return;
+          const hall = hallwayModel(room, unit, maps, {
+            active: current, cleared: cleared || current, doors: exits, lost,
+          });
+          hall.position.copy(model.position);
+          hall.name = id;
+          if (faded) fadeRoom(hall);
+          this.world.remove(model);
+          disposeModel(model);
+          this.world.add(hall);
+          if (lostMarker) {
+            lostMarker.prop.visible = false;
+            lostMarker.prop.position.copy(hall.userData.lost).add(hall.position);
+            lostMarker.tag.classList.add('painted');
+          }
+          this.invalidate();
+        }, (error) => console.warn('Hallway artwork unavailable', error));
+      }
       if (enemy[room.kind] && !cleared && (!g.fighting || current)) {
         const pos = offset(point(room), -2.04, -0.85);
         const body = this.actor(
@@ -307,6 +340,7 @@ export class Stage {
               : ''
         );
         tag.dataset.room = id;
+        if (id === 'hall' && obj.id === 'lost') lostMarker = { prop, tag };
       }
     }
     if (!pending && g.run.status === 'playing')
@@ -420,7 +454,7 @@ export class Stage {
       const h = rank === 2 ? 14 : 21;
       const choices =
         rank === 0
-          ? [[0, -21]]
+          ? [[0, el.classList.contains('painted') ? 0 : -21]]
           : rank === 1
             ? [
                 [0, 0],
