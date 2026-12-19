@@ -9,6 +9,7 @@
 body,h1,h2,h3,p {margin:0}
 [hidden] {display:none!important}
 body {min-height:100dvh;background:radial-gradient(ellipse at 52% 47%, #274354 0%, #182637 44%, #0e1220 88%)}
+html[data-art-pass="1"] body {background:radial-gradient(ellipse at 52% 47%, #251727, #10121c 75%)}
 button,a,input,select {font:inherit;color:inherit}
 button,a {cursor:pointer;text-decoration:none;touch-action:manipulation}
 button,select,input:not([type=checkbox]),.link,.badge {

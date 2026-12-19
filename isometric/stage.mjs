@@ -262,6 +262,7 @@ export class Stage {
       let lostMarker;
       const exits = doors.filter((d) => d.from === id);
       const model = roomModel(room, current, cleared || current, exits);
+      this.art?.tintShell(model);
       const faded = g.fighting && !current;
       if (faded) fadeRoom(model);
       this.world.add(model);

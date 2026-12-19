@@ -1,5 +1,8 @@
 import * as T from './three.mjs';
 
+import { tintCutout } from './waltz.mjs';
+export { tintShell } from './waltz.mjs';
+
 export const party = ['brock', 'candice', 'max', 'felix', 'riley'];
 export const partyPath = 'isometric/party/';
 
@@ -43,7 +46,7 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, lost })
   const model = new T.Group();
   const batches = new Map();
   const ink = '#190f15',
-    wine = '#421b24';
+    wine = '#321829';
   function face(key, points, uv, tint = 1) {
     const paint = sizes[key];
     const name = paint ? key : 'trim';
@@ -114,14 +117,14 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, lost })
   // A small ink contact mark, lying on the floor.
   function shade(x, z, w, d) {
     const p = (i) => [x + w * Math.cos((i * Math.PI) / 6), 0.012, z + d * Math.sin((i * Math.PI) / 6)];
-    for (let i = 0; i < 6; i++) face('#441b17', [[x, 0.012, z], p(2 * i), p(2 * i + 1), p(2 * i + 2)]);
+    for (let i = 0; i < 6; i++) face('#26111a', [[x, 0.012, z], p(2 * i), p(2 * i + 1), p(2 * i + 2)]);
   }
   // Fit the slab and thresholds to the authored footprint. In Field House
   // the room runs north-south, so swap the two axes of the painted boards.
   const X = W / 2,
     Z = D / 2;
   box(-X, -Z, W, D, -0.42, -0.006, ink, '#28131b', '#1b1016');
-  const rim = active ? '#ffce79' : '#632932';
+  const rim = active ? '#af2b55' : '#4f1b32';
   front(rim, -X + 0.01, Z + 0.001, W - 0.02, -0.22, -0.06);
   side(rim, X + 0.001, Z - 0.01, D - 0.02, -0.22, -0.06);
   const [a, b, c, d] = [
@@ -140,7 +143,7 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, lost })
         depth = south ? 0.46 : 1.88;
       flat(ink, x, z, w, depth, 0.007);
       flat(
-        doors.some((door) => door.dir === dir) ? '#dd3020' : wine,
+        doors.some((door) => door.dir === dir) ? '#ebae96' : wine,
         x + 0.05,
         z + 0.05,
         w - 0.1,
@@ -347,6 +350,7 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, lost })
       side: 2,
       alphaTest: 0.5,
     });
+    if (material.map) tintCutout(material, name);
     if (!cleared) material.color.multiplyScalar(0.6);
     const mesh = new T.Mesh(geo, material);
     mesh.name = name;
