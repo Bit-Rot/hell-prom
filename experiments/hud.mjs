@@ -1,4 +1,4 @@
-import {command, esc, iconButton, portraits, uses} from './view.mjs';
+import {command, esc, iconButton, minimumZoom, portraits, uses} from './view.mjs';
 import {glyph, itemIcon} from './map-icons.mjs';
 import {items} from './config.mjs';
 
@@ -52,7 +52,7 @@ export function hud(view, zoom, highlight, scouting) {
   const hint = scouting ? 'Choose a door to scout · ' + cost + (cost === 1 ? ' charge' : ' charges') :
     view.lastTurn && !view.pending ? 'Final turn · The boss follows this action' : '';
   const refresh = view.allowance === null ? 'Refresh movement' : 'Refresh · 1 turn';
-  const controls = iconButton('Zoom out', 'zoom', '-1', glyph('minus'), '', zoom <= .72) +
+  const controls = iconButton('Zoom out', 'zoom', '-1', glyph('minus'), '', zoom <= minimumZoom) +
     iconButton('Recenter map', 'center', '', glyph('center')) +
     iconButton('Zoom in', 'zoom', '1', glyph('plus'), '', zoom >= 2.6);
   const inventory = view.inventory.map(item => iconButton(item.name + ' ×' + item.amount, 'inspect-item', item.id,

@@ -50,7 +50,36 @@ const fixtures = {
     '<circle cx="50" cy="41" r="22"/><circle cx="50" cy="41" r="14"/><circle cx="50" cy="41" r="4"/>',
 };
 
-export function roomPlan(id) {
-  return '<svg class="room-plan" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" ' +
-    'stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">' + fixtures[id] + '</svg>';
+// Lay out furnishings in square units so the long rooms keep their proportions.
+const tall = {
+  nurse: repeat(bed, [[12, 14], [69, 14], [12, 118], [69, 118]]) +
+    '<path d="M46 22h8v8h8v8h-8v8h-8v-8h-8v-8h8zM12 62h20v9H12zM68 62h20v9H68z"/>',
+  math: board + repeat(desk, [28, 53, 113, 138].flatMap(y => [[15, y], [42, y], [69, y]])),
+  bell: '<path d="M15 21h70v134H15zM15 21l70 134m0-134L15 155"/>' +
+    '<circle cx="50" cy="88" r="25"/><circle cx="50" cy="88" r="16"/><circle cx="50" cy="88" r="4"/>',
+  hall: repeat(locker, [[8, 12], [64, 12], [8, 153], [64, 153]]) +
+    '<path d="M43 23v128M57 23v128" fill="none"/>',
+  science: board + repeat(lab, [[13, 25], [64, 25], [13, 60], [64, 60], [13, 119], [64, 119]]),
+  art: repeat(plant, [[14, 16], [86, 16]]) + repeat(table, [[12, 39], [61, 39], [12, 126], [61, 126]]),
+  library: repeat(stacks, [[11, 18], [27, 18], [63, 18], [79, 18], [11, 110], [27, 110], [63, 110], [79, 110]]),
+  utility: repeat(locker, [[10, 15], [10, 28], [62, 15], [62, 28]]) +
+    '<rect x="13" y="116" width="26" height="35" rx="3"/><circle cx="26" cy="133" r="8"/>',
+};
+const wide = {
+  hall: repeat(locker, [[10, 10], [45, 10], [127, 10], [162, 10], [10, 66], [45, 66], [127, 66], [162, 66]]) +
+    '<path d="M12 37h176M12 51h176" fill="none"/>',
+  cafe: repeat(table, [19, 52].flatMap(y => [[12, y], [51, y], [122, y], [161, y]])),
+  courtyard: repeat(plant, [[16, 17], [40, 17], [160, 17], [184, 17], [16, 65], [184, 65]]) +
+    '<circle cx="100" cy="46" r="21"/><circle cx="100" cy="46" r="11"/>',
+  auditorium: '<path d="M33 9h134v12Q100 32 33 21z"/>' +
+    repeat(seats, [34, 51].flatMap(y => [[17, y], [49, y], [128, y], [160, y]])),
+  gym: '<path d="M20 9h160v62H20zM100 9v62M20 27h22v26H20M180 27h-22v26h22"/>' +
+    '<circle cx="100" cy="40" r="15"/>',
+};
+
+export function roomPlan(id, aspect = 1) {
+  const drawing = aspect === .5 ? tall[id] : aspect === 2 ? wide[id] : null;
+  const size = !drawing ? '100 100' : aspect === .5 ? '100 200' : '200 100';
+  return '<svg class="room-plan" viewBox="0 0 ' + size + '" preserveAspectRatio="none" aria-hidden="true" ' +
+    'stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">' + (drawing ?? fixtures[id]) + '</svg>';
 }

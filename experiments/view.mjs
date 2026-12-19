@@ -44,7 +44,7 @@ function featurePin(room, feature, highlight, at) {
 const position = ([x, y]) => 'left:' + x + 'px;top:' + y + 'px';
 const cellCenter = ([x, y, w, h], [cx, cy]) => [x + w * (cx + .5) / 5, y + h * (cy + .5) / 5];
 const at = point => 'style="' + position(point) + '"';
-const tile = ([x, y]) => [x * 176, y * 176, 176, 176];
+const tile = ([x, y]) => [x, y, 1, 1];
 function wall([x, y, w, h], dir, offset) {
   return ({n:[x + w * offset, y], s:[x + w * offset, y + h], w:[x, y + h * offset], e:[x + w, y + h * offset]})[dir];
 }
@@ -75,23 +75,31 @@ function roomArt(room, rect, view, highlight, southExit) {
   const combat = !visited ? '<span class="encounter-tag">' + glyph(encounterMarks[encounter.name]) +
     (encounter.damage ? '−' + encounter.damage : esc(encounter.name)) + '</span>' : '';
   return '<div class="map-room ' + room.state + (southExit ? ' south-exit' : '') + (room.current ? ' current' : '') + (room.boss ? ' boss-room' : '') +
-    '" data-room="' + room.id + '" ' + style + '>' + roomPlan(room.id) +
+    '" data-room="' + room.id + '" ' + style + '>' + roomPlan(room.id, w / h) +
     iconButton(room.name + ', ' + (visited ? room.features.length + ' features' : encounter.name),
       'inspect-room', room.id, '<strong>' + esc(room.name) + '</strong>' + combat, 'room-label') + buttons.join('') + '</div>';
 }
 
-export function schoolMap(view, zoom, highlight, selection, scouting) {
+export const minimumZoom = .6;
+export const floorUnit = 160;
+export function mapBounds(view) {
   const tiles = view.settings.map === 'tiles';
-  const interior = view.settings.movement === 'interior';
-  const scale = zoom * (interior ? 1.48 : 1);
+  const unit = (tiles ? 176 : floorUnit) * (view.settings.movement === 'interior' ? 1.48 : 1);
   const rects = Object.fromEntries(view.rooms.map(room => [room.id, tiles ? tile(room.tile) : room.rect]));
   const boxes = Object.values(rects);
   const left = Math.min(...boxes.map(rect => rect[0]));
   const top = Math.min(...boxes.map(rect => rect[1]));
   const width = Math.max(...boxes.map(([x, , w]) => x + w)) - left;
   const height = Math.max(...boxes.map(([, y, , h]) => y + h)) - top;
+  return {tiles, unit, rects, left, top, width, height};
+}
+
+export function schoolMap(view, zoom, highlight, selection, scouting) {
+  const {tiles, unit, rects, left, top, width, height} = mapBounds(view);
+  const interior = view.settings.movement === 'interior';
+  const cell = Math.round(unit * zoom);
   for (const [id, [x, y, w, h]] of Object.entries(rects)) {
-    rects[id] = [(x - left) * scale, (y - top) * scale, w * scale, h * scale];
+    rects[id] = [(x - left) * cell, (y - top) * cell, w * cell, h * cell];
   }
   const rooms = view.rooms.map(room => roomArt(room, rects[room.id], view, highlight,
     view.doors.some(door => door.from === room.id && door.dir === 's'))).join('');
@@ -122,12 +130,12 @@ export function schoolMap(view, zoom, highlight, selection, scouting) {
   else if (kind === 'cell') route = view.grid.moves.find(move => move.cell.join() === key)?.route;
   const trail = route?.trail.slice(1).map(([room, cell]) =>
     '<span class="path-dot" ' + at(cellCenter(rects[room], cell)) + '></span>').join('') ?? '';
-  const token = view.settings.movement === 'free' ? '' :
-    '<span class="party-token" aria-label="Party location" ' + at(cellCenter(rects[view.current], view.grid?.cell ?? [2, 2])) +
+  const token = !view.showParty ? '' :
+    '<span class="party-token" role="img" aria-label="Party location" ' + at(cellCenter(rects[view.current], view.grid?.cell ?? [2, 2])) +
     '><img alt="" src="./assets/party/' + view.settings.party[0] + '.webp"></span>';
   return '<div class="map-scroll" role="region" tabindex="0" aria-label="School map. Arrow keys pan the map.">' +
-    '<div class="map-paper"><div class="map-plan ' + (scouting ? 'scouting ' : '') + (tiles ? 'tiles' : 'floor') + (interior ? ' inside' : '') +
-    '" style="width:' + width * scale + 'px;height:' + height * scale + 'px;--scale:' + scale + '">' +
+    '<div class="map-paper' + (tiles ? '' : ' floor-paper') + '" style="--cell:' + cell + 'px"><div class="map-plan ' + (scouting ? 'scouting ' : '') + (tiles ? 'tiles' : 'floor') + (interior ? ' inside' : '') + (cell < 132 ? ' compact' : '') +
+    '" style="width:' + width * cell + 'px;height:' + height * cell + 'px;--scale:' + cell / 176 + '">' +
     rooms + openings + doors + trail + token + '</div></div></div>';
 }
 

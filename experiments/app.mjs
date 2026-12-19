@@ -2,14 +2,14 @@ import {playableCharacters, validPartySize} from '../roster.mjs';
 import {items, normalizeSettings, presetSettings, presets, rules, settingGroups} from './config.mjs';
 import {applyAction, createExpedition, inspectExpedition, newProfile} from './engine.mjs';
 import {loadExperiment, settingsFromUrl, shareUrl, storageKeys, storeExperiment, storeSettings} from './storage.mjs';
-import {animateParty, command, disabled, esc, portraits, schoolMap} from './view.mjs';
+import {animateParty, floorUnit, mapBounds, minimumZoom, command, disabled, esc, portraits, schoolMap} from './view.mjs';
 import {hud, findFeature, itemDetail} from './hud.mjs';
 import {artView} from './art.mjs';
 
 const root = document.querySelector('#experiments');
 const shared = settingsFromUrl(location.href);
 let {run, profile, revision, settings: savedSettings} = loadExperiment(localStorage);
-let preset = shared?.preset ?? (Object.hasOwn(presets, savedSettings?.preset) ? savedSettings.preset : 'tiles');
+let preset = shared?.preset ?? savedSettings?.preset ?? 'floor';
 let settings = normalizeSettings(preset, shared?.settings ?? savedSettings?.settings);
 let sharedBonus = shared?.startingScoutingBonus;
 let screen = shared ? preset === 'art' ? 'art' : 'prepare' : 'catalogue';
@@ -56,6 +56,7 @@ function catalogue() {
 }
 
 function settingField(key, title, choices) {
+  if (key === 'pressure' && preset === 'floor') return '';
   if (key === 'turns' && settings.pressure === 'untimed') return '';
   const label = '<label class="setting-field"><span>' + esc(title) + '</span>';
   if (Array.isArray(choices)) return label + '<input type="number" data-setting="' + key + '" min="' + choices[0] +
@@ -70,7 +71,7 @@ function price(loadout = settings.loadout) {
 function loadoutView() {
   if (settings.equipment === 'none') return '';
   const shopping = settings.equipment === 'purchase';
-  return '<fieldset><legend>' + (shopping ? 'Supply Table' : 'Starting equipment') + '</legend>' +
+  return '<fieldset><legend>' + (shopping ? 'Buy equipment' : 'Starting equipment') + '</legend>' +
     (shopping ? '<p>Buy up to two consumables. Each opens one special cache and can only be purchased here.</p>' : '') + '<p>' + settings.loadout.length + ' / ' + rules.equipmentSlots +
     ' slots' + (settings.equipment === 'purchase' ? ' · ' + price() + ' / ' + profile.stash + ' supplies' : '') + '</p>' +
     '<div class="loadout">' + Object.entries(items).filter(([id, item]) => item.price && (settings.loadout.includes(id) || Boolean(item.exclusive) === shopping)).map(([id, item]) => {
@@ -138,10 +139,10 @@ function resetMap() {
   beforeHighlight = undefined;
   const mobile = matchMedia('(max-width: 720px)').matches;
   zoom = mobile ? 1 : 1.28;
-  if (run.settings.knowledge === 'full') {
-    zoom = boundedZoom(Math.min((innerWidth - 48) / 814, (innerHeight - 135) / 704));
-  } else if (run.settings.knowledge === 'adjacent' && !mobile) {
-    zoom = boundedZoom(Math.min(1.28, (innerHeight - 145) / 528));
+  if (mobile && run.settings.map === 'floor') zoom = boundedZoom(Math.min(1, (innerWidth - 48) / (2 * floorUnit)));
+  if (run.settings.knowledge === 'full' || (run.settings.knowledge === 'adjacent' && !mobile)) {
+    const {width, height, unit} = mapBounds(inspectExpedition(run));
+    zoom = boundedZoom(Math.min(zoom, (innerWidth - 48) / (width * unit), (innerHeight - 145) / (height * unit)));
   }
 }
 
@@ -152,6 +153,9 @@ async function playAction(action) {
     const selected = selection?.[0] === 'feature' && findFeature(before, selection[1]).feature;
     const route = selected?.route ?? before.grid?.moves.find(move => move.cell.join() === action.cell?.join())?.route ?? target.route;
     motion = route?.trail;
+  }
+  if (action.type === 'interact' && action.room !== before.current) {
+    motion = before.rooms.find(room => room.id === action.room)?.route?.trail;
   }
   if (action.type === 'enter') motion = before.doors.find(door => door.id === action.door)?.route.trail;
   const result = applyAction(run, profile, action);
@@ -459,7 +463,7 @@ function bindMap(scroll) {
     scroll.scrollBy(...delta);
   });
 }
-const boundedZoom = value => Math.min(2.6, Math.max(.72, value));
+const boundedZoom = value => Math.min(2.6, Math.max(minimumZoom, value));
 async function copy(text, label) {
   try {
     await navigator.clipboard.writeText(text);

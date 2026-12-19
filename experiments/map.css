@@ -15,6 +15,18 @@
     linear-gradient(#8cc6ee08 1px, transparent 1px), linear-gradient(90deg, #8cc6ee08 1px, transparent 1px);
   background-size: 100% 100%, 96px 96px, 96px 96px, 24px 24px, 24px 24px;
 }
+.floor-paper {
+  background-origin: content-box;
+  background-image: radial-gradient(ellipse closest-side, #27374a55, #090d1a55),
+    linear-gradient(#8cc6ee20 1px, transparent 1px), linear-gradient(90deg, #8cc6ee20 1px, transparent 1px);
+  background-size: 100% 100%, var(--cell) var(--cell), var(--cell) var(--cell);
+  background-repeat: no-repeat, repeat, repeat;
+}
+.floor .map-room::before {
+  content: ''; position: absolute; inset: -3px; pointer-events: none;
+  background-image: linear-gradient(#67492535 1px, transparent 1px), linear-gradient(90deg, #67492535 1px, transparent 1px);
+  background-size: var(--cell) var(--cell);
+}
 .act-2 .map-paper { background-color: #291e37; }
 .act-3 .map-paper { background-color: #360f23; }
 .game::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 12vmin #05071299; }
@@ -108,6 +120,13 @@
 .party-token { z-index: 4; pointer-events: none; width: 35px; height: 35px; outline: 2px solid #171120; background: #332440; }
 .party-token img { border-radius: 50%; width: 100%; height: 100%; object-fit: cover; }
 .party-token::after { content: ''; border: 6px solid transparent; border-top-color: var(--gold); position: absolute; top: 100%; }
+.compact .party-token { width: 26px; height: 26px; }
+.compact .party-token::after { border-width: 4px; }
+.compact .room-label strong { padding: 1px 3px; font-size: 10px; }
+.compact .encounter-tag { padding: 2px 4px; gap: 2px; }
+.compact .encounter-tag .glyph { width: 17px; height: 17px; }
+.game .compact .map-door { width: 32px; height: 32px; }
+.compact .south-exit .room-label strong { bottom: 15px; }
 .inside .party-token { margin-top: -13px; margin-left: -12px; }
 .hud-top, .hud-bottom {
   position: absolute; inset-inline: 17px; display: flex; align-items: center; gap: 12px;

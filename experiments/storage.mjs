@@ -21,8 +21,9 @@ export function loadExperiment(storage) {
   const profile = session?.profile ?? saved ?? newProfile();
   // Retired experiments cannot resume, but keep progression and the revision for the next save.
   const supported = entry => supportsExperiment(entry?.preset, entry?.settings?.pressure);
-  return {settings: supported(settings) ? settings : null, profile,
-    run: supported(session?.run) ? session.run : null, revision: session?.revision ?? null};
+  const run = supported(session?.run) ? session.run : null;
+  if (run?.preset === 'floor') run.settings.pressure = 'untimed';
+  return {settings: supported(settings) ? settings : null, profile, run, revision: session?.revision ?? null};
 }
 
 export function storeExperiment(storage, run, profile, expected) {

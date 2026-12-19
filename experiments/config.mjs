@@ -61,15 +61,9 @@ export const baseline = {
   party: defaultParty, loadout: [],
 };
 export const presets = {
-  tiles: ['Room Tiles', 'Does discovering equally sized rooms make exploration satisfying?', {}],
-  floor: ['Floor Plan', 'Do recognizable room shapes and spatial relationships improve navigation and immersion?', {map: 'floor'}],
-  party: ['Party Movement', 'Does tracking the party’s location make route planning more interesting?', {movement: 'room'}],
-  interior: ['Inside the Room', 'Does moving between individual features justify the additional interaction?', {movement: 'interior'}],
-  unknown: ['Into the Unknown', 'How much information should you have before opening a door?', {knowledge: 'concealed'}],
-  search: ['Search the School', 'Do rooms containing multiple opportunities improve on one-encounter rooms?', {contents: 'single'}],
+  floor: ['Floor Plan', 'Explore an untimed school with rooms that span one or more grid squares. Do their shapes help you navigate?', {map: 'floor', pressure: 'untimed'}],
   untimed: ['Open Campus', 'With no turn limit, how far will you explore before facing the boss?', {pressure: 'untimed'}],
   descent: ['Descent', 'Do fresh maps, escalating costs and drafted curses sustain a longer expedition?', {length: 'three', modifiers: 'draft'}],
-  supplies: ['The Supply Table', 'Which one-use tools are worth buying to reach exclusive rewards?', {equipment: 'purchase'}],
   art: ['Art Studies', 'How can the two map representations support Hell Prom’s visual identity?'],
 };
 export const settingGroups = {
@@ -124,6 +118,7 @@ export function normalizeSettings(preset, input = {}) {
       }
     }
   }
+  if (preset === 'floor') settings.pressure = 'untimed';
   try { settings.party = normalizeParty(input.party); } catch { /* Invalid shared parties use the preset. */ }
   if (settings.equipment !== 'none' && Array.isArray(input.loadout)) {
     settings.loadout = input.loadout.filter(id => Object.hasOwn(items, id) && items[id].price &&

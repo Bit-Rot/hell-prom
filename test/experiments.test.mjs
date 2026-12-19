@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {curses, presetSettings, rules} from '../experiments/config.mjs';
+import {curses, presets, rules} from '../experiments/config.mjs';
 import {applyAction, createExpedition, inspectExpedition, newProfile, shortestRoute} from '../experiments/engine.mjs';
 import {layouts, makeSchool} from '../experiments/school.mjs';
 import {loadExperiment, settingsFromUrl, shareUrl, storageKeys, storeExperiment, storeSettings} from '../experiments/storage.mjs';
 import {ExperimentSession, replayExperiment} from '../tools/playtest-experiments.mjs';
 
-function expedition(settings, preset = 'tiles') {
-  return createExpedition(preset, {...presetSettings(preset), ...settings}, newProfile());
+function expedition(settings, preset = 'untimed') {
+  return createExpedition(preset, settings, newProfile());
 }
 const state = trial => inspectExpedition(trial.run);
 const act = (trial, type, args = {}) => Object.assign(trial, applyAction(trial.run, trial.profile, {type, ...args}));
@@ -21,6 +21,49 @@ const visitFour = trial => {
   enter(trial, 'lobby/n');
   enter(trial, 'hall/e');
 };
+
+test('only the remaining presets are available and both exploration maps are untimed', () => {
+  assert.deepEqual(Object.keys(presets), ['floor', 'untimed', 'descent', 'art']);
+  for (const preset of ['floor', 'untimed']) {
+    const trial = expedition({}, preset);
+    assert.equal(state(trial).allowance, null);
+    assert.equal(state(trial).showParty, true);
+    visitFour(trial);
+    act(trial, 'interact', {room:'shop', feature:'bench', choice:0});
+    assert.equal(state(trial).current, 'shop');
+    assert.equal(trial.run.metrics.movement, 0);
+    assert.equal(state(trial).turn, 0);
+  }
+  assert.equal(state(expedition({pressure:'finish'}, 'floor')).allowance, null);
+});
+
+test('floor rooms occupy whole cells and every door joins touching walls', () => {
+  for (const layout of Object.keys(layouts)) {
+    const school = makeSchool(layout, 'grid', 0, false, false, true);
+    assert.deepEqual(school.lobby.rect.slice(2), [1, 1]);
+    assert.deepEqual(school.nurse.rect.slice(2), [1, 2]);
+    if (school.math) assert.deepEqual(school.math.rect.slice(2), [1, 2]);
+    const occupied = new Set();
+    for (const {id, rect, exits} of Object.values(school)) {
+      assert.ok(rect.every(Number.isInteger));
+      const [x, y, w, h] = rect;
+      assert.ok(w > 0 && h > 0);
+      for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) {
+        assert.ok(!occupied.has(i + ',' + j), layout + '/' + id);
+        occupied.add(i + ',' + j);
+      }
+      for (const [dir, {to, offset}] of Object.entries(exits)) {
+        const other = school[to];
+        const reverse = Object.values(other.exits).find(exit => exit.to === id);
+        const axis = 'ns'.includes(dir[0]) ? 0 : 1;
+        assert.ok(offset > 0 && offset < 1);
+        assert.equal(rect[axis] + rect[axis + 2] * offset, other.rect[axis] + other.rect[axis + 2] * reverse.offset);
+        const [a, b, c, d] = other.rect;
+        assert.ok({n:y === b + d, s:y + h === b, w:x === a + c, e:x + w === a}[dir[0]]);
+      }
+    }
+  }
+});
 
 test('authored wings are connected, cardinal and reproducible', () => {
   for (const id of Object.keys(layouts)) {
@@ -40,8 +83,8 @@ test('authored wings are connected, cardinal and reproducible', () => {
 });
 
 test('the floor plan adds a shared-wall door while preserving seeded encounters and rewards', () => {
-  const tile = expedition({map:'tiles', knowledge:'full'});
-  const floor = expedition({map:'floor', knowledge:'full'});
+  const tile = expedition({knowledge:'full'}, 'untimed');
+  const floor = expedition({knowledge:'full'}, 'floor');
   const floorDoors = state(floor).connections;
   assert.deepEqual(state(tile).connections, floorDoors.filter(door => door.dir.length === 1));
   assert.equal(floorDoors.length, state(tile).connections.length + 1);
@@ -81,7 +124,7 @@ test('each extra floor doorway has a shared wall and supports entering from the 
 });
 
 test('free revisits and room route costs preserve the exploration clock', () => {
-  const free = expedition({});
+  const free = expedition({pressure:'finish'});
   enter(free, 'lobby/e');
   enter(free, 'lobby/s');
   act(free, 'move', {room:'hall'});
@@ -89,7 +132,7 @@ test('free revisits and room route costs preserve the exploration clock', () => 
   assert.equal(free.run.metrics.movement, 0);
   assert.ok(free.run.metrics.revisits);
 
-  const room = expedition({movement:'room'});
+  const room = expedition({movement:'room', pressure:'finish'});
   enter(room, 'lobby/e');
   enter(room, 'lobby/s');
   const school = makeSchool('west', room.run.settings.seed);
@@ -107,7 +150,7 @@ test('free revisits and room route costs preserve the exploration clock', () => 
 });
 
 test('interior paths avoid furniture, count distance and require standing at a feature', () => {
-  const trial = expedition({movement:'interior'});
+  const trial = expedition({movement:'interior', pressure:'finish'});
   assert.equal(state(trial).doors.find(door => door.id === 'lobby/e').route.cost, 2);
   enter(trial, 'lobby/e');
   assert.deepEqual(state(trial).grid.cell, [0, 2]);
@@ -249,7 +292,8 @@ test('Open Campus ignores the turn allowance and lets the party reach a boss via
 
 test('retired experiments cannot be started, shared or resumed under different rules', () => {
   const base = 'https://example.test/experiments.html';
-  for (const [preset, pressure] of [['bell', 'finish'], ['tiles', 'spreading']]) {
+  for (const [preset, pressure] of [['bell', 'finish'], ['untimed', 'spreading'],
+    ...['tiles', 'party', 'interior', 'unknown', 'search', 'supplies'].map(id => [id, 'finish'])]) {
     assert.equal(settingsFromUrl(shareUrl(base, preset, {pressure})), null);
     assert.throws(() => new ExperimentSession(preset, {pressure}), /preset|unavailable/);
     const data = new Map();
@@ -340,7 +384,7 @@ test('untimed curse drafts retain three choices without shortening the clock', (
 
 test('death consequences, equipment, upgrades and practice replay use only experiment supplies', () => {
   for (const [death, banked] of [['keep', 5], ['lose', 0], ['half', 2]]) {
-    const trial = expedition({turns:4, death});
+    const trial = expedition({turns:4, pressure:'finish', death});
     visitFour(trial);
     trial.run.hp = 1;
     trial.run.supplies = 5;
@@ -353,14 +397,25 @@ test('death consequences, equipment, upgrades and practice replay use only exper
   }
   const trial = expedition({equipment:'purchase', loadout:['film', 'aid']});
   assert.equal(trial.profile.stash, 0);
-  assert.throws(() => createExpedition('supplies', {loadout:['film', 'aid']}, trial.profile), /stash/);
+  assert.throws(() => createExpedition('untimed', {equipment:'purchase', loadout:['film', 'aid']}, trial.profile), /stash/);
   act(trial, 'item', {item:'film'});
   assert.equal(trial.run.wing.charges, 4);
-  const replay = createExpedition('supplies', trial.run.settings, {stash:0, wings:3},
+  const replay = createExpedition('untimed', trial.run.settings, {stash:0, wings:3},
     {replay:true, startingScoutingBonus: trial.run.startingScoutingBonus});
   assert.equal(replay.run.wing.charges, 2);
   assert.equal(replay.profile.stash, 0);
-  assert.equal(createExpedition('tiles', {}, {stash:0, wings:3}).run.wing.charges, 3);
+  assert.equal(createExpedition('untimed', {}, {stash:0, wings:3}).run.wing.charges, 3);
+});
+
+test('older Floor Plan saves and links reopen without the old deadline', () => {
+  const {run, profile} = expedition({}, 'floor');
+  run.settings.pressure = 'finish';
+  run.wing.turn = run.settings.turns;
+  const storage = {getItem:key => key === storageKeys.run ? JSON.stringify({run, profile}) : null};
+  const restored = state(loadExperiment(storage));
+  assert.equal(restored.allowance, null);
+  assert.ok(restored.doors.every(door => !door.closed));
+  assert.equal(settingsFromUrl('https://example.test/?preset=floor&pressure=finish').settings.pressure, 'untimed');
 });
 
 test('versioned saves and shared URLs restore the scenario independently of the campaign', () => {
@@ -384,13 +439,13 @@ test('versioned saves and shared URLs restore the scenario independently of the 
   assert.ok(data.has(storageKeys.settings) && data.has(storageKeys.profile) && data.has(storageKeys.run));
 });
 
-test('adjacent knowledge reveals reachable stakes and Into the Unknown conceals them', () => {
+test('adjacent knowledge reveals reachable stakes and concealment hides them', () => {
   const trial = expedition({knowledge:'adjacent'});
   assert.equal(state(trial).rooms.length, 4);
   assert.ok(state(trial).doors.every(door => door.to && door.scouting === 0));
   enter(trial, 'lobby/e');
   assert.equal(state(trial).doors.find(door => door.id === 'hall/e').label, 'Library');
-  const unknown = expedition({}, 'unknown');
+  const unknown = expedition({knowledge:'concealed'});
   assert.ok(state(unknown).doors.every(door => !door.to && door.scouting === 0));
 });
 
@@ -415,7 +470,7 @@ test('free travel can spend scrap on a distant known use and a moving party has 
 test('exclusive purchases unlock one cache each and cannot be selected as free gear', () => {
   const free = expedition({equipment:'free', loadout:['spool', 'seal']});
   assert.deepEqual(free.run.inventory, {});
-  const trial = expedition({loadout:['seal', 'pass']}, 'supplies');
+  const trial = expedition({equipment:'purchase', loadout:['seal', 'pass']}, 'untimed');
   assert.equal(trial.profile.stash, 1);
   enter(trial, 'lobby/e');
   act(trial, 'interact', {feature:'fund', choice:0, item:'seal'});
@@ -426,7 +481,7 @@ test('exclusive purchases unlock one cache each and cannot be selected as free g
   act(trial, 'interact', {feature:'reserve', choice:0, item:'pass'});
   assert.equal(trial.run.relics.length, 1);
   assert.equal(trial.run.inventory.pass, 0);
-  const repair = expedition({loadout:['spool']}, 'supplies');
+  const repair = expedition({equipment:'purchase', loadout:['spool']}, 'untimed');
   enter(repair, 'lobby/s');
   act(repair, 'interact', {feature:'rift', choice:0, item:'spool'});
   assert.equal(repair.run.inventory.spool, 0);
@@ -434,7 +489,7 @@ test('exclusive purchases unlock one cache each and cannot be selected as free g
 });
 
 test('CLI redacts hidden rooms and replays explicit actions', () => {
-  const session = new ExperimentSession('tiles', {seed:'transcript'}, 'test');
+  const session = new ExperimentSession('untimed', {seed:'transcript'}, 'test');
   assert.equal(session.inspect({door:'lobby/e'}).room, undefined);
   assert.equal(session.act({type:'enter', door:'lobby/e'}, 1).error, 'stale-action');
   assert.equal(session.act({type:'enter', door:'lobby/e'}, 0).pending.room, 'Hallway');

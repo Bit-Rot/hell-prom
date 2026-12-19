@@ -25,6 +25,12 @@ async function newPage(width, height) {
 }
 const read = (page, key) => page.evaluate(key => localStorage.getItem(key), key);
 function currentRoom(page) { return page.locator('.map-room.current .room-label'); }
+async function partyInCurrentRoom(page) {
+  const room = await page.locator('.map-room.current').boundingBox();
+  const token = await page.locator('.party-token').boundingBox();
+  assert.ok(token && Math.abs(token.x + token.width / 2 - room.x - room.width / 2) < 1);
+  assert.ok(Math.abs(token.y + token.height / 2 - room.y - room.height / 2) < 1);
+}
 async function okWidth(page) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'page must fit the viewport');
 }
@@ -47,13 +53,16 @@ try {
   await link(desktop, 'Experiments').focus();
   await desktop.keyboard.press('Enter');
   await desktop.getByRole('heading', {name:'Experiments', exact:true}).waitFor();
-  assert.equal(await desktop.getByText('The Last Bell', {exact:true}).count(), 0);
+  assert.deepEqual(await desktop.locator('.preset-card h2').allTextContents(),
+    ['Floor Plan', 'Open Campus', 'Descent', 'Art Studies']);
   await button(desktop, 'Play Open Campus').waitFor();
   await capture(desktop, 'catalogue-1280');
   await button(desktop, 'Play Floor Plan').focus();
   await desktop.keyboard.press('Enter');
   await desktop.locator('.map-plan.floor').waitFor();
   assert.equal(await desktop.locator('.map-room').count(), 1);
+  assert.equal(await desktop.locator('.stat.bell').count(), 0);
+  await partyInCurrentRoom(desktop);
   assert.equal(await desktop.locator('.map-room:has-text("Hallway")').count(), 0);
   const eastDoor = desktop.getByRole('button', {name:/East door from Main Lobby/});
   const doorPath = glyph('door').match(/<path d="([^"]+)"/)[1];
@@ -77,6 +86,7 @@ try {
   await desktop.keyboard.press('Enter');
   await desktop.getByRole('dialog', {name:'Hallway'}).waitFor({state:'hidden'});
   assert.match(await currentRoom(desktop).innerText(), /Hallway/);
+  await partyInCurrentRoom(desktop);
   await capture(desktop, 'schematic-1280');
   await desktop.reload();
   await button(desktop, 'Resume expedition').click();
@@ -138,9 +148,28 @@ try {
   assert.equal(await bell.locator('.map-room.visited').count(), 1);
   await bell.close();
 
+  for (const layout of ['west', 'east', 'field']) {
+    const page = await newPage(1280, 720);
+    await page.goto(base + 'experiments.html?preset=floor&knowledge=full&layout=' + layout);
+    await button(page, 'Start expedition').click();
+    await partyInCurrentRoom(page);
+    const lobby = await page.locator('[data-room="lobby"]').boundingBox();
+    assert.equal(lobby.width, lobby.height);
+    const plan = await page.locator('.map-plan').boundingBox();
+    assert.ok(plan.y >= 65 && plan.y + plan.height <= 655, layout + ' must clear the HUD');
+    for (const room of await page.locator('.map-room').all()) {
+      const box = await room.boundingBox();
+      for (const value of [box.x - lobby.x, box.y - lobby.y, box.width, box.height]) {
+        assert.ok(Number.isInteger(value / lobby.width), layout + ' grid alignment');
+      }
+    }
+    await capture(page, 'floor-' + layout);
+    await page.close();
+  }
+
   for (const pressure of ['finish', 'untimed']) {
     const page = await newPage(1280, 720);
-    await page.goto(base + 'experiments.html?preset=tiles&turns=4&knowledge=adjacent&pressure=' + pressure);
+    await page.goto(base + 'experiments.html?preset=untimed&turns=4&knowledge=adjacent&pressure=' + pressure);
     assert.equal(await page.locator('select[data-setting="pressure"] option[value="spreading"]').count(), 0);
     assert.equal(await page.getByLabel('Exploration allowance').count(), pressure === 'untimed' ? 0 : 1);
     await button(page, 'Start expedition').click();
@@ -165,17 +194,19 @@ try {
   await mobile.goto(base + 'experiments.html');
   await mobile.getByRole('heading', {name:'Experiments', exact:true}).waitFor();
   await okWidth(mobile);
-  await button(mobile, 'Play Inside the Room').tap();
+  await button(mobile, 'Play Open Campus').tap();
+  await partyInCurrentRoom(mobile);
+  assert.equal(await mobile.locator('.stat.bell').count(), 0);
   await mobile.locator('.map-door.e').waitFor();
   await mobile.locator('.map-door.e').tap();
   await button(mobile, 'Clear the room').tap();
   await mobile.getByRole('button', {name:/Lost property · Hallway/}).tap();
-  await button(mobile, 'Move to feature').tap();
   await button(mobile, 'Check the box').tap();
   await mobile.locator('.inventory').getByText(/Brass key/).waitFor();
   assert.match(await mobile.locator('.inventory').innerText(), /Brass key/);
   await okWidth(mobile);
-  await capture(mobile, 'interior-320');
+  await partyInCurrentRoom(mobile);
+  await capture(mobile, 'open-campus-320');
   await button(mobile, 'Expedition menu').tap();
   await button(mobile, 'Experiments').tap();
   await button(mobile, 'View Art Studies').tap();
@@ -186,9 +217,20 @@ try {
   await capture(mobile, 'studies-320');
   await mobile.close();
 
+  const phone = await newPage(320, 568);
+  await phone.goto(base + 'experiments.html?preset=floor');
+  await button(phone, 'Start expedition').tap();
+  await phone.locator('.map-door.e').tap();
+  await button(phone, 'Clear the room').tap();
+  await partyInCurrentRoom(phone);
+  const east = await phone.locator('.map-door.e').boundingBox();
+  assert.ok(east.x + east.width <= 320);
+  await capture(phone, 'floor-320');
+  await phone.close();
+
   const moving = await newPage(1280, 720);
   await moving.emulateMedia({reducedMotion:'no-preference'});
-  await moving.goto(base + 'experiments.html?preset=interior');
+  await moving.goto(base + 'experiments.html?preset=untimed&movement=interior');
   await button(moving, 'Start expedition').click();
   await moving.locator('.map-door.e').click();
   await button(moving, 'Clear the room').click();
@@ -246,8 +288,7 @@ try {
   await artDesktop.close();
 
   const supplies = await newPage(1280, 720);
-  await supplies.goto(base + 'experiments.html');
-  await button(supplies, 'Play The Supply Table').click();
+  await supplies.goto(base + 'experiments.html?preset=untimed&equipment=purchase');
   await button(supplies, 'Add Treasurer’s seal').click();
   await button(supplies, 'Add Faculty pass').click();
   await button(supplies, 'Start expedition').click();

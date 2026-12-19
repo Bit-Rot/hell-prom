@@ -8,6 +8,7 @@ const stat = (run, key) => run.relics.reduce((sum, id) => sum + (relics[id][key]
 const maxHp = run => rules.hp + stat(run, 'maxHp');
 const allowance = run => run.settings.pressure === 'untimed' ? null : run.settings.turns + stat(run, 'turns');
 const bellRung = run => run.settings.pressure !== 'untimed' && run.wing.turn >= allowance(run);
+const showParty = run => run.settings.movement !== 'free' || run.preset === 'floor' || run.preset === 'untimed';
 const movementLimit = run => run.settings.movement === 'free' ? 0 :
   (run.settings.movement === 'room' ? rules.roomMoves : rules.interiorMoves) + stat(run, 'movement');
 const lab = run => makeSchool(run.wing.layout, run.settings.seed, run.act, run.curses.includes('lockdown'), run.settings.equipment === 'purchase', run.settings.map === 'floor');
@@ -52,7 +53,7 @@ export function shortestRoute(run, school, target, cell) {
   const start = {id: run.wing.room, cell: run.wing.cell, cost: 0, steps: [run.wing.room], cells: [run.wing.cell], trail: [[run.wing.room, run.wing.cell]]};
   if (!run.wing.cleared.includes(target)) return null;
   const mode = run.settings.movement;
-  if (mode === 'free') return {...start, id: target, steps: target === start.id ? [target] : [start.id, target]};
+  if (!showParty(run)) return {...start, id: target, steps: target === start.id ? [target] : [start.id, target]};
   const queue = [start];
   const seen = new Set();
   let best = null;
@@ -82,6 +83,7 @@ export function shortestRoute(run, school, target, cell) {
         trail: [...current.trail, ...path.slice(1).map(point => [current.id, point]), [to, arrival]]});
     }
   }
+  if (best && mode === 'free') best.cost = 0;
   return best;
 }
 
@@ -402,6 +404,7 @@ export function applyAction(run, profile, action) {
       const option = feature.options[action.choice];
       if (option?.turns && next.settings.pressure === 'immediate' && next.wing.turn + 1 === allowance(next) &&
           !action.confirm) throw new Error('Confirm the final exploration turn.');
+      if (showParty(next) && id !== next.wing.room) walk(next, shortestRoute(next, school, id));
       useOption(next, school, room, option, action.item, feature);
       (next.wing.resolved[room.id] ??= []).push(feature.id);
       if (option.turns) afterTurn(next);
@@ -506,7 +509,8 @@ export function inspectExpedition(run) {
     turn: wing.turn, allowance: allowance(run), movement: wing.movement, movementLimit: movementLimit(run),
     lastTurn: settings.pressure === 'immediate' && wing.turn + 1 === allowance(run),
     bell: bellRung(run), bossDamage: damageCost(run, 'boss'), directBoss: bossAtWill(run, school), rooms, connections, doors,
-    current: current.id, grid, pending, log: run.log,
+    current: current.id, showParty: showParty(run),
+    grid, pending, log: run.log,
     summary: run.status === 'playing' ? null : {...run.metrics, curses: run.curses.map(id => curses[id].name)},
   };
 }

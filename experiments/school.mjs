@@ -114,6 +114,7 @@ export const shapes = {
   outdoor: {blocked: [[3, 3]]},
 };
 
+// Each row of room widths and each row height is measured in square floor cells.
 export const layouts = {
   west: {
     name: 'West Wing', floorDoor: ['hall', 'ne', 'auditorium'],
@@ -125,8 +126,8 @@ export const layouts = {
     ],
     walls: ['bell/english', 'library/security', 'shop/cafe', 'science/music'],
     shortcuts: {'auditorium/library': 'backstage'},
-    partitions: [[0, 156, 330, 630, 780], [0, 142, 456, 616, 780],
-      [0, 182, 428, 574, 780], [0, 182, 400, 558, 780]], heights: [210, 126, 185, 155],
+    widths: [[1, 1, 2, 1], [1, 2, 1, 1], [1, 2, 1, 1], [1, 2, 1, 1]],
+    heights: [2, 1, 1, 1],
   },
   east: {
     name: 'East Annex', floorDoor: ['hall', 'nw', 'auditorium'],
@@ -138,8 +139,8 @@ export const layouts = {
     ],
     walls: ['bell/library', 'music/hall', 'nurse/utility', 'library/art', 'hall/lobby', 'shop/english'],
     shortcuts: {'auditorium/science': 'backstage'},
-    partitions: [[0, 164, 446, 620, 790], [0, 166, 320, 650, 790],
-      [0, 146, 392, 610, 790], [0, 146, 338, 596, 790]], heights: [226, 133, 202, 149],
+    widths: [[1, 2, 1, 1], [1, 1, 2, 1], [1, 2, 1, 1], [1, 2, 1, 1]],
+    heights: [1, 2, 1, 1],
   },
   field: {
     name: 'Field House', floorDoor: ['cafe', 'nw', 'courtyard'],
@@ -151,8 +152,8 @@ export const layouts = {
     ],
     walls: ['bell/utility', 'council/security', 'nurse/science', 'courtyard/math', 'lobby/cafe'],
     shortcuts: {'pool/utility': 'drain'},
-    partitions: [[0, 155, 468, 650, 814], [0, 148, 406, 657, 814],
-      [0, 200, 466, 634, 814], [0, 172, 358, 634, 814]], heights: [208, 167, 167, 174],
+    widths: [[1, 2, 1, 1], [1, 2, 1, 1], [1, 2, 1, 1], [1, 1, 2, 1]],
+    heights: [1, 2, 1, 2],
   },
 };
 
@@ -179,8 +180,8 @@ export function makeSchool(layoutId, seed, act = 0, lockdown = false, purchase =
       features.push(emergencyCabinet);
     }
     const shape = shapes[template.shape];
-    const cuts = layout.partitions[y];
-    const rect = [cuts[x], prefixSum(layout.heights, y), cuts[x + 1] - cuts[x], layout.heights[y]];
+    const widths = layout.widths[y];
+    const rect = [prefixSum(widths, x), prefixSum(layout.heights, y), widths[x], layout.heights[y]];
     const cache = purchase && reserve(id);
     if (cache) {
       cache.at = [[1, 3], [3, 1], [1, 1], [3, 3]].find(cell => !features.some(f => sameCell(cell, f.at)));
