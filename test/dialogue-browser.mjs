@@ -148,12 +148,14 @@ async function shipped(browser, base, width, height) {
     const panel = await overlay.locator('.dialogue-panel').boundingBox();
     assert.ok(panel.x > 0 && panel.x + panel.width < width);
     assert.ok(panel.y > 0 && panel.y + panel.height < height);
-    assert.equal(await overlay.locator('.dialogue-frame path[d]').count(), 2);
+    assert.equal(await overlay.locator('.dialogue-frame path[d]').count(), 1);
     assert.ok(await overlay.evaluate(el => getComputedStyle(el, '::before').animationName === 'dialogue-dim'));
     const positions = await plot();
     assert.deepEqual(positions.map(([character]) => character), ['candice','brock','riley','max','felix']);
     for (const [index, [, x, y, w, h]] of positions.entries()) {
-      assert.ok(x >= 0 && x + w <= width && y >= 0 && Math.abs(y + h - height) < 1);
+      assert.ok(x >= 0 && x + w <= width && y >= 0 && y + h <= height + 1);
+      assert.ok(y + h * .35 < panel.y, 'the bubble sits below the faces');
+      if (!mobile) assert.ok(Math.abs(y + h - height) < 1);
       assert.ok(Math.abs(w / h - 2 / 3) < .004);
       if (index) {
         const [, previousX, , previousWidth] = positions[index - 1];
@@ -307,6 +309,39 @@ async function shipped(browser, base, width, height) {
   }
 }
 
+async function longLine() {
+  const scene = await readScene(new URL('./fixtures/dialogue-choice.yml', import.meta.url));
+  const text = 'A light with a pull chain. I was going to log what came to ours at the same hour. ' +
+    'I think I’d recognize that dirty little sound the chain makes before I recognized the hill.';
+  scene.beats[0].segments = [{text}];
+  const {browser, server, base} = await openHarness({dialogueScenes:[scene], combatDialogue:{}});
+  try {
+    const {page, overlay, line, beat, capture} = await campaign(browser, base, 320, 568, 'long-line');
+    await beat('lantern-choice', 'question');
+    await page.touchscreen.tap(15, 30);
+    assert.equal(await line.textContent(), text);
+    await page.evaluate(() => document.fonts.ready);
+    for (const [width,height] of [[320,568],[568,320],[1280,720]]) {
+      await page.setViewportSize({width, height});
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const box = await overlay.locator('.dialogue-panel').boundingBox();
+      const actor = await overlay.locator('.is-speaker').boundingBox();
+      assert.ok(box.y > actor.y + actor.height * .35 && actor.y >= 0);
+      assert.ok(box.y + box.height <= height && box.x >= 0 && box.x + box.width <= width);
+      assert.ok(await line.evaluate(el => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth &&
+        getComputedStyle(el).userSelect === 'none' && getComputedStyle(el).color === 'rgb(0, 0, 0)'));
+      await capture('long-' + width);
+    }
+    await page.mouse.click(50, 35);
+    await beat('lantern-choice', 'decide');
+    await page.mouse.click(50, 35);
+    await beat('lantern-choice', 'decide');
+  } finally {
+    await browser.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+}
+
 async function choices() {
   const scene = await readScene(new URL('./fixtures/dialogue-choice.yml', import.meta.url));
   const {browser,server,base} = await openHarness({dialogueScenes:[scene], combatDialogue:{}});
@@ -356,6 +391,7 @@ try {
   await new Promise(resolve => server.close(resolve));
 }
 if (!live) {
+  await longLine();
   await choices();
   console.log('Both fixture choices passed after browser reload.');
 }

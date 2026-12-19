@@ -53,15 +53,23 @@ async function roomScene(page, room, choice) {
     if (i === 2) {
       await portraits.evaluateAll(images => Promise.all(images.map(image => image.decode())));
       await page.evaluate(() => document.fonts.ready);
+      const bubble = await page.locator('.dialogue-panel').boundingBox();
+      const tail = await page.locator('.dialogue-frame path').evaluate(p => p.getBBox().y);
+      assert.ok(tail < 0, 'speech tail points upward');
       for (const portrait of await portraits.all()) {
         const box = await portrait.boundingBox();
-        assert.ok(Math.abs(box.y + box.height - height) < 1);
+        assert.ok(box.y >= 0 && box.y + box.height * .35 < bubble.y + tail + 1);
+        assert.ok(box.y + box.height <= height + 1);
       }
       await capture(page, room + '-intro-' + width);
     }
-    await advance();
+    if (i === 2) {
+      if (width < 600) await page.touchscreen.tap(10, 12);
+      else await page.mouse.click(10, 12);
+    } else await advance();
   }
   await dialogueBeat(page, 'reward');
+  await page.mouse.click(10, 12);
   assert.equal(await portraits.count(), 3);
   assert.equal(await page.locator('.dialogue-choices button:visible').count(), ['library','science'].includes(room) ? 3 : 2);
   assert.equal(await page.locator('.dialogue-next').isVisible(), false);

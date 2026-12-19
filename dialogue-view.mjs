@@ -12,56 +12,56 @@ export function mountDialogue(overlay, gameSurface, act, decorateChoice) {
   const frame = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   frame.setAttribute('aria-hidden', 'true');
   frame.classList.add('dialogue-frame');
-  frame.innerHTML = '<path/><path/>';
+  const path = document.createElementNS(frame.namespaceURI, 'path');
+  frame.append(path);
   panel.prepend(frame);
 
   // Draw a single outline, including the tail. The speaker can change without
   // moving the cast, and a focus cue may point to someone else entirely.
   function outline() {
     if (overlay.hidden || next.hidden) return;
-    const {x, y, width:w, height:h} = panel.getBoundingClientRect();
+    const {y, width:w, height:h} = panel.getBoundingClientRect();
+    const {width, height} = overlay.getBoundingClientRect();
     const actor = portraits.get(view.speaker)?.getBoundingClientRect();
     const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
     const corner = Math.min(24, h * .18);
-    let left = '', right = '', top = '', bottom = '';
+    const rise = clamp(height * .05, 20, 42);
+    let x = (width - w) / 2;
+    let top = '';
     let nameRight = false;
     panel.style.removeProperty('--label-inset');
-    if (actor) {
-      const mouth = actor.x + actor.width / 2 - x;
-      const base = clamp(mouth, corner + 24, w - corner - 24);
-      const tip = clamp(mouth, -12, w + 12);
-      if (actor.y > y + h) {
-        bottom = `L${base+15} ${h} L${tip} ${h+24} L${base-10} ${h}`;
-        nameRight = mouth > w/2;
-      } else if (mouth < 0 || mouth > w) {
-        const depth = clamp(Math.max(-mouth, mouth-w) * .55, 24, 96);
-        const a = h * .34, b = h * .56;
-        const rise = Math.min(depth * .7, 62);
-        if (mouth < 0) left = `L0 ${b} L${-depth} ${a-rise} L0 ${a}`;
-        else {
-          right = `L${w} ${a} L${w+depth} ${a-rise} L${w} ${b}`;
-          nameRight = true;
-        }
-      } else {
-        top = `L${base-15} 0 L${tip} -36 L${base+10} 0`;
-        nameRight = mouth > w/2;
-        const offset = (nameRight ? w - base : base) + 28;
-        if (offset + speaker.offsetWidth < w - corner) panel.style.setProperty('--label-inset', offset + 'px');
-        else nameRight = !nameRight;
-      }
+
+    // Keep portraits grounded unless a tall bubble would cover their faces.
+    // Use the shortest portrait so the whole cast clears the top edge.
+    if (portraits.size) {
+      const shortest = Math.min(...Array.from(portraits.values(), image => image.getBoundingClientRect().height));
+      const lift = Math.max(0, height - y + rise + 6 - shortest * .65);
+      stage.style.setProperty('--lift', lift + 'px');
     }
+
+    if (actor) {
+      const head = actor.x + actor.width / 2;
+      const margin = Math.min(x, width * .035);
+      x = clamp(x, head - w + 60, head - 60);
+      x = clamp(x, margin, width - w - margin);
+      const tip = head - x;
+      const base = clamp(tip + (tip < w/2 ? 12 : -12), corner + 20, w - corner - 20);
+      top = `L${base-14} 0 L${tip} ${-rise} L${base+14} 0`;
+      nameRight = base > w/2;
+      const offset = (nameRight ? w - base : base) + 28;
+      if (offset + speaker.offsetWidth < w - corner) panel.style.setProperty('--label-inset', offset + 'px');
+      else nameRight = !nameRight;
+    }
+    panel.style.setProperty('--bubble-left', x + 'px');
     panel.classList.toggle('name-right', nameRight);
     const d = `M${corner} 0 ${top} L${w-corner*1.4} 0 L${w} ${corner}
-      ${right} L${w} ${h-corner*.6} L${w-corner} ${h}
-      ${bottom} L${corner*1.5} ${h} L0 ${h-corner} ${left} L0 ${corner*.65} Z`;
-    for (const path of frame.children) path.setAttribute('d', d);
+      L${w} ${h-corner*.6} L${w-corner} ${h}
+      L${corner*1.5} ${h} L0 ${h-corner} L0 ${corner*.65} Z`;
+    path.setAttribute('d', d);
   }
   const resize = new ResizeObserver(outline);
   resize.observe(panel);
   resize.observe(stage);
-  panel.addEventListener('click', event => {
-    if (!next.hidden && !event.target.closest('button')) next.click();
-  });
 
   let state;
   let view;
@@ -218,12 +218,19 @@ export function mountDialogue(overlay, gameSurface, act, decorateChoice) {
     }
   }
 
+  // Keep keyboard focus on Continue or the active choice when tapping the backdrop.
+  overlay.addEventListener('mousedown', event => {
+    if (!event.target.closest('button')) event.preventDefault();
+  });
   overlay.addEventListener('click', event => {
-    const control = event.target.closest('[data-action]');
-    if (!control || control.hidden) return;
-    const {action, value} = control.dataset;
-    if (action === 'dialogue-advance' && !revealed) reveal();
-    else act(action, value);
+    if (overlay.hidden) return;
+    if (!next.hidden) {
+      if (!revealed) reveal();
+      else act('dialogue-advance', '');
+      return;
+    }
+    const choice = event.target.closest('[data-action="dialogue-choose"]');
+    if (choice && !choice.disabled) act('dialogue-choose', choice.dataset.value);
   });
   overlay.addEventListener('keydown', event => {
     if (event.repeat && ['Enter', ' '].includes(event.key)) event.preventDefault();

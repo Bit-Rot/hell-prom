@@ -91,7 +91,6 @@ body:has(#dialogue:not([hidden])) .top :is(.faces,.end) {display:none}
   body:has(#dialogue:not([hidden])) .top {display:none}
   #dialogue.choosing .dialogue-room {visibility:hidden}
 }
-#dialogue { --bubble-bottom:min(46dvh, calc(56vw + 44px)); }
 @media (orientation:landscape) {
   /* A pair on the left, one on the right. Keep faces outside the decision panel. */
   #dialogue.choosing .dialogue-cast {

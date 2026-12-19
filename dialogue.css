@@ -26,7 +26,12 @@ body:has(#dialogue:not([hidden])) #room[data-phase="battle"] .enemies { visibili
   display: grid;
   place-items: center;
   color: var(--paper);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
+#dialogue:not(.choosing) { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#dialogue button { -webkit-user-select: none; user-select: none; }
 #dialogue[hidden], #dialogue [hidden] { display: none; }
 #dialogue::before {
   content: "";
@@ -56,6 +61,7 @@ body:has(#dialogue:not([hidden])) #room[data-phase="battle"] .enemies { visibili
   display: flex;
   align-items: flex-end;
 }
+#dialogue:not(.choosing) .dialogue-cast { bottom: var(--lift, 0px); }
 .dialogue-cast[data-side="left"] { left: 0; }
 .dialogue-cast[data-side="right"] { right: 0; flex-direction: row-reverse; }
 .dialogue-cast[data-side="right"] .dialogue-portrait { transform: scaleX(-1); }
@@ -88,18 +94,17 @@ body:has(#dialogue:not([hidden])) #room[data-phase="battle"] .enemies { visibili
 /* The visible line and its full-length sizing copy share one grid cell. */
 #dialogue:not(.choosing) .dialogue-panel {
   position: absolute;
-  bottom: max(5.5dvh, env(safe-area-inset-bottom));
-  width: min(47vw, 640px);
+  left: var(--bubble-left);
+  bottom: max(4dvh, env(safe-area-inset-bottom));
+  width: min(56vw, 700px);
   display: grid;
   grid-template-rows: max-content;
   align-content: center;
   padding: clamp(26px, 4.6dvh, 52px) clamp(34px, 3.6vw, 56px) clamp(24px, 4dvh, 46px) clamp(22px, 3vw, 46px);
-  min-height: min(21dvh, 200px);
+  min-height: min(16dvh, 160px);
   isolation: isolate;
-  cursor: pointer;
-  touch-action: manipulation;
   font: clamp(19px, 2.12vw, 32px)/1.17 var(--lettering);
-  text-shadow: 1px 2px #090711;
+  color: #000;
 }
 .dialogue-frame {
   position: absolute;
@@ -112,8 +117,7 @@ body:has(#dialogue:not([hidden])) #room[data-phase="battle"] .enemies { visibili
   stroke-linejoin: round;
   filter: drop-shadow(4px 6px 0 #0a0713a6);
 }
-.dialogue-frame path:first-child { fill: #14111df5; stroke: #0b0911; stroke-width: 9px; }
-.dialogue-frame path:last-child { fill: none; stroke: #f3e6c9; stroke-width: 3px; }
+.dialogue-frame path { fill: white; stroke: var(--ink); stroke-width: 5px; }
 #dialogue:not(.choosing) .dialogue-panel::before {
   content: attr(data-copy);
   visibility: hidden;
@@ -122,9 +126,8 @@ body:has(#dialogue:not([hidden])) #room[data-phase="battle"] .enemies { visibili
   grid-area: 1/1;
   align-self: start;
   margin: 0;
+  padding-bottom: .14em;
   overflow-wrap: anywhere;
-  max-height: 55dvh;
-  overflow: auto;
 }
 .dialogue-speaker {
   position: absolute;
@@ -156,7 +159,7 @@ body:has(#dialogue:not([hidden])) #room[data-phase="battle"] .enemies { visibili
   background: none;
   font-size: 0;
   box-shadow: none;
-  color: var(--accent);
+  color: #000;
 }
 .dialogue-next::after {
   content: "";
@@ -165,7 +168,7 @@ body:has(#dialogue:not([hidden])) #room[data-phase="battle"] .enemies { visibili
   transform: translateY(5px);
 }
 #dialogue:has(.dialogue-line[data-revealed="false"]) .dialogue-next { opacity: .45; }
-#dialogue .dialogue-next:focus-visible { outline: 2px dashed var(--accent); outline-offset: -6px; }
+#dialogue .dialogue-next:focus-visible { outline: 2px dashed var(--ink); outline-offset: -6px; }
 
 /* Leave the portraits on the floor while the decision takes center stage. */
 .decision-title, .choosing .dialogue-frame { display: none; }
@@ -252,13 +255,12 @@ body:has(#dialogue:not([hidden])) #room[data-phase="battle"] .enemies { visibili
   .dialogue-stage { top: 59%; }
   .dialogue-cast { --portrait-width: min(66cqh, calc(var(--cast-width) / (1 + var(--cast-steps) * var(--portrait-step)))); }
   #dialogue:not(.choosing) .dialogue-panel {
-    width: min(88vw, 540px);
-    bottom: var(--bubble-bottom, 46dvh);
+    width: min(93vw, 640px);
+    bottom: max(16px, env(safe-area-inset-bottom));
     padding: 24px 36px 19px 20px;
-    min-height: 0;
+    min-height: 6em;
     font-size: clamp(18px, 3.8vw, 25px);
   }
-  .dialogue-line, .dialogue-panel::before { max-height: calc(54dvh - 90px); }
   .choosing .dialogue-stage { top: min(81%, calc(50% + 142px)); }
 }
 @media (max-width: 500px), (max-height: 480px) {
@@ -277,11 +279,10 @@ body:has(#dialogue:not([hidden])) #room[data-phase="battle"] .enemies { visibili
 }
 @media (max-height: 480px) and (orientation: landscape) {
   #dialogue:not(.choosing) .dialogue-panel {
-    width: 55vw;
+    width: 78vw;
     padding: 19px 34px 15px 18px;
     font-size: 17px;
   }
-  .dialogue-line, .dialogue-panel::before { max-height: 49dvh; }
 }
 @media (orientation: landscape) and (max-width: 800px), (orientation: landscape) and (max-height: 480px) {
   #dialogue { --choice-width: min(360px, 56vw); }
