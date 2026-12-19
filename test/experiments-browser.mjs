@@ -54,10 +54,10 @@ try {
   await desktop.keyboard.press('Enter');
   await desktop.getByRole('heading', {name:'Experiments', exact:true}).waitFor();
   assert.deepEqual(await desktop.locator('.preset-card h2').allTextContents(),
-    ['Floor Plan', 'Open Campus', 'Descent', 'Art Studies']);
-  await button(desktop, 'Play Open Campus').waitFor();
+    ['Isometric Rooms', 'Uniform Grid', 'Descent']);
+  await button(desktop, 'Play Uniform Grid').waitFor();
   await capture(desktop, 'catalogue-1280');
-  await button(desktop, 'Play Floor Plan').focus();
+  await button(desktop, 'Play Isometric Rooms').focus();
   await desktop.keyboard.press('Enter');
   await desktop.locator('.map-plan.floor').waitFor();
   assert.equal(await desktop.locator('.map-room').count(), 1);
@@ -100,7 +100,7 @@ try {
   assert.equal(new URL(url).searchParams.get('preset'), 'floor');
   assert.equal(new URL(url).searchParams.get('seed'), 'first-bell');
   await desktop.goto(url);
-  await desktop.getByRole('heading', {name:'Floor Plan', exact:true}).waitFor();
+  await desktop.getByRole('heading', {name:'Isometric Rooms', exact:true}).waitFor();
   await desktop.getByText('Traversal', {exact:true}).click();
   assert.equal(await desktop.getByLabel('Map representation').inputValue(), 'floor');
   await button(desktop, 'Resume expedition').click();
@@ -194,7 +194,7 @@ try {
   await mobile.goto(base + 'experiments.html');
   await mobile.getByRole('heading', {name:'Experiments', exact:true}).waitFor();
   await okWidth(mobile);
-  await button(mobile, 'Play Open Campus').tap();
+  await button(mobile, 'Play Uniform Grid').tap();
   await partyInCurrentRoom(mobile);
   assert.equal(await mobile.locator('.stat.bell').count(), 0);
   await mobile.locator('.map-door.e').waitFor();
@@ -206,15 +206,11 @@ try {
   assert.match(await mobile.locator('.inventory').innerText(), /Brass key/);
   await okWidth(mobile);
   await partyInCurrentRoom(mobile);
-  await capture(mobile, 'open-campus-320');
+  await capture(mobile, 'uniform-grid-320');
   await button(mobile, 'Expedition menu').tap();
   await button(mobile, 'Experiments').tap();
-  await button(mobile, 'View Art Studies').tap();
-  await button(mobile, 'Isometric rooms').tap();
-  await mobile.getByRole('button', {name:'Auditorium · 2 × 2'}).tap();
-  await mobile.getByText('Auditorium · 2 × 2', {exact:true}).waitFor();
+  await button(mobile, 'Play Isometric Rooms').waitFor();
   await okWidth(mobile);
-  await capture(mobile, 'studies-320');
   await mobile.close();
 
   const phone = await newPage(320, 568);
@@ -273,19 +269,11 @@ try {
   await button(tools, 'Scrap ×1').waitFor();
   await tools.close();
 
-  const artDesktop = await newPage(1280, 720);
-  await artDesktop.goto(base + 'experiments.html?preset=art');
-  for (const [mode, count, file] of [['Top-down tiles', 9, 'tiles'], ['Isometric rooms', 7, 'iso']]) {
-    await button(artDesktop, mode).click();
-    if (file === 'iso') {
-      await artDesktop.waitForFunction(() => [...document.querySelectorAll('.art-tile img')].every(img => img.naturalWidth > 0));
-    } else {
-      assert.equal(await artDesktop.locator('.art-tile .room-plan').count(), count);
-    }
-    assert.equal(await artDesktop.locator('.art-tile').count(), count);
-    await capture(artDesktop, 'study-' + file);
-  }
-  await artDesktop.close();
+  const retired = await newPage(1280, 720);
+  await retired.goto(base + 'experiments.html?preset=art');
+  await retired.getByRole('heading', {name:'Experiments', exact:true}).waitFor();
+  assert.equal(await retired.locator('.preset-card').count(), 3);
+  await retired.close();
 
   const supplies = await newPage(1280, 720);
   await supplies.goto(base + 'experiments.html?preset=untimed&equipment=purchase');

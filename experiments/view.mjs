@@ -6,7 +6,6 @@ import {featureIcon, glyph, itemIcon} from './map-icons.mjs';
 export const esc = value => String(value ?? '').replace(/[&<>"']/g,
   char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char]));
 export const disabled = condition => condition ? ' disabled' : '';
-export const active = condition => ' aria-pressed="' + Boolean(condition) + '"';
 export function command(label, type, value = '', {style = '', off = false, extra = ''} = {}) {
   return '<button type="button" class="' + style + '" data-do="' + type + '" data-value="' + esc(value) + '"' +
     disabled(off) + ' ' + extra + '>' + esc(label) + '</button>';

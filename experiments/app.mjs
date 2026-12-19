@@ -4,7 +4,6 @@ import {applyAction, createExpedition, inspectExpedition, newProfile} from './en
 import {loadExperiment, settingsFromUrl, shareUrl, storageKeys, storeExperiment, storeSettings} from './storage.mjs';
 import {animateParty, floorUnit, mapBounds, minimumZoom, command, disabled, esc, portraits, schoolMap} from './view.mjs';
 import {hud, findFeature, itemDetail} from './hud.mjs';
-import {artView} from './art.mjs';
 
 const root = document.querySelector('#experiments');
 const shared = settingsFromUrl(location.href);
@@ -12,7 +11,7 @@ let {run, profile, revision, settings: savedSettings} = loadExperiment(localStor
 let preset = shared?.preset ?? savedSettings?.preset ?? 'floor';
 let settings = normalizeSettings(preset, shared?.settings ?? savedSettings?.settings);
 let sharedBonus = shared?.startingScoutingBonus;
-let screen = shared ? preset === 'art' ? 'art' : 'prepare' : 'catalogue';
+let screen = shared ? 'prepare' : 'catalogue';
 let selection = null;
 let scouting = false;
 let zoom = 1;
@@ -20,9 +19,6 @@ let highlight = '';
 let beforeHighlight;
 let motion;
 let lastTrigger;
-let artMode = 'top';
-let artRoom = '';
-let artZoom = false;
 let notice = '';
 let copiedText = '';
 let view;
@@ -45,9 +41,8 @@ function catalogue() {
     '<h1>Experiments</h1><p>Explore the same school under different rules. Pick a preset to play or tune it before departure.</p></header>' +
     '<div class="preset-grid">' + Object.entries(presets).map(([id, [title, question]]) =>
       '<article class="preset-card"><h2>' + esc(title) + '</h2><p>' + esc(question) + '</p><div class="actions">' +
-      btn(id === 'art' ? 'View studies' : 'Play', id === 'art' ? 'art' : 'quick-play', id, {style: 'accent',
-        extra: 'aria-label="' + esc((id === 'art' ? 'View ' : 'Play ') + title) + '"'}) +
-      (id !== 'art' ? btn('Tune', 'prepare', id, {extra:'aria-label="' + esc('Tune ' + title) + '"'}) : '') +
+      btn('Play', 'quick-play', id, {style: 'accent', extra:'aria-label="' + esc('Play ' + title) + '"'}) +
+      btn('Tune', 'prepare', id, {extra:'aria-label="' + esc('Tune ' + title) + '"'}) +
       '</div></article>').join('') + '</div><footer class="catalogue-footer"><span>Experiment stash <strong>' + profile.stash +
       ' supplies</strong> · ' + profile.wings + ' wings cleared · ' +
       (profile.wings >= rules.unlockWings ? '+1 starting scouting unlocked' : 'Extra scouting unlocks at 3 wings') +
@@ -320,22 +315,16 @@ function gameplay() {
 
 function render({focus, centerMap = false} = {}) {
   openGroups = new Set([...root.querySelectorAll('details[data-group][open]')].map(node => node.dataset.group));
-  const artViewport = root.querySelector('.art-viewport');
   const activeElement = document.activeElement;
   const key = activeElement?.dataset;
   const oldParty = root.querySelector('.map-room.current')?.getBoundingClientRect();
   root.inert = false;
-  root.innerHTML = header() + (screen === 'art' ? artView(artMode, artRoom, artZoom) : screen === 'prepare' ?
+  root.innerHTML = header() + (screen === 'prepare' ?
     preparation() : screen === 'game' && run ? gameplay() : catalogue()) +
     (notice && !(screen === 'game' && (view.pending || view.summary)) ? '<div class="toast" role="status">' + esc(notice) + '</div>' : '') +
     (copiedText ? '<dialog class="copy-modal" aria-labelledby="copy-title"><h2 id="copy-title">Copy text</h2><textarea readonly aria-label="Text to copy">' +
       esc(copiedText) + '</textarea>' + btn('Done', 'close-copy') + '</dialog>' : '');
 
-  const art = root.querySelector('.art-viewport');
-  if (art && artViewport && artZoom) {
-    art.scrollLeft = artViewport.scrollLeft;
-    art.scrollTop = artViewport.scrollTop;
-  }
   feedback = '';
   const scroll = root.querySelector('.map-scroll');
   if (scroll && !centerMap && oldParty) {
@@ -508,10 +497,6 @@ root.addEventListener('click', async event => {
       case 'dismiss': dismiss(); return;
       case 'highlight': setHighlight(value); selection = null; centerMap = true; break;
       case 'catalogue': screen = 'catalogue'; focus = 'page'; break;
-      case 'art': screen = 'art'; focus = 'page'; break;
-      case 'art-mode': artMode = value; artRoom = ''; break;
-      case 'art-room': artRoom = value; break;
-      case 'art-zoom': artZoom = !artZoom; break;
       case 'prepare':
       case 'quick-play':
         preset = value;

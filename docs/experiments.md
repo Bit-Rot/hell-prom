@@ -2,14 +2,13 @@
 
 Open **Experiments** from the main menu, even during a campaign. Pick **Play** to start with a preset’s defaults or **Tune** to adjust it.
 
-Floor Plan and Open Campus start in the West Wing with Max, Felix and Riley, free movement, multiple room features and two scouting charges. Both show the party’s lead portrait in the current room. Use the same seed (default `first-bell`) to compare layouts with matching encounters and rewards.
+Isometric Rooms and Uniform Grid start in the West Wing with Max, Felix and Riley, free movement, multiple room features and two scouting charges. Both show the party’s lead portrait in the current room. Use the same seed (default `first-bell`) to compare layouts with matching encounters and rewards.
 
 | Preset | Default rules | What feedback helps |
 | --- | --- | --- |
-| Floor Plan | Untimed, with rooms spanning whole grid squares and an extra door per wing | Did the footprints or the second door along a long wall change your route? |
-| Open Campus | Untimed, with equal square rooms | How far did you explore before taking the boss door? |
+| Isometric Rooms | Untimed, with rooms spanning whole grid squares and an extra door per wing | Did the footprints or the second door along a long wall change your route? |
+| Uniform Grid | Untimed, with equal square rooms | How far did you explore before taking the boss door? |
 | Descent | Three rotating wings with six turns per wing and a curse draft after each of the first two bosses | Which curse changed your next decision? When did the longer route become more engaging or tiring? |
-| Art Studies | Switch between top-down and isometric school maps | Can you distinguish room boundaries and landmarks in each view? Do the tall back walls obscure anything important? |
 
 ## Controls
 
@@ -23,7 +22,7 @@ Pan with a drag, touch or arrow keys while the map is focused. Use the zoom butt
 
 At the bell, **Finish up** closes unexplored ordinary doors and lets you choose **Face the boss** from anywhere. You can still use free interactions first. **Immediate** starts the boss fight after the final encounter.
 
-**Floor Plan** and **Open Campus** let you explore until you choose to enter a crowned door. In Floor Plan, Main Lobby occupies one square. The Nurse’s Office and Math Classroom are each one square wide and two tall. To play Descent without a timer, choose **Tune → Expedition → Boss pressure → No timer**.
+**Isometric Rooms** and **Uniform Grid** let you explore until you choose to enter a crowned door. In Isometric Rooms, Main Lobby occupies one square. The Nurse’s Office and Math Classroom are each one square wide and two tall. To play Descent without a timer, choose **Tune → Expedition → Boss pressure → No timer**.
 
 **Copy Experiment Link** preserves the preset, settings, party, loadout, layout, seed and starting scouting bonus. **Restart Same Scenario** restores the original opening conditions. Restarts with purchased gear are practice replays, so you can reuse the same loadout while pausing progression. The stash starts at eight supplies. A cleared wing banks supplies and counts toward the permanent scouting charge at three wing clears. **Reset experiment progression** resets the stash and wing counter. When other settings leave fewer than three eligible curses, the draft can include Thin Walls, which adds one HP of encounter damage. Untimed drafts exclude Short Periods and can offer Bell Toll, which adds two HP of boss damage. The run summary counts missed features in visited rooms. Copy it when reporting a run and include any decision you would try differently.
 
@@ -58,7 +57,3 @@ The playable presets are `floor`, `untimed` and `descent`. Use `--settings` with
 ```
 
 Other action types include `move` with a visible room ID and optional grid cell, `interact` with a feature ID and choice index, `item` with an inventory ID, `rest`, `boss`, `resolve-boss`, and `next-act` with an offered curse ID when required. Provide `item` when selecting a resource alternative. The same public state backs the browser and CLI.
-
-## Art Studies
-
-The overhead study joins nine individually selectable square tiles. The isometric study fits seven rooms onto a four-by-three grid. Select a room to check its footprint or zoom in to inspect the seams. Both are visual studies. The playable experiments and top-down study share the same minimalist sepia room plans. [Art sources and assembly notes](../experiments/studies/prompts.md)

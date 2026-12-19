@@ -6,7 +6,7 @@ export class ExperimentSession {
   serial = 0;
   attempt = null;
   constructor(preset, settings, revision) {
-    if (!Object.hasOwn(presets, preset) || preset === 'art') throw new Error('Choose a playable experiment preset.');
+    if (!Object.hasOwn(presets, preset)) throw new Error('Choose a playable experiment preset.');
     ({run:this.run, profile:this.profile} = createExpedition(preset, settings));
     this.trace = {kind:'experiment', version:1, revision, preset, settings:this.run.settings, steps:[]};
   }

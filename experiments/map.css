@@ -2,7 +2,7 @@
   position: fixed; inset: 0; isolation: isolate; background-color: #111827;
   --gold: #ffda83; --blue: #9cddfa; --hud: #121627f5; --trim: #66617b;
 }
-.game .glyph, .art-page .glyph { width: 22px; height: 22px; display: inline-block; vertical-align: middle; flex-shrink: 0; }
+.game .glyph { width: 22px; height: 22px; display: inline-block; vertical-align: middle; flex-shrink: 0; }
 .game button { font-weight: 650; }
 .map-scroll { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-x pan-y; cursor: grab; }
 .map-scroll::-webkit-scrollbar { display: none; }
@@ -31,13 +31,12 @@
 .act-3 .map-paper { background-color: #360f23; }
 .game::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 12vmin #05071299; }
 .map-plan { position: relative; filter: drop-shadow(0 12px 14px #05081799); }
-.map-room, .art-stage.overhead .art-tile {
-  position: relative;
+.map-room {
+  position: absolute;
   background: #eeddbb;
   border: 3px solid #483929;
   box-shadow: inset 0 0 0 2px #cdb58c;
 }
-.map-room { position: absolute; }
 .room-plan {
   position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
   color: #a78b62; fill: #ddc79f;
@@ -46,10 +45,6 @@
 .scouted .room-plan { color: #9a805a; fill: #bda17b; }
 .map-room.current { border-color: #ffce6a; box-shadow: inset 0 0 0 2px #75502d; }
 .map-room.boss-room { border-color: #9f3929; background: #d6ab8b; }
-.art-stage.overhead .art-tile:is(:focus-visible, :hover, [aria-pressed="true"]) {
-  background: #fff0cf; border-color: #f9bd5b;
-}
-.art-stage.overhead .room-plan { color: #82633f; fill: #d8bf91; }
 .path-dot { position: absolute; transform: translate(-50%, -50%); z-index: 2; background: #fff7aa; border: 2px solid #472737;
   box-shadow: 0 0 10px #ffcb54; width: 13px; height: 13px; border-radius: 50%; pointer-events: none; }
 .game .room-label, .game .room-label:hover:not(:disabled) {

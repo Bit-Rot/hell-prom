@@ -23,7 +23,7 @@ const visitFour = trial => {
 };
 
 test('only the remaining presets are available and both exploration maps are untimed', () => {
-  assert.deepEqual(Object.keys(presets), ['floor', 'untimed', 'descent', 'art']);
+  assert.deepEqual(Object.keys(presets), ['floor', 'untimed', 'descent']);
   for (const preset of ['floor', 'untimed']) {
     const trial = expedition({}, preset);
     assert.equal(state(trial).allowance, null);
@@ -82,7 +82,7 @@ test('authored wings are connected, cardinal and reproducible', () => {
   }
 });
 
-test('the floor plan adds a shared-wall door while preserving seeded encounters and rewards', () => {
+test('Isometric Rooms adds a shared-wall door while preserving seeded encounters and rewards', () => {
   const tile = expedition({knowledge:'full'}, 'untimed');
   const floor = expedition({knowledge:'full'}, 'floor');
   const floorDoors = state(floor).connections;
@@ -272,7 +272,7 @@ test('the deadline allows a direct boss fight even with no movement left', () =>
   assert.equal(trial.run.status, 'cleared');
 });
 
-test('Open Campus ignores the turn allowance and lets the party reach a boss via its door', () => {
+test('Uniform Grid ignores the turn allowance and lets the party reach a boss via its door', () => {
   const trial = expedition({turns:4}, 'untimed');
   visitFour(trial);
   enter(trial, 'hall/s');
@@ -293,7 +293,7 @@ test('Open Campus ignores the turn allowance and lets the party reach a boss via
 test('retired experiments cannot be started, shared or resumed under different rules', () => {
   const base = 'https://example.test/experiments.html';
   for (const [preset, pressure] of [['bell', 'finish'], ['untimed', 'spreading'],
-    ...['tiles', 'party', 'interior', 'unknown', 'search', 'supplies'].map(id => [id, 'finish'])]) {
+    ...['tiles', 'party', 'interior', 'unknown', 'search', 'supplies', 'art'].map(id => [id, 'finish'])]) {
     assert.equal(settingsFromUrl(shareUrl(base, preset, {pressure})), null);
     assert.throws(() => new ExperimentSession(preset, {pressure}), /preset|unavailable/);
     const data = new Map();
@@ -407,7 +407,7 @@ test('death consequences, equipment, upgrades and practice replay use only exper
   assert.equal(createExpedition('untimed', {}, {stash:0, wings:3}).run.wing.charges, 3);
 });
 
-test('older Floor Plan saves and links reopen without the old deadline', () => {
+test('older Isometric Rooms saves and links reopen without the old deadline', () => {
   const {run, profile} = expedition({}, 'floor');
   run.settings.pressure = 'finish';
   run.wing.turn = run.settings.turns;
