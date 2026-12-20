@@ -26,9 +26,9 @@ const list = (input) =>
     : String(input ?? '')
         .split(',')
         .filter(Boolean);
-// Only the experiment entry point can select a roster. Ignore party overrides in URLs and saves.
-export function configure(input = {}, party = defaults.party) {
-  const result = structuredClone({ ...defaults, party });
+// Both isometric editions use the same trio, including when resuming older saves.
+export function configure(input = {}) {
+  const result = structuredClone(defaults);
   for (const group of Object.values(settingGroups)) {
     for (const [field, [, values]] of Object.entries(group)) {
       const v = input[field];
@@ -48,8 +48,8 @@ export function configure(input = {}, party = defaults.party) {
 export const price = (settings) =>
   settings.equipment === 'purchase' ? settings.loadout.reduce((sum, key) => sum + items[key].price, 0) : 0;
 
-export function begin(input, profile = { wings: 0, stash: 8 }, bonus = Number(profile.wings >= 3), practice = false, party) {
-  const settings = configure(input, party);
+export function begin(input, profile = { wings: 0, stash: 8 }, bonus = Number(profile.wings >= 3), practice = false) {
+  const settings = configure(input);
   const account = { ...profile };
   if (!practice) account.stash -= price(settings);
   check(account.stash >= 0, 'Not enough supplies for this loadout.');

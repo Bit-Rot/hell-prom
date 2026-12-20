@@ -274,6 +274,22 @@ test('all five room conversations lead to distinct responses and the original re
   }
 });
 
+test('a saved response requiring an absent character reopens the pending reward choice', () => {
+  const game = entrance('science', { characters: 'specific' });
+  const legacy = structuredClone(game.run);
+  legacy.settings.party.unshift('brock', 'candice');
+  const story = roomDialogue(new Expedition(legacy, game.profile));
+  for (let i = 0; i < 4; i++) advanceRoom(story, 'dialogue-advance');
+  assert.equal(advanceRoom(story, 'dialogue-choose', '2'), true);
+  const resumed = roomDialogue(game, story.dialogue);
+  assert.equal(currentDialogue(resumed).beat, 'reward');
+  assert.equal(advanceRoom(resumed, 'dialogue-choose', '2'), false);
+  assert.equal(advanceRoom(resumed, 'dialogue-choose', '0'), true);
+  advanceRoom(resumed, 'dialogue-advance');
+  const action = advanceRoom(resumed, 'dialogue-advance');
+  assert.equal(game.step(action).run.inventory.fuse, 1);
+});
+
 test('entrance dialogue respects combat, character requirements and scouting settings', () => {
   for (const id of ['hall', 'cafe', 'auditorium', 'bell']) assert.equal(roomDialogue(entrance(id)), null);
   const music = entrance('music', { scoutingRewards: 'off' });

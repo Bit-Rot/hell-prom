@@ -157,6 +157,13 @@ export function roomDialogue(game, saved) {
     dialogue: structuredClone(saved),
   };
   restoreDialogue(story);
+  // A five-person save may be partway through a response that now
+  // requires an absent character. No reward is applied until it ends.
+  const selected = story.dialogue?.path.find((step) => step.beat === 'reward')?.option;
+  if (selected !== undefined && options.find((option) => option.id === selected)?.needs) {
+    enterDialogue(story, 'room');
+    for (const beat of intro) dialogueAction(story, 'dialogue-advance');
+  }
   if (!story.dialogue) enterDialogue(story, 'room');
   return story;
 }

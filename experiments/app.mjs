@@ -40,7 +40,7 @@ function header() {
 const cataloguePresets = {
   floor: presets.floor,
   'interior-art-1': ['Isometric Rooms Interior Art Pass 1',
-    'Explore painted rooms with all five fighters. Look for small arrows over objects you can use. This version saves separately.'],
+    'Explore painted rooms with Max, Felix and Riley. Look for small arrows over objects you can use. This version saves separately.'],
   ...presets,
 };
 

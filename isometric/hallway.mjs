@@ -3,7 +3,6 @@ import * as T from './three.mjs';
 import { tintCutout } from './waltz.mjs';
 export { tintShell } from './waltz.mjs';
 
-export const party = ['brock', 'candice', 'max', 'felix', 'riley'];
 export const partyPath = 'isometric/party/';
 
 // Pixel coordinates refer to the original cutouts, before WebP downsampling.

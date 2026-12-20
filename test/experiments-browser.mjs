@@ -186,15 +186,16 @@ try {
   await button(desktop, 'Copy Experiment Link').click();
   const passUrl = new URL(await desktop.evaluate(() => navigator.clipboard.readText()));
   assert.ok(passUrl.pathname.endsWith('/isometric-art-1.html'));
+  assert.equal(passUrl.searchParams.get('party'), 'max,felix,riley');
   await desktop.goto(base + 'experiments.html');
   await button(desktop, 'Play ' + passName).click();
-  await desktop.locator('canvas[data-room="lobby"][data-party="5"]').waitFor();
+  await desktop.locator('canvas[data-room="lobby"][data-party="3"]').waitFor();
   assert.match(desktop.url(), /isometric-art-1\.html\?resume=1/);
   const artSprites = await desktop.locator('.faces img').evaluateAll(images => Promise.all(images.map(async img => {
     await img.decode();
     return img.getAttribute('src');
   })));
-  assert.deepEqual(artSprites, ['brock','candice','max','felix','riley'].map(id => './assets/isometric/party/' + id + '.webp'));
+  assert.deepEqual(artSprites, ['max','felix','riley'].map(id => './assets/isometric/party/' + id + '.webp'));
   await desktop.locator('canvas[data-painted="lobby"]').waitFor();
   await capture(desktop, 'art-lobby');
   await desktop.locator('.map-door[data-value="lobby/s"]').click();
@@ -203,8 +204,15 @@ try {
   await bench.click();
   await button(desktop, 'Salvage scrap').click();
   await bench.waitFor({state:'detached'});
+  // Simulate resuming a save created before the art pass returned to the trio.
+  const artRunKey = 'hell-prom.experiments.interior-art-1.expedition.v1';
+  await desktop.evaluate(key => {
+    const saved = JSON.parse(localStorage.getItem(key));
+    saved.run.settings.party.unshift('brock', 'candice');
+    localStorage.setItem(key, JSON.stringify(saved));
+  }, artRunKey);
   await desktop.reload();
-  await desktop.locator('canvas[data-painted="shop"]').waitFor();
+  await desktop.locator('canvas[data-painted="shop"][data-party="3"]').waitFor();
   assert.equal(await bench.count(), 0);
   await desktop.locator('.feature-pin.painted[data-value="shop/tools"]').waitFor();
   await capture(desktop, 'art-shop');
@@ -218,9 +226,10 @@ try {
   await button(desktop, 'Check the box').click();
   await painted.waitFor({state:'detached'});
   await desktop.locator('.map-door[data-value="hall/s"]').click();
-  await desktop.locator('canvas[data-enemies="1"][data-pitch="23.00"][data-party="5"]').waitFor();
+  await desktop.locator('canvas[data-enemies="1"][data-pitch="23.00"][data-party="3"]').waitFor();
   await desktop.locator('canvas[data-painted="cafe"]').waitFor();
   await capture(desktop, 'art-fight');
+  assert.deepEqual(JSON.parse(await read(desktop, artRunKey)).run.settings.party, ['max', 'felix', 'riley']);
   assert.equal(await read(desktop, storageKeys.run), originalRun);
   assert.equal(await read(desktop, storageKeys.profile), originalProfile);
   await desktop.goto(base + 'isometric.html?resume=1');

@@ -1,4 +1,4 @@
-import { begin, configure as configureExpedition, Expedition, price } from './expedition.mjs';
+import { begin, configure, Expedition, price } from './expedition.mjs';
 import { wings, items, relics, curses, characters, encounters, settingGroups } from './content.mjs';
 import { icon } from './sprites.mjs';
 import { Stage } from './stage.mjs';
@@ -16,7 +16,6 @@ const hud = $('#hud'),
 const params = new URLSearchParams(location.search);
 const art = document.documentElement.dataset.artPass === '1' ? await import('./interior.mjs') : null;
 const title = document.title.split(' · ')[0];
-const configure = (input) => configureExpedition(input, art?.party);
 const savePrefix = art ? 'hell-prom.experiments.interior-art-1' : 'hell-prom.experiments';
 const sessionKey = savePrefix + '.expedition.v1',
   profileKey = savePrefix + '.profile.v1';
@@ -569,8 +568,8 @@ async function launch(mode) {
     )
       return prepare();
     const next = restart
-      ? begin(game.s, account, game.run.startingScoutingBonus, game.run.practice || !!price(game.s), art?.party)
-      : begin(settings, account, bonus, false, art?.party);
+      ? begin(game.s, account, game.run.startingScoutingBonus, game.run.practice || !!price(game.s))
+      : begin(settings, account, bonus, false);
     await save(next);
     game = next;
   }
