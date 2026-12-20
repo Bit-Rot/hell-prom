@@ -3,6 +3,7 @@ import { hallwayModel, loadHallway } from './hallway.mjs';
 import { props } from './prop-data.mjs';
 import { furnishingPlan } from './furnishings.mjs';
 
+export const swingDoors = true;
 export const saveSlot = 'interior-art-1';
 export { interiorWings, interiorWings as layouts } from './interior-wings.mjs';
 export { partyPath, doorTarget } from './hallway.mjs';

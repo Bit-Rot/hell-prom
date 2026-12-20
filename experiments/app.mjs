@@ -42,7 +42,7 @@ const cataloguePresets = {
   'interior-art-1': ['Isometric Rooms Interior Art Pass 1',
     'Explore painted rooms with Max, Felix and Riley. Look for small arrows over objects you can use. This version saves separately.'],
   'exterior-art-1': ['Isometric Rooms Exterior Art Pass 1',
-    'Explore the original rooms as separate dioramas. Cross the gaps with Max, Felix and Riley. This version saves separately.'],
+    'Visit the West Wing nurse’s room. This version saves separately.'],
   ...presets,
 };
 
@@ -50,7 +50,8 @@ function catalogue() {
   return '<main class="catalogue"><header class="page-intro"><p class="eyebrow">Hell Prom · School exploration</p>' +
     '<h1>Experiments</h1><p>Explore the same school under different rules. Pick a preset to play or tune it before departure.</p></header>' +
     '<div class="preset-grid">' + Object.entries(cataloguePresets).map(([id, [title, question]]) =>
-      '<article class="preset-card"><h2>' + esc(title) + '</h2><p>' + esc(question) + '</p><div class="actions">' +
+      '<article class="preset-card"><h2>' + esc(title) + '</h2><p>' + esc(question) +
+      (id === 'exterior-art-1' ? ' <a href="./still-ward.html">Inspect the 3D model</a>.' : '') + '</p><div class="actions">' +
       btn('Play', 'quick-play', id, {style: 'accent', extra:'aria-label="' + esc('Play ' + title) + '"'}) +
       btn('Tune', 'prepare', id, {extra:'aria-label="' + esc('Tune ' + title) + '"'}) +
       '</div></article>').join('') + '</div><footer class="catalogue-footer"><span>Experiment stash <strong>' + profile.stash +

@@ -1,0 +1,23 @@
+---
+name: texture-projection
+description: Bake orthographic drawings into texture coordinates for simple 3D meshes. Use with isolated art, saved projection guides or measured corner correspondences.
+---
+
+# Bake the projection
+
+Use the same object coordinates, camera, crop and orientation as the guide. Keep this skill beside the projection-artwork skill, which supplies the camera function. [scripts/project.mjs](scripts/project.mjs) is a Node.js module.
+
+```js
+// faces is an array of convex faces. Each face contains XYZ triples.
+const mesh = bake(faces, [imageWidth,imageHeight], savedFrame);
+```
+
+Import `bake` and `boxPins` from the module. The frame contains yaw, pitch, pixels per unit in scale, and a pixel origin. UV (0,0) is top left. Upload without flipping the image or invert V once when adapting to another renderer.
+
+1. A full-frame resize scales projected X and Y and the image dimensions together. A crop shifts the origin. Record both. Reproject rather than guessing a margin.
+2. If a new painting has slightly different corners, pass measured pixel pairs as the fourth argument in face and vertex order. For the open box from primitive-design use `boxPins([back,right,front,left,bottomRight,bottomFront,bottomLeft])`. These are the top diamond and corresponding three lower corners. One shared corner keeps adjoining seams locked.
+3. If the guide cannot see a required face, use a separate guide for that face. A near-zero projected area is a warning. A UV outside the image needs a revised crop or receiver. Clamping silently pulls the outermost pixels into streaks.
+4. Preserve each strip's local depth. Keep all intentional cutout margins inside its atlas cell. For an iron grille or sloped arch, check the top and bottom of **both** posts before fixing the quad. A diagonal bounding box can slice off a finial even when all four UVs are legal.
+5. Return position triples, UV pairs and triangle indices. Keep the transform and name per placement. Use the same baked geometry for inspection and delivery. Batch by material for play when the runtime allows.
+
+Bake uses fan triangulation. Split concave forms into convex pieces first. A perspective source requires a different camera transform and perspective-correct mapping. Do not pass perspective guide coordinates as an orthographic frame.

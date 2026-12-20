@@ -30,7 +30,9 @@ In combat the camera moves closer, with enemies on the left and the party on the
 
 ## Isometric Rooms Exterior Art Pass 1
 
-[Play or resume the exterior pass](../isometric-exterior-1.html) or [tune its settings](../isometric-exterior-1.html?setup=1). This first layout study uses the original rooms and sprites with the Interior Art Pass controls. Each gap is half the width of a single grid square. Select a door or an outward triangle to cross at the usual movement cost. Select a feature icon to use it directly. The exterior expedition and stash save separately.
+[Play or resume the exterior pass](../isometric-exterior-1.html) or [tune its settings](../isometric-exterior-1.html?setup=1). From the West Wing lobby, select the upper right door to visit **The Still Ward**. The party can cross the shallow red water. The medicine cabinet contains one first-aid kit. Other rooms use the original meshes and sprites with the Interior Art Pass controls. Each gap is half the width of a single grid square. Select a door or an outward triangle to cross at the usual movement cost. Select a feature icon to use it directly. The exterior expedition and stash save separately.
+
+[Inspect The Still Ward in 3D](../still-ward.html) without starting a run. Drag to pan and scroll to zoom. Select **Solo** to isolate an object, then expand its row to hide individual parts. **Both** overlays the wireframe. **Fit** frames visible parts at the current angle. **Show all** restores the room. The three game presets reset the perspective camera to its original room center.
 
 ## Controls
 

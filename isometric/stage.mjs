@@ -277,7 +277,7 @@ export class Stage {
     // The physical door is on whichever side has a north or west wall.
     // Swing a departure door before rebuilding, an arrival door during travel.
     const animate = !reduced();
-    const crossing = this.art?.loadRoom && action === 'enter' && animate && game.travel.at(-1)?.exit;
+    const crossing = this.art?.swingDoors && action === 'enter' && animate && game.travel.at(-1)?.exit;
     let arrival;
     if (crossing && crossing.to !== 'bell') {
       if ('nw'.includes(crossing.dir[0])) {
@@ -306,6 +306,7 @@ export class Stage {
       try {
         await Promise.all(rooms.map(async view => {
           const { room, current, cleared, exits, features } = view;
+          if (this.art.acceptsRoom && !this.art.acceptsRoom(g.w.layout, room.id)) return;
           const open = visited.has(room.id) ? g.exits(room.id).filter(d => visited.has(d.to)).map(d => d.dir) : [];
           view.build = await this.art.loadRoom(room, unit, {
             active: current, cleared: cleared || current, doors: exits, open, features, focus: g.encounter.rect,
@@ -318,6 +319,7 @@ export class Stage {
     this.game = game;
     disposeModel(this.world);
     this.world.clear();
+    delete this.canvas.dataset.painted;
     this.marks = [];
     this.actors = [];
     this.props = [];
@@ -623,10 +625,7 @@ export class Stage {
     const lens = framing(this.lens.value, this.camera.aspect, this.game.s.party.length);
     this.pose.target.y = lens.height;
     // Only extend the overview end of the lens for the wider exterior grid.
-    const gridScale = this.art?.padding
-      ? (1 + this.art.padding / unit) * (1 + 0.32 * clamp(1.5 - this.camera.aspect))
-      : 1;
-    this.pose.dist = lens.dist * gridScale ** Math.max(0, -this.lens.value);
+    this.pose.dist = this.art?.exteriorDistance?.(lens.dist, this.camera.aspect, this.lens.value) ?? lens.dist;
     this.pose.pitch = lens.pitch;
     if (this.walk) {
       const w = this.walk,

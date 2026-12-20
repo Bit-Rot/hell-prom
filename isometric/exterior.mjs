@@ -25,3 +25,21 @@ for (const { plan } of Object.values(layouts)) {
 export function doorTarget(room, dir, p) {
   return projectDoor(dir, p, { inset: 0.08, width: 1.65, height: 2.1 });
 }
+
+export function exteriorDistance(distance, aspect, zoom) {
+  const portrait = Math.min(1, Math.max(0, 1.5 - aspect));
+  return distance * (pitch * (1 + .32 * portrait)) ** Math.max(0, -zoom);
+}
+
+export const acceptsRoom = (layout, id) => layout === 'west' && id === 'nurse';
+export class RoomLoadError extends Error {}
+
+export async function loadRoom(room, unit, options) {
+  try {
+    const { wardModel, wardTextures } = await import('./ward.mjs');
+    const maps = await wardTextures();
+    return () => wardModel(maps, options);
+  } catch (cause) {
+    throw new RoomLoadError('Could not load ' + room.name, { cause });
+  }
+}
