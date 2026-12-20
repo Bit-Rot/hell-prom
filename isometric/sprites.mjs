@@ -44,14 +44,33 @@ export function icon(id) {
 }
 const images = new Map(),
   loader = new T.TextureLoader();
-export function sprite(file, height, invalidate) {
+// A Sprite is a camera-facing quad. Its usual constant depth makes the
+// head lean back through walls when the camera looks down. Use the depth
+// of a vertical plane through the feet, without changing the projected
+// silhouette, UVs, or animated screen-space rotation.
+function uprightDepth(shader) {
+  shader.vertexShader = shader.vertexShader.replace('#include <logdepthbuf_vertex>', `
+    vec3 foot = modelViewMatrix[3].xyz;
+    vec3 up = viewMatrix[1].xyz;
+    float groundDepth = foot.y * up.z - foot.z * up.y;
+    float rise = mvPosition.y - foot.y;
+    gl_Position.z += projectionMatrix[3].z * rise * up.z / max(groundDepth, 0.01);
+    #include <logdepthbuf_vertex>
+  `);
+}
+
+export function sprite(file, height, invalidate, depthTest = false) {
   let texture = images.get(file);
   if (!texture) {
     texture = loader.load('./assets/' + file + '.webp', invalidate);
     texture.colorSpace = T.SRGBColorSpace;
     images.set(file, texture);
   }
-  const body = new T.Sprite(new T.SpriteMaterial({ map: texture, depthWrite: false, depthTest: false }));
+  // Blend the soft edges without writing the transparent part of the quad
+  // into the depth buffer. Opaque and alpha-tested room art writes first.
+  const material = new T.SpriteMaterial({ map: texture, depthWrite: false, depthTest });
+  if (depthTest) material.onBeforeCompile = uprightDepth;
+  const body = new T.Sprite(material);
   body.center.set(0.5, 0);
   body.userData.height = height;
   return body;

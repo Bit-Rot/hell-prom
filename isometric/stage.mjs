@@ -222,7 +222,7 @@ export class Stage {
     return el;
   }
   actor(file, height, pos, kind) {
-    const body = sprite(file, height, this.invalidate),
+    const body = sprite(file, height, this.invalidate, !!this.art && kind === 'party'),
       disc = shadow(height * 0.3);
     body.position.copy(pos);
     body.name = kind;
@@ -241,8 +241,11 @@ export class Stage {
         ? offset(base, 1.67 + spread * 0.81, 0.71 + spread * 0.45)
         : offset(base, spread, 0.22 - Math.abs(spread) * 0.26);
       const [x, z, w, d] = room.rect;
-      p.x = clamp(p.x, x * unit + 0.28, (x + w) * unit - 0.28);
-      p.z = clamp(p.z, z * unit + 0.28, (z + d) * unit - 0.28);
+      // Allow for the widest portrait's half-width along both back walls
+      // and the door frame inset. Keep the open edges accessible as before.
+      const inset = this.art ? 0.85 : 0.28;
+      p.x = clamp(p.x, x * unit + inset, (x + w) * unit - 0.28);
+      p.z = clamp(p.z, z * unit + inset, (z + d) * unit - 0.28);
       return p;
     });
   }

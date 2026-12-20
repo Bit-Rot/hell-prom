@@ -221,6 +221,55 @@ try {
   await upper.hover();
   assert.equal(await upper.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
   await capture(desktop, 'art-lobby');
+  // Count visible player pixels with a depth-only wall. A tilted camera
+  // should not cut a character off at the head when the wall is behind.
+  const coverage = await desktop.evaluate(async () => {
+    const [T, {Stage}, art] = await Promise.all([
+      import('./isometric/three.mjs'), import('./isometric/stage.mjs'), import('./isometric/interior.mjs'),
+    ]);
+    const canvas = document.createElement('canvas');
+    document.createElement('div').append(canvas);
+    const stage = new Stage(canvas, document.createElement('div'), null, art);
+    const {scene, camera, renderer} = stage;
+    const size = 160;
+    renderer.setPixelRatio(1);
+    renderer.setSize(size, size);
+    camera.aspect = 1;
+    camera.updateProjectionMatrix();
+    stage.actors = [];
+    const player = stage.actor(art.partyPath + 'max', 2.04, new T.Vector3(), 'party');
+    stage.actors[0].disc.visible = false;
+    player.scale.set(1.4, 2.04, 1);
+    for (let i = 0; i < 120 && !player.material.map.image; i++) await new Promise(requestAnimationFrame);
+    const wall = new T.Mesh(new T.BoxGeometry(8, 1, .02), new T.MeshBasicMaterial({colorWrite:false}));
+    wall.rotation.y = Math.PI / 4;
+    scene.add(wall);
+    const gl = renderer.getContext();
+    const pixels = new Uint8Array(size * size * 4);
+    function visible(offset, height) {
+      wall.visible = height > 0;
+      wall.scale.y = height;
+      wall.position.set(offset, height / 2, offset);
+      renderer.render(scene, camera);
+      gl.readPixels(0, 0, size, size, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      let count = 0;
+      for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 127) count++;
+      return count;
+    }
+    const samples = [23, 45, 55].map(pitch => {
+      const angle = pitch * Math.PI / 180;
+      const x = Math.cos(angle) * Math.SQRT1_2 * 8;
+      camera.position.set(x, 1 + Math.sin(angle) * 8, x);
+      camera.lookAt(0, 1, 0);
+      return [visible(0, 0), visible(-.2, 6), visible(.2, 1.5), visible(.2, 6)];
+    });
+    removeEventListener('resize', stage.resize);
+    renderer.dispose();
+    return samples;
+  });
+  for (const [full, behind, partial, blocked] of coverage) {
+    assert.ok(full > 100 && behind === full && partial > 0 && partial < full && blocked === 0, JSON.stringify(coverage));
+  }
   await button(desktop, 'Scout a door').click();
   await desktop.getByRole('button', {name:/Scout East door from Main Lobby/}).click();
   await desktop.locator('canvas[data-rooms="2"][data-painted="lobby"]').waitFor();
