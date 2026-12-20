@@ -49,13 +49,16 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, lost, l
   const batches = new Map();
   const ink = '#190f15',
     wine = '#321829';
-  function face(key, points, uv, tint = 1) {
+  const quad = [0, 1, 2, 0, 2, 3];
+  function face(key, points, uv, tint = 1, indices = quad) {
     const paint = sizes[key];
     const name = paint ? key : 'trim';
-    if (!batches.has(name)) batches.set(name, { position: [], color: [], uv: [] });
+    if (!batches.has(name)) batches.set(name, { position: [], color: [], uv: [], index: [] });
     const batch = batches.get(name);
     const color = new T.Color(paint ? '#ffffff' : key).multiplyScalar(tint);
-    for (const i of [0, 1, 2, 0, 2, 3]) {
+    const start = batch.position.length / 3;
+    for (const i of indices) batch.index.push(start + i);
+    for (let i = 0; i < points.length; i++) {
       batch.position.push(...points[i]);
       batch.color.push(color.r, color.g, color.b);
       if (paint) batch.uv.push(uv[i][0] / paint[0], uv[i][1] / paint[1]);
@@ -94,38 +97,28 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, lost, l
       ],
       uv
     );
-  function box(x, z, w, d, b, t, top, f, r) {
-    flat(top, x, z, w, d, t);
-    flat(ink, x, z, w, d, b);
-    front(f, x, z + d, w, b, t);
-    front(ink, x, z, w, b, t);
-    side(r, x + w, z + d, d, b, t);
-    side(ink, x, z + d, d, b, t);
-  }
-  // A screen projection is affine in x, y and z. Each drawing has its own
-  // calibration to absorb the illustrator's differences in foreshortening.
-  function project(k, origin, anchor, X, Y, Z) {
-    return (pts) =>
-      face(
-        k,
-        pts,
-        pts.map((p) =>
-          anchor.map(
-            (a, i) => a + (p[0] - origin[0]) * X[i] + (p[1] - origin[1]) * Y[i] + (p[2] - origin[2]) * Z[i]
-          )
-        )
-      );
-  }
-  // A small ink contact mark, lying on the floor.
+  // The top, front and right faces share seven corners. Each pin has
+  // one UV across all three faces, including the seams at the top lip.
+  const openBox = (key, left, right, near, far, bottom, top, uv) =>
+    face(key, [
+      [left, bottom, near], [right, bottom, near], [right, top, near], [left, top, near],
+      [right, bottom, far], [right, top, far], [left, top, far],
+    ], uv, 1, [
+      0, 1, 2, 0, 2, 3,
+      1, 4, 5, 1, 5, 2,
+      6, 5, 2, 6, 2, 3,
+    ]);
+
+  // A single contact diamond under each shoe or case.
   function shade(x, z, w, d) {
-    const p = (i) => [x + w * Math.cos((i * Math.PI) / 6), 0.012, z + d * Math.sin((i * Math.PI) / 6)];
-    for (let i = 0; i < 6; i++) face('#26111a', [[x, 0.012, z], p(2 * i), p(2 * i + 1), p(2 * i + 2)]);
+    face('#26111a', [[x - w, 0.012, z], [x, 0.012, z + d], [x + w, 0.012, z], [x, 0.012, z - d]]);
   }
   // Fit the slab and thresholds to the authored footprint. In Field House
   // the room runs north-south, so swap the two axes of the painted boards.
   const X = W / 2,
     Z = D / 2;
-  box(-X, -Z, W, D, -0.42, -0.006, ink, '#28131b', '#1b1016');
+  front('#28131b', -X, Z, W, -0.42, 0);
+  side('#1b1016', X, Z, D, -0.42, 0);
   const rim = active ? '#af2b55' : '#4f1b32';
   front(rim, -X + 0.01, Z + 0.001, W - 0.02, -0.22, -0.06);
   side(rim, X + 0.001, Z - 0.01, D - 0.02, -0.22, -0.06);
@@ -137,10 +130,9 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, lost, l
   ];
   if (hall) flat('floor', -X, -Z, W, D, 0, W < D ? [a, d, c, b] : [a, b, c, d]);
   else {
-    // Tile an unmarked corner of the floor so rugs and court lines read clearly.
-    const boards = [[612, 132], [821, 242], [490, 423], [281, 313]];
-    for (let x = -X; x < X; x += 4)
-      for (let z = -Z; z < Z; z += 4) flat('floor', x, z, 4, 4, 0, boards);
+    // One quad per floor. The material repeats the unmarked board patch.
+    const u = (sizes.floor[0] * W) / 4, v = (sizes.floor[1] * D) / 4;
+    flat('floor', -X, -Z, W, D, 0, [[0, 0], [u, 0], [u, v], [0, v]]);
   }
   for (const [dir, exit] of Object.entries(room.exits)) {
     if (dir === 's' || dir === 'e') {
@@ -218,8 +210,6 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, lost, l
     if (!keep && (west ? cutWest(x) : cutNorth(x))) return;
     // Mirror the north door onto the other visible wall.
     const at = (u, y) => west ? [-X + 0.19, y, x + u] : [x + u, y, -Z + 0.19];
-    if (west) box(-X + 0.05, x - 0.86, 0.12, 1.72, 0.015, 1.93, ink, ink, wine);
-    else box(x - 0.86, -Z + 0.05, 1.72, 0.12, 0.015, 1.93, ink, wine, ink);
     face(
       'door',
       [at(-1.12, 0.004), at(1.12, 0.004), at(1.12, 3.19), at(-1.12, 3.19)],
@@ -236,45 +226,31 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, lost, l
   if (backstage) doorway(backstage.x, false, 1, true);
 
   if (hall && !cutWest(0)) {
-    // A narrow box defines the entrance, with a folded left return and
-    // projecting cutout above.
-    const tx = -X + 0.52,
-      near = 2.13,
-      far = -1.66;
-    box(-X + 0.01, far + 0.1, 0.47, near - far - 0.2, 0.01, 2.45, ink, ink, '#0b0509');
-    const gate = project('tower', [tx, 0, near], [292, 1351], [207, 95], [0, -211], [-157, 47.6]);
-    const post = (a, b, l, h) =>
-      gate([
-        [tx, l, a],
-        [tx, l, b],
-        [tx, h, b],
-        [tx, h, a],
-      ]);
-    post(near, far, 0, 2.03);
-    gate([
-      [tx, 0, near],
-      [tx, 2.03, near],
-      [-X, 2.03, near],
-      [-X, 0, near],
-    ]);
-    // Counter-shear the round eclipse separately from the foundation.
-    const roof = (u) => [tx, (1254 - 0.596 * (u - 592)) / 186, near - (u - 292) / 157];
-    const bottom = (u) => [tx, 2.03, near - (u - 292) / 157];
-    const uv = (u) => [u, 1351 - 0.303 * (u - 292) - 211 * 2.03];
-    const L = 60,
-      R = 972;
-    // Start the transition above the jambs.
-    const mid = (u) => [tx, 3.0 - (u - 592) * 0.00205, near - (u - 292) / 157];
-    face('tower', [bottom(L), bottom(R), mid(R), mid(L)], [uv(L), uv(R), [R, 673], [L, 673]]);
+    // Fold the left edge at the painted post, clear of both tassels.
+    const tx = -X + 0.52, near = 2.13;
+    const L = 60, fold = 292, R = 972;
+    const base = (u) => 1351 - 0.303 * (u - fold);
+    // Keep the bell and eclipse on one affine projection. Only the bottom
+    // of the right jamb needs an extra triangle to meet the sloping ink line.
+    const roof = (u) => 1351 - 0.56 * (u - fold);
+    const pin = (u, y) => {
+      const inset = Math.max(0, fold - u) / 465;
+      return [tx - inset, y, near - (u - fold) / 157 - inset];
+    };
+    const peak = (u) => ((u < fold ? base(u) : roof(u)) - 2) / 176;
+    const foot = 1.15;
     face(
       'tower',
-      [mid(L), mid(R), roof(R), roof(L)],
       [
-        [L, 673],
-        [R, 673],
-        [R, 2],
-        [L, 2],
-      ]
+        pin(L, 0), pin(fold, 0), pin(fold, peak(fold)), pin(L, peak(L)),
+        pin(R, foot), pin(R, peak(R)), pin(R, 0),
+      ],
+      [
+        [L, base(L)], [fold, base(fold)], [fold, 2], [L, 2],
+        [R, roof(R) - 176 * foot], [R, 2], [R, base(R)],
+      ],
+      1,
+      [0, 1, 2, 0, 2, 3, 1, 4, 5, 1, 5, 2, 1, 6, 4]
     );
 
     flat('tongue', -X + 0.485, -0.85, 2.48, 2.32, 0.023, [
@@ -295,36 +271,10 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, lost, l
       high = 2.72 * scale;
     // Corner-pin the projection to three visible planes. The strides hang
     // from the cabinet on their own alpha-tested sheet.
-    const lf = [200, 518],
-      rf = [1120, 874],
-      rt = [1120, 486],
-      lt = [195, 99],
-      bt = [1222, 430],
-      bl = [302, 32];
-    face(
-      'lockers',
-      [
-        [lx, low, fz],
-        [rx, low, fz],
-        [rx, high, fz],
-        [lx, high, fz],
-      ],
-      [lf, rf, rt, lt]
-    );
-    face(
-      'lockers',
-      [
-        [rx, low, fz],
-        [rx, low, bz],
-        [rx, high, bz],
-        [rx, high, fz],
-      ],
-      [rf, [1216, 802], bt, rt]
-    );
-    flat('lockers', lx, bz, rx - lx, fz - bz, high, [bl, bt, rt, lt]);
-    side(wine, lx, fz, fz - bz, low, high);
-    front(ink, lx, bz, rx - lx, low, high);
-    flat(ink, lx, bz, rx - lx, fz - bz, low);
+    openBox('lockers', lx, rx, fz, bz, low, high, [
+      [200, 518], [1120, 874], [1120, 486], [195, 99],
+      [1216, 802], [1222, 430], [302, 32],
+    ]);
     front('lockers', lx - 0.25 * scale, fz - 0.038, 4.44 * scale, 0, 1.034 * scale, [
       [142, 802],
       [1163, 1147],
@@ -341,21 +291,11 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, lost, l
       c = -Z + 0.885,
       d = -Z + 0.115,
       h = 0.91;
-    const p = [190, 945],
-      q = [705, 1223],
-      r = [705, 811],
-      s = [190, 615],
-      t = [989, 631];
-    front('chest', a, c, b - a, 0.013, h, [p, q, r, s]);
-    side('chest', b, c, c - d, 0.013, h, [q, [987, 991], t, r]);
-    side(wine, a, c, c - d, 0.013, h);
-    front(ink, a, d, b - a, 0.013, h);
-    flat(ink, a, d, b - a, c - d, 0.013);
-    // Fold the scarf and mittens across the top. Continue the drawing
-    // vertically along the back hinge to give the handle and rays their profile.
-    const seam = [253, 454],
-      seamR = [989, 631];
-    flat('chest', a, d, b - a, c - d, h, [seam, seamR, r, s]);
+    openBox('chest', a, b, c, d, 0.013, h, [
+      [190, 945], [705, 1223], [705, 811], [190, 615],
+      [987, 991], [989, 631], [253, 454],
+    ]);
+    // The handle and rays stand above the back hinge on one cutout.
     front('chest', a - 0.16, d + 0.006, 1.68, h, h + 1.43, [
       [170, 434],
       [1040, 644],
@@ -366,8 +306,9 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, lost, l
 
     model.userData.lost = new T.Vector3((a + b) / 2, 0.94, (c + d) / 2);
   }
-  for (const [name, { position, color, uv }] of batches) {
+  for (const [name, { position, color, uv, index }] of batches) {
     const geo = new T.BufferGeometry();
+    geo.setIndex(index);
     geo.setAttribute('position', new T.Float32BufferAttribute(position, 3));
     geo.setAttribute('color', new T.Float32BufferAttribute(color, 3));
     if (uv.length) geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
@@ -377,7 +318,7 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, lost, l
       side: 2,
       alphaTest: 0.5,
     });
-    if (material.map) tintCutout(material, name);
+    if (material.map) tintCutout(material, name, name === 'floor' && !hall);
     if (!cleared) material.color.multiplyScalar(0.6);
     const mesh = new T.Mesh(geo, material);
     mesh.name = name;

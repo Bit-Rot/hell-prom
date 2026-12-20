@@ -66,21 +66,39 @@ test('painted Hallways fit each footprint and keep a single projection across ea
     assert.equal(floor.boundingBox.max.x - floor.boundingBox.min.x, hall.rect[2] * unit);
     assert.equal(floor.boundingBox.max.z - floor.boundingBox.min.z, hall.rect[3] * unit);
     const doors = Object.keys(hall.exits).filter((dir) => dir.startsWith('n'));
-    assert.equal(painted.getObjectByName('door').geometry.attributes.position.count, doors.length * 6);
+    const geometry = (name) => painted.getObjectByName(name).geometry;
+    const triangles = (name) => geometry(name).index.count / 3;
+    assert.equal(triangles('door'), doors.length * 2);
+    assert.equal(triangles('wall'), ((hall.rect[2] + hall.rect[3]) * unit / 4) * 2);
+    assert.equal(triangles('floor'), 2);
+    assert.equal(triangles('tongue'), 2);
+    assert.equal(triangles('tower'), 5);
+    assert.equal(geometry('tower').attributes.position.count, 7);
+    for (const part of ['lockers', 'chest']) {
+      // An open box with seven shared corners and one four-corner cutout.
+      assert.equal(triangles(part), 8);
+      assert.equal(geometry(part).attributes.position.count, 11);
+    }
+    let total = 0;
+    for (const { geometry: g } of painted.children) {
+      assert.ok(g.index.array.every((i) => i < g.attributes.position.count));
+      total += g.index.count / 3;
+    }
+    assert.equal(total, { west: 83, east: 81, field: 77 }[layout]);
     const bell = painted.getObjectByName('bell');
     assert.equal(bell.material.alphaTest, 0.5);
     const { position, uv } = bell.geometry.attributes;
-    assert.equal(position.count, hall.rect[2] * unit / 4 * 6);
+    assert.equal(triangles('bell'), hall.rect[2] * unit / 4 * 2);
+    assert.equal(position.count, hall.rect[2] * unit);
     // Opposite corners of both parallelograms must have the same midpoint.
-    for (let i = 0; i < position.count; i += 6) {
+    for (let i = 0; i < position.count; i += 4) {
       for (const attr of [position, uv]) {
         for (let j = 0; j < attr.itemSize; j++) {
           const at = (n) => attr.getComponent(i + n, j);
-          assert.ok(Math.abs(at(0) + at(2) - at(1) - at(5)) < 1e-5);
+          assert.ok(Math.abs(at(0) + at(2) - at(1) - at(3)) < 1e-5);
         }
       }
     }
-    assert.ok(painted.getObjectByName('chest'));
     const searched = hallwayModel(hall, unit, {}, { ...options, lost: false });
     assert.equal(searched.getObjectByName('chest'), undefined);
   }

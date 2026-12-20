@@ -14,15 +14,25 @@ const colors = {
   chest:   [0x21101e, 0xed5483, 0xffce86, 0xffe5c9],
 };
 
-export function tintCutout(material, name) {
+export function tintCutout(material, name, boards = false) {
   const swatches = colors[name].map((hex) => new T.Color(hex));
+  // Repeat a parallelogram of plain boards from the Hallway drawing.
+  // Use continuous derivatives so mip selection stays stable at tile edges.
+  const sample = boards
+    ? `mat2 tile = mat2(209., 110., -331., 181.);
+       vec2 size = vec2(1774., 887.);
+       vec2 uv = (vec2(612., 132.) + tile * fract(vMapUv)) / size;
+       vec2 span = (tile * vMapUv) / size;
+       vec4 texel = textureGrad(map, uv, dFdx(span), dFdy(span));`
+    : 'vec4 texel = texture2D(map, vMapUv);';
+  material.customProgramCacheKey = () => boards ? 'boards' : 'cutout';
   material.onBeforeCompile = (shader) => {
     shader.uniforms.palette = { value: swatches };
     // Three samples sRGB maps in linear space. In these warm prints red
     // carries the main shapes, green separates gold and blue picks out ivory.
     shader.fragmentShader = 'uniform vec3 palette[4];\n' + shader.fragmentShader.replace(
       '#include <map_fragment>',
-      `vec4 texel = texture2D(map, vMapUv);
+      `${sample}
        vec3 paint = mix(palette[0], palette[1], texel.r);
        paint = mix(paint, palette[2], smoothstep(0.025, 0.52, texel.g));
        paint = mix(paint, palette[3], smoothstep(0.045, 0.34, texel.b));

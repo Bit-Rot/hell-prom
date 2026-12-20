@@ -40,6 +40,10 @@ test('every room feature has a painted target across all three wings and optiona
         const features = game.features(room.id);
         const plan = furnishingPlan(room, unit, features);
         const model = paintedRoom(room, unit, { active: true, cleared: true, doors: [], features }, plan, {}, new Map());
+        // Board repetition is in the material, independent of room size.
+        const floor = model.getObjectByName('floor').geometry;
+        assert.equal(floor.index.count, 6);
+        assert.equal(floor.attributes.position.count, 4);
         for (const { key } of plan.pieces) {
           seen.add(key);
           for (const part of props[key]) assert.ok(model.getObjectByName(part.map));
