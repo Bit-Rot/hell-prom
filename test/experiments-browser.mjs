@@ -39,7 +39,8 @@ async function dialogueBeat(page, id) {
   await page.locator('#dialogue:not([hidden])[data-beat="' + id + '"]').waitFor();
   await revealDialogueLine(page);
 }
-async function roomScene(page, room, choice) {
+async function roomScene(page, room, choice, painted = false) {
+  const prefix = painted ? 'art-' : '';
   const {width, height} = page.viewportSize();
   const advance = () => activate(page, action(page, 'dialogue-advance'));
   const portraits = page.locator('.dialogue-portrait');
@@ -52,6 +53,10 @@ async function roomScene(page, room, choice) {
   assert.equal(await page.locator('.encounter').count(), 0);
   assert.equal(await page.locator('#dialogue').evaluate(el => getComputedStyle(el, '::before').animationName), 'none');
   const castSize = await sizes();
+  if (painted) {
+    const minimum = width === 1280 ? 375 : 130;
+    assert.ok(castSize.every(([,w]) => w >= minimum), 'painted dialogue uses the larger portraits');
+  }
   for (let i = 0; i < 4; i++) {
     await dialogueBeat(page, 'intro-' + i);
     assert.deepEqual(await sizes(), castSize);
@@ -67,7 +72,7 @@ async function roomScene(page, room, choice) {
         assert.ok(box.y >= 0 && box.y + box.height * .35 < bubble.y + tail + 1);
         assert.ok(box.y + box.height <= height + 1);
       }
-      await capture(page, room + '-intro-' + width);
+      await capture(page, prefix + room + '-intro-' + width);
     }
     if (i === 2) {
       if (width < 600) await page.touchscreen.tap(10, 12);
@@ -87,7 +92,12 @@ async function roomScene(page, room, choice) {
   }
   await okWidth(page);
   const modal = await page.locator('.dialogue-panel').boundingBox();
-  assert.ok(Math.abs(modal.x * 2 + modal.width - width) < 1 && Math.abs(modal.y * 2 + modal.height - height) < 1);
+  if (painted) {
+    assert.ok(modal.x >= 0 && modal.x + modal.width <= width);
+    assert.ok(modal.y >= 0 && modal.y + modal.height <= height);
+  } else {
+    assert.ok(Math.abs(modal.x * 2 + modal.width - width) < 1 && Math.abs(modal.y * 2 + modal.height - height) < 1);
+  }
   if (width === 1280) assert.equal(modal.width, 456);
   for (const portrait of await portraits.all()) {
     const {x,y,width:w,height:h} = await portrait.boundingBox();
@@ -95,7 +105,7 @@ async function roomScene(page, room, choice) {
     assert.ok(y > modal.y + modal.height || x + w * .7 < modal.x || x + w * .3 > modal.x + modal.width,
       'the decision should leave the party’s faces visible');
   }
-  await capture(page, room + '-choices-' + width);
+  await capture(page, prefix + room + '-choices-' + width);
   await activate(page, action(page, 'dialogue-choose', choice));
   await dialogueBeat(page, 'response-' + choice + '-0');
   assert.deepEqual(await sizes(), castSize, 'the response must keep the same portrait dimensions');
@@ -108,7 +118,8 @@ async function roomScene(page, room, choice) {
   await dialogueBeat(page, 'response-' + choice + '-1');
   assert.deepEqual(await sizes(), castSize);
   await advance();
-  await currentRoom(page).waitFor();
+  if (painted) await page.locator('#dialogue').waitFor({state:'hidden'});
+  else await currentRoom(page).waitFor();
   assert.equal(await page.locator('#dialogue').isVisible(), false);
   assert.equal(await page.locator('#game').evaluate(el => el.inert), false);
 }
@@ -456,6 +467,17 @@ try {
   await roomScene(music, 'music', 1);
   assert.equal(await button(music, 'Scout a door').innerText(), '3');
   await music.close();
+
+  for (const [width, height] of [[1280,720], [320,568]]) {
+    const scene = await newPage(width, height);
+    await scene.goto(base + 'isometric-art-1.html?play=1');
+    const door = id => activate(scene, scene.locator('.map-door[data-value="' + id + '"]'));
+    await door('lobby/e');
+    await door('hall/e');
+    await roomScene(scene, 'library', 1, true);
+    await button(scene, 'Staff key ×1').waitFor();
+    await scene.close();
+  }
 
   const gateway = await newPage(1280,720);
   await gateway.goto(base + 'isometric-art-1.html?play=1&layout=west&equipment=purchase&loadout=toolkit');
