@@ -14,7 +14,7 @@ const colors = {
   chest:   [0x21101e, 0xed5483, 0xffce86, 0xffe5c9],
 };
 
-export function tintCutout(material, name, { boards = false, back } = {}) {
+export function tintCutout(material, name, { boards = false, back, openings = [] } = {}) {
   const swatches = colors[name].map((hex) => new T.Color(hex));
   // Repeat a parallelogram of plain boards from the Hallway drawing.
   // Use continuous derivatives so mip selection stays stable at tile edges.
@@ -40,10 +40,35 @@ export function tintCutout(material, name, { boards = false, back } = {}) {
         texel.rgb = texture2D(doorBack, reverseUV).rgb;
         if (dot(arch, arch) > 0.91 || reverseUV.y > 0.987) texel.rgb = vec3(0.);
       }`
-      : 'if (panel) texel.rgb = vec3(0.);';
+      : 'if (panel) discard;';
   }
-  material.customProgramCacheKey = () => back ? 'leaf' : name === 'door' ? 'frame' : boards ? 'boards' : 'cutout';
+  if (name === 'tower') {
+    // Remove the ink filling the mouth, preserving the fangs and lintel.
+    sample += `
+      vec2 pixel = vMapUv * vec2(1122., 1402.);
+      if (pixel.x > 410. && pixel.x < 753. && pixel.y > 726. && texel.r < 0.08) discard;`;
+  }
+  const holes = name === 'wall' ? openings.length : 0;
+  if (holes) {
+    // Each anchor stores the frame's local X/Z and the cut radius in Y.
+    sample += `
+      for (int i = 0; i < ${holes}; i++) {
+        vec3 anchor = openings[i];
+        vec2 delta = roomPoint.xz - anchor.xz;
+        float rise = max(0., roomPoint.y - 2.1 * anchor.y);
+        if (dot(delta, delta) + rise * rise < anchor.y * anchor.y) discard;
+      }`;
+  }
+  const program = holes ? 'wall:' + holes : name === 'door' || name === 'tower' ? name : 'cutout';
+  material.customProgramCacheKey = () => back ? 'leaf' : boards ? 'boards' : program;
   material.onBeforeCompile = (shader) => {
+    if (holes) {
+      shader.uniforms.openings = { value: openings };
+      shader.vertexShader = 'varying vec3 roomPoint;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>', '#include <begin_vertex>\nroomPoint = position;'
+      );
+      shader.fragmentShader = `varying vec3 roomPoint;\nuniform vec3 openings[${holes}];\n` + shader.fragmentShader;
+    }
     if (back) {
       shader.uniforms.doorBack = { value: back };
       shader.fragmentShader = 'uniform sampler2D doorBack;\n' + shader.fragmentShader;

@@ -84,7 +84,8 @@ test('painted Hallways fit each footprint and keep a single projection across ea
       assert.ok(g.index.array.every((i) => i < g.attributes.position.count));
       total += g.index.count / 3;
     }
-    assert.equal(total, { west: 83, east: 81, field: 77 }[layout]);
+    // Each northern frame and the west tower retains a two-triangle panel.
+    assert.equal(total, { west: 83, east: 81, field: 77 }[layout] + 2 * (doors.length + 1));
     const bell = painted.getObjectByName('bell');
     assert.equal(bell.material.alphaTest, 0.5);
     const { position, uv } = bell.geometry.attributes;
@@ -121,6 +122,7 @@ test('upper exits hinge into the room on two triangles and lower exits point out
           continue;
         }
         assert.equal(corners.length, 4);
+        assert.equal(leaf.rotation.y, 0);
         assert.equal(leaf.geometry.index.count, 6);
         assert.equal(leaf.geometry.attributes.position.count, 4);
         const axis = dir[0] === 'w' ? 'x' : 'z';
@@ -128,6 +130,12 @@ test('upper exits hinge into the room on two triangles and lower exits point out
         const closed = leaf.localToWorld(tip.clone());
         leaf.rotation.y = leaf.userData.openAngle;
         assert.ok(leaf.localToWorld(tip)[axis] > closed[axis] + 1);
+        // Even when the shared wall is cut away to see the next room,
+        // restoring this connection must keep the swung panel.
+        const rebuilt = hallwayModel(room, unit, {}, {
+          active: false, cleared: true, doors: [], open: [dir], focus: game.school[door.to].rect,
+        });
+        assert.equal(rebuilt.getObjectByName(leaf.name).rotation.y, leaf.rotation.y);
       }
     }
   }

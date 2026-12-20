@@ -470,6 +470,25 @@ try {
   }
   await swing.close();
 
+  // A triangle has no source panel. Its matching north/west door should
+  // swing in the destination during the walk, including on a cold load.
+  for (const [dir, room, reverse] of [['e', 'hall', 'w'], ['s', 'shop', 'n']]) {
+    const arrival = await newPage(1024, 720);
+    await arrival.emulateMedia({reducedMotion:'no-preference'});
+    await arrival.goto(base + 'isometric-art-1.html?play=1&layout=west');
+    await arrival.locator('canvas[data-painted="lobby"]').waitFor();
+    await arrival.locator('.map-door.threshold[data-value="lobby/' + dir + '"]').click();
+    const opened = room + '/' + reverse;
+    await arrival.locator('canvas[data-opening="' + opened + '"][data-moving]').waitFor();
+    const settled = arrival.locator('canvas[data-painted="' + room + '"]:not([data-opening]):not([data-moving])');
+    await settled.waitFor();
+    await capture(arrival, 'art-enter-' + room);
+    await arrival.reload();
+    await settled.waitFor();
+    await capture(arrival, 'art-resume-' + room);
+    await arrival.close();
+  }
+
   const field = await newPage(568,320);
   await field.goto(base + 'isometric.html?play=1&layout=field');
   for (const id of ['lobby/n','hall/w']) await field.locator('.map-door[data-value="' + id + '"]').click();

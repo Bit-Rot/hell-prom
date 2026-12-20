@@ -245,20 +245,30 @@ export class Stage {
       return p;
     });
   }
+  async openDoor(id) {
+    const leaf = this.world.getObjectByName(id);
+    if (!leaf) return; // The procedural fallback has no separate panels.
+    leaf.rotation.y = 0;
+    this.canvas.dataset.opening = id;
+    await new Promise((resolve) => {
+      this.swing = { leaf, resolve };
+      this.invalidate();
+    });
+    delete this.canvas.dataset.opening;
+  }
   async present(game, { scouting = false, highlight = '', action = null } = {}) {
-    // Keep the source room intact until its hinged door has swung clear.
-    if (this.art && action === 'enter' && !reduced()) {
-      const exit = game.travel.at(-1)?.exit;
-      const leaf = exit && this.world.getObjectByName(exit.id);
-      if (leaf) {
-        this.busy = true;
-        this.canvas.dataset.opening = exit.id;
-        await new Promise((resolve) => {
-          this.swing = { leaf, resolve };
-          this.invalidate();
-        });
-        this.busy = false;
-        delete this.canvas.dataset.opening;
+    // The physical door is on whichever side has a north or west wall.
+    // Swing a departure door before rebuilding, an arrival door during travel.
+    const animate = !reduced();
+    const crossing = this.art && action === 'enter' && animate && game.travel.at(-1)?.exit;
+    let arrival;
+    if (crossing) {
+      this.busy = true;
+      if ('nw'.includes(crossing.dir[0])) {
+        await this.roomReady.get(crossing.from);
+        await this.openDoor(crossing.id);
+      } else {
+        arrival = game.exits(crossing.to).find(d => d.to === crossing.from);
       }
     }
     const prev = this.game;
@@ -274,6 +284,8 @@ export class Stage {
     const g = game,
       pending = g.run.pending;
     const doors = g.doors;
+    this.roomReady = new Map();
+    const visited = new Set([...g.w.visited, g.current]);
     delete this.canvas.dataset.painted;
     for (const room of Object.values(g.school)) {
       const id = room.id;
@@ -289,8 +301,11 @@ export class Stage {
       if (faded) fadeRoom(model);
       this.world.add(model);
       if (this.art) {
-        const options = { active: current, cleared: cleared || current, doors: exits, features, focus: g.encounter.rect };
-        this.art.loadRoom(room, unit, options).then((build) => {
+        // Derive the resting pose from travel history, not the available
+        // actions. Scouted rooms and locked shortcuts still have shut doors.
+        const open = visited.has(id) ? g.exits(id).filter(d => visited.has(d.to)).map(d => d.dir) : [];
+        const options = { active: current, cleared: cleared || current, doors: exits, open, features, focus: g.encounter.rect };
+        const ready = this.art.loadRoom(room, unit, options).then((build) => {
           if (model.parent !== this.world) return;
           const painted = build();
           painted.position.copy(model.position);
@@ -309,6 +324,7 @@ export class Stage {
           if (current) this.canvas.dataset.painted = id;
           this.invalidate();
         }).catch((error) => console.warn('Room artwork unavailable', id, error));
+        this.roomReady.set(id, ready);
       }
       if (enemy[room.kind] && !cleared && (!g.fighting || current)) {
         const pos = offset(point(room), -2.04, -0.85);
@@ -404,7 +420,7 @@ export class Stage {
     this.canvas.dataset.rooms = Object.keys(g.school).filter((id) => g.known(id)).length;
     this.canvas.dataset.party = this.party.length;
     this.canvas.dataset.enemies = this.actors.length - this.party.length;
-    const moving = !first && !reduced() && (g.travel || action === 'boss');
+    const moving = !first && animate && (g.travel || action === 'boss');
     const route = [];
     let crossings = 0;
     for (const step of g.travel || []) {
@@ -419,6 +435,14 @@ export class Stage {
     const duration = moving ? (crossings ? crossings * 480 : Math.max(360, (g.travel?.length || 1) * 270)) : 0;
     const lag = 105;
     const total = moving ? duration + lag * (this.party.length - 1) : 0;
+    let opening;
+    if (arrival) {
+      // The new room may still be fetching its textures. Start the clock
+      // only when its door is ready, with the party at the old positions.
+      this.party.forEach((body, i) => body.position.copy(origins[i]));
+      await this.roomReady.get(arrival.from);
+      opening = this.openDoor(arrival.id);
+    }
     if (first) this.zoom = 0;
     const overview = action === 'overview' || (first && g.s.knowledge === 'full');
     if (
@@ -453,6 +477,7 @@ export class Stage {
         resolve,
       };
     });
+    if (opening) await opening;
     this.busy = false;
     delete this.canvas.dataset.moving;
   }
@@ -535,6 +560,23 @@ export class Stage {
   }
   paint(now) {
     if (!this.game) return;
+    if (this.swing) {
+      // A first draw can stall while the GPU uploads a new room. Don't
+      // skip the swing or let the party and camera race ahead of it.
+      const swing = this.swing;
+      swing.start ??= now;
+      const stall = Math.max(0, now - (swing.last ?? now) - 80);
+      swing.last = now;
+      swing.start += stall;
+      if (this.walk) this.walk.start += stall;
+      if (this.tween) this.tween.start += stall;
+      const elapsed = now - swing.start;
+      swing.leaf.rotation.y = swing.leaf.userData.openAngle * ease(clamp(elapsed / 430));
+      if (elapsed >= 540) {
+        this.swing = null;
+        swing.resolve();
+      }
+    }
     if (this.tween) {
       const { start, from, target, ms } = this.tween;
       const t = clamp((now - start) / ms);
@@ -546,16 +588,6 @@ export class Stage {
     this.pose.target.y = lens.height;
     this.pose.dist = lens.dist;
     this.pose.pitch = lens.pitch;
-    if (this.swing) {
-      const swing = this.swing;
-      swing.start ??= now;
-      const elapsed = now - swing.start;
-      swing.leaf.rotation.y = swing.leaf.userData.openAngle * ease(clamp(elapsed / 430));
-      if (elapsed >= 540) {
-        this.swing = null;
-        swing.resolve();
-      }
-    }
     if (this.walk) {
       const w = this.walk,
         t = now - w.start;

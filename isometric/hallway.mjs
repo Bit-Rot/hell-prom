@@ -68,7 +68,7 @@ export function doorTarget(room, dir, p) {
 
 // Bake the orthographic drawing onto each patch. Combine surfaces with
 // the same texture so repeated wall bays and bells cost one draw each.
-export function hallwayModel(room, unit, maps, { active, cleared, doors, lost, lockers, backstage, focus }) {
+export function hallwayModel(room, unit, maps, { active, cleared, doors, open = [], lost, lockers, backstage, focus }) {
   const hall = room.id === 'hall';
   const garden = room.id === 'courtyard';
   const W = room.rect[2] * unit,
@@ -234,17 +234,20 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, lost, l
       wallUV[2],
     ]);
   }
-  function doorway(x, dir, shut, backstage = false) {
+  // Wall cutaways must leave the door, its frame and hinge in place.
+  const openings = [];
+  function doorway(x, dir, opened, backstage = false) {
     const west = dir[0] === 'w';
-    if (!backstage && (west ? cutWest(x) : cutNorth(x))) return;
     const { inset, offset, width, height, tower } = doorFrame(room, dir);
     const at = (u, y) => west ? [-X + inset, y, x + offset + u] : [x + u, y, -Z + inset];
     const uv = [[148, 1023], [918, 1468], [918, 172], [148, -273]];
+    // Cut the backing wall under the trim, including both bays if this
+    // opening straddles a seam. The tower has a wider, taller mouth.
+    if (!backstage) openings.push(new T.Vector3(...at(0, tower ? 1.32 : 0.96)));
     if (!tower) {
       const r = width / 2;
-      face('door', [at(-r, 0.004), at(r, 0.004), at(r, height), at(-r, height)], uv, shut ? 1 : 0.42);
+      face('door', [at(-r, 0.004), at(r, 0.004), at(r, height), at(-r, height)], uv);
     }
-    if (!shut) return;
 
     // Pivot a single double-sided quad at the left edge of the planks.
     // The tower already has a frame, so fit just the inner 536 source pixels.
@@ -268,16 +271,16 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, lost, l
     leaf.position.set(...at(hinge, tower ? 0.028 : 0.004));
     leaf.position[west ? 'x' : 'z'] += 0.012;
     leaf.userData.openAngle = (west ? 1 : -1) * Math.PI * 0.55;
+    if (opened) leaf.rotation.y = leaf.userData.openAngle;
     model.add(leaf);
   }
   for (const [dir, exit] of Object.entries(room.exits)) {
     if (!'nw'.includes(dir[0])) continue;
-    const shut = !cleared || doors.some((door) => door.dir === dir);
-    doorway((dir[0] === 'w' ? D : W) * (exit.offset - 0.5), dir, shut);
+    doorway((dir[0] === 'w' ? D : W) * (exit.offset - 0.5), dir, open.includes(dir));
   }
-  if (backstage) doorway(backstage.x, 'n', true, true);
+  if (backstage) doorway(backstage.x, 'n', false, true);
 
-  if (hall && !cutWest(0)) {
+  if (hall) {
     // Fold the left edge at the painted post, clear of both tassels.
     const tx = -X + 0.52, near = 2.13;
     const L = 60, fold = 292, R = 972;
@@ -370,8 +373,16 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, lost, l
       side: 2,
       alphaTest: 0.5,
     });
-    if (material.map) tintCutout(material, name, { boards: name === 'floor' && !hall });
+    if (material.map) tintCutout(material, name, { boards: name === 'floor' && !hall, openings });
     if (!cleared) material.color.multiplyScalar(0.6);
+    if (name === 'tower' && cutWest(0)) {
+      // Its high roof would cover the active room's doors. Keep the
+      // hinged panel solid and fade only the tower around it.
+      material.transparent = true;
+      material.depthWrite = false;
+      material.opacity = 0.18;
+      material.alphaTest *= material.opacity;
+    }
     const mesh = new T.Mesh(geo, material);
     mesh.name = name;
     model.add(mesh);
