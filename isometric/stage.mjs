@@ -48,6 +48,7 @@ export class Stage {
     this.art = art;
     this.canvas = canvas;
     this.overlay = overlay;
+    this.feedback = new Map();
     this.move = move;
     this.inspect = inspect;
     this.audio = new Steps();
@@ -373,7 +374,8 @@ export class Stage {
           prop.position,
           'feature-pin' + (matched ? ' matched' : '') + (passage ? ' threshold' : ''),
           id + '/' + obj.id,
-          obj.name + ' · ' + room.name + (choice ? ' · ' + items[choice].name : ''),
+          obj.name + ' · ' + room.name + (obj.direct ? ' · ' + obj.options[0].label : '') +
+            (choice ? ' · ' + items[choice].name : ''),
           obj.id === 'scoutCache'
             ? '<i>+' + variants[0].effects.scout + '</i>'
             : choice
@@ -486,12 +488,36 @@ export class Stage {
     this.busy = false;
     delete this.canvas.dataset.moving;
   }
+  floatFeature(value, symbol, text, blocked = false) {
+    const mark = this.marks.find(({ el }) => el.dataset.value === value);
+    if (!mark) return;
+    const el = document.createElement('span');
+    el.className = 'feature-reward' + (blocked ? ' blocked' : '');
+    el.setAttribute('role', 'status');
+    el.innerHTML = icon(symbol);
+    el.append(text);
+    // This lives outside the marker layer, which is rebuilt on every action.
+    this.feedback.get(value)?.el.remove();
+    this.feedback.set(value, { el, p: mark.p.clone() });
+    this.overlay.after(el);
+    el.onanimationend = () => {
+      el.remove();
+      if (this.feedback.get(value)?.el === el) this.feedback.delete(value);
+    };
+    this.invalidate();
+  }
   placeMarkers(project) {
     const taken = [];
     const at = (p) => {
       const v = project(p);
       return [((v.x + 1) * innerWidth) / 2, ((1 - v.y) * innerHeight) / 2];
     };
+    for (const { el, p } of this.feedback.values()) {
+      const [x, y] = at(p);
+      const half = el.offsetWidth / 2 + 6;
+      el.style.left = clamp(x, half, innerWidth - half) + 'px';
+      el.style.top = Math.max(86, y - 34) + 'px';
+    }
     const fit = (x, y, w, h) =>
       x > w &&
       y > h &&

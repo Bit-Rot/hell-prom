@@ -62,6 +62,63 @@ function paintedGame(layout) {
   return begin({ layout }, undefined, 0, false, interiorWings);
 }
 
+test('direct props give one reward and never accept a character instead of a tool', () => {
+  for (const [layout, room, feature, item, effects] of [
+    ['west', 'nurse', 'medicine', null, {item:'aid', amount:1}],
+    ['west', 'english', 'journal', null, {item:'brass', amount:1}],
+    ['west', 'security', 'cameras', 'fuse', {adjacent:true}],
+    ['field', 'gym', 'bleachers', 'toolkit', {supplies:4}],
+    ['field', 'pool', 'drain', 'fuse', {shortcut:true}],
+  ]) {
+    const game = begin({ layout, characters: 'traits' }, undefined, 0, false, interiorWings);
+    const prop = g => g.features(room).find(f => f.id === feature);
+    assert.equal(prop(begin({ layout })).options.length, 2, 'the original experiment retains its choices');
+    assert.ok(prop(game).direct);
+    assert.equal(prop(game).options.length, 1);
+    assert.deepEqual(prop(game).options[0].effects, effects);
+    game.w.room = room;
+    game.w.cleared.push(room);
+    game.w.visited.push(room);
+    game.run.hp -= 10;
+    const action = { type: 'interact', room, feature, choice: 0, item };
+    assert.throws(() => game.step({ ...action, choice: 1 }));
+    if (item) {
+      assert.throws(() => game.step(action), /Missing tool/);
+      game.run.inventory[item] = 2;
+      assert.throws(() => game.step({ ...action, item: undefined }), /Missing tool/);
+    }
+    const next = game.step(action);
+    if (item) assert.equal(next.run.inventory[item], 1);
+    if (effects.item) assert.equal(next.run.inventory[effects.item], 1);
+    assert.equal(next.run.hp, game.run.hp);
+    assert.equal(next.run.supplies, effects.supplies ?? 0);
+    if (effects.adjacent) assert.deepEqual(next.w.scouted, game.exits(room).map(d => d.to));
+    if (effects.shortcut) assert.ok(next.exits(room).some(d => d.shortcut === 'drain'));
+    assert.equal(prop(next), undefined);
+    assert.throws(() => next.step(action));
+  }
+});
+
+test('a direct pickup pays for travel once, without a separate move prompt', () => {
+  for (const movement of ['room', 'interior']) {
+    const game = begin({movement}, undefined, 0, false, interiorWings);
+    game.w.cleared.push('nurse');
+    game.w.visited.push('nurse');
+    const feature = game.features('nurse').find(f => f.id === 'medicine');
+    const action = { type:'interact', room:'nurse', feature:'medicine', choice:0 };
+    const {cost} = game.route('nurse', feature.at);
+    game.w.movement = cost - 1;
+    assert.throws(() => game.step(action), /Move closer/);
+    assert.equal(game.w.room, 'lobby');
+    assert.equal(game.run.inventory.aid, undefined);
+    game.w.movement = cost;
+    const next = game.step(action);
+    assert.equal(next.w.movement, 0);
+    assert.equal(next.w.room, 'nurse');
+    assert.equal(next.run.inventory.aid, 1);
+  }
+});
+
 test('painted wings preserve connections, align both sides and put the static boss gate on the north wall', () => {
   for (const layout of Object.keys(wings)) {
     const game = paintedGame(layout);

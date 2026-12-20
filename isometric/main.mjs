@@ -490,11 +490,28 @@ function detail(id) {
         : '')
   );
 }
+function useProp(value, feature, route) {
+  panel.close();
+  const { effects, requirement } = feature.options[0];
+  const item = requirement?.items?.[0];
+  if (item && !game.run.inventory[item]) {
+    stage.floatFeature(value, item, 'Needs ' + items[item].name, true);
+    return;
+  }
+  if (!route || route.cost > game.w.movement) {
+    stage.floatFeature(value, 'steps', 'Move closer', true);
+    return;
+  }
+  const [room, id] = value.split('/');
+  play({ type: 'interact', room, feature: id, choice: 0, item }, effects).catch(error);
+}
+
 function object(value) {
   const [room, id] = value.split('/');
   const f = game.features(room).find((o) => o.id === id);
   if (!game.w.cleared.includes(room)) return detail(room);
   const route = game.route(room, f.at);
+  if (f?.direct) return useProp(value, f, route);
   const move = game.limit && route?.cost;
   const content = move
     ? act(
@@ -581,7 +598,7 @@ async function launch(mode) {
   history.replaceState(null, '', '?resume=1');
   await update('restart');
 }
-async function play(action) {
+async function play(action, reward) {
   if (busy) return;
   stage.audio.unlock();
   const next = game.step(action);
@@ -590,6 +607,16 @@ async function play(action) {
     await save(next);
   } finally {
     busy = false;
+  }
+  if (reward) {
+    // Capture the painted anchor before the resolved object leaves the map.
+    const value = action.room + '/' + action.feature;
+    if (reward.item || reward.supplies) stage.floatFeature(value, reward.item || 'supplies', effect(reward));
+    if (reward.shortcut) stage.floatFeature(value, 'unlock', 'Shortcut open');
+    if (reward.adjacent) {
+      const count = next.w.scouted.length - game.w.scouted.length;
+      stage.floatFeature(value, 'scout', count ? '+' + count + (count === 1 ? ' room' : ' rooms') : 'Area scanned');
+    }
   }
   game = next;
   scouting = false;

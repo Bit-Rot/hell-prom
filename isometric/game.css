@@ -56,6 +56,24 @@ html:not([data-art-pass]) #markers .feature-pin:hover,
 #markers .feature-pin:is(.matched,:focus-visible) {border-color:var(--gold);box-shadow:0 0 14px var(--gold)}
 #markers i {position:absolute;right:-8px;bottom:-5px;background:var(--base);border:1px solid;border-radius:6px;color:var(--gold);font-style:normal;padding:3px}
 #markers i svg {display:block;width:15px;height:15px}
+.feature-reward {
+  position:absolute;z-index:7;pointer-events:none;display:flex;align-items:center;gap:7px;
+  white-space:nowrap;padding:5px 12px 5px 6px;border:2px solid #150e20;border-radius:20px;
+  background:#30182f;color:#fff4da;font-weight:800;box-shadow:0 3px 0 #12091c88;
+  transform:translate(-50%,-100%);animation:feature-gain 1.6s ease-out both;
+}
+.feature-reward svg {width:26px;height:26px;padding:4px;border-radius:50%;background:#9df4cf;color:#251327;stroke-width:2.6}
+.feature-reward.blocked svg {background:#ffae89}
+@keyframes feature-gain {
+  0% {opacity:0;translate:0 8px}
+  14% {opacity:1}
+  38%,70% {opacity:1;translate:0 -12px}
+  100% {opacity:0;translate:0 -27px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .feature-reward {animation-name:feature-fade}
+  @keyframes feature-fade {0%,70% {opacity:1} 100% {opacity:0}}
+}
 #markers .room-tag {font-size:.82rem;color:#fff3d6;padding:4px 8px;background:#151924eb;border-color:#967958}
 .room-tag svg {width:14px;height:14px;color:var(--red)}
 .top,.bottom {position:absolute;left:18px;right:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}

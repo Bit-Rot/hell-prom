@@ -1,4 +1,4 @@
-import { wings } from './content.mjs';
+import { rooms, wings } from './content.mjs';
 
 // The painted experiment has its own footprints. Preserve the room graph,
 // shortcut requirements and room IDs so existing expeditions can resume.
@@ -8,7 +8,6 @@ const west = interiorWings.west.plan;
 west.bell = { rect: [2, -2, 1, 2], exits: { s: { to: 'auditorium', offset: 0.5 } } };
 west.auditorium = {
   rect: [2, 0, 1, 2],
-  backstageAt: [4, 3],
   exits: {
     n: { to: 'bell', offset: 0.5 },
     es: { to: 'library', shortcut: 'backstage', offset: 0.75 },
@@ -38,10 +37,27 @@ for (const room of Object.values(interiorWings.east.plan)) {
 const east = interiorWings.east.plan;
 east.auditorium.exits.e.offset = 0.375;
 east.science.exits.w.offset = 0.75;
-east.auditorium.backstageAt = [4, 1];
 
 // The gym hosts the boss entrance in the Field House.
 const field = interiorWings.field.plan;
 field.bell = { rect: [1, -1, 2, 1], exits: { s: { to: 'gym', offset: 0.5 } } };
 field.gym.exits.n = field.gym.exits.w;
 delete field.gym.exits.w;
+
+// Use one action per direct interaction. Keep the original choices in the
+// procedural experiment, and keep room-entry dialogue independent of props.
+const rewards = { medicine: 'aid', journal: 'brass' };
+const costs = { cameras: 'fuse', drain: 'fuse', bleachers: 'toolkit' };
+for (const [layout, wing] of Object.entries(interiorWings)) {
+  for (const [id, site] of Object.entries(wing.plan)) {
+    site.features = rooms[id].features.map(feature => {
+      const key = feature.id;
+      if (key === 'backstage') return { ...feature, at: layout === 'west' ? [4, 3] : [4, 1] };
+      if (!rewards[key] && !costs[key]) return feature;
+      const options = feature.options.filter(o => rewards[key]
+        ? o.effects.item === rewards[key]
+        : o.requirement?.items?.includes(costs[key]));
+      return { ...feature, options, direct: true };
+    });
+  }
+}

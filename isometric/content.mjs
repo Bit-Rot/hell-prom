@@ -208,6 +208,7 @@ export const paths = {
   scout: "M2 12Q12 -2 22 12Q12 26 2 12ZM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
   supplies: "M3 7h18v13H3zM7 7V4h10v3M3 12h18m-12-2v5m6-5v5",
   steps: "M5 13C1 6 8 0 10 6l-1 7zM6 16l3-1 1 3-3 1zM15 16l-1-6c1-6 8-3 5 6zM15 19l3 1-1 2h-3z",
+  unlock: "M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0m-4 7v3",
   lock: "M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3",
   key: "M12 8a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm-1 3 10 10m-5-5 3-3m0 6 2-2",
   bolt: "M14 2 4 14h7l-1 8 10-13h-7z",

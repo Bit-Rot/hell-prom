@@ -476,7 +476,44 @@ try {
     await door('hall/e');
     await roomScene(scene, 'library', 1, true);
     await button(scene, 'Staff key ×1').waitFor();
+    await door('library/e');
+    await button(scene, 'Resolve fight').click();
+    const journal = scene.locator('.feature-pin.painted[data-value="english/journal"]');
+    await activate(scene, journal);
+    await scene.locator('.feature-reward').filter({hasText:'+1 Brass key'}).waitFor();
+    assert.equal(await scene.locator('#panel[open], #dialogue:visible').count(), 0);
+    await button(scene, 'Brass key ×1').waitFor();
+    await capture(scene, 'journal-reward-' + width);
+    await scene.reload();
+    await scene.locator('canvas[data-painted="english"]').waitFor();
+    assert.equal(await journal.count(), 0);
+    await button(scene, 'Brass key ×1').waitFor();
     await scene.close();
+  }
+
+  // The field route can reach the pump with or without a fuse.
+  for (const supplied of [false, true]) {
+    const pump = await newPage(1280,720);
+    await pump.goto(base + 'isometric-art-1.html?play=1&layout=field' +
+      (supplied ? '&equipment=purchase&loadout=fuse' : ''));
+    for (const id of ['lobby/n','hall/w']) await pump.locator('.map-door[data-value="' + id + '"]').click();
+    await roomScene(pump, 'pool', 1, true);
+    const valve = pump.locator('.feature-pin.painted[data-value="pool/drain"]');
+    const before = await read(pump, artRunKey);
+    await valve.click();
+    await pump.locator('.feature-reward').filter({hasText:supplied ? 'Shortcut open' : 'Needs Fuse'}).waitFor();
+    assert.equal(await pump.locator('#panel[open]').count(), 0);
+    if (supplied) {
+      const {run} = JSON.parse(await read(pump, artRunKey));
+      assert.equal(run.inventory.fuse, 0);
+      assert.ok(run.wing.unlocked.includes('drain'));
+      await pump.locator('.map-door[data-value="pool/w"]').waitFor();
+      assert.equal(await valve.count(), 0);
+    } else {
+      assert.equal(await read(pump, artRunKey), before);
+      assert.ok(await valve.isVisible());
+    }
+    await pump.close();
   }
 
   const gateway = await newPage(1280,720);

@@ -116,10 +116,7 @@ export class Expedition {
       const spec = rooms[id];
       const seed = roll([this.s.seed, run.act, this.w.layout, id].join('/'));
       const kind = Array.isArray(spec.entrance) ? spec.entrance[seed % spec.entrance.length] : spec.entrance;
-      const objects = spec.features.map(obj => {
-        if (obj.id !== 'backstage' || !site.backstageAt) return obj;
-        return { ...obj, at: site.backstageAt };
-      });
+      const objects = [...(site.features ?? spec.features)];
       if (
         run.curses.includes('lockdown') &&
         !['lobby', 'bell'].includes(id) &&
@@ -459,7 +456,11 @@ export class Expedition {
         check(w.cleared.includes(id));
         const f = this.features(id).find((o) => o.id === a.feature);
         check(f);
-        if (id !== w.room) {
+        if (f.direct && this.limit) {
+          // Pay for reaching the prop and using it in the same saved step.
+          const route = this.route(id, f.at);
+          if (route?.cost !== 0) this.walk(route);
+        } else if (id !== w.room) {
           check(!this.limit);
           this.walk(this.route(id));
         }
