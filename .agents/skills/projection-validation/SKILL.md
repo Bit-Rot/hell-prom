@@ -12,6 +12,12 @@ description: Test projected 3D art for UV holes, stretching, clipping, alpha sea
 5. Use wireframe, texture and overlay views. Check feet against terrain, anchors against props, and the party in front of and behind objects. A numerically valid quad can still truncate its art, hover, or intersect another surface.
 6. Report visible triangles, draw calls, image dimensions and transfer size separately. Compare the inspector and runtime using the same view. Record the smallest verified correction and rerun it on another part.
 
+## Check exposed edges
+
+Use `checkGutter([width,height], [left,top,right,bottom], alpha, padding, threshold)` from the same module for standalone cutouts. The rectangle uses exclusive right and bottom edges. Every pixel in the requested border must fall below the threshold. Exclude edges intended to tile or join another surface.
+
+Inspect irregular layers alone before recombining them. Test the union of the decoded alpha masks over the usable area, and sample each support separately. A covered center can hide an unsupported corner. Derive attachment points from the painted contour and recheck them after registering new art.
+
 ## Triage
 
 - A hole under a removed layer calls for complete new surface art.

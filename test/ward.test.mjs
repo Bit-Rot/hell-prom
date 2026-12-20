@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { box, panel, stats } from '../.agents/skills/primitive-design/scripts/primitives.mjs';
 import { sheet, project } from '../.agents/skills/projection-artwork/scripts/guides.mjs';
 import { bake } from '../.agents/skills/texture-projection/scripts/project.mjs';
-import { inspect } from '../.agents/skills/projection-validation/scripts/check.mjs';
+import { checkGutter, inspect } from '../.agents/skills/projection-validation/scripts/check.mjs';
 import { inventory } from '../.agents/skills/scene-decomposition/scripts/inventory.mjs';
 import { parts, placements } from '../isometric/ward-data.mjs';
 import { wardModel } from '../isometric/ward.mjs';
@@ -54,6 +54,29 @@ test('the exterior override is limited to the West Wing and preserves feature an
     ['e', 's']
   );
   assert.deepEqual(g.features('nurse').find((f) => f.id === 'medicine').at, [3, 1]);
+});
+
+test('cutouts have transparent gutters on every side, including the atlas interior', () => {
+  const check = (x, y) =>
+    checkGutter(
+      [32, 32],
+      [4, 4, 28, 28],
+      (u, v) => Number(Math.floor(u * 32) === x && Math.floor(v * 32) === y),
+      3
+    );
+  check(7, 7);
+  check(28, 12);
+  for (const point of [
+    [6, 15],
+    [12, 4],
+    [25, 9],
+    [17, 27],
+  ])
+    assert.throws(() => check(...point), /gutter/);
+  assert.throws(() => checkGutter([12, 9], [3, 0, 13, 4], () => 0), /bounds/);
+  const terrain = parts.filter((p) => p.group === 'Terrain');
+  for (const p of terrain) assert.equal(p.index.length, 6, p.name);
+  assert.ok(terrain.filter((p) => p.map === 'drops').length >= 2);
 });
 
 test('the shallows cover the full party formation even along the irregular bank', () => {

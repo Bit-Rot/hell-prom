@@ -13,6 +13,7 @@ Start with the cheapest candidate for each independently drawn layer. Inspect ag
 | Flat bars with air between them | One cutout plane per depth | Hide each plane. The underlying solids must remain complete. |
 | A top surface and two visible walls | Open box, three quads | Verify that the camera never sees a missing back, especially while panning. |
 | A fabric fold or raised lid | Folded strip or shallow wedge | Run the camera across the seam. |
+| Irregular horizontal surface with shallow thickness | A cutout top and a side following the same alpha contour | Compare the inner and outer edges at the lowest pitch. Include the cost of shader sampling if using a depth pass. |
 | A broad bend or irregular drop | A few hand-placed faces along the bend | Compare against the flat version and remove faces that make no difference. |
 
 Keep branches, ties and leaves at their attachment depths. Set roots along the ground. For a cutout plane, allow space beyond the painted bounds for rounded tips. An image rectangle that fits an upright icon may clip the corners of a sloping plane.

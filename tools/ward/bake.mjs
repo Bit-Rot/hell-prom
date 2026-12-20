@@ -5,12 +5,13 @@ import './guides.mjs';
 import { panel } from '../../.agents/skills/primitive-design/scripts/primitives.mjs';
 import { bake, boxPins } from '../../.agents/skills/texture-projection/scripts/project.mjs';
 import { inventory } from '../../.agents/skills/scene-decomposition/scripts/inventory.mjs';
-import { inspect } from '../../.agents/skills/projection-validation/scripts/check.mjs';
+import { checkGutter, inspect } from '../../.agents/skills/projection-validation/scripts/check.mjs';
 
 const parts = [],
   placements = [],
   origin = [0, 0, 0];
-const place = (id, group, at = origin, scale = 1, swap = false) => placements.push({ id, group, at, scale, swap });
+const place = (id, group, at = origin, scale = 1, swap = false) =>
+  placements.push({ id, group, at, scale, swap });
 const sizes = {
   linen: [1415, 1112],
   fittings: [1506, 1044],
@@ -20,9 +21,10 @@ const sizes = {
   bark: [1402, 1122],
   sprigs: [1399, 1124],
   roots: [1659, 948],
-  shore: [1774, 887],
+  salt: [1774, 887],
+  drops: [2017, 780],
   rim: [1564, 1006],
-  water: [1774, 887],
+  marsh: [1774, 887],
 };
 const guides = Object.fromEntries(
   ['linen', 'supplies'].map((k) => [k, JSON.parse(readFileSync('out/playtest/ward/' + k + '.json'))])
@@ -142,9 +144,13 @@ for (const [key, label, x, h, pins] of [
 }
 for (const side of [-1, 1]) {
   const rail = side === 1 ? [52, 66, 1453, 120] : [52, 198, 1453, 253];
-  add('Bed', side === 1 ? 'Near rail' : 'Far rail', 'fittings', move(panel(3.1, 0.119), 0, 0.343, side * 0.849), [
-    rect(rail),
-  ]);
+  add(
+    'Bed',
+    side === 1 ? 'Near rail' : 'Far rail',
+    'fittings',
+    move(panel(3.1, 0.119), 0, 0.343, side * 0.849),
+    [rect(rail)]
+  );
 }
 prop(
   'Cabinet',
@@ -213,11 +219,11 @@ prop(
   ],
   false
 );
-place('South bed', 'Bed', [-1.56, 0.044, 5.83]);
+place('South bed', 'Bed', [-1.42, 0.044, 6.19]);
 place('North bed', 'Bed', [-1.71, 0.06, -3.63]);
 place('Medicine', 'Cabinet', [-0.92, 0.059, -5.37]);
-place('East exit', 'Stairs', [4.15, 0, 0]);
-place('South exit', 'Stairs', [0, 0, 9.92], 1, true);
+place('East exit', 'Stairs', [4.29, 0.092, 0]);
+place('South exit', 'Stairs', [0, 0.092, 10.06], 1, true);
 
 // The local horizontal axis runs across the screen. Depth is positive toward the camera.
 function local(u, y, d = 0) {
@@ -259,7 +265,9 @@ for (let i = 1; i < rows.length; i++) {
     b = row(rows[i]);
   for (let j = 0; j < 2; j++) {
     const q = [a[j], a[j + 1], b[j + 1], b[j]];
-    barkFaces.push(q.map(([u, v, d]) => local((u - 648) * 0.0053, (1006 - v) * 0.00649 + d * Math.SQRT1_2, d)));
+    barkFaces.push(
+      q.map(([u, v, d]) => local((u - 648) * 0.0053, (1006 - v) * 0.00649 + d * Math.SQRT1_2, d))
+    );
     barkUV.push(q.map(([u, v]) => [u, v]));
   }
 }
@@ -268,7 +276,14 @@ add(
   'Tree',
   'Roots',
   'roots',
-  [[local(-2.56, 0.028, -1.61), local(2.56, 0.028, -1.61), local(2.56, 0.028, 1.61), local(-2.56, 0.028, 1.61)]],
+  [
+    [
+      local(-2.56, 0.028, -1.61),
+      local(2.56, 0.028, -1.61),
+      local(2.56, 0.028, 1.61),
+      local(-2.56, 0.028, 1.61),
+    ],
+  ],
   [rect([0, 0, 1659, 948])]
 );
 card('Tree', 'High crown', 'leaves', [4, 0, 1366, 476], 0.44, 4.89, 7.9, 2.0, -0.51, 0.72);
@@ -290,11 +305,11 @@ for (const [i, [x, z, k]] of [
   [-3.08, 8.63, 0.97],
   [-3.28, 4.44, 0.9],
   [-2.54, 0.6, 0.68],
-  [-3.24, -2.33, 0.8],
-  [-3.21, -5.82, 1.03],
+  [-3.32, -1.65, 0.8],
+  [-2.37, -5.36, 1.03],
   [-2.6, -8.76, 0.82],
   [3, -8.16, 0.76],
-  [3.17, -4.79, 0.6],
+  [3.39, -4.79, 0.6],
   [3.28, -1.71, 0.85],
   [3.42, 3.75, 0.69],
   [2.8, 8.66, 0.85],
@@ -308,175 +323,124 @@ for (const [i, [x, z, s]] of [
   [-0.03, -4.65, 0.69],
   [3.3, 8.16, 1.12],
   [3.48, 7.81, 0.55],
-  [-3.48, -5.02, 0.99],
+  [-2.64, -4.74, 0.99],
   [1.6, 9.36, 0.95],
-  [3.18, -5.31, 0.86],
-  [-2.35, -0.45, 0.67],
+  [3.42, -5.31, 0.86],
+  [-2.24, 0.12, 0.67],
   [-3, 8, 1.08],
   [-2.67, 7.89, 0.56],
 ].entries())
   place('Stone ' + (i + 1), 'Rock', [x, 0.035, z], s);
 
-// Vertical orthographic ground guide. Coordinates here are in its 600 x 300 proof.
-const bank = (u, v, y = 0.036) => [(v - 148) / 28, y, (300 - u) / 27.5];
-add(
-  'Terrain',
-  'Salt bank',
-  'shore',
-  [[bank(0, 0), bank(600, 0), bank(600, 300), bank(0, 300)]],
-  [rect([0, 0, ...sizes.shore])]
-);
-// Keep the playable rectangle under the irregular banks without covering the gaps.
-const waterRows = [
-  [34, 68, 238],
-  [48, 54, 254],
-  [126, 38, 255],
-  [214, 49, 256],
-  [283, 41, 258],
-  [363, 53, 254],
-  [428, 52, 255],
-  [515, 48, 254],
-  [556, 55, 254],
-  [564, 102, 196],
-];
-const surface = [],
-  waterUV = [];
-for (let i = 1; i < waterRows.length; i++) {
-  const [a, b, c] = waterRows[i - 1],
-    [d, e, f] = waterRows[i];
-  const q = [
-    [a, b],
-    [d, e],
-    [d, f],
-    [a, c],
-  ];
-  surface.push(q.map(([u, v]) => bank(u, v, -0.022)));
-  waterUV.push(q.map(([u, v]) => [(u * 1774) / 600, (v * 887) / 300]));
+// The two painted planes have independent transparent contours. Top views
+// use u = -Z and v = +X. Screen-space corners never define an exposed edge.
+const ground = { salt: [11.12, 22.35, 0, 0.036], marsh: [10.45, 21.5, -0.33, -0.134] };
+function world(map, u, v) {
+  const [w, d, x, y] = ground[map];
+  return [x + (v - 0.5) * w, y, (0.5 - u) * d];
 }
-add('Terrain', 'Shallows', 'water', surface, waterUV, true);
-const front = [
-  [52, 119],
-  [30, 152],
-  [46, 194],
-  [24, 229],
-  [39, 253],
-  [83, 245],
-  [152, 261],
-  [187, 245],
-  [279, 265],
-  [350, 235],
-  [426, 254],
-  [562, 251],
-  [551, 207],
-  [507, 212],
-  [471, 229],
-  [382, 206],
-  [335, 177],
-  [367, 117],
-  [437, 120],
-  [498, 142],
-  [510, 111],
-  [556, 103],
-  [576, 83],
-];
-function edge(name, line, top, bottom, texture) {
-  const walls = [],
-    uv = [];
-  const lengths = line.slice(1).map(([x, y], i) => Math.hypot(x - line[i][0], y - line[i][1]));
-  const total = lengths.reduce((n, x) => n + x, 0);
-  let offset = 0;
-  for (const [i, len] of lengths.entries()) {
-    const [x, z] = line[i],
-      [a, b] = line[i + 1];
-    walls.push([bank(x, z, top), bank(a, b, top), bank(a, b, bottom), bank(x, z, bottom)]);
-    const [u, v, r, t] = texture,
-      at = (distance) => u + ((r - u) * distance) / total;
-    uv.push(rect([at(offset), v, at(offset + len), t]));
-    offset += len;
+const masks = { salt: alpha('salt'), marsh: alpha('marsh') };
+function covered(map, x, z) {
+  const [w, d, dx] = ground[map];
+  const u = 0.5 - z / d,
+    v = 0.5 + (x - dx) / w;
+  return u >= 0 && u < 1 && v >= 0 && v < 1 && masks[map](u, v) >= 0.38;
+}
+for (const [map, name] of [
+  ['marsh', 'Shallows'],
+  ['salt', 'Salt bank'],
+]) {
+  checkGutter(sizes[map], [0, 0, ...sizes[map]], masks[map], 8);
+  const plane = rect([0, 0, 1, 1]).map(([u, v]) => world(map, u, v));
+  add('Terrain', name, map, [plane], [rect([0, 0, ...sizes[map]])]);
+  if (map === 'salt') {
+    // A separate rim pass follows this exact alpha contour down the side.
+    // Extend the card so the silhouette still fits at the lowest pitch.
+    const reach = 1.22;
+    const outer = plane.map(([x, y, z]) => [x * reach, y, z * reach]);
+    add('Terrain', 'Eroded rim', 'rim', [outer], [rect([0, 0, ...sizes.rim])]);
   }
-  add('Terrain', name, 'rim', walls, uv);
 }
-for (const [i, start] of [0, 4, 7, 9, 11, 14, 17, 19].entries()) {
-  const end = [4, 7, 9, 11, 14, 17, 19, 22][i];
-  edge('Bank edge ' + (i + 1), front.slice(start, end + 1), 0.033, -0.39, [69, 94, 1494, 354]);
-}
-edge(
-  'East spill',
-  [
-    [351, 255],
-    [426, 256],
-    [536, 255],
-  ],
-  -0.03,
-  -1.16,
-  [76, 521, 1489, 939]
-);
-edge(
-  'West spill',
-  [
-    [48, 255],
-    [83, 255],
-    [152, 262],
-  ],
-  -0.035,
-  -0.92,
-  [76, 521, 1489, 939]
-);
-edge(
-  'Back spill',
-  [
-    [555, 209],
-    [565, 183],
-    [568, 111],
-  ],
-  -0.024,
-  -0.9,
-  [76, 521, 1489, 939]
-);
-place('Island', 'Terrain');
-
-// Raised salt shelves give the furniture and reeds a contact surface in the shallows.
-function shelf(name, x, z, w, d, y) {
-  // Use the two clean overhead island drawings. Their perimeter points also
-  // locate the edge strips so a small shelf does not show a floating rim.
-  const large = name === 'Hospital shelf';
-  const pins = large
-    ? [
-        [93, 435],
-        [622, 395],
-        [716, 513],
-        [655, 836],
-        [127, 890],
-        [42, 721],
-      ]
-    : [
-        [940, 407],
-        [1221, 333],
-        [1419, 462],
-        [1461, 659],
-        [1317, 892],
-        [981, 920],
-        [833, 708],
-      ];
-  const [cx, cy, r] = large ? [379, 632, 343] : [1149, 624, 325];
-  const edgePts = pins.map(([a, b]) => [(a - cx) / r, (b - cy) / r]);
-  const top = edgePts.map(([u, v]) => [x + w * u, y, z + d * v]);
-  const bottom = top.map(([u, , v]) => [u, -0.117, v]);
-  add('Terrain', name, 'fittings', [top], [pins], true);
-  const sides = top.slice(1, -1).map((p, i) => [p, top[i + 2], bottom[i + 2], bottom[i + 1]]);
-  add(
-    'Terrain',
-    name + ' rim',
-    'rim',
-    sides,
-    sides.map((_, i) => rect([98 + i * 106, 95, 204 + i * 106, 319]))
+// The rear posts stand on an overlapping outcrop. Keep its entire painted
+// perimeter in the receiver, including the part hidden below the bank.
+const ledge = [704, 182, 918, 310];
+const shelfX = -2.86,
+  shelfZ = -3.78,
+  shelfW = 2.68,
+  shelfD = 3.82;
+const shelf = rect([0, 0, 1, 1]).map(([u, v]) => [
+  shelfX + (v - 0.5) * shelfW,
+  0.026,
+  shelfZ + (0.5 - u) * shelfD,
+]);
+checkGutter(sizes.salt, ledge, masks.salt, 4);
+add('Terrain', 'Bed outcrop', 'salt', [shelf], [rect(ledge)]);
+function supported(x, z) {
+  if (covered('salt', x, z)) return true;
+  const u = 0.5 - (z - shelfZ) / shelfD,
+    v = 0.5 + (x - shelfX) / shelfW;
+  const [l, t, r, b] = ledge;
+  return (
+    u > 0 &&
+    u < 1 &&
+    v > 0 &&
+    v < 1 &&
+    masks.salt((l + (r - l) * u) / sizes.salt[0], (t + (b - t) * v) / sizes.salt[1]) >= 0.38
   );
 }
-shelf('Hospital shelf', -1.52, -4.01, 2.37, 2.32, 0.054);
-shelf('Root shelf', 0.32, -8.56, 1.89, 1.22, 0.042);
-shelf('West islet', -3.15, 4.05, 0.76, 0.97, 0.026);
-shelf('Middle islet', -2.68, 0.66, 0.68, 0.69, 0.024);
-shelf('Rush islet', -3.19, -2.41, 0.55, 0.61, 0.028);
+for (const {
+  id,
+  group,
+  swap,
+  at: [x, , z],
+} of placements) {
+  const contacts =
+    group === 'Bed'
+      ? [
+          [-1.554, -0.88],
+          [-1.554, 0.88],
+          [1.554, -0.88],
+          [1.554, 0.88],
+        ]
+      : group === 'Stairs'
+        ? [[-0.25, 0]]
+        : [[0, 0]];
+  for (const [a, b] of contacts) {
+    if (!supported(x + (swap ? b : a), z + (swap ? a : b)))
+      throw Error('Unsupported ' + id + ' at ' + [a, b]);
+  }
+}
+// Mesh bounds by themselves cannot detect a walkable point over an alpha hole.
+for (let i = 0; i <= 180; i++)
+  for (let j = 0; j <= 360; j++) {
+    const x = -3.15 + (6.87 * i) / 180,
+      z = -9 + j / 20;
+    if (!covered('salt', x, z) && !covered('marsh', x, z)) throw Error('Missing ground at ' + [x, z]);
+  }
+
+// Find the shoreline in the source image instead of hand-placing a straight
+// strip over it. Each little spill is a separate complete drawing.
+const spills = [
+  [40, 33, 590, 710],
+  [690, 57, 1255, 752],
+  [1326, 67, 1976, 718],
+];
+for (const box of spills) checkGutter(sizes.drops, box, alpha('drops'), 16);
+function spill(name, alongX, location, variant, width, height) {
+  const at = (q) => (alongX ? [q, location] : [location, q]);
+  let edge = alongX ? 5.55 : 11.17;
+  while (edge > 0 && !covered('salt', ...at(edge))) edge -= 0.008;
+  if (edge < 3) throw Error('No shore at ' + location);
+  const [x, z] = at(edge + 0.055);
+  const card = panel(width, height, 'diagonal');
+  add('Terrain', name, 'drops', move(card, x, 0.065 - height, z), [rect(spills[variant])]);
+}
+spill('South spill', false, 1.3, 0, 0.77, 1.25);
+spill('Near spill', true, 7.74, 2, 0.47, 0.83);
+spill('West spill', true, 4.76, 1, 0.93, 1.52);
+spill('East spill', true, -1.87, 0, 0.58, 1.09);
+spill('North spill', true, -7.07, 2, 0.65, 1.29);
+place('Island', 'Terrain');
 
 const summary = inventory(parts, placements);
 const triangles = placements.reduce(

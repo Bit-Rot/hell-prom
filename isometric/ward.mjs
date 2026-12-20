@@ -32,6 +32,74 @@ export async function wardTextures() {
   );
 }
 
+// Trace a short vertical extrusion of the actual painted alpha boundary.
+// This uses the same salt mask for the top, inner coves and detached islets.
+// The side art is sampled in elevation, never stretched down from the top.
+function erodedRim(material, salt, width, length, reach) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.bankMask = { value: salt };
+    shader.uniforms.uvPerUnit = { value: [1 / length, 1 / width] };
+    shader.uniforms.reach = { value: reach };
+    shader.vertexShader =
+      'varying vec3 shoreWorld;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nshoreWorld = (modelMatrix * vec4(transformed,1.)).xyz;'
+      );
+    shader.fragmentShader =
+      `
+      uniform mat4 projectionMatrix;
+      uniform sampler2D bankMask;
+      uniform vec2 uvPerUnit;
+      uniform float reach;
+      varying vec3 shoreWorld;
+    ` +
+      shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `
+      vec2 bankUV = (vMapUv-.5) * reach + .5;
+      vec2 dx = dFdx(bankUV), dy = dFdy(bankUV);
+      if (textureGrad(bankMask,bankUV,dx,dy).a >= .38) discard;
+      // A ray through the top plane advances toward the back as it descends.
+      vec3 eye = projectionMatrix[3][3] > .5
+        ? vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2])
+        : cameraPosition - shoreWorld;
+      float thickness = .43;
+      vec3 ray = eye * (thickness / max(.01, eye.y));
+      vec2 delta = vec2(ray.z,-ray.x)*uvPerUnit;
+      // Skip overscan pixels whose entire ray lies outside the source image.
+      if(any(lessThan(max(bankUV, bankUV+delta),vec2(0.))) ||
+         any(greaterThan(min(bankUV, bankUV+delta),vec2(1.))))discard;
+      float t = 0.;
+      const int steps = 16;
+      for (int i=1;i<=steps;i++) {
+        float offset = float(i)/float(steps);
+        if(textureGrad(bankMask,bankUV+delta*offset,dx,dy).a >= .38) {
+          t=offset;
+          break;
+        }
+      }
+      if(t==0.)discard;
+      float stepSize=1./float(steps);
+      for (int j=0;j<4;j++){
+        stepSize*=.5;
+        if(textureGrad(bankMask,bankUV+delta*(t-stepSize),dx,dy).a >= .38)t-=stepSize;
+      }
+      vec2 contact = (bankUV+delta*t-.5)/uvPerUnit;
+      float along = (contact.x+contact.y)*.5;
+      float height = .89 + .07*sin(3.1*along) + .04*sin(12.*along);
+      float h = t/height;
+      if(h>1.)discard;
+      vec2 stoneUV=vec2(.05+.9*abs(fract(along*.135)*2.-1.),.133+.208*h);
+      vec3 stone=textureLod(map,stoneUV,1.).rgb;
+      diffuseColor.rgb *= stone * (.91-.5*smoothstep(.78,1.,h)) * (.42+.58*smoothstep(.0,.09,h));
+      vec4 clip = projectionMatrix * viewMatrix * vec4(shoreWorld-ray*t,1.);
+      gl_FragDepth = .5*(clip.z/clip.w)+.5;
+    `
+      );
+  };
+}
+
 const shadows = {
   Bed: [1.67, 0.97],
   Cabinet: [0.79, 0.69],
@@ -112,7 +180,12 @@ export function wardModel(textures, { inspect = false, cleared = true, features 
     );
     // The flat shadow polygons only need one draw, even on mirrored placements.
     if (!map) material.forceSinglePass = true;
-    if (map === 'water') material.color.multiplyScalar(2.3);
+    if (map === 'rim') {
+      const salt = parts.find((p) => p.name === 'Salt bank').position;
+      const width = Math.abs(salt[6] - salt[0]),
+        length = Math.abs(salt[5] - salt[2]);
+      erodedRim(material, textures.get('salt'), width, length, Math.abs(position[6] - position[0]) / width);
+    }
     if (!cleared) material.color.multiplyScalar(0.62);
     const mesh = new T.Mesh(geo, material);
     mesh.name = key ?? 'Shadows';

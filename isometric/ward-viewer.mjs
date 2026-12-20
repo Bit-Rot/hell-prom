@@ -37,7 +37,14 @@ function draw() {
   camera.lookAt(center);
   camera.updateProjectionMatrix();
   if (orthographic()) {
-    camera.projectionMatrix.makeOrthographic(-half * camera.aspect, half * camera.aspect, half, -half, 0.05, 1000);
+    camera.projectionMatrix.makeOrthographic(
+      -half * camera.aspect,
+      half * camera.aspect,
+      half,
+      -half,
+      0.05,
+      1000
+    );
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   }
   $('pose').textContent = orthographic() ? 'Orthographic' : '34° FOV · ' + distance.toFixed(1) + ' units';
@@ -57,9 +64,13 @@ function draw() {
 function frame() {
   const points = [];
   const axes = [right, up(), toward()];
-  for (const { on, surface } of entries)
+  // The side shader needs an oversized receiver at grazing angles. Frame the
+  // painted bank in texture mode and the full receiver when inspecting wires.
+  const bank = entries.find((e) => e.label === 'Salt bank');
+  for (const { on, surface, label } of entries)
     if (on) {
-      const pos = surface.geometry.attributes.position;
+      const receiver = mode === 'art' && label === 'Eroded rim' ? bank.surface : surface;
+      const pos = receiver.geometry.attributes.position;
       for (let i = 0; i < pos.count; i++) {
         const v = new T.Vector3().fromBufferAttribute(pos, i);
         points.push(axes.map((axis) => v.dot(axis)));
@@ -199,7 +210,8 @@ function controls() {
     child.className = 'sub';
     child.hidden = true;
     row($('tree'), name, items, child);
-    for (const e of items) row(child, items[0].id === items.at(-1).id ? e.label : e.id + ' · ' + e.label, [e]);
+    for (const e of items)
+      row(child, items[0].id === items.at(-1).id ? e.label : e.id + ' · ' + e.label, [e]);
   }
   $('reset').onclick = () => {
     for (const e of entries) e.on = true;
@@ -221,7 +233,7 @@ function controls() {
   for (const b of $('style').children)
     b.onclick = () => {
       mode = b.dataset.mode;
-      draw();
+      fitted ? frame() : draw();
     };
   for (const b of $('angles').children) b.onclick = () => gameAngle(Number(b.dataset.lens));
   canvas.onwheel = (e) => {

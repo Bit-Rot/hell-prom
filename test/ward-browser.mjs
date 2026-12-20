@@ -14,6 +14,10 @@ try {
   await mkdir(dir, { recursive: true });
   const page = await browser.newPage({ viewport: { width: 1360, height: 850 }, reducedMotion: 'reduce' });
   page.setDefaultTimeout(10000);
+  page.on('console', (message) => {
+    if (message.type() === 'error' && /WebGLProgram|Shader Error/i.test(message.text()))
+      errors.push(message.text());
+  });
   page.on('pageerror', (e) => {
     console.log(e.message);
     errors.push(e.message);
@@ -58,6 +62,33 @@ try {
   console.log('Batched room', stats);
   await button('Both').click();
   await shot('overlay');
+  await button('Texture').click();
+  await button('Solo Island').click();
+  await button('Parts of Island').click();
+  await shot('island');
+  await page.locator('#pitch').fill('23');
+  await shot('low-island');
+  await page.selectOption('#camera', { label: 'Orthographic' });
+  await page.locator('#pitch').fill('55');
+  const layer = (name) => page.getByLabel(name, { exact: true });
+  await layer('Shallows').uncheck();
+  await shot('salt-bank');
+  await button('Solo Island').click();
+  for (const label of [
+    'Salt bank',
+    'Eroded rim',
+    'Bed outcrop',
+    'South spill',
+    'Near spill',
+    'West spill',
+    'East spill',
+    'North spill',
+  ])
+    await layer(label).uncheck();
+  assert.equal(Number(await page.locator('#count').textContent()), 2);
+  await shot('shallows-only');
+  await page.locator('#pitch').fill('35.26');
+  await page.selectOption('#camera', { label: 'Perspective' });
   await button('Solo South bed').click();
   await button('Parts of South bed').click();
   await button('Wireframe').click();
