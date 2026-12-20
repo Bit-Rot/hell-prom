@@ -568,6 +568,10 @@ async function update(action) {
   try {
     await stage.present(game, { scouting, highlight, action });
     drawHUD();
+  } catch (err) {
+    if (!art || !(err instanceof art.RoomLoadError)) throw err;
+    show('Room artwork unavailable', '<p>Your progress is saved.</p>' + btn('Retry', 'retry-art', '', 'primary'), false);
+    return;
   } finally {
     busy = false;
     main.inert = false;
@@ -629,6 +633,19 @@ function showReward(action, reward, next) {
 
 async function play(action, reward) {
   if (busy) return;
+  const boss = action.type === 'boss' ||
+    (action.type === 'enter' && game.doors.some(d => d.id === action.door && d.to === 'bell'));
+  if (art && boss) {
+    show('Boss encounter',
+      '<p>Something wicked stirs behind this door - are you sure you wish to enter?</p>' +
+      '<div class="row">' + btn('Cancel', 'close') +
+      btn(icon('crown') + 'Enter', 'confirm-boss', JSON.stringify(action), 'primary') + '</div>');
+    return;
+  }
+  return commitPlay(action, reward);
+}
+
+async function commitPlay(action, reward) {
   stage.audio.unlock();
   const next = game.step(action);
   busy = true;
@@ -687,6 +704,12 @@ document.addEventListener('click', async (e) => {
         settings = structuredClone(game.s);
         bonus = game.run.startingScoutingBonus;
         prepare();
+        break;
+      case 'retry-art':
+        await update('restart');
+        break;
+      case 'confirm-boss':
+        await commitPlay(JSON.parse(value));
         break;
       case 'act':
         await play(JSON.parse(value));

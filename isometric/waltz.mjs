@@ -86,25 +86,3 @@ export function tintCutout(material, name, { boards = false, back, openings = []
     );
   };
 }
-
-// Keep procedural neighbors and the loading fallback in the same range.
-// These meshes have vertex colors and receive the scene's warm lighting.
-const shadow = new T.Color(0x150e1c);
-const plum = new T.Color(0x522546);
-const berry = new T.Color(0x752442);
-const blush = new T.Color(0xd97a92);
-export function tintShell(mesh) {
-  const colors = mesh.geometry.attributes.color;
-  const c = new T.Color();
-  for (let i = 0; i < colors.count; i++) {
-    c.fromBufferAttribute(colors, i);
-    const light = 0.3 * c.r + 0.55 * c.g + 0.15 * c.b;
-    // Cooler materials lean plum and warmer ones lean berry. Preserve
-    // differences between rooms and keep bright trim distinct from walls.
-    const warmth = Math.max(0, Math.min(1, 0.4 + c.r - c.b));
-    c.lerpColors(plum, berry, warmth);
-    c.lerp(shadow, Math.max(0, 1 - light / 0.54));
-    if (light > 0.54) c.lerp(blush, (light - 0.54) / 0.46);
-    colors.setXYZ(i, c.r, c.g, c.b);
-  }
-}

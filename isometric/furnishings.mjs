@@ -72,12 +72,12 @@ export function furnishingPlan(room, unit, features) {
     case 'auditorium': {
       const auditorium = room.id === 'auditorium';
       const width = auditorium ? 7.65 : 6;
-      put('stage-riser', 0, -Z + 1.61, [width / 3.47, 0.64, 1.04]);
-      for (const s of [-1, 1]) put('velvet-curtain', s * (width / 2 - 0.53), -Z + 0.89, auditorium ? 1.08 : 1.67, '', 0.56, s < 0);
+      if (!auditorium) put('stage-riser', 0, -Z + 1.61, [width / 3.47, 0.64, 1.04]);
+      for (const s of [-1, 1]) put('velvet-curtain', s * (width / 2 - 0.53), -Z + 0.89, auditorium ? 1.08 : 1.67, '', auditorium ? 0 : 0.56, s < 0);
       if (auditorium) {
         const passage = Object.values(room.exits).find(exit => exit.shortcut === 'backstage');
         if (has('backstage')) plan.backstage = { x: X - 0.01, z: (passage.offset - 0.5) * Z * 2 };
-        if (has('case')) put('equipment-case', -2.72, -Z + 2.05, 1.16, 'case', 0.8);
+        if (has('case')) put('equipment-case', -2.72, -Z + 2.05, 1.16, 'case');
       }
       break;
     }

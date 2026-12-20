@@ -248,7 +248,7 @@ export class Stage {
   }
   async openDoor(id) {
     const leaf = this.world.getObjectByName(id);
-    if (!leaf) return; // The procedural fallback has no separate panels.
+    if (!leaf) return;
     leaf.rotation.y = 0;
     this.canvas.dataset.opening = id;
     await new Promise((resolve) => {
@@ -264,9 +264,7 @@ export class Stage {
     const crossing = this.art && action === 'enter' && animate && game.travel.at(-1)?.exit;
     let arrival;
     if (crossing && crossing.to !== 'bell') {
-      this.busy = true;
       if ('nw'.includes(crossing.dir[0])) {
-        await this.roomReady.get(crossing.from);
         await this.openDoor(crossing.id);
       } else {
         arrival = game.exits(crossing.to).find(d => d.to === crossing.from);
@@ -275,6 +273,32 @@ export class Stage {
     const prev = this.game;
     const origins = this.party?.map((b) => b.position.clone());
     const first = !prev || prev.run.act !== game.run.act || action === 'restart';
+    const g = game, pending = g.run.pending;
+    const doors = g.doors;
+    const rooms = Object.values(g.school).filter(room => g.known(room.id)).map(room => ({
+      room,
+      current: room.id === g.current,
+      cleared: g.w.cleared.includes(room.id),
+      features: g.features(room.id),
+      exits: doors.filter(d => d.from === room.id),
+    }));
+    if (this.art) {
+      // Keep the previous scene intact while fetching new textures. Never
+      // put a procedural shell or its temporary object icons on the art map.
+      const visited = new Set([...g.w.visited, g.current]);
+      this.canvas.dataset.loading = g.current;
+      try {
+        await Promise.all(rooms.map(async view => {
+          const { room, current, cleared, exits, features } = view;
+          const open = visited.has(room.id) ? g.exits(room.id).filter(d => visited.has(d.to)).map(d => d.dir) : [];
+          view.build = await this.art.loadRoom(room, unit, {
+            active: current, cleared: cleared || current, doors: exits, open, features, focus: g.encounter.rect,
+          });
+        }));
+      } finally {
+        delete this.canvas.dataset.loading;
+      }
+    }
     this.game = game;
     disposeModel(this.world);
     this.world.clear();
@@ -282,51 +306,16 @@ export class Stage {
     this.actors = [];
     this.props = [];
     this.overlay.replaceChildren();
-    const g = game,
-      pending = g.run.pending;
-    const doors = g.doors;
-    this.roomReady = new Map();
-    const visited = new Set([...g.w.visited, g.current]);
-    delete this.canvas.dataset.painted;
-    for (const room of Object.values(g.school)) {
+    for (const { room, current, cleared, features, exits, build } of rooms) {
       const id = room.id;
-      if (!g.known(id)) continue;
-      const current = id === g.current,
-        cleared = g.w.cleared.includes(id);
-      const pins = new Map();
-      const features = g.features(id);
-      const exits = doors.filter((d) => d.from === id);
-      const model = roomModel(room, current, cleared || current, exits);
-      this.art?.tintShell(model);
-      const faded = g.fighting && !current;
-      if (faded) fadeRoom(model);
-      this.world.add(model);
-      if (this.art) {
-        // Derive the resting pose from travel history, not the available
-        // actions. Scouted rooms and locked shortcuts still have shut doors.
-        const open = visited.has(id) ? g.exits(id).filter(d => visited.has(d.to)).map(d => d.dir) : [];
-        const options = { active: current, cleared: cleared || current, doors: exits, open, features, focus: g.encounter.rect };
-        const ready = this.art.loadRoom(room, unit, options).then((build) => {
-          if (model.parent !== this.world) return;
-          const painted = build();
-          painted.position.copy(model.position);
-          painted.name = id;
-          if (faded) fadeRoom(painted);
-          this.world.remove(model);
-          disposeModel(model);
-          this.world.add(painted);
-          for (const [key, anchor] of painted.userData.anchors) {
-            const pin = pins.get(key);
-            if (!pin) continue;
-            pin.prop.visible = false;
-            pin.prop.position.copy(anchor).add(painted.position);
-            pin.tag.classList.add('painted');
-          }
-          if (current) this.canvas.dataset.painted = id;
-          this.invalidate();
-        }).catch((error) => console.warn('Room artwork unavailable', id, error));
-        this.roomReady.set(id, ready);
+      const model = build ? build() : roomModel(room, current, cleared || current, exits);
+      if (build) {
+        model.position.copy(point(room));
+        model.name = id;
+        if (current) this.canvas.dataset.painted = id;
       }
+      if (g.fighting && !current) fadeRoom(model);
+      this.world.add(model);
       if (enemy[room.kind] && !cleared && (!g.fighting || current)) {
         const pos = offset(point(room), -2.04, -0.85);
         const body = this.actor(
@@ -360,18 +349,19 @@ export class Stage {
           (o) => !g.need(o) && (!o.requirement?.items || o.requirement.items.some((k) => g.run.inventory[k]))
         );
         const passage = this.art && obj.id === 'backstage';
-        const p = passage
-          ? doorPoint(room, { dir: 'e', ...Object.values(room.exits).find(d => d.shortcut === 'backstage') })
-          : onCell(room, obj.at);
-        const prop = objectSprite(objectSymbol[obj.id] || 'supplies', ready);
-        prop.position.copy(p);
-        prop.position.y = passage ? 0 : 0.14;
-        prop.material.opacity = highlight && !matched ? 0.35 : 1;
-        this.world.add(prop);
-        this.props.push(prop);
+        const anchor = model.userData.anchors?.get(obj.id);
+        const p = anchor ? anchor.clone().add(model.position) : onCell(room, obj.at);
+        if (!anchor) {
+          const prop = objectSprite(objectSymbol[obj.id] || 'supplies', ready);
+          p.y = 0.14;
+          prop.position.copy(p);
+          prop.material.opacity = highlight && !matched ? 0.35 : 1;
+          this.world.add(prop);
+          this.props.push(prop);
+        }
         const choice = g.featureItem(costs, this.art ? highlight : '') || costs[0];
         const tag = this.mark(
-          prop.position,
+          p,
           'feature-pin' + (matched ? ' matched' : '') + (passage ? ' threshold' : ''),
           id + '/' + obj.id,
           obj.name + ' · ' + room.name + (g.directFeatures ? ' · ' + variants[0].label : '') +
@@ -382,11 +372,11 @@ export class Stage {
               ? '<i>' + icon(choice) + '</i>'
               : '',
           false,
-          passage ? this.art.doorTarget(room, 'e', prop.position) : null
+          passage ? this.art.doorTarget(room, 'e', p) : null
         );
         tag.dataset.room = id;
         tag.classList.toggle('needs-item', !ready);
-        pins.set(obj.id, { prop, tag });
+        if (anchor) tag.classList.add('painted');
       }
     }
     if (!pending && g.run.status === 'playing')
@@ -442,14 +432,7 @@ export class Stage {
     const duration = moving ? (crossings ? crossings * 480 : Math.max(360, (g.travel?.length || 1) * 270)) : 0;
     const lag = 105;
     const total = moving ? duration + lag * (this.party.length - 1) : 0;
-    let opening;
-    if (arrival) {
-      // The new room may still be fetching its textures. Start the clock
-      // only when its door is ready, with the party at the old positions.
-      this.party.forEach((body, i) => body.position.copy(origins[i]));
-      await this.roomReady.get(arrival.from);
-      opening = this.openDoor(arrival.id);
-    }
+    const opening = arrival && this.openDoor(arrival.id);
     if (first) this.zoom = 0;
     const overview = action === 'overview' || (first && g.s.knowledge === 'full');
     if (

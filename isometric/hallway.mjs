@@ -1,7 +1,6 @@
 import * as T from './three.mjs';
 
 import { tintCutout } from './waltz.mjs';
-export { tintShell } from './waltz.mjs';
 
 export const partyPath = 'isometric/party/';
 
@@ -37,12 +36,12 @@ export function loadHallway() {
     }));
 }
 
-// The static bell gateway includes the lintel and a raised stage in the Auditorium.
-// Use these same bounds to project the clickable area into screen space.
+// Measure the bell portal from the threshold to the fangs so the crown
+// projects to the middle of the opening, below the lintel.
 function doorFrame(room, dir) {
   return room.exits[dir]?.to === 'bell'
-    ? { inset: 0.52, width: 3.5, height: 4.7, base: room.id === 'auditorium' ? 0.78 : 0 }
-    : { inset: 0.19, width: 2.24, height: 3.19, base: 0 };
+    ? { inset: 0.52, width: 3.5, height: 2.5 }
+    : { inset: 0.19, width: 2.24, height: 3.19 };
 }
 
 export function doorTarget(room, dir, p) {
@@ -52,14 +51,14 @@ export function doorTarget(room, dir, p) {
     return { outward };
   }
   const west = dir[0] === 'w';
-  const { inset, base, width, height } = doorFrame(room, dir);
+  const { inset, width, height } = doorFrame(room, dir);
   const along = west ? 'z' : 'x';
   p[west ? 'x' : 'z'] += inset;
-  p.y = base + height / 2;
+  p.y = height / 2;
   const corners = [-1, 1].flatMap(sign => [0, height].map(y => {
     const corner = p.clone();
     corner[along] += sign * width / 2;
-    corner.y = base + y;
+    corner.y = y;
     return corner;
   }));
   return { corners };
@@ -274,7 +273,7 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, open = 
   if (boss?.to === 'bell') {
     // The tower is a fixed portal. Mirror the original west-wall projection
     // onto the north wall and align the mouth with the actual threshold.
-    const { inset, base: stage } = doorFrame(room, 'n');
+    const { inset } = doorFrame(room, 'n');
     const center = W * (boss.offset - 0.5);
     const tz = -Z + inset;
     openings.push(new T.Vector3(center, 1.45, tz));
@@ -285,7 +284,7 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, open = 
     const roof = (u) => 1351 - 0.56 * (u - fold);
     const pin = (u, y) => {
       const inset = Math.max(0, fold - u) / 465;
-      return [center + 1.86 - (u - fold) / 157 - inset, stage + y, tz - inset];
+      return [center + 1.86 - (u - fold) / 157 - inset, y, tz - inset];
     };
     const peak = (u) => ((u < fold ? base(u) : roof(u)) - 2) / 176;
     const foot = 1.15;
@@ -303,7 +302,7 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, open = 
       [0, 1, 2, 0, 2, 3, 1, 4, 5, 1, 5, 2, 1, 6, 4]
     );
 
-    flat('tongue', center - 1.16, -Z + 0.49, 2.32, 2.43, stage + 0.023, [
+    flat('tongue', center - 1.16, -Z + 0.49, 2.32, 2.43, 0.023, [
       [717, 39],
       [43, 422],
       [946, 1090],

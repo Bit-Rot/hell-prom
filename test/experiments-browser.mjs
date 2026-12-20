@@ -524,6 +524,36 @@ try {
     await pump.close();
   }
 
+  // A slow first load has no substitute room. On later loads the previous
+  // painted view stays intact until the incoming textures can be drawn.
+  const loading = await newPage(1024,720);
+  let release, interrupt;
+  const firstTexture = new Promise(resolve => { release = resolve; });
+  const nextTexture = new Promise(resolve => { interrupt = resolve; });
+  await loading.route('**/hall/wall.webp', async route => {
+    await firstTexture;
+    await route.continue();
+  }, {times:1});
+  await loading.route('**/props/woodshop-bench-1.webp', async route => {
+    await nextTexture;
+    await route.abort();
+  }, {times:1});
+  await loading.goto(base + 'isometric-art-1.html?play=1', {waitUntil:'commit'});
+  await loading.locator('canvas[data-loading="lobby"]:not([data-room])').waitFor();
+  assert.equal(await loading.locator('#markers button').count(), 0);
+  release();
+  await loading.locator('canvas[data-painted="lobby"]').waitFor();
+  await loading.locator('.map-door[data-value="lobby/s"]').click();
+  await loading.locator('canvas[data-loading="shop"][data-room="lobby"][data-painted="lobby"]').waitFor();
+  assert.equal(await loading.locator('#markers [data-room="shop"]').count(), 0);
+  interrupt();
+  await button(loading, 'Retry').waitFor();
+  const committed = await read(loading, artRunKey);
+  await button(loading, 'Retry').click();
+  await loading.locator('canvas[data-painted="shop"][data-room="shop"]').waitFor();
+  assert.equal(await read(loading, artRunKey), committed);
+  await loading.close();
+
   const gateway = await newPage(1280,720);
   await gateway.goto(base + 'isometric-art-1.html?play=1&layout=west&equipment=purchase&loadout=toolkit');
   const exitButton = id => gateway.locator('.map-door[data-value="' + id + '"]');
@@ -548,7 +578,30 @@ try {
   await gateway.evaluate(() => {
     new MutationObserver(() => { window.swung = true; }).observe(document.querySelector('canvas'), {attributeFilter:['data-opening']});
   });
+  const centeredCrown = async () => {
+    // Measure both rectangles in one frame, including during zoom.
+    const offset = await gate.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      const crown = el.querySelector('i svg').getBoundingClientRect();
+      return Math.hypot(box.x + box.width / 2 - crown.x - crown.width / 2,
+        box.y + box.height / 2 - crown.y - crown.height / 2);
+    });
+    assert.ok(offset < 1);
+  };
+  await centeredCrown();
+  await button(gateway, 'Zoom in').click();
+  await gateway.waitForFunction(() => Number(document.querySelector('canvas').dataset.pitch) < 45);
+  await centeredCrown();
+  await button(gateway, 'Recenter map').click();
+  const beforeBoss = await read(gateway, artRunKey);
   await gate.click();
+  await gateway.getByText('Something wicked stirs behind this door - are you sure you wish to enter?', {exact:true}).waitFor();
+  await capture(gateway, 'boss-warning');
+  await button(gateway, 'Cancel').click();
+  assert.equal(await read(gateway, artRunKey), beforeBoss);
+  await gateway.locator('canvas[data-room="auditorium"]').waitFor();
+  await gate.click();
+  await button(gateway, 'Enter').click();
   await gateway.locator('canvas[data-painted="bell"]:not([data-moving])').waitFor();
   assert.equal(await gateway.evaluate(() => !!window.swung), false);
   await gateway.close();

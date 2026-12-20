@@ -4,7 +4,7 @@ import { props } from './prop-data.mjs';
 import { furnishingPlan } from './furnishings.mjs';
 
 export { interiorWings } from './interior-wings.mjs';
-export { partyPath, tintShell, doorTarget } from './hallway.mjs';
+export { partyPath, doorTarget } from './hallway.mjs';
 
 const textures = new Map();
 function texture(key) {
@@ -24,15 +24,18 @@ function texture(key) {
   return textures.get(key);
 }
 
+export class RoomLoadError extends Error {}
+
 export async function loadRoom(room, unit, options) {
   const plan = furnishingPlan(room, unit, options.features);
   const keys = new Set(plan.pieces.flatMap(({ key }) => props[key].map((part) => part.map)));
   const [hall, maps] = await Promise.all([
     loadHallway(),
     Promise.all(Array.from(keys, async (key) => [key, await texture(key)])),
-  ]);
-  // Stage checks that the player is still looking at this presentation
-  // before allocating any geometry or swapping the procedural fallback.
+  ]).catch(cause => {
+    throw new RoomLoadError('Could not load artwork for ' + room.name, { cause });
+  });
+  // Allocate the geometry only after the whole visible map is ready.
   return () => paintedRoom(room, unit, options, plan, hall, new Map(maps));
 }
 

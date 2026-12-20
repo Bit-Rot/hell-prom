@@ -73,3 +73,21 @@ test('searching a desk keeps the furniture and collecting a journal removes its 
   assert.equal(remaining.filter(p => p.key === 'student-desk').length, 4);
   assert.ok(!remaining.some(p => p.key === 'abandoned-journal'));
 });
+
+test('the Auditorium gateway and surrounding props sit directly on the floor', () => {
+  for (const layout of ['west', 'east']) {
+    const game = begin({layout}, undefined, 0, false, interiorWings);
+    const room = game.school.auditorium;
+    const features = game.features(room.id);
+    const plan = furnishingPlan(room, unit, features);
+    assert.ok(!plan.pieces.some(p => p.key === 'stage-riser'));
+    assert.equal(plan.pieces.find(p => p.feature === 'case').y, 0);
+    assert.ok(plan.pieces.filter(p => p.key === 'velvet-curtain').every(p => p.y === 0));
+    const model = paintedRoom(room, unit, {active:true, cleared:true, doors:[], features}, plan, {}, new Map());
+    for (const name of ['tower', 'tongue']) {
+      const geo = model.getObjectByName(name).geometry;
+      geo.computeBoundingBox();
+      assert.ok(geo.boundingBox.min.y >= 0 && geo.boundingBox.min.y < 0.03);
+    }
+  }
+});
