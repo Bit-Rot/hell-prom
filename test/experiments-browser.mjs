@@ -604,6 +604,17 @@ try {
   await button(gateway, 'Enter').click();
   await gateway.locator('canvas[data-painted="bell"]:not([data-moving])').waitFor();
   assert.equal(await gateway.evaluate(() => !!window.swung), false);
+  const earned = JSON.parse(await read(gateway, artRunKey)).run.supplies;
+  assert.ok(earned > 0);
+  await button(gateway, 'Resolve fight').click();
+  const cleared = gateway.locator('#panel[open]');
+  await cleared.getByRole('heading', {name:'Expedition cleared'}).waitFor();
+  assert.equal(await cleared.locator('p').innerText(), 'retrieved ' + earned + ' supplies');
+  assert.equal(await cleared.locator('.row, [data-op="summary"]').count(), 0);
+  await button(gateway, 'Restart Same Scenario').waitFor();
+  await capture(gateway, 'art-expedition-cleared');
+  await link(gateway, 'Back to experiments').click();
+  await gateway.waitForURL(base + 'experiments.html');
   await gateway.close();
 
   // Both Hallway walls now use regular hinged doors.

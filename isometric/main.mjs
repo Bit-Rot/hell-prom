@@ -403,7 +403,16 @@ function drawHUD() {
         btn(icon('plus'), 'in', '', '', false, 'Zoom in') +
         btn(icon('deck'), 'overview', '', '', false, 'School overview') +
         '</div></div>');
-  if (run.status !== 'playing') {
+  if (art && run.status === 'cleared') {
+    // The carried balance resets when each wing is banked.
+    show(
+      'Expedition cleared',
+      '<p>retrieved ' + run.metrics.supplies + ' supplies</p>' +
+        btn('Restart Same Scenario', 'restart') +
+        link('./experiments.html', 'Back to experiments'),
+      false
+    );
+  } else if (run.status !== 'playing') {
     show(
       run.status === 'cleared' ? 'Expedition cleared' : 'Expedition ended',
       Object.entries(run.metrics)
