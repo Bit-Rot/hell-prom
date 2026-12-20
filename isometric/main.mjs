@@ -47,7 +47,7 @@ const btn = (label, op, value = '', style = '', off = false, name = '') =>
   '" class="' +
   style +
   '"' +
-  (name ? ' aria-label="' + esc(name) + '" title="' + esc(name) + '"' : '') +
+  (name ? ' aria-label="' + esc(name) + '"' + (art ? '' : ' title="' + esc(name) + '"') : '') +
   (off ? ' disabled' : '') +
   '>' +
   label +
@@ -318,7 +318,7 @@ function decision() {
   const boss = room.kind === 'boss';
   const stats = encounters[room.kind];
   const info = [
-    room.name,
+    !art && room.name,
     icon('heart') + ' −' + game.damage(room.kind),
     stats.supplies && icon('supplies') + ' +' + (stats.supplies + game.stat('supplies')),
     stats.relic && icon('relic'),
@@ -345,7 +345,7 @@ function drawHUD() {
     '<div class="top"><div class="faces">' +
     s.party.map(portrait).join('') +
     '</div><div class="stats">' +
-    '<span class="badge hp" title="Party HP">' +
+    (art ? '<span class="badge hp"><span class="sr-only">Party HP </span>' : '<span class="badge hp" title="Party HP">') +
     icon('heart') +
     run.hp +
     '/' +
@@ -361,7 +361,7 @@ function drawHUD() {
           scouting ? 'Cancel scouting' : 'Scout a door'
         )
       : '') +
-    '<span class="badge supplies" title="Unbanked supplies">' +
+    (art ? '<span class="badge supplies"><span class="sr-only">Unbanked supplies </span>' : '<span class="badge supplies" title="Unbanked supplies">') +
     icon('supplies') +
     run.supplies +
     '</span>' +
@@ -387,11 +387,9 @@ function drawHUD() {
       : '') +
     (run.pending
       ? decision()
-      : '<div class="bottom"><div class="location"><span class="eyebrow">' +
-        wings[w.layout].name +
-        '</span><strong>' +
-        game.encounter.name +
-        '</strong></div>' +
+      : '<div class="bottom">' +
+        (art ? '' : '<div class="location"><span class="eyebrow">' +
+          wings[w.layout].name + '</span><strong>' + game.encounter.name + '</strong></div>') +
         '<div class="inventory row">' +
         inventory +
         (highlight ? btn('Clear highlight', 'highlight') : '') +
@@ -531,7 +529,9 @@ function inventory(key) {
 function ensureStage() {
   if (stage) return;
   try {
-    stage = new Stage($('canvas'), markers, (a) => play(a).catch(error), art);
+    stage = new Stage($('canvas'), markers, (a) => play(a).catch(error), art, (id) => {
+      if (!scouting && !busy) detail(id);
+    });
   } catch (cause) {
     throw new Error('Isometric Rooms needs WebGL 2. Enable hardware acceleration or try another browser.', {cause});
   }

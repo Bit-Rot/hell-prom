@@ -38,7 +38,8 @@ canvas:active {cursor:grabbing}
 #markers .feature-pin.painted {transform:translate(-50%,-50%)}
 #markers .feature-pin.painted::after {content:"";position:absolute;top:-7px;left:18px;border:6px solid transparent;border-top:9px solid #96ffda;filter:drop-shadow(0 1px 2px #201830)}
 #markers .feature-pin.painted.needs-item::after {border-top-color:#ffbb78}
-#markers .feature-pin:is(.matched,:hover,:focus-visible) {border-color:var(--gold);box-shadow:0 0 14px var(--gold)}
+html:not([data-art-pass]) #markers .feature-pin:hover,
+#markers .feature-pin:is(.matched,:focus-visible) {border-color:var(--gold);box-shadow:0 0 14px var(--gold)}
 #markers i {position:absolute;right:-8px;bottom:-5px;background:var(--base);border:1px solid;border-radius:6px;color:var(--gold);font-style:normal;padding:3px}
 #markers i svg {display:block;width:15px;height:15px}
 #markers .room-tag {font-size:.82rem;color:#fff3d6;padding:4px 8px;background:#151924eb;border-color:#967958}
@@ -80,7 +81,7 @@ dialog .close {position:absolute;right:12px;top:12px;font-size:20px;padding:2px 
 .stack p,.stack small,.muted {color:#bdd0da}
 .choice {padding:.65rem;border:1px solid var(--trim);border-radius:10px;display:grid;gap:6px}
 
-#dialogue .sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#hud .sr-only,#dialogue .sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 body:has(#dialogue:not([hidden])) .top :is(.faces,.end) {display:none}
 .dialogue-room {
   position:absolute;top:clamp(12px,3vh,30px);left:50%;transform:translateX(-50%);

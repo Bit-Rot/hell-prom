@@ -25,7 +25,7 @@ In combat the camera moves closer, with enemies on the left and the party on the
 
 ## Isometric Rooms Interior Art Pass 1
 
-[Play or resume the art pass](../isometric-art-1.html) or [tune its settings](../isometric-art-1.html?setup=1). The three wings share 40 props. Green arrows mark objects you can use now. Peach arrows mark those with unmet requirements. In the West Wing, take the south door from the Main Lobby to salvage scrap in the Woodshop, or head east to search the lost property chest. The party is Max, Felix and Riley, just like in Isometric Rooms. The art pass saves separately. The catalogue’s general Resume expedition button still opens the standard experiments.
+[Play or resume the art pass](../isometric-art-1.html) or [tune its settings](../isometric-art-1.html?setup=1). The three wings share 40 props. Tap a scouted room’s floor to inspect it or a cleared floor to walk there. The expedition menu shows your current room. Green arrows mark objects you can use now. Peach arrows mark those with unmet requirements. In the West Wing, take the south door from the Main Lobby to salvage scrap in the Woodshop, or head east to search the lost property chest. The party is Max, Felix and Riley, just like in Isometric Rooms. The art pass saves separately. The catalogue’s general Resume expedition button still opens the standard experiments.
 
 ## Controls
 

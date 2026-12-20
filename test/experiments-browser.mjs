@@ -197,10 +197,30 @@ try {
   })));
   assert.deepEqual(artSprites, ['max','felix','riley'].map(id => './assets/isometric/party/' + id + '.webp'));
   await desktop.locator('canvas[data-painted="lobby"]').waitFor();
+  const checkArtMap = async () => {
+    assert.equal(await desktop.locator('#game [title], #markers .room-tag, #hud .location').count(), 0);
+  };
+  await checkArtMap();
   await capture(desktop, 'art-lobby');
+  await button(desktop, 'Scout a door').click();
+  await desktop.getByRole('button', {name:/Scout East door from Main Lobby/}).click();
+  await desktop.locator('canvas[data-rooms="2"][data-painted="lobby"]').waitFor();
+  await checkArtMap();
+  // Scouting centres the camera halfway between the two rooms. Pick
+  // a point inside the newly revealed Hallway, east of the lobby.
+  await desktop.locator('canvas').click({position:{x:810,y:490}});
+  await desktop.getByRole('heading', {name:'Hallway',exact:true}).waitFor();
+  await button(desktop, 'Close').click();
   await desktop.locator('.map-door[data-value="lobby/s"]').click();
   await desktop.locator('canvas[data-painted="shop"]').waitFor();
   const bench = desktop.locator('.feature-pin.painted[data-value="shop/bench"]');
+  await checkArtMap();
+  await bench.hover();
+  assert.match(await bench.getAttribute('aria-label'), /Work bench/);
+  assert.deepEqual(await bench.evaluate(el => {
+    const style = getComputedStyle(el);
+    return [style.borderTopColor,style.boxShadow,style.backgroundColor];
+  }), ['rgba(0, 0, 0, 0)','none','rgba(0, 0, 0, 0)']);
   await bench.click();
   await button(desktop, 'Salvage scrap').click();
   await bench.waitFor({state:'detached'});
@@ -228,6 +248,10 @@ try {
   await desktop.locator('.map-door[data-value="hall/s"]').click();
   await desktop.locator('canvas[data-enemies="1"][data-pitch="23.00"][data-party="3"]').waitFor();
   await desktop.locator('canvas[data-painted="cafe"]').waitFor();
+  await checkArtMap();
+  const fightInfo = await desktop.locator('.encounter .info').innerText();
+  assert.doesNotMatch(fightInfo, /Cafeteria/);
+  assert.match(fightInfo, /−4/);
   await capture(desktop, 'art-fight');
   assert.deepEqual(JSON.parse(await read(desktop, artRunKey)).run.settings.party, ['max', 'felix', 'riley']);
   assert.equal(await read(desktop, storageKeys.run), originalRun);

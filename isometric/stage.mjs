@@ -44,11 +44,12 @@ function fadeRoom(model) {
 }
 
 export class Stage {
-  constructor(canvas, overlay, move, art = null) {
+  constructor(canvas, overlay, move, art = null, inspect = null) {
     this.art = art;
     this.canvas = canvas;
     this.overlay = overlay;
     this.move = move;
+    this.inspect = inspect;
     this.audio = new Steps();
     this.renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -151,11 +152,15 @@ export class Stage {
     ray.setFromCamera({ x: (2 * e.x) / innerWidth - 1, y: 1 - (2 * e.y) / innerHeight }, this.camera);
     const hit = ray.ray.intersectPlane(surface, new T.Vector3());
     if (!hit) return;
-    for (const id of this.game.w.cleared) {
+    // Without floating room labels, a revealed floor opens its details
+    // until cleared. Cleared floors keep their usual walk action.
+    const rooms = this.art ? Object.keys(this.game.school).filter(id => this.game.known(id)) : this.game.w.cleared;
+    for (const id of rooms) {
       const [x, z, w, d] = this.game.plan[id].rect;
       const u = (hit.x / unit - x) / w,
         v = (hit.z / unit - z) / d;
       if (u < 0 || v < 0 || u >= 1 || v >= 1) continue;
+      if (!this.game.w.cleared.includes(id)) return this.inspect?.(id);
       this.move({
         type: 'move',
         room: id,
@@ -207,7 +212,7 @@ export class Stage {
     el.className = kind;
     el.dataset.value = value;
     el.setAttribute('aria-label', label);
-    el.title = label;
+    if (!this.art) el.title = label;
     el.innerHTML = html;
     el.disabled = disabled;
     this.overlay.append(el);
@@ -301,7 +306,7 @@ export class Stage {
         body.material.color.set(current ? 0xffffff : 0xd5dbe9);
       }
       if (pending || g.run.status !== 'playing') continue;
-      if (!current) {
+      if (!this.art && !current) {
         const p = point(room, 0.72, room.rect[3] > room.rect[2] ? 0.55 : 0.78);
         p.y = 0.12;
         const tag = this.mark(
