@@ -369,12 +369,12 @@ export class Stage {
         prop.material.opacity = highlight && !matched ? 0.35 : 1;
         this.world.add(prop);
         this.props.push(prop);
-        const choice = costs.find((k) => g.run.inventory[k]) || costs[0];
+        const choice = g.featureItem(costs, this.art ? highlight : '') || costs[0];
         const tag = this.mark(
           prop.position,
           'feature-pin' + (matched ? ' matched' : '') + (passage ? ' threshold' : ''),
           id + '/' + obj.id,
-          obj.name + ' · ' + room.name + (obj.direct ? ' · ' + obj.options[0].label : '') +
+          obj.name + ' · ' + room.name + (g.directFeatures ? ' · ' + variants[0].label : '') +
             (choice ? ' · ' + items[choice].name : ''),
           obj.id === 'scoutCache'
             ? '<i>+' + variants[0].effects.scout + '</i>'
@@ -492,6 +492,7 @@ export class Stage {
     const mark = this.marks.find(({ el }) => el.dataset.value === value);
     if (!mark) return;
     const el = document.createElement('span');
+    el.dataset.feature = value;
     el.className = 'feature-reward' + (blocked ? ' blocked' : '');
     el.setAttribute('role', 'status');
     el.innerHTML = icon(symbol);

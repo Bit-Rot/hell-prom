@@ -110,7 +110,9 @@ export class Expedition {
       };
     }
     this.w = run.wing;
-    this.plan = this.layouts[this.w.layout].plan;
+    const wing = this.layouts[this.w.layout];
+    this.plan = wing.plan;
+    this.directFeatures = !!wing.directFeatures;
     this.school = {};
     for (const [id, site] of Object.entries(this.plan)) {
       const spec = rooms[id];
@@ -261,6 +263,10 @@ export class Expedition {
       ((e.adjacent || e.scout) && this.s.knowledge !== 'scouting') ||
       (option.requirement?.character && this.s.characters === 'off')
     );
+  }
+  featureItem(costs, preferred) {
+    if (costs.includes(preferred) && this.run.inventory[preferred]) return preferred;
+    return costs.find(key => this.run.inventory[key]);
   }
   features(id) {
     return this.school[id].objects.filter(
@@ -456,7 +462,7 @@ export class Expedition {
         check(w.cleared.includes(id));
         const f = this.features(id).find((o) => o.id === a.feature);
         check(f);
-        if (f.direct && this.limit) {
+        if (this.directFeatures && this.limit) {
           // Pay for reaching the prop and using it in the same saved step.
           const route = this.route(id, f.at);
           if (route?.cost !== 0) this.walk(route);

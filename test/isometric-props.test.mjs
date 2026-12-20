@@ -51,6 +51,8 @@ test('every room feature has a painted target across all three wings and optiona
         for (const feature of features) {
           const anchor = model.userData.anchors.get(feature.id);
           const name = layout + '/' + room.id + '/' + feature.id;
+          assert.ok(game.directFeatures, name);
+          assert.equal(feature.options.filter(o => game.available(o)).length, 1, name);
           assert.ok(anchor, name);
           assert.ok(Math.abs(anchor.x) < room.rect[2] * unit / 2, name);
           assert.ok(Math.abs(anchor.z) < room.rect[3] * unit / 2, name);

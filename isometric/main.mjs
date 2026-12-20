@@ -490,28 +490,30 @@ function detail(id) {
         : '')
   );
 }
-function useProp(value, feature, route) {
+function useProp(value, feature, preferred) {
   panel.close();
-  const { effects, requirement } = feature.options[0];
-  const item = requirement?.items?.[0];
-  if (item && !game.run.inventory[item]) {
-    stage.floatFeature(value, item, 'Needs ' + items[item].name, true);
-    return;
-  }
-  if (!route || route.cost > game.w.movement) {
-    stage.floatFeature(value, 'steps', 'Move closer', true);
-    return;
-  }
   const [room, id] = value.split('/');
-  play({ type: 'interact', room, feature: id, choice: 0, item }, effects).catch(error);
+  const blocked = (symbol, text) => stage.floatFeature(value, symbol, text, true);
+  if (!game.w.cleared.includes(room)) return blocked('lock', 'Clear room first');
+  const choice = feature.options.findIndex(o => game.available(o));
+  const option = feature.options[choice];
+  const costs = option.requirement?.items ?? [];
+  const item = game.featureItem(costs, preferred);
+  if (costs.length && !item) {
+    return blocked(costs[0], 'Needs ' + costs.map(k => items[k].name).join(' or '));
+  }
+  const route = game.route(room, feature.at);
+  if (!route || route.cost > game.w.movement) return blocked('steps', 'Move closer');
+  play({ type: 'interact', room, feature: id, choice, item }, option.effects).catch(error);
 }
 
-function object(value) {
+function object(value, preferred = highlight) {
   const [room, id] = value.split('/');
   const f = game.features(room).find((o) => o.id === id);
+  if (!f) return;
+  if (game.directFeatures) return useProp(value, f, preferred);
   if (!game.w.cleared.includes(room)) return detail(room);
   const route = game.route(room, f.at);
-  if (f?.direct) return useProp(value, f, route);
   const move = game.limit && route?.cost;
   const content = move
     ? act(
@@ -529,7 +531,7 @@ function object(value) {
 function inventory(key) {
   const uses = [];
   for (const room of Object.keys(game.school))
-    if (game.known(room)) {
+    if (game.known(room) && (!game.directFeatures || game.w.cleared.includes(room))) {
       for (const f of game.features(room))
         if (f.options.some((o) => o.requirement?.items?.includes(key)))
           uses.push(btn(game.school[room].name + ' · ' + f.name, 'feature', room + '/' + f.id));
@@ -544,6 +546,7 @@ function inventory(key) {
       uses.join('') +
       (uses.length ? btn('Highlight on map', 'highlight', key, 'primary') : '')
   );
+  for (const button of panel.querySelectorAll('[data-op="feature"]')) button.dataset.item = key;
 }
 
 function ensureStage() {
@@ -598,6 +601,32 @@ async function launch(mode) {
   history.replaceState(null, '', '?resume=1');
   await update('restart');
 }
+// Use committed deltas so caps, relic bonuses and exhausted relic pools
+// are reflected in the feedback, even when a feature has multiple effects.
+function showReward(action, reward, next) {
+  const value = action.room + '/' + action.feature;
+  const show = (symbol, label) => stage.floatFeature(value, symbol, label);
+  if (reward.item) {
+    const label = items[reward.item].name;
+    return show(reward.item, action.item === reward.item ? label + ' recovered' : '+' + reward.amount + ' ' + label);
+  }
+  if (reward.shortcut) return show('unlock', 'Shortcut open');
+  if (reward.adjacent) {
+    const count = next.w.scouted.length - game.w.scouted.length;
+    return show('scout', count ? '+' + count + (count === 1 ? ' room' : ' rooms') : 'Area scanned');
+  }
+  if (reward.scout) return show('scout', '+' + (next.w.charges - game.w.charges) + ' scouting');
+  if (reward.relic && next.run.relics.length > game.run.relics.length) {
+    return show('relic', relics[next.run.relics.at(-1)].name);
+  }
+  const supplies = next.run.supplies - game.run.supplies;
+  const hp = next.run.hp - game.run.hp;
+  const gains = [];
+  if (supplies) gains.push('+' + supplies + (supplies === 1 ? ' supply' : ' supplies'));
+  if (hp) gains.push('+' + hp + ' HP');
+  show(supplies ? 'supplies' : 'heart', gains.join(' · ') || 'Full HP');
+}
+
 async function play(action, reward) {
   if (busy) return;
   stage.audio.unlock();
@@ -608,16 +637,8 @@ async function play(action, reward) {
   } finally {
     busy = false;
   }
-  if (reward) {
-    // Capture the painted anchor before the resolved object leaves the map.
-    const value = action.room + '/' + action.feature;
-    if (reward.item || reward.supplies) stage.floatFeature(value, reward.item || 'supplies', effect(reward));
-    if (reward.shortcut) stage.floatFeature(value, 'unlock', 'Shortcut open');
-    if (reward.adjacent) {
-      const count = next.w.scouted.length - game.w.scouted.length;
-      stage.floatFeature(value, 'scout', count ? '+' + count + (count === 1 ? ' room' : ' rooms') : 'Area scanned');
-    }
-  }
+  // The old marker still holds the painted anchor until update rebuilds the room.
+  if (reward) showReward(action, reward, next);
   game = next;
   scouting = false;
   if (['interact', 'item', 'next-act'].includes(action.type)) highlight = '';
@@ -694,7 +715,7 @@ document.addEventListener('click', async (e) => {
         inventory(value);
         break;
       case 'feature':
-        object(value);
+        object(value, b.dataset.item);
         break;
       case 'highlight':
         highlight = value;

@@ -15,6 +15,8 @@ Serve the repository root over HTTP and open `isometric.html`. The demo is a sta
 - `dialogue.mjs` turns the five authored room events into Hell Prom dialogue scenes. The shared engine and portrait overlay handle the dialogue beats. The browser stores dialogue progress alongside the experiment run and sends one normal `resolve` action after the response. The CLI still takes that action directly.
 - `main.mjs` handles setup, persistence and the HUD. Neither the browser entry nor its imports depend on Uniform Grid.
 
+In Interior Art Pass 1, clicking any feature in a cleared room applies its action directly. Movement, tools and rewards are saved together. Map clicks use the first available tool in the listed order. Choosing a tool in inventory or highlighting its uses gives that tool priority. Run `node test/isometric-features-browser.mjs` to check painted feature clicks, rewards and resource consumption across all wings, including optional pickups.
+
 Run `node --test test/isometric*.test.mjs` for fixed comparisons with the original expedition. The browser checks in `test/experiments-browser.mjs` cover the catalogue, legacy links, save and resume, walking, audio, combat framing and mobile controls.
 
 ## Renderer dependency

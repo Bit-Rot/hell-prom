@@ -73,7 +73,7 @@ test('direct props give one reward and never accept a character instead of a too
     const game = begin({ layout, characters: 'traits' }, undefined, 0, false, interiorWings);
     const prop = g => g.features(room).find(f => f.id === feature);
     assert.equal(prop(begin({ layout })).options.length, 2, 'the original experiment retains its choices');
-    assert.ok(prop(game).direct);
+    assert.ok(game.directFeatures);
     assert.equal(prop(game).options.length, 1);
     assert.deepEqual(prop(game).options[0].effects, effects);
     game.w.room = room;

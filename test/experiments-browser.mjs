@@ -241,7 +241,8 @@ try {
     return [style.borderTopColor,style.boxShadow,style.backgroundColor];
   }), ['rgba(0, 0, 0, 0)','none','rgba(0, 0, 0, 0)']);
   await bench.click();
-  await button(desktop, 'Salvage scrap').click();
+  await desktop.locator('.feature-reward[data-feature="shop/bench"]').filter({hasText:'+2 Scrap'}).waitFor();
+  assert.equal(await desktop.locator('#panel[open]').count(), 0);
   await bench.waitFor({state:'detached'});
   // Simulate resuming a save created before the art pass returned to the trio.
   const artRunKey = 'hell-prom.experiments.interior-art-1.expedition.v1';
@@ -262,7 +263,8 @@ try {
   await desktop.reload();
   await painted.waitFor();
   await painted.click();
-  await button(desktop, 'Check the box').click();
+  await desktop.locator('.feature-reward[data-feature="hall/lost"]').filter({hasText:'+1 Brass key'}).waitFor();
+  assert.equal(await desktop.locator('#panel[open]').count(), 0);
   await painted.waitFor({state:'detached'});
   await desktop.locator('.map-door[data-value="hall/s"]').click();
   await desktop.locator('canvas[data-enemies="1"][data-pitch="23.00"][data-party="3"]').waitFor();
@@ -478,6 +480,11 @@ try {
     await button(scene, 'Staff key ×1').waitFor();
     await door('library/e');
     await button(scene, 'Resolve fight').click();
+    const drawer = scene.locator('.feature-pin.painted[data-value="english/drawer"]');
+    await activate(scene, drawer);
+    await scene.locator('.feature-reward[data-feature="english/drawer"]').filter({hasText:'+1 supply'}).waitFor();
+    assert.equal(await scene.locator('#panel[open]').count(), 0);
+    await drawer.waitFor({state:'detached'});
     const journal = scene.locator('.feature-pin.painted[data-value="english/journal"]');
     await activate(scene, journal);
     await scene.locator('.feature-reward').filter({hasText:'+1 Brass key'}).waitFor();
@@ -487,6 +494,7 @@ try {
     await scene.reload();
     await scene.locator('canvas[data-painted="english"]').waitFor();
     assert.equal(await journal.count(), 0);
+    assert.equal(await drawer.count(), 0);
     await button(scene, 'Brass key ×1').waitFor();
     await scene.close();
   }
@@ -530,7 +538,8 @@ try {
   assert.ok(bossBounds.y < locked.y);
   await capture(gateway, 'auditorium-gateway');
   await backstage.click();
-  await button(gateway, 'Use Tool kit').click();
+  await gateway.locator('.feature-reward[data-feature="auditorium/backstage"]').filter({hasText:'Shortcut open'}).waitFor();
+  assert.equal(await gateway.locator('#panel[open]').count(), 0);
   const passage = exitButton('auditorium/es');
   await passage.waitFor();
   const unlocked = await passage.boundingBox();

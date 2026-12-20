@@ -44,11 +44,12 @@ field.bell = { rect: [1, -1, 2, 1], exits: { s: { to: 'gym', offset: 0.5 } } };
 field.gym.exits.n = field.gym.exits.w;
 delete field.gym.exits.w;
 
-// Use one action per direct interaction. Keep the original choices in the
-// procedural experiment, and keep room-entry dialogue independent of props.
+// Collapse the five multi-action props to one outcome. Direct interaction
+// applies to the entire wing, including pickups created during a run.
 const rewards = { medicine: 'aid', journal: 'brass' };
 const costs = { cameras: 'fuse', drain: 'fuse', bleachers: 'toolkit' };
 for (const [layout, wing] of Object.entries(interiorWings)) {
+  wing.directFeatures = true;
   for (const [id, site] of Object.entries(wing.plan)) {
     site.features = rooms[id].features.map(feature => {
       const key = feature.id;
@@ -57,7 +58,7 @@ for (const [layout, wing] of Object.entries(interiorWings)) {
       const options = feature.options.filter(o => rewards[key]
         ? o.effects.item === rewards[key]
         : o.requirement?.items?.includes(costs[key]));
-      return { ...feature, options, direct: true };
+      return { ...feature, options };
     });
   }
 }
