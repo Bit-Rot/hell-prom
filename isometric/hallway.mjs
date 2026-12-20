@@ -37,12 +37,12 @@ export function loadHallway() {
     }));
 }
 
-// The bell tower has its own jambs. Fit the leaf below its painted fangs.
+// The static bell gateway includes the lintel and a raised stage in the Auditorium.
 // Use these same bounds to project the clickable area into screen space.
 function doorFrame(room, dir) {
-  return room.id === 'hall' && dir[0] === 'w'
-    ? { inset: 0.55, offset: 0.27, width: 2.08, height: 2.14, tower: true }
-    : { inset: 0.19, offset: 0, width: 2.24, height: 3.19 };
+  return room.exits[dir]?.to === 'bell'
+    ? { inset: 0.52, width: 3.5, height: 4.7, base: room.id === 'auditorium' ? 0.78 : 0 }
+    : { inset: 0.19, width: 2.24, height: 3.19, base: 0 };
 }
 
 export function doorTarget(room, dir, p) {
@@ -52,15 +52,14 @@ export function doorTarget(room, dir, p) {
     return { outward };
   }
   const west = dir[0] === 'w';
-  const { inset, offset, width, height } = doorFrame(room, dir);
+  const { inset, base, width, height } = doorFrame(room, dir);
   const along = west ? 'z' : 'x';
   p[west ? 'x' : 'z'] += inset;
-  p[along] += offset;
-  p.y = height / 2;
+  p.y = base + height / 2;
   const corners = [-1, 1].flatMap(sign => [0, height].map(y => {
     const corner = p.clone();
     corner[along] += sign * width / 2;
-    corner.y = y;
+    corner.y = base + y;
     return corner;
   }));
   return { corners };
@@ -68,7 +67,7 @@ export function doorTarget(room, dir, p) {
 
 // Bake the orthographic drawing onto each patch. Combine surfaces with
 // the same texture so repeated wall bays and bells cost one draw each.
-export function hallwayModel(room, unit, maps, { active, cleared, doors, open = [], lost, lockers, backstage, focus }) {
+export function hallwayModel(room, unit, maps, { active, cleared, doors, open = [], lost, lockers, focus }) {
   const hall = room.id === 'hall';
   const garden = room.id === 'courtyard';
   const W = room.rect[2] * unit,
@@ -236,29 +235,22 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, open = 
   }
   // Wall cutaways must leave the door, its frame and hinge in place.
   const openings = [];
-  function doorway(x, dir, opened, backstage = false) {
+  function doorway(x, dir, opened) {
     const west = dir[0] === 'w';
-    const { inset, offset, width, height, tower } = doorFrame(room, dir);
-    const at = (u, y) => west ? [-X + inset, y, x + offset + u] : [x + u, y, -Z + inset];
+    const { inset, width, height } = doorFrame(room, dir);
+    const at = (u, y) => west ? [-X + inset, y, x + u] : [x + u, y, -Z + inset];
     const uv = [[148, 1023], [918, 1468], [918, 172], [148, -273]];
-    // Cut the backing wall under the trim, including both bays if this
-    // opening straddles a seam. The tower has a wider, taller mouth.
-    if (!backstage) openings.push(new T.Vector3(...at(0, tower ? 1.32 : 0.96)));
-    if (!tower) {
-      const r = width / 2;
-      face('door', [at(-r, 0.004), at(r, 0.004), at(r, height), at(-r, height)], uv);
-    }
+    openings.push(new T.Vector3(...at(0, 0.96)));
+    const r = width / 2;
+    face('door', [at(-r, 0.004), at(r, 0.004), at(r, height), at(-r, height)], uv);
 
     // Pivot a single double-sided quad at the left edge of the planks.
-    // The tower already has a frame, so fit just the inner 536 source pixels.
-    const span = tower ? width * 770 / 536 : width;
-    const rise = tower ? height * 1296 / 1100 : height;
-    const hinge = -span * 268 / 770;
+    const hinge = -width * 268 / 770;
     const geo = new T.BufferGeometry();
     geo.setIndex(west ? [0, 2, 1, 0, 3, 2] : quad);
     const corners = uv.flatMap(([u], i) => {
-      const along = (u - 265) * span / 770;
-      const y = i < 2 ? 0 : rise;
+      const along = (u - 265) * width / 770;
+      const y = i < 2 ? 0 : height;
       return west ? [0, y, along] : [along, y, 0];
     });
     geo.setAttribute('position', new T.Float32BufferAttribute(corners, 3));
@@ -267,22 +259,25 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, open = 
     if (maps.door) tintCutout(material, 'door', { back: maps['door-back'] });
     if (!cleared) material.color.multiplyScalar(0.6);
     const leaf = new T.Mesh(geo, material);
-    leaf.name = backstage ? 'backstage' : room.id + '/' + dir;
-    leaf.position.set(...at(hinge, tower ? 0.028 : 0.004));
+    leaf.name = room.id + '/' + dir;
+    leaf.position.set(...at(hinge, 0.004));
     leaf.position[west ? 'x' : 'z'] += 0.012;
     leaf.userData.openAngle = (west ? 1 : -1) * Math.PI * 0.55;
     if (opened) leaf.rotation.y = leaf.userData.openAngle;
     model.add(leaf);
   }
   for (const [dir, exit] of Object.entries(room.exits)) {
-    if (!'nw'.includes(dir[0])) continue;
+    if (!'nw'.includes(dir[0]) || exit.to === 'bell') continue;
     doorway((dir[0] === 'w' ? D : W) * (exit.offset - 0.5), dir, open.includes(dir));
   }
-  if (backstage) doorway(backstage.x, 'n', false, true);
-
-  if (hall) {
-    // Fold the left edge at the painted post, clear of both tassels.
-    const tx = -X + 0.52, near = 2.13;
+  const boss = room.exits.n;
+  if (boss?.to === 'bell') {
+    // The tower is a fixed portal. Mirror the original west-wall projection
+    // onto the north wall and align the mouth with the actual threshold.
+    const { inset, base: stage } = doorFrame(room, 'n');
+    const center = W * (boss.offset - 0.5);
+    const tz = -Z + inset;
+    openings.push(new T.Vector3(center, 1.45, tz));
     const L = 60, fold = 292, R = 972;
     const base = (u) => 1351 - 0.303 * (u - fold);
     // Keep the bell and eclipse on one affine projection. Only the bottom
@@ -290,7 +285,7 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, open = 
     const roof = (u) => 1351 - 0.56 * (u - fold);
     const pin = (u, y) => {
       const inset = Math.max(0, fold - u) / 465;
-      return [tx - inset, y, near - (u - fold) / 157 - inset];
+      return [center + 1.86 - (u - fold) / 157 - inset, stage + y, tz - inset];
     };
     const peak = (u) => ((u < fold ? base(u) : roof(u)) - 2) / 176;
     const foot = 1.15;
@@ -308,17 +303,17 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, open = 
       [0, 1, 2, 0, 2, 3, 1, 4, 5, 1, 5, 2, 1, 6, 4]
     );
 
-    flat('tongue', -X + 0.485, -0.85, 2.48, 2.32, 0.023, [
+    flat('tongue', center - 1.16, -Z + 0.49, 2.32, 2.43, stage + 0.023, [
       [717, 39],
-      [1571, 703],
-      [946, 1090],
       [43, 422],
+      [946, 1090],
+      [1571, 703],
     ]);
   }
 
   if (hall || lockers) {
     const scale = lockers?.scale ?? (W === 8 ? 0.6 : 0.95),
-      lx = lockers ? lockers.x - 2 * scale : W === 8 ? 1.32 : -1.05,
+      lx = lockers ? lockers.x - 2 * scale : W === 8 ? 1.32 : room.exits.n?.offset === 0.5 ? 2.14 : -1.05,
       rx = lx + 4 * scale,
       fz = -Z + 0.88,
       bz = -Z + 0.25,
@@ -375,9 +370,8 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, open = 
     });
     if (material.map) tintCutout(material, name, { boards: name === 'floor' && !hall, openings });
     if (!cleared) material.color.multiplyScalar(0.6);
-    if (name === 'tower' && cutWest(0)) {
-      // Its high roof would cover the active room's doors. Keep the
-      // hinged panel solid and fade only the tower around it.
+    if (name === 'tower' && cutNorth(0)) {
+      // Fade the roof when the camera is focused on the boss room.
       material.transparent = true;
       material.depthWrite = false;
       material.opacity = 0.18;

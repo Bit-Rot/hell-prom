@@ -562,7 +562,7 @@ async function launch(mode) {
   if (mode === 'resume' && resume()) {
     const r = structuredClone(session.run);
     r.settings = configure(r.settings);
-    game = new Expedition(r, account);
+    game = new Expedition(r, account, art?.interiorWings);
   } else {
     const restart = mode === 'restart';
     if (
@@ -571,8 +571,8 @@ async function launch(mode) {
     )
       return prepare();
     const next = restart
-      ? begin(game.s, account, game.run.startingScoutingBonus, game.run.practice || !!price(game.s))
-      : begin(settings, account, bonus, false);
+      ? begin(game.s, account, game.run.startingScoutingBonus, game.run.practice || !!price(game.s), art?.interiorWings)
+      : begin(settings, account, bonus, false, art?.interiorWings);
     await save(next);
     game = next;
   }

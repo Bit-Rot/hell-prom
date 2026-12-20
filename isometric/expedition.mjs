@@ -48,7 +48,7 @@ export function configure(input = {}) {
 export const price = (settings) =>
   settings.equipment === 'purchase' ? settings.loadout.reduce((sum, key) => sum + items[key].price, 0) : 0;
 
-export function begin(input, profile = { wings: 0, stash: 8 }, bonus = Number(profile.wings >= 3), practice = false) {
+export function begin(input, profile = { wings: 0, stash: 8 }, bonus = Number(profile.wings >= 3), practice = false, layouts = wings) {
   const settings = configure(input);
   const account = { ...profile };
   if (!practice) account.stash -= price(settings);
@@ -82,17 +82,18 @@ export function begin(input, profile = { wings: 0, stash: 8 }, bonus = Number(pr
       missed: 0,
     },
   };
-  return new Expedition(run, account);
+  return new Expedition(run, account, layouts);
 }
 
 export class Expedition {
-  constructor(run, profile) {
+  constructor(run, profile, layouts = wings) {
+    this.layouts = layouts;
     this.run = run;
     this.profile = profile;
     this.s = run.settings;
     if (!run.wing) {
-      const layouts = Object.keys(wings);
-      const layout = layouts[(layouts.indexOf(this.s.layout) + run.act) % layouts.length];
+      const names = Object.keys(layouts);
+      const layout = names[(names.indexOf(this.s.layout) + run.act) % names.length];
       run.wing = {
         layout,
         room: 'lobby',
@@ -109,13 +110,16 @@ export class Expedition {
       };
     }
     this.w = run.wing;
-    this.plan = wings[this.w.layout].plan;
+    this.plan = this.layouts[this.w.layout].plan;
     this.school = {};
     for (const [id, site] of Object.entries(this.plan)) {
       const spec = rooms[id];
       const seed = roll([this.s.seed, run.act, this.w.layout, id].join('/'));
       const kind = Array.isArray(spec.entrance) ? spec.entrance[seed % spec.entrance.length] : spec.entrance;
-      const objects = [...spec.features];
+      const objects = spec.features.map(obj => {
+        if (obj.id !== 'backstage' || !site.backstageAt) return obj;
+        return { ...obj, at: site.backstageAt };
+      });
       if (
         run.curses.includes('lockdown') &&
         !['lobby', 'bell'].includes(id) &&
@@ -489,9 +493,9 @@ export class Expedition {
     }
   }
   step(action) {
-    const next = new Expedition(structuredClone(this.run), { ...this.profile });
+    const next = new Expedition(structuredClone(this.run), { ...this.profile }, this.layouts);
     next.apply(action);
-    const result = new Expedition(next.run, next.profile);
+    const result = new Expedition(next.run, next.profile, this.layouts);
     result.travel = next.travel;
     return result;
   }

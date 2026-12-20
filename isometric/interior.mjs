@@ -3,6 +3,7 @@ import { hallwayModel, loadHallway } from './hallway.mjs';
 import { props } from './prop-data.mjs';
 import { furnishingPlan } from './furnishings.mjs';
 
+export { interiorWings } from './interior-wings.mjs';
 export { partyPath, tintShell, doorTarget } from './hallway.mjs';
 
 const textures = new Map();
@@ -39,7 +40,7 @@ export function paintedRoom(room, unit, options, plan, hall, maps) {
   const model = hallwayModel(room, unit, hall, { ...options, ...plan });
   const anchors = new Map();
   if (plan.lost) anchors.set('lost', model.userData.lost);
-  if (plan.backstage) anchors.set('backstage', new T.Vector3(plan.backstage.x, 1.3, -unit * room.rect[3] / 2 + 0.24));
+  if (plan.backstage) anchors.set('backstage', new T.Vector3(plan.backstage.x, 0.01, plan.backstage.z));
   if (plan.lockers?.feature) {
     anchors.set(plan.lockers.feature, new T.Vector3(plan.lockers.x, 1.8 * plan.lockers.scale, -unit * room.rect[3] / 2 + 0.89));
   }

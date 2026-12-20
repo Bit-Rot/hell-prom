@@ -262,7 +262,7 @@ export class Stage {
     const animate = !reduced();
     const crossing = this.art && action === 'enter' && animate && game.travel.at(-1)?.exit;
     let arrival;
-    if (crossing) {
+    if (crossing && crossing.to !== 'bell') {
       this.busy = true;
       if ('nw'.includes(crossing.dir[0])) {
         await this.roomReady.get(crossing.from);
@@ -358,24 +358,29 @@ export class Stage {
         const ready = variants.some(
           (o) => !g.need(o) && (!o.requirement?.items || o.requirement.items.some((k) => g.run.inventory[k]))
         );
-        const p = onCell(room, obj.at);
+        const passage = this.art && obj.id === 'backstage';
+        const p = passage
+          ? doorPoint(room, { dir: 'e', ...Object.values(room.exits).find(d => d.shortcut === 'backstage') })
+          : onCell(room, obj.at);
         const prop = objectSprite(objectSymbol[obj.id] || 'supplies', ready);
         prop.position.copy(p);
-        prop.position.y = 0.14;
+        prop.position.y = passage ? 0 : 0.14;
         prop.material.opacity = highlight && !matched ? 0.35 : 1;
         this.world.add(prop);
         this.props.push(prop);
         const choice = costs.find((k) => g.run.inventory[k]) || costs[0];
         const tag = this.mark(
           prop.position,
-          'feature-pin' + (matched ? ' matched' : ''),
+          'feature-pin' + (matched ? ' matched' : '') + (passage ? ' threshold' : ''),
           id + '/' + obj.id,
           obj.name + ' · ' + room.name + (choice ? ' · ' + items[choice].name : ''),
           obj.id === 'scoutCache'
             ? '<i>+' + variants[0].effects.scout + '</i>'
             : choice
               ? '<i>' + icon(choice) + '</i>'
-              : ''
+              : '',
+          false,
+          passage ? this.art.doorTarget(room, 'e', prop.position) : null
         );
         tag.dataset.room = id;
         tag.classList.toggle('needs-item', !ready);

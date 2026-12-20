@@ -4,6 +4,8 @@ import { currentDialogue } from '../dialogue.mjs';
 import { advanceRoom, roomDialogue } from '../isometric/dialogue.mjs';
 import { framing, Lens } from '../isometric/camera.mjs';
 import { begin, Expedition } from '../isometric/expedition.mjs';
+import { interiorWings } from '../isometric/interior-wings.mjs';
+import { thresholds, wings } from '../isometric/content.mjs';
 import { doorTarget, hallwayModel } from '../isometric/hallway.mjs';
 import { roomModel, doorPoint, unit } from '../isometric/rooms.mjs';
 import { createExpedition, applyAction } from '../experiments/engine.mjs';
@@ -56,24 +58,64 @@ test('the shell uses untextured one-sided geometry with inward normals', () => {
   }
 });
 
+function paintedGame(layout) {
+  return begin({ layout }, undefined, 0, false, interiorWings);
+}
+
+test('painted wings preserve connections, align both sides and put the static boss gate on the north wall', () => {
+  for (const layout of Object.keys(wings)) {
+    const game = paintedGame(layout);
+    const cells = new Set();
+    for (const room of Object.values(game.school)) {
+      const [x, z, width, depth] = room.rect;
+      for (let i = x; i < x + width; i++) for (let j = z; j < z + depth; j++) {
+        assert.ok(!cells.has(i + '/' + j));
+        cells.add(i + '/' + j);
+      }
+      const links = site => Object.values(site.exits).map(d => [d.to, d.shortcut]).sort();
+      assert.deepEqual(links(room), links(wings[layout].plan[room.id]));
+      for (const [dir, d] of Object.entries(room.exits)) {
+        const other = game.school[d.to], reverse = thresholds[dir].opposite;
+        const back = other.exits[reverse];
+        assert.equal(back.to, room.id);
+        assert.ok(doorPoint(room, { dir, ...d }).equals(doorPoint(other, { dir: reverse, ...back })));
+      }
+    }
+    const source = layout === 'field' ? 'gym' : 'auditorium';
+    assert.equal(game.school[source].exits.n.to, 'bell');
+    game.w.visited.push(source);
+    game.w.cleared.push(source);
+    game.w.room = source;
+    const boss = game.step({ type: 'enter', door: source + '/n' });
+    assert.equal(boss.current, 'bell');
+    assert.equal(boss.run.pending.type, 'boss');
+    if (source === 'gym') continue;
+    assert.ok(!game.exits(source).some(d => d.shortcut === 'backstage'));
+    game.run.inventory.scrap = 1;
+    const unlocked = game.step({ type: 'interact', room: source, feature: 'backstage', choice: 0, item: 'scrap' });
+    const passage = unlocked.exits(source).find(d => d.shortcut === 'backstage');
+    assert.equal(passage.dir[0], 'e');
+    assert.equal(unlocked.step({ type: 'enter', door: passage.id }).current, layout === 'west' ? 'library' : 'science');
+  }
+});
+
 test('painted Hallways fit each footprint and keep a single projection across each rope', () => {
   for (const layout of ['west', 'east', 'field']) {
-    const { hall } = begin({ layout }).school;
+    const { hall } = paintedGame(layout).school;
     const options = { active: true, cleared: true, doors: [], lost: true };
     const painted = hallwayModel(hall, unit, {}, options);
     const floor = painted.getObjectByName('floor').geometry;
     floor.computeBoundingBox();
     assert.equal(floor.boundingBox.max.x - floor.boundingBox.min.x, hall.rect[2] * unit);
     assert.equal(floor.boundingBox.max.z - floor.boundingBox.min.z, hall.rect[3] * unit);
-    const doors = Object.keys(hall.exits).filter((dir) => dir.startsWith('n'));
+    const doors = Object.keys(hall.exits).filter((dir) => 'nw'.includes(dir[0]));
     const geometry = (name) => painted.getObjectByName(name).geometry;
     const triangles = (name) => geometry(name).index.count / 3;
     assert.equal(triangles('door'), doors.length * 2);
     assert.equal(triangles('wall'), ((hall.rect[2] + hall.rect[3]) * unit / 4) * 2);
     assert.equal(triangles('floor'), 2);
-    assert.equal(triangles('tongue'), 2);
-    assert.equal(triangles('tower'), 5);
-    assert.equal(geometry('tower').attributes.position.count, 7);
+    assert.equal(painted.getObjectByName('tower'), undefined);
+    assert.equal(painted.getObjectByName('tongue'), undefined);
     for (const part of ['lockers', 'chest']) {
       // An open box with seven shared corners and one four-corner cutout.
       assert.equal(triangles(part), 8);
@@ -84,8 +126,7 @@ test('painted Hallways fit each footprint and keep a single projection across ea
       assert.ok(g.index.array.every((i) => i < g.attributes.position.count));
       total += g.index.count / 3;
     }
-    // Each northern frame and the west tower retains a two-triangle panel.
-    assert.equal(total, { west: 83, east: 81, field: 77 }[layout] + 2 * (doors.length + 1));
+    assert.equal(total, { west: 84, east: 80, field: 76 }[layout]);
     const bell = painted.getObjectByName('bell');
     assert.equal(bell.material.alphaTest, 0.5);
     const { position, uv } = bell.geometry.attributes;
@@ -107,7 +148,7 @@ test('painted Hallways fit each footprint and keep a single projection across ea
 
 test('upper exits hinge into the room on two triangles and lower exits point out of it', () => {
   for (const layout of ['west', 'east', 'field']) {
-    const game = begin({ layout });
+    const game = paintedGame(layout);
     for (const room of Object.values(game.school)) {
       const doors = Object.entries(room.exits).map(([dir, exit]) => ({ dir, ...exit }));
       const model = hallwayModel(room, unit, {}, { active: true, cleared: true, doors });
@@ -122,6 +163,12 @@ test('upper exits hinge into the room on two triangles and lower exits point out
           continue;
         }
         assert.equal(corners.length, 4);
+        if (door.to === 'bell') {
+          assert.equal(leaf, undefined);
+          assert.equal(model.getObjectByName('tower').geometry.index.count, 15);
+          assert.equal(model.getObjectByName('tongue').geometry.index.count, 6);
+          continue;
+        }
         assert.equal(leaf.rotation.y, 0);
         assert.equal(leaf.geometry.index.count, 6);
         assert.equal(leaf.geometry.attributes.position.count, 4);

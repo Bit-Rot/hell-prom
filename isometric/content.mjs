@@ -103,6 +103,8 @@ export const shapes = {
 };
 
 export const thresholds = {
+  es: {"name":"South-east","cell":[4,4],"opposite":"wn"},
+  wn: {"name":"North-west","cell":[0,0],"opposite":"es"},
   n: {"name":"North","delta":[0,-1],"cell":[2,0],"opposite":"s"},
   e: {"name":"East","delta":[1,0],"cell":[4,2],"opposite":"w"},
   s: {"name":"South","delta":[0,1],"cell":[2,4],"opposite":"n"},

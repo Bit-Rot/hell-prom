@@ -457,7 +457,35 @@ try {
   assert.equal(await button(music, 'Scout a door').innerText(), '3');
   await music.close();
 
-  // Enter through both visible walls, including the inset door in the bell tower.
+  const gateway = await newPage(1280,720);
+  await gateway.goto(base + 'isometric-art-1.html?play=1&layout=west&equipment=purchase&loadout=toolkit');
+  const exitButton = id => gateway.locator('.map-door[data-value="' + id + '"]');
+  await exitButton('lobby/e').click();
+  await exitButton('hall/ne').click();
+  await button(gateway, 'Resolve fight').click();
+  await gateway.locator('canvas[data-painted="auditorium"]').waitFor();
+  const backstage = gateway.locator('.feature-pin.threshold[data-value="auditorium/backstage"]');
+  const gate = exitButton('auditorium/n');
+  const bossBounds = await gate.boundingBox();
+  const locked = await backstage.boundingBox();
+  assert.ok(bossBounds.y < locked.y);
+  await capture(gateway, 'auditorium-gateway');
+  await backstage.click();
+  await button(gateway, 'Use Tool kit').click();
+  const passage = exitButton('auditorium/es');
+  await passage.waitFor();
+  const unlocked = await passage.boundingBox();
+  assert.ok(Math.hypot(locked.x - unlocked.x, locked.y - unlocked.y) < 2);
+  await gateway.emulateMedia({reducedMotion:'no-preference'});
+  await gateway.evaluate(() => {
+    new MutationObserver(() => { window.swung = true; }).observe(document.querySelector('canvas'), {attributeFilter:['data-opening']});
+  });
+  await gate.click();
+  await gateway.locator('canvas[data-painted="bell"]:not([data-moving])').waitFor();
+  assert.equal(await gateway.evaluate(() => !!window.swung), false);
+  await gateway.close();
+
+  // Both Hallway walls now use regular hinged doors.
   const swing = await newPage(390,844);
   await swing.emulateMedia({reducedMotion:'no-preference'});
   await swing.goto(base + 'isometric-art-1.html?play=1&layout=field');

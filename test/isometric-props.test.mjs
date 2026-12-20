@@ -4,7 +4,7 @@ import test from 'node:test';
 import { begin, Expedition } from '../isometric/expedition.mjs';
 import { wings } from '../isometric/content.mjs';
 import { furnishingPlan } from '../isometric/furnishings.mjs';
-import { paintedRoom } from '../isometric/interior.mjs';
+import { interiorWings, paintedRoom } from '../isometric/interior.mjs';
 import { props } from '../isometric/prop-data.mjs';
 import { unit } from '../isometric/rooms.mjs';
 
@@ -35,7 +35,7 @@ test('every room feature has a painted target across all three wings and optiona
     ]) {
       const { run, profile } = begin({ layout, ...overrides });
       if (overrides.equipment) run.curses.push('lockdown');
-      const game = new Expedition(run, profile);
+      const game = new Expedition(run, profile, interiorWings);
       for (const room of Object.values(game.school)) {
         const features = game.features(room.id);
         const plan = furnishingPlan(room, unit, features);

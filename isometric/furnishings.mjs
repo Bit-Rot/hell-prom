@@ -22,6 +22,12 @@ export function furnishingPlan(room, unit, features) {
       plant(-X + 0.8, Z - 0.9, 1.06);
       break;
     case 'nurse':
+      if (X > Z) {
+        put('infirmary-sign', -4.65, -Z + 0.35, 1.38, '', 1.32);
+        put('medical-cabinet', 4.86, -Z + 1.06, 1.57, 'medicine');
+        for (const x of [-4.9, 4.9]) put('infirmary-cot', x, 1.37, 1.08);
+        break;
+      }
       put('infirmary-sign', -2.15, -Z + 0.35, 1.38, '', 1.32);
       put('medical-cabinet', 2.24, -Z + 1.06, 1.57, 'medicine');
       for (const z of [-Z + 2.56, Z - 2.56]) put('infirmary-cot', -2.47, z, 1.08);
@@ -45,13 +51,13 @@ export function furnishingPlan(room, unit, features) {
       const office = room.id === 'council';
       if (office) {
         floor('quill-rug', 1.42, 1.42);
-        put('filing-cabinet', -2.65, -Z + 1.04, 1.94, 'file');
-        put('filing-cabinet', -1.15, -Z + 1.04, 1.94);
+        put('filing-cabinet', northDoor ? -3.12 : -2.65, -Z + 1.04, 1.94, 'file');
+        put('filing-cabinet', northDoor ? -1.78 : -1.15, -Z + 1.04, 1.94);
         plant(2.79, -Z + 0.8);
       } else {
         const music = room.id === 'music';
         lockers(2.19, 0.72, music ? 'locker' : 'hidden');
-        if (music) put('instrument-rack', -2.11, -Z + 0.97, 1.45);
+        if (music) put('instrument-rack', northDoor ? -2.58 : -2.11, -Z + 0.97, 1.45);
         else {
           put('reference-books', -2.58, -Z + 0.78, 1.48, 'research');
           if (!northDoor) put('reference-books', -0.57, -Z + 0.78, 1.48);
@@ -64,13 +70,14 @@ export function furnishingPlan(room, unit, features) {
     }
     case 'bell':
     case 'auditorium': {
-      const wide = room.id === 'auditorium';
-      const width = wide ? 10.8 : 6;
+      const auditorium = room.id === 'auditorium';
+      const width = auditorium ? 7.65 : 6;
       put('stage-riser', 0, -Z + 1.61, [width / 3.47, 0.64, 1.04]);
-      for (const s of [-1, 1]) put('velvet-curtain', s * (width / 2 - 0.53), -Z + 0.89, 1.67, '', 0.56, s < 0);
-      if (wide) {
-        plan.backstage = { x: 2.32 };
-        if (has('case')) put('equipment-case', -2.44, -Z + 1.55, 1.28, 'case', 0.8);
+      for (const s of [-1, 1]) put('velvet-curtain', s * (width / 2 - 0.53), -Z + 0.89, auditorium ? 1.08 : 1.67, '', 0.56, s < 0);
+      if (auditorium) {
+        const passage = Object.values(room.exits).find(exit => exit.shortcut === 'backstage');
+        if (has('backstage')) plan.backstage = { x: X - 0.01, z: (passage.offset - 0.5) * Z * 2 };
+        if (has('case')) put('equipment-case', -2.72, -Z + 2.05, 1.16, 'case', 0.8);
       }
       break;
     }
@@ -84,7 +91,7 @@ export function furnishingPlan(room, unit, features) {
       break;
     case 'gym':
       floor('court-markings', X * 0.237, Z * 0.36);
-      for (const s of [-1, 1]) put('retractable-bleachers', s * 3.1, -Z + 0.99, 1.06, s > 0 ? 'bleachers' : '');
+      for (const s of [-1, 1]) put('retractable-bleachers', s * 4.72, -Z + 0.99, 1.06, s > 0 ? 'bleachers' : '');
       break;
     case 'shop':
       put('woodshop-bench', -X + 1.67, -Z + 1.68, 1.01, 'bench', 0, true);
@@ -96,9 +103,9 @@ export function furnishingPlan(room, unit, features) {
     case 'cafe':
       put('water-pump', X - 1.45, -Z + 1.12, 1.16, 'pump');
       put('supply-cupboard', -X + 1.26, -Z + 1, 1.55, 'cupboard');
-      for (const x of [-3.92, 3.92]) {
+      for (const x of [-X * 0.49, X * 0.49]) {
         const belowDoor = x < 0 && (room.exits.nw || room.exits.n?.offset === 0.25);
-        for (const z of [-Z + (belowDoor ? 2.62 : 2.25), Z - 1.8]) {
+        for (const z of X < Z ? [-2.22, 3.9] : [-Z + (belowDoor ? 2.62 : 2.25), Z - 1.8]) {
           put('trestle-table', x, z, 0.84);
           put('hoof-stool', x + 0.33, z + 0.97, 0.83);
         }
