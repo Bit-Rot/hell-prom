@@ -14,7 +14,7 @@ const hud = $('#hud'),
   main = $('#game'),
   markers = $('#markers');
 const params = new URLSearchParams(location.search);
-const art = document.documentElement.dataset.artPass === '1' ? await import('./hallway.mjs') : null;
+const art = document.documentElement.dataset.artPass === '1' ? await import('./interior.mjs') : null;
 const title = document.title.split(' · ')[0];
 const configure = (input) => configureExpedition(input, art?.party);
 const savePrefix = art ? 'hell-prom.experiments.interior-art-1' : 'hell-prom.experiments';

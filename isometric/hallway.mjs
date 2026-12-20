@@ -40,7 +40,9 @@ export function loadHallway() {
 
 // Bake the orthographic drawing onto each patch. Combine surfaces with
 // the same texture so repeated wall bays and bells cost one draw each.
-export function hallwayModel(room, unit, maps, { active, cleared, doors, lost }) {
+export function hallwayModel(room, unit, maps, { active, cleared, doors, lost, lockers, backstage, focus }) {
+  const hall = room.id === 'hall';
+  const garden = room.id === 'courtyard';
   const W = room.rect[2] * unit,
     D = room.rect[3] * unit;
   const model = new T.Group();
@@ -133,7 +135,13 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, lost })
     [1091, 880],
     [56, 334],
   ];
-  flat('floor', -X, -Z, W, D, 0, W < D ? [a, d, c, b] : [a, b, c, d]);
+  if (hall) flat('floor', -X, -Z, W, D, 0, W < D ? [a, d, c, b] : [a, b, c, d]);
+  else {
+    // Tile an unmarked corner of the floor so rugs and court lines read clearly.
+    const boards = [[612, 132], [821, 242], [490, 423], [281, 313]];
+    for (let x = -X; x < X; x += 4)
+      for (let z = -Z; z < Z; z += 4) flat('floor', x, z, 4, 4, 0, boards);
+  }
   for (const [dir, exit] of Object.entries(room.exits)) {
     if (dir === 's' || dir === 'e') {
       const south = dir === 's';
@@ -153,6 +161,13 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, lost })
     }
   }
 
+  // Open the shared edge when this room is between the camera and the
+  // current party. A wide room can border two different neighbours.
+  const [column, row] = room.rect;
+  const cutNorth = (x) => focus && row === focus[1] + focus[3] &&
+    column + (x + X) / unit >= focus[0] && column + (x + X) / unit < focus[0] + focus[2];
+  const cutWest = (z) => focus && column === focus[0] + focus[2] &&
+    row + (z + Z) / unit >= focus[1] && row + (z + Z) / unit < focus[1] + focus[3];
   const wallUV = [
     [58, 586],
     [1478, 1006],
@@ -161,7 +176,13 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, lost })
   ];
   for (let i = 0; i < W / 4; i++) {
     const x = -X + 4 * i;
-    front('wall', x, -Z + 0.025 + (i % 2) * 0.012, 4, 0, [5.8, 5.68, 5.93, 5.68][i], wallUV);
+    if (cutNorth(x + 2)) {
+      flat(wine, x, -Z, 4, 0.12, 0.006);
+      continue;
+    }
+    front('wall', x, -Z + 0.025 + (i % 2) * 0.012, 4, 0,
+      hall ? [5.8, 5.68, 5.93, 5.68][i] : garden ? 1.45 : 4.8, wallUV);
+    if (!hall && room.id !== 'bell') continue;
     // One affine quad per watchbell. A constant texel scale across both
     // tassels avoids stretching the rope to fit the contour of the shingles.
     const center = x + 2.05;
@@ -182,131 +203,137 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, lost })
     );
   }
   for (let i = 0; i < D / 4; i++) {
-    side('wall', -X + 0.025 + (i % 2) * 0.012, -Z + 4 * (i + 1), 4, 0, 5.37, [
+    if (cutWest(-Z + 4 * i + 2)) {
+      flat(wine, -X, -Z + 4 * i, 0.12, 4, 0.006);
+      continue;
+    }
+    side('wall', -X + 0.025 + (i % 2) * 0.012, -Z + 4 * (i + 1), 4, 0, hall ? 5.37 : garden ? 1.45 : 4.8, [
       wallUV[1],
       wallUV[0],
       wallUV[3],
       wallUV[2],
     ]);
   }
-  for (const [dir, exit] of Object.entries(room.exits)) {
-    if (!dir.startsWith('n')) continue;
-    const x = W * (exit.offset - 0.5);
-    const shut = doors.some((door) => door.dir === dir);
-    box(x - 0.86, -Z + 0.05, 1.72, 0.12, 0.015, 1.93, ink, wine, ink);
-    const z = -Z + 0.19;
+  function doorway(x, west, tint, keep = false) {
+    if (!keep && (west ? cutWest(x) : cutNorth(x))) return;
+    // Mirror the north door onto the other visible wall.
+    const at = (u, y) => west ? [-X + 0.19, y, x + u] : [x + u, y, -Z + 0.19];
+    if (west) box(-X + 0.05, x - 0.86, 0.12, 1.72, 0.015, 1.93, ink, ink, wine);
+    else box(x - 0.86, -Z + 0.05, 1.72, 0.12, 0.015, 1.93, ink, wine, ink);
     face(
       'door',
-      [
-        [x - 1.12, 0.004, z],
-        [x + 1.12, 0.004, z],
-        [x + 1.12, 3.19, z],
-        [x - 1.12, 3.19, z],
-      ],
-      [
-        [148, 1023],
-        [918, 1468],
-        [918, 172],
-        [148, -273],
-      ],
-      shut || !cleared ? 1 : 0.42
+      [at(-1.12, 0.004), at(1.12, 0.004), at(1.12, 3.19), at(-1.12, 3.19)],
+      [[148, 1023], [918, 1468], [918, 172], [148, -273]],
+      tint
     );
   }
-  // A narrow box defines the entrance, with a folded left return and
-  // projecting cutout above.
-  const tx = -X + 0.52,
-    near = 2.13,
-    far = -1.66;
-  box(-X + 0.01, far + 0.1, 0.47, near - far - 0.2, 0.01, 2.45, ink, ink, '#0b0509');
-  const gate = project('tower', [tx, 0, near], [292, 1351], [207, 95], [0, -211], [-157, 47.6]);
-  const post = (a, b, l, h) =>
+  for (const [dir, exit] of Object.entries(room.exits)) {
+    const west = dir.startsWith('w');
+    if (!dir.startsWith('n') && !(west && !hall)) continue;
+    const shut = doors.some((door) => door.dir === dir);
+    doorway((west ? D : W) * (exit.offset - 0.5), west, shut || !cleared ? 1 : 0.42);
+  }
+  if (backstage) doorway(backstage.x, false, 1, true);
+
+  if (hall && !cutWest(0)) {
+    // A narrow box defines the entrance, with a folded left return and
+    // projecting cutout above.
+    const tx = -X + 0.52,
+      near = 2.13,
+      far = -1.66;
+    box(-X + 0.01, far + 0.1, 0.47, near - far - 0.2, 0.01, 2.45, ink, ink, '#0b0509');
+    const gate = project('tower', [tx, 0, near], [292, 1351], [207, 95], [0, -211], [-157, 47.6]);
+    const post = (a, b, l, h) =>
+      gate([
+        [tx, l, a],
+        [tx, l, b],
+        [tx, h, b],
+        [tx, h, a],
+      ]);
+    post(near, far, 0, 2.03);
     gate([
-      [tx, l, a],
-      [tx, l, b],
-      [tx, h, b],
-      [tx, h, a],
+      [tx, 0, near],
+      [tx, 2.03, near],
+      [-X, 2.03, near],
+      [-X, 0, near],
     ]);
-  post(near, far, 0, 2.03);
-  gate([
-    [tx, 0, near],
-    [tx, 2.03, near],
-    [-X, 2.03, near],
-    [-X, 0, near],
-  ]);
-  // Counter-shear the round eclipse separately from the foundation.
-  const roof = (u) => [tx, (1254 - 0.596 * (u - 592)) / 186, near - (u - 292) / 157];
-  const bottom = (u) => [tx, 2.03, near - (u - 292) / 157];
-  const uv = (u) => [u, 1351 - 0.303 * (u - 292) - 211 * 2.03];
-  const L = 60,
-    R = 972;
-  // Start the transition above the jambs.
-  const mid = (u) => [tx, 3.0 - (u - 592) * 0.00205, near - (u - 292) / 157];
-  face('tower', [bottom(L), bottom(R), mid(R), mid(L)], [uv(L), uv(R), [R, 673], [L, 673]]);
-  face(
-    'tower',
-    [mid(L), mid(R), roof(R), roof(L)],
-    [
-      [L, 673],
-      [R, 673],
-      [R, 2],
-      [L, 2],
-    ]
-  );
+    // Counter-shear the round eclipse separately from the foundation.
+    const roof = (u) => [tx, (1254 - 0.596 * (u - 592)) / 186, near - (u - 292) / 157];
+    const bottom = (u) => [tx, 2.03, near - (u - 292) / 157];
+    const uv = (u) => [u, 1351 - 0.303 * (u - 292) - 211 * 2.03];
+    const L = 60,
+      R = 972;
+    // Start the transition above the jambs.
+    const mid = (u) => [tx, 3.0 - (u - 592) * 0.00205, near - (u - 292) / 157];
+    face('tower', [bottom(L), bottom(R), mid(R), mid(L)], [uv(L), uv(R), [R, 673], [L, 673]]);
+    face(
+      'tower',
+      [mid(L), mid(R), roof(R), roof(L)],
+      [
+        [L, 673],
+        [R, 673],
+        [R, 2],
+        [L, 2],
+      ]
+    );
 
-  flat('tongue', -X + 0.485, -0.85, 2.48, 2.32, 0.023, [
-    [717, 39],
-    [1571, 703],
-    [946, 1090],
-    [43, 422],
-  ]);
+    flat('tongue', -X + 0.485, -0.85, 2.48, 2.32, 0.023, [
+      [717, 39],
+      [1571, 703],
+      [946, 1090],
+      [43, 422],
+    ]);
+  }
 
-  const scale = W === 8 ? 0.6 : 0.95,
-    lx = W === 8 ? 1.32 : -1.05,
-    rx = lx + 4 * scale,
-    fz = -Z + 0.88,
-    bz = -Z + 0.25,
-    low = scale,
-    high = 2.72 * scale;
-  // Corner-pin the projection to three visible planes. The strides hang
-  // from the cabinet on their own alpha-tested sheet.
-  const lf = [200, 518],
-    rf = [1120, 874],
-    rt = [1120, 486],
-    lt = [195, 99],
-    bt = [1222, 430],
-    bl = [302, 32];
-  face(
-    'lockers',
-    [
-      [lx, low, fz],
-      [rx, low, fz],
-      [rx, high, fz],
-      [lx, high, fz],
-    ],
-    [lf, rf, rt, lt]
-  );
-  face(
-    'lockers',
-    [
-      [rx, low, fz],
-      [rx, low, bz],
-      [rx, high, bz],
-      [rx, high, fz],
-    ],
-    [rf, [1216, 802], bt, rt]
-  );
-  flat('lockers', lx, bz, rx - lx, fz - bz, high, [bl, bt, rt, lt]);
-  side(wine, lx, fz, fz - bz, low, high);
-  front(ink, lx, bz, rx - lx, low, high);
-  flat(ink, lx, bz, rx - lx, fz - bz, low);
-  front('lockers', lx - 0.25 * scale, fz - 0.038, 4.44 * scale, 0, 1.034 * scale, [
-    [142, 802],
-    [1163, 1147],
-    [1163, 875],
-    [142, 485],
-  ]);
-  for (let i = 0; i < 8; i++)
-    shade(lx + (-0.095 + i * 0.546) * scale, fz - 0.135 - i * 0.012, 0.215 * scale, 0.104);
+  if (hall || lockers) {
+    const scale = lockers?.scale ?? (W === 8 ? 0.6 : 0.95),
+      lx = lockers ? lockers.x - 2 * scale : W === 8 ? 1.32 : -1.05,
+      rx = lx + 4 * scale,
+      fz = -Z + 0.88,
+      bz = -Z + 0.25,
+      low = scale,
+      high = 2.72 * scale;
+    // Corner-pin the projection to three visible planes. The strides hang
+    // from the cabinet on their own alpha-tested sheet.
+    const lf = [200, 518],
+      rf = [1120, 874],
+      rt = [1120, 486],
+      lt = [195, 99],
+      bt = [1222, 430],
+      bl = [302, 32];
+    face(
+      'lockers',
+      [
+        [lx, low, fz],
+        [rx, low, fz],
+        [rx, high, fz],
+        [lx, high, fz],
+      ],
+      [lf, rf, rt, lt]
+    );
+    face(
+      'lockers',
+      [
+        [rx, low, fz],
+        [rx, low, bz],
+        [rx, high, bz],
+        [rx, high, fz],
+      ],
+      [rf, [1216, 802], bt, rt]
+    );
+    flat('lockers', lx, bz, rx - lx, fz - bz, high, [bl, bt, rt, lt]);
+    side(wine, lx, fz, fz - bz, low, high);
+    front(ink, lx, bz, rx - lx, low, high);
+    flat(ink, lx, bz, rx - lx, fz - bz, low);
+    front('lockers', lx - 0.25 * scale, fz - 0.038, 4.44 * scale, 0, 1.034 * scale, [
+      [142, 802],
+      [1163, 1147],
+      [1163, 875],
+      [142, 485],
+    ]);
+    for (let i = 0; i < 8; i++)
+      shade(lx + (-0.095 + i * 0.546) * scale, fz - 0.135 - i * 0.012, 0.215 * scale, 0.104);
+  }
 
   if (lost) {
     const a = -2.93,

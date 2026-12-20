@@ -195,6 +195,19 @@ try {
     return img.getAttribute('src');
   })));
   assert.deepEqual(artSprites, ['brock','candice','max','felix','riley'].map(id => './assets/isometric/party/' + id + '.webp'));
+  await desktop.locator('canvas[data-painted="lobby"]').waitFor();
+  await capture(desktop, 'art-lobby');
+  await desktop.locator('.map-door[data-value="lobby/s"]').click();
+  await desktop.locator('canvas[data-painted="shop"]').waitFor();
+  const bench = desktop.locator('.feature-pin.painted[data-value="shop/bench"]');
+  await bench.click();
+  await button(desktop, 'Salvage scrap').click();
+  await bench.waitFor({state:'detached'});
+  await desktop.reload();
+  await desktop.locator('canvas[data-painted="shop"]').waitFor();
+  assert.equal(await bench.count(), 0);
+  await desktop.locator('.feature-pin.painted[data-value="shop/tools"]').waitFor();
+  await capture(desktop, 'art-shop');
   await desktop.locator('.map-door[data-value="lobby/e"]').click();
   const painted = desktop.locator('.feature-pin.painted[data-value="hall/lost"]');
   await painted.waitFor();
@@ -206,6 +219,7 @@ try {
   await painted.waitFor({state:'detached'});
   await desktop.locator('.map-door[data-value="hall/s"]').click();
   await desktop.locator('canvas[data-enemies="1"][data-pitch="23.00"][data-party="5"]').waitFor();
+  await desktop.locator('canvas[data-painted="cafe"]').waitFor();
   await capture(desktop, 'art-fight');
   assert.equal(await read(desktop, storageKeys.run), originalRun);
   assert.equal(await read(desktop, storageKeys.profile), originalProfile);

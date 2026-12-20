@@ -254,40 +254,41 @@ export class Stage {
     const g = game,
       pending = g.run.pending;
     const doors = g.doors;
+    delete this.canvas.dataset.painted;
     for (const room of Object.values(g.school)) {
       const id = room.id;
       if (!g.known(id)) continue;
       const current = id === g.current,
         cleared = g.w.cleared.includes(id);
-      let lostMarker;
+      const pins = new Map();
+      const features = g.features(id);
       const exits = doors.filter((d) => d.from === id);
       const model = roomModel(room, current, cleared || current, exits);
       this.art?.tintShell(model);
       const faded = g.fighting && !current;
       if (faded) fadeRoom(model);
       this.world.add(model);
-      if (this.art && id === 'hall') {
-        // Keep the playable shell until every texture is ready. A later
-        // presentation may have replaced this room while the files loaded.
-        const lost = g.features(id).some((obj) => obj.id === 'lost');
-        this.art.loadHallway().then((maps) => {
+      if (this.art) {
+        const options = { active: current, cleared: cleared || current, doors: exits, features, focus: g.encounter.rect };
+        this.art.loadRoom(room, unit, options).then((build) => {
           if (model.parent !== this.world) return;
-          const hall = this.art.hallwayModel(room, unit, maps, {
-            active: current, cleared: cleared || current, doors: exits, lost,
-          });
-          hall.position.copy(model.position);
-          hall.name = id;
-          if (faded) fadeRoom(hall);
+          const painted = build();
+          painted.position.copy(model.position);
+          painted.name = id;
+          if (faded) fadeRoom(painted);
           this.world.remove(model);
           disposeModel(model);
-          this.world.add(hall);
-          if (lostMarker) {
-            lostMarker.prop.visible = false;
-            lostMarker.prop.position.copy(hall.userData.lost).add(hall.position);
-            lostMarker.tag.classList.add('painted');
+          this.world.add(painted);
+          for (const [key, anchor] of painted.userData.anchors) {
+            const pin = pins.get(key);
+            if (!pin) continue;
+            pin.prop.visible = false;
+            pin.prop.position.copy(anchor).add(painted.position);
+            pin.tag.classList.add('painted');
           }
+          if (current) this.canvas.dataset.painted = id;
           this.invalidate();
-        }, (error) => console.warn('Hallway artwork unavailable', error));
+        }).catch((error) => console.warn('Room artwork unavailable', id, error));
       }
       if (enemy[room.kind] && !cleared && (!g.fighting || current)) {
         const pos = offset(point(room), -2.04, -0.85);
@@ -313,7 +314,7 @@ export class Stage {
         tag.dataset.room = id;
       }
       if (!cleared && !highlight) continue;
-      for (const obj of g.features(id)) {
+      for (const obj of features) {
         const variants = obj.options.filter((o) => g.available(o));
         const costs = variants.flatMap((o) => o.requirement?.items || []);
         const matched = highlight && costs.includes(highlight);
@@ -341,7 +342,8 @@ export class Stage {
               : ''
         );
         tag.dataset.room = id;
-        if (id === 'hall' && obj.id === 'lost') lostMarker = { prop, tag };
+        tag.classList.toggle('needs-item', !ready);
+        pins.set(obj.id, { prop, tag });
       }
     }
     if (!pending && g.run.status === 'playing')

@@ -37,6 +37,7 @@ canvas:active {cursor:grabbing}
 #markers .feature-pin {z-index:3;width:52px;height:52px;transform:translate(-50%,-98%);background:none;box-shadow:none;border:2px solid transparent}
 #markers .feature-pin.painted {transform:translate(-50%,-50%)}
 #markers .feature-pin.painted::after {content:"";position:absolute;top:-7px;left:18px;border:6px solid transparent;border-top:9px solid #96ffda;filter:drop-shadow(0 1px 2px #201830)}
+#markers .feature-pin.painted.needs-item::after {border-top-color:#ffbb78}
 #markers .feature-pin:is(.matched,:hover,:focus-visible) {border-color:var(--gold);box-shadow:0 0 14px var(--gold)}
 #markers i {position:absolute;right:-8px;bottom:-5px;background:var(--base);border:1px solid;border-radius:6px;color:var(--gold);font-style:normal;padding:3px}
 #markers i svg {display:block;width:15px;height:15px}
