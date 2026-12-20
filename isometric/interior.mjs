@@ -3,7 +3,7 @@ import { hallwayModel, loadHallway } from './hallway.mjs';
 import { props } from './prop-data.mjs';
 import { furnishingPlan } from './furnishings.mjs';
 
-export { partyPath, tintShell } from './hallway.mjs';
+export { partyPath, tintShell, doorTarget } from './hallway.mjs';
 
 const textures = new Map();
 function texture(key) {

@@ -16,7 +16,8 @@ export function furnishingPlan(room, unit, features) {
   switch (room.id) {
     case 'lobby':
       floor('crescent-rug', 1.26, 1.45);
-      put('reception-counter', -X + 1.06, -1.85, 0.91, '', 0, true);
+      if (room.exits.w) put('reception-counter', northDoor ? -2.66 : -1.75, -Z + 0.91, northDoor ? 0.68 : 0.91);
+      else put('reception-counter', -X + 1.06, -1.85, 0.91, '', 0, true);
       plant(X - 0.88, -Z + 0.87, 1.23);
       plant(-X + 0.8, Z - 0.9, 1.06);
       break;
@@ -74,7 +75,7 @@ export function furnishingPlan(room, unit, features) {
       break;
     }
     case 'courtyard':
-      put('groundskeeping-shed', -X + 3.16, -Z + 2.65, 1.13, 'shed');
+      put('groundskeeping-shed', -X + (room.exits.w ? 3.75 : 3.16), -Z + 2.65, 1.13, 'shed');
       for (const [x, z] of [[-1.46,-2.7],[2.27,-2.79],[5.04,-2.68],[6.94,1.93]]) plant(x, z, 1.24);
       break;
     case 'pool':
@@ -96,7 +97,8 @@ export function furnishingPlan(room, unit, features) {
       put('water-pump', X - 1.45, -Z + 1.12, 1.16, 'pump');
       put('supply-cupboard', -X + 1.26, -Z + 1, 1.55, 'cupboard');
       for (const x of [-3.92, 3.92]) {
-        for (const z of [-Z + 2.25, Z - 1.8]) {
+        const belowDoor = x < 0 && (room.exits.nw || room.exits.n?.offset === 0.25);
+        for (const z of [-Z + (belowDoor ? 2.62 : 2.25), Z - 1.8]) {
           put('trestle-table', x, z, 0.84);
           put('hoof-stool', x + 0.33, z + 0.97, 0.83);
         }
@@ -109,13 +111,14 @@ export function furnishingPlan(room, unit, features) {
       const lab = room.id === 'science';
       const math = room.id === 'math';
       if (math) lockers(2.35, 0.65, 'locker');
-      if (northDoor) put('lunar-chalkboard', -X + 0.89, -Z + 1.81, 0.95, '', 1.24, true);
+      if (northDoor) put('lunar-chalkboard', -X + 0.89, -Z + 1.52, 0.91, '', 1.24, true);
       else put('lunar-chalkboard', math ? -1.25 : 0, -Z + 1, 1.02, '', 1.17);
       for (const x of [-2.4, 2.4]) {
         for (const z of [-Z + 2.02, Z - 1.88]) {
           const drawer = !lab && x < 0 && z < 0;
           put(lab ? 'chemistry-desk' : 'student-desk', x, z, lab ? 0.82 : 0.99, drawer ? 'drawer' : '');
-          put('hoof-stool', x + 0.29, z + 1, 0.83);
+          const byHinge = room.exits.w && x < 0 && z < 0 && Z === 4;
+          put('hoof-stool', x + (byHinge ? 0.57 : 0.29), z + 1, 0.83);
         }
       }
       if (has('battery')) put('flashlight-batteries', -2.62, Z - 1.56, 1.6, 'battery', lab ? 1.03 : 1.15);
@@ -151,6 +154,9 @@ export function furnishingPlan(room, unit, features) {
         const dx = x - (along ? X * u : dir[0] === 'w' ? -X : X);
         const dz = z - (along ? dir[0] === 'n' ? -Z : Z : Z * u);
         cost += 10 * Math.max(0, 1.9 - Math.hypot(dx, dz));
+        // Leave the swing of an upper door clear when placing pickup rewards.
+        if (dir[0] === 'n' && dz < 2.4 && Math.abs(dx) < 1.7) cost += 25;
+        if (dir[0] === 'w' && dx < 2.4 && Math.abs(dz) < 1.7) cost += 25;
       }
       for (const p of plan.pieces) {
         if (p.y > 1.5 || p.y === floorHeight) continue;

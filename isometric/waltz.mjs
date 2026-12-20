@@ -14,19 +14,40 @@ const colors = {
   chest:   [0x21101e, 0xed5483, 0xffce86, 0xffe5c9],
 };
 
-export function tintCutout(material, name, boards = false) {
+export function tintCutout(material, name, { boards = false, back } = {}) {
   const swatches = colors[name].map((hex) => new T.Color(hex));
   // Repeat a parallelogram of plain boards from the Hallway drawing.
   // Use continuous derivatives so mip selection stays stable at tile edges.
-  const sample = boards
+  let sample = boards
     ? `mat2 tile = mat2(209., 110., -331., 181.);
        vec2 size = vec2(1774., 887.);
        vec2 uv = (vec2(612., 132.) + tile * fract(vMapUv)) / size;
        vec2 span = (tile * vMapUv) / size;
        vec4 texel = textureGrad(map, uv, dFdx(span), dFdy(span));`
     : 'vec4 texel = texture2D(map, vMapUv);';
-  material.customProgramCacheKey = () => boards ? 'boards' : 'cutout';
+  if (name === 'door') {
+    // Share one arch mask between the fixed frame and moving panel. Undo the
+    // drawing's isometric slope before mapping the straight-on reverse print.
+    sample += `
+      vec2 pixel = vMapUv * vec2(1097., 1434.);
+      vec2 arch = vec2((pixel.x - 533.) / 268., min(0., (pixel.y - 460. - 0.24 * (pixel.x - 533.)) / 310.));
+      bool panel = dot(arch, arch) <= 1.;`;
+    sample += back ? `
+      if (!panel) discard;
+      vec2 reverseUV = vec2(0.5 - arch.x * 0.5,
+        1. - (1023. + (pixel.x - 148.) * 445. / 770. - pixel.y) / 1100.);
+      if (!gl_FrontFacing) {
+        texel.rgb = texture2D(doorBack, reverseUV).rgb;
+        if (dot(arch, arch) > 0.91 || reverseUV.y > 0.987) texel.rgb = vec3(0.);
+      }`
+      : 'if (panel) texel.rgb = vec3(0.);';
+  }
+  material.customProgramCacheKey = () => back ? 'leaf' : name === 'door' ? 'frame' : boards ? 'boards' : 'cutout';
   material.onBeforeCompile = (shader) => {
+    if (back) {
+      shader.uniforms.doorBack = { value: back };
+      shader.fragmentShader = 'uniform sampler2D doorBack;\n' + shader.fragmentShader;
+    }
     shader.uniforms.palette = { value: swatches };
     // Three samples sRGB maps in linear space. In these warm prints red
     // carries the main shapes, green separates gold and blue picks out ivory.

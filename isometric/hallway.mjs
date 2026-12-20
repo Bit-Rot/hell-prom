@@ -20,7 +20,7 @@ let loading;
 export function loadHallway() {
   const loader = new T.TextureLoader();
   return (loading ??= Promise.all(
-    Object.keys(sizes).map(async (name) => {
+    [...Object.keys(sizes), 'door-back'].map(async (name) => {
       const map = await loader.loadAsync(
         new URL('../assets/isometric/hall/' + name + '.webp', import.meta.url).href
       );
@@ -35,6 +35,35 @@ export function loadHallway() {
       loading = null;
       throw error;
     }));
+}
+
+// The bell tower has its own jambs. Fit the leaf below its painted fangs.
+// Use these same bounds to project the clickable area into screen space.
+function doorFrame(room, dir) {
+  return room.id === 'hall' && dir[0] === 'w'
+    ? { inset: 0.55, offset: 0.27, width: 2.08, height: 2.14, tower: true }
+    : { inset: 0.19, offset: 0, width: 2.24, height: 3.19 };
+}
+
+export function doorTarget(room, dir, p) {
+  if ('se'.includes(dir[0])) {
+    const outward = p.clone();
+    outward[dir[0] === 's' ? 'z' : 'x'] += 1;
+    return { outward };
+  }
+  const west = dir[0] === 'w';
+  const { inset, offset, width, height } = doorFrame(room, dir);
+  const along = west ? 'z' : 'x';
+  p[west ? 'x' : 'z'] += inset;
+  p[along] += offset;
+  p.y = height / 2;
+  const corners = [-1, 1].flatMap(sign => [0, height].map(y => {
+    const corner = p.clone();
+    corner[along] += sign * width / 2;
+    corner.y = y;
+    return corner;
+  }));
+  return { corners };
 }
 
 // Bake the orthographic drawing onto each patch. Combine surfaces with
@@ -134,8 +163,8 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, lost, l
     flat('floor', -X, -Z, W, D, 0, [[0, 0], [u, 0], [u, v], [0, v]]);
   }
   for (const [dir, exit] of Object.entries(room.exits)) {
-    if (dir === 's' || dir === 'e') {
-      const south = dir === 's';
+    if (dir[0] === 's' || dir[0] === 'e') {
+      const south = dir[0] === 's';
       const x = south ? W * (exit.offset - 0.5) - 0.94 : X - 0.46;
       const z = south ? Z - 0.46 : D * (exit.offset - 0.5) - 0.94;
       const w = south ? 1.88 : 0.46,
@@ -205,24 +234,48 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, lost, l
       wallUV[2],
     ]);
   }
-  function doorway(x, west, tint, keep = false) {
-    if (!keep && (west ? cutWest(x) : cutNorth(x))) return;
-    // Mirror the north door onto the other visible wall.
-    const at = (u, y) => west ? [-X + 0.19, y, x + u] : [x + u, y, -Z + 0.19];
-    face(
-      'door',
-      [at(-1.12, 0.004), at(1.12, 0.004), at(1.12, 3.19), at(-1.12, 3.19)],
-      [[148, 1023], [918, 1468], [918, 172], [148, -273]],
-      tint
-    );
+  function doorway(x, dir, shut, backstage = false) {
+    const west = dir[0] === 'w';
+    if (!backstage && (west ? cutWest(x) : cutNorth(x))) return;
+    const { inset, offset, width, height, tower } = doorFrame(room, dir);
+    const at = (u, y) => west ? [-X + inset, y, x + offset + u] : [x + u, y, -Z + inset];
+    const uv = [[148, 1023], [918, 1468], [918, 172], [148, -273]];
+    if (!tower) {
+      const r = width / 2;
+      face('door', [at(-r, 0.004), at(r, 0.004), at(r, height), at(-r, height)], uv, shut ? 1 : 0.42);
+    }
+    if (!shut) return;
+
+    // Pivot a single double-sided quad at the left edge of the planks.
+    // The tower already has a frame, so fit just the inner 536 source pixels.
+    const span = tower ? width * 770 / 536 : width;
+    const rise = tower ? height * 1296 / 1100 : height;
+    const hinge = -span * 268 / 770;
+    const geo = new T.BufferGeometry();
+    geo.setIndex(west ? [0, 2, 1, 0, 3, 2] : quad);
+    const corners = uv.flatMap(([u], i) => {
+      const along = (u - 265) * span / 770;
+      const y = i < 2 ? 0 : rise;
+      return west ? [0, y, along] : [along, y, 0];
+    });
+    geo.setAttribute('position', new T.Float32BufferAttribute(corners, 3));
+    geo.setAttribute('uv', new T.Float32BufferAttribute(uv.flatMap(([u, v]) => [u / sizes.door[0], v / sizes.door[1]]), 2));
+    const material = new T.MeshBasicMaterial({ map: maps.door ?? null, side: 2, alphaTest: 0.5 });
+    if (maps.door) tintCutout(material, 'door', { back: maps['door-back'] });
+    if (!cleared) material.color.multiplyScalar(0.6);
+    const leaf = new T.Mesh(geo, material);
+    leaf.name = backstage ? 'backstage' : room.id + '/' + dir;
+    leaf.position.set(...at(hinge, tower ? 0.028 : 0.004));
+    leaf.position[west ? 'x' : 'z'] += 0.012;
+    leaf.userData.openAngle = (west ? 1 : -1) * Math.PI * 0.55;
+    model.add(leaf);
   }
   for (const [dir, exit] of Object.entries(room.exits)) {
-    const west = dir.startsWith('w');
-    if (!dir.startsWith('n') && !(west && !hall)) continue;
-    const shut = doors.some((door) => door.dir === dir);
-    doorway((west ? D : W) * (exit.offset - 0.5), west, shut || !cleared ? 1 : 0.42);
+    if (!'nw'.includes(dir[0])) continue;
+    const shut = !cleared || doors.some((door) => door.dir === dir);
+    doorway((dir[0] === 'w' ? D : W) * (exit.offset - 0.5), dir, shut);
   }
-  if (backstage) doorway(backstage.x, false, 1, true);
+  if (backstage) doorway(backstage.x, 'n', true, true);
 
   if (hall && !cutWest(0)) {
     // Fold the left edge at the painted post, clear of both tassels.
@@ -317,7 +370,7 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, lost, l
       side: 2,
       alphaTest: 0.5,
     });
-    if (material.map) tintCutout(material, name, name === 'floor' && !hall);
+    if (material.map) tintCutout(material, name, { boards: name === 'floor' && !hall });
     if (!cleared) material.color.multiplyScalar(0.6);
     const mesh = new T.Mesh(geo, material);
     mesh.name = name;

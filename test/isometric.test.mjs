@@ -4,7 +4,7 @@ import { currentDialogue } from '../dialogue.mjs';
 import { advanceRoom, roomDialogue } from '../isometric/dialogue.mjs';
 import { framing, Lens } from '../isometric/camera.mjs';
 import { begin, Expedition } from '../isometric/expedition.mjs';
-import { hallwayModel } from '../isometric/hallway.mjs';
+import { doorTarget, hallwayModel } from '../isometric/hallway.mjs';
 import { roomModel, doorPoint, unit } from '../isometric/rooms.mjs';
 import { createExpedition, applyAction } from '../experiments/engine.mjs';
 import { ExperimentSession, replayExperiment } from '../tools/playtest-experiments.mjs';
@@ -101,6 +101,35 @@ test('painted Hallways fit each footprint and keep a single projection across ea
     }
     const searched = hallwayModel(hall, unit, {}, { ...options, lost: false });
     assert.equal(searched.getObjectByName('chest'), undefined);
+  }
+});
+
+test('upper exits hinge into the room on two triangles and lower exits point out of it', () => {
+  for (const layout of ['west', 'east', 'field']) {
+    const game = begin({ layout });
+    for (const room of Object.values(game.school)) {
+      const doors = Object.entries(room.exits).map(([dir, exit]) => ({ dir, ...exit }));
+      const model = hallwayModel(room, unit, {}, { active: true, cleared: true, doors });
+      for (const door of doors) {
+        const { dir } = door;
+        const p = doorPoint(room, door);
+        const { outward, corners } = doorTarget(room, dir, p);
+        const leaf = model.getObjectByName(room.id + '/' + dir);
+        if ('se'.includes(dir[0])) {
+          assert.equal(leaf, undefined);
+          assert.deepEqual(outward.sub(p).toArray(), dir[0] === 's' ? [0, 0, 1] : [1, 0, 0]);
+          continue;
+        }
+        assert.equal(corners.length, 4);
+        assert.equal(leaf.geometry.index.count, 6);
+        assert.equal(leaf.geometry.attributes.position.count, 4);
+        const axis = dir[0] === 'w' ? 'x' : 'z';
+        const tip = p.clone().fromBufferAttribute(leaf.geometry.attributes.position, 1);
+        const closed = leaf.localToWorld(tip.clone());
+        leaf.rotation.y = leaf.userData.openAngle;
+        assert.ok(leaf.localToWorld(tip)[axis] > closed[axis] + 1);
+      }
+    }
   }
 });
 

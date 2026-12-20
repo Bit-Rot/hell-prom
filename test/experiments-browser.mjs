@@ -198,9 +198,17 @@ try {
   assert.deepEqual(artSprites, ['max','felix','riley'].map(id => './assets/isometric/party/' + id + '.webp'));
   await desktop.locator('canvas[data-painted="lobby"]').waitFor();
   const checkArtMap = async () => {
-    assert.equal(await desktop.locator('#game [title], #markers .room-tag, #hud .location').count(), 0);
+    assert.equal(await desktop.locator('#game [title], #markers .room-tag, #hud .location, .map-door > svg').count(), 0);
   };
   await checkArtMap();
+  const thresholds = await desktop.locator('.map-door.threshold').evaluateAll(elements => elements.map(el => {
+    const angle = parseFloat(el.style.getPropertyValue('--angle'));
+    return [el.dataset.value, Math.sign(Math.cos(angle)), Math.sign(Math.sin(angle)), el.offsetWidth >= 48];
+  }));
+  assert.deepEqual(thresholds, [['lobby/e', 1, 1, true], ['lobby/s', -1, 1, true]]);
+  const upper = desktop.locator('.map-door[data-value="lobby/n"]');
+  await upper.hover();
+  assert.equal(await upper.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
   await capture(desktop, 'art-lobby');
   await button(desktop, 'Scout a door').click();
   await desktop.getByRole('button', {name:/Scout East door from Main Lobby/}).click();
@@ -448,6 +456,19 @@ try {
   await roomScene(music, 'music', 1);
   assert.equal(await button(music, 'Scout a door').innerText(), '3');
   await music.close();
+
+  // Enter through both visible walls, including the inset door in the bell tower.
+  const swing = await newPage(390,844);
+  await swing.emulateMedia({reducedMotion:'no-preference'});
+  await swing.goto(base + 'isometric-art-1.html?play=1&layout=field');
+  for (const [room, id, next] of [['lobby','lobby/n','hall'], ['hall','hall/w','pool']]) {
+    await swing.locator('canvas[data-painted="' + room + '"]:not([data-moving])').waitFor();
+    const door = swing.locator('.map-door[data-value="' + id + '"]');
+    await door.tap();
+    await swing.locator('canvas[data-opening="' + id + '"]').waitFor();
+    await swing.locator('canvas[data-room="' + next + '"]:not([data-opening])').waitFor();
+  }
+  await swing.close();
 
   const field = await newPage(568,320);
   await field.goto(base + 'isometric.html?play=1&layout=field');

@@ -206,7 +206,7 @@ export class Stage {
     if (!glide) this.pose = { target };
     this.invalidate();
   }
-  mark(p, kind, value, label, html, disabled = false) {
+  mark(p, kind, value, label, html, disabled = false, target = null) {
     const el = document.createElement('button');
     el.type = 'button';
     el.className = kind;
@@ -217,7 +217,7 @@ export class Stage {
     el.disabled = disabled;
     this.overlay.append(el);
     const rank = el.classList.contains('room-tag') ? 2 : el.classList.contains('map-door') ? 1 : 0;
-    this.marks.push({ p, el, rank });
+    this.marks.push({ p, el, rank, ...target });
     return el;
   }
   actor(file, height, pos, kind) {
@@ -246,6 +246,21 @@ export class Stage {
     });
   }
   async present(game, { scouting = false, highlight = '', action = null } = {}) {
+    // Keep the source room intact until its hinged door has swung clear.
+    if (this.art && action === 'enter' && !reduced()) {
+      const exit = game.travel.at(-1)?.exit;
+      const leaf = exit && this.world.getObjectByName(exit.id);
+      if (leaf) {
+        this.busy = true;
+        this.canvas.dataset.opening = exit.id;
+        await new Promise((resolve) => {
+          this.swing = { leaf, resolve };
+          this.invalidate();
+        });
+        this.busy = false;
+        delete this.canvas.dataset.opening;
+      }
+    }
     const prev = this.game;
     const origins = this.party?.map((b) => b.position.clone());
     const first = !prev || prev.run.act !== game.run.act || action === 'restart';
@@ -355,7 +370,8 @@ export class Stage {
       for (const d of doors) {
         const source = g.school[d.from],
           p = doorPoint(source, d);
-        p.y = 'nw'.includes(d.dir[0]) ? 1.15 : 0.32;
+        const wall = 'nw'.includes(d.dir[0]);
+        if (!this.art) p.y = wall ? 1.15 : 0.32;
         const cost = g.route(d.from, thresholds[d.dir].cell)?.cost;
         const label =
           (scouting ? 'Scout ' : '') +
@@ -369,10 +385,12 @@ export class Stage {
           'map-door ' + d.dir + (d.to === 'bell' ? ' boss' : '') + (scouting ? ' scout' : ''),
           d.id,
           label,
-          icon(scouting ? 'scout' : 'door') +
+          (this.art ? '' : icon(scouting ? 'scout' : 'door')) +
             (d.to === 'bell' ? '<i>' + icon('crown') + '</i>' : !scouting && cost ? '<i>' + cost + '</i>' : ''),
-          scouting ? !g.scoutable(d).length || g.w.charges < g.scoutCost : cost == null || cost > g.w.movement
+          scouting ? !g.scoutable(d).length || g.w.charges < g.scoutCost : cost == null || cost > g.w.movement,
+          this.art?.doorTarget(source, d.dir, p)
         );
+        if (this.art && !wall) el.classList.add('threshold');
         el.dataset.from = d.from;
       }
     this.marks.sort((a, b) => a.rank - b.rank);
@@ -456,8 +474,27 @@ export class Stage {
     }
     // Feature hit areas remain attached to the actual sprites. Give doors
     // priority over text when neighbouring anchors converge in perspective.
-    for (const { p, el, rank } of this.marks) {
+    for (const { p, el, rank, corners, outward } of this.marks) {
       const [x, y] = at(p);
+      // Painted exits are part of the scene. Never shift them away from
+      // their threshold to avoid the party or another marker.
+      if (corners || outward) {
+        let dx = 0, dy = 0;
+        if (outward) {
+          const [u, v] = at(outward);
+          const angle = Math.atan2(v - y, u - x);
+          el.style.setProperty('--angle', angle + 'rad');
+          dx = 15 * Math.cos(angle);
+          dy = 15 * Math.sin(angle);
+        } else {
+          const projected = corners.map(at);
+          el.style.width = Math.max(44, ...projected.map(([u]) => Math.abs(u - x) * 2)) + 'px';
+          el.style.height = Math.max(44, ...projected.map(([, v]) => Math.abs(v - y) * 2)) + 'px';
+        }
+        el.style.left = x + dx + 'px';
+        el.style.top = y + dy + 'px';
+        continue;
+      }
       const w = rank === 2 ? el.offsetWidth / 2 + 2 : 21;
       const h = rank === 2 ? 14 : 21;
       const choices =
@@ -509,6 +546,16 @@ export class Stage {
     this.pose.target.y = lens.height;
     this.pose.dist = lens.dist;
     this.pose.pitch = lens.pitch;
+    if (this.swing) {
+      const swing = this.swing;
+      swing.start ??= now;
+      const elapsed = now - swing.start;
+      swing.leaf.rotation.y = swing.leaf.userData.openAngle * ease(clamp(elapsed / 430));
+      if (elapsed >= 540) {
+        this.swing = null;
+        swing.resolve();
+      }
+    }
     if (this.walk) {
       const w = this.walk,
         t = now - w.start;
@@ -563,6 +610,6 @@ export class Stage {
     }
     this.placeMarkers(project);
     this.renderer.render(this.scene, this.camera);
-    if (this.walk || this.tween || zooming) this.invalidate();
+    if (this.swing || this.walk || this.tween || zooming) this.invalidate();
   }
 }
