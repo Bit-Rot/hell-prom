@@ -36,11 +36,13 @@ function header() {
     '</div></header>';
 }
 
-// The art pass shares floor rules but has its own renderer and save slot.
+// Each art pass has a dedicated page and save slot.
 const cataloguePresets = {
   floor: presets.floor,
   'interior-art-1': ['Isometric Rooms Interior Art Pass 1',
     'Explore painted rooms with Max, Felix and Riley. Look for small arrows over objects you can use. This version saves separately.'],
+  'exterior-art-1': ['Isometric Rooms Exterior Art Pass 1',
+    'Explore the original rooms as separate dioramas. Cross the gaps with Max, Felix and Riley. This version saves separately.'],
   ...presets,
 };
 
@@ -507,8 +509,9 @@ root.addEventListener('click', async event => {
       case 'catalogue': screen = 'catalogue'; focus = 'page'; break;
       case 'prepare':
       case 'quick-play':
-        if (value === 'interior-art-1') {
-          location.assign('./isometric-art-1.html' + (type === 'prepare' ? '?setup=1' : ''));
+        if (value === 'interior-art-1' || value === 'exterior-art-1') {
+          const page = value === 'interior-art-1' ? './isometric-art-1.html' : './isometric-exterior-1.html';
+          location.assign(page + (type === 'prepare' ? '?setup=1' : ''));
           return;
         }
         if (value === 'floor') {

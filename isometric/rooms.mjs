@@ -11,6 +11,25 @@ export function doorPoint(room, door) {
   return point(room, ...{ n: [n, 0], e: [1, n], w: [0, n], s: [n, 1] }[door.dir[0]]);
 }
 
+export function projectDoor(dir, p, { inset, width, height }) {
+  if ('se'.includes(dir[0])) {
+    const outward = p.clone();
+    outward[dir[0] === 's' ? 'z' : 'x'] += 1;
+    return { outward };
+  }
+  const west = dir[0] === 'w';
+  const along = west ? 'z' : 'x';
+  p[west ? 'x' : 'z'] += inset;
+  p.y = height / 2;
+  const corners = [-1, 1].flatMap(sign => [0, height].map(y => {
+    const corner = p.clone();
+    corner[along] += sign * width / 2;
+    corner.y = y;
+    return corner;
+  }));
+  return { corners };
+}
+
 // Each shell is one inward-wound cube. Face colours and the trim are geometry,
 // so the only images in the scene belong to the billboards.
 const ink = 0x303245,
@@ -70,7 +89,7 @@ function builder() {
   return { box, mesh };
 }
 
-export function roomModel(room, active, cleared, doors) {
+export function roomModel(room, active, cleared, doors, padding = 0) {
   const { box, mesh } = builder();
   const W = room.rect[2] * unit,
     D = room.rect[3] * unit,
@@ -88,8 +107,10 @@ export function roomModel(room, active, cleared, doors) {
     slab(s * (W / 2 - 0.32), 0, 0.055, D - 0.58, wall);
     slab(0, s * (D / 2 - 0.32), W - 0.58, 0.055, wall);
   }
-  for (let x = unit; x < W; x += unit) slab(x - W / 2, 0, 0.025, D, wood);
-  for (let z = unit; z < D; z += unit) slab(0, z - D / 2, W, 0.025, wood);
+  // Multi-cell dioramas absorb the internal gap. Keep their joints evenly spaced.
+  const cols = (W + padding) / (unit + padding), rows = (D + padding) / (unit + padding);
+  for (let i = 1; i < cols; i++) slab(W * (i / cols - 0.5), 0, 0.025, D, wood);
+  for (let i = 1; i < rows; i++) slab(0, D * (i / rows - 0.5), W, 0.025, wood);
   for (const face of ['n', 'w', 's', 'e']) {
     const side = { n: 5, w: 1, s: 4, e: 0 }[face];
     const along = face === 'n' || face === 's',
@@ -149,13 +170,17 @@ export function roomModel(room, active, cleared, doors) {
   };
   const back = -D / 2 + 0.55,
     left = -W / 2 + 0.55;
+  // The exterior pass uses the door panel itself as a button. Leave it
+  // visible where the original room relied on a floating door icon.
+  const clearNorth = padding && room.exits.n?.offset === 0.5;
+  const clearWest = padding && room.exits.w?.offset === 0.5;
   switch (room.id) {
     case 'lobby':
       planter(left + 0.24, back + 0.26);
       planter(-left - 0.26, back + 0.24);
-      table(left + 0.16, 0.25, 0.94, 2.55);
-      box(left + 0.16, 0.97, 0.2, 0.58, 0.39, 0.55, 0x387476);
-      box(left + 0.16, 1.18, 0.2, 0.65, 0.05, 0.65, brass);
+      table(left + 0.16, clearWest ? 2.35 : 0.25, 0.94, 2.55);
+      box(left + 0.16, 0.97, clearWest ? 2.3 : 0.2, 0.58, 0.39, 0.55, 0x387476);
+      box(left + 0.16, 1.18, clearWest ? 2.3 : 0.2, 0.65, 0.05, 0.65, brass);
       for (let i = -2; i <= 2; i++)
         box(left + 0.16, 1.46, back + 2 + i * 0.33, 0.1, 0.72, 0.25, i % 2 ? brass : parchment);
       slab(0.2, 0, 3.65, 3.5, 0x9d5448, 0.03);
@@ -168,13 +193,16 @@ export function roomModel(room, active, cleared, doors) {
         box(left + 0.92, 0.56, z, 2.33, 0.24, 1.2, 0xfef7e2);
         box(left + 0.16, 0.75, z, 0.55, 0.19, 0.96, 0xffffff);
       }
-      box(0, 1.53, back - 0.5, 1.45, 1.43, 0.08, parchment);
-      for (const a of [true, false]) box(0, 1.53, back - 0.44, a ? 0.27 : 0.98, a ? 0.98 : 0.27, 0.07, 0xc63736);
+      box(clearNorth ? 2 : 0, 1.53, back - 0.5, 1.45, 1.43, 0.08, parchment);
+      for (const a of [true, false]) box(clearNorth ? 2 : 0, 1.53, back - 0.44, a ? 0.27 : 0.98, a ? 0.98 : 0.27, 0.07, 0xc63736);
       break;
     case 'hall':
     case 'security':
     case 'utility':
-      for (let i = 0; i < 4; i++) cabinet(-1.44 + i * 0.96, back, 0.91, 1.75, i % 2 ? 0x3b5471 : 0x506c8b);
+      for (let i = 0; i < 4; i++) {
+        const x = -1.44 + i * 0.96;
+        cabinet(clearNorth ? x + Math.sign(x) * 1.1 : x, back, 0.91, 1.75, i % 2 ? 0x3b5471 : 0x506c8b);
+      }
       break;
     case 'library':
     case 'music':
@@ -215,8 +243,10 @@ export function roomModel(room, active, cleared, doors) {
           block(W * x, D * z + 0.74, 0.55, 0.43, 0.49, wall);
         }
       if (room.id !== 'cafe') {
-        box(0, 1.58, back - 0.48, 3.45, 1.34, 0.06, wood);
-        box(0, 1.58, back - 0.43, 3.24, 1.14, 0.06, 0x245249);
+        const x = clearNorth ? -2.35 : 0;
+        const width = clearNorth ? 2.6 : 3.45;
+        box(x, 1.58, back - 0.48, width, 1.34, 0.06, wood);
+        box(x, 1.58, back - 0.43, width - 0.21, 1.14, 0.06, 0x245249);
       }
   }
   const result = mesh();

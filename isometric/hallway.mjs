@@ -1,5 +1,6 @@
 import * as T from './three.mjs';
 
+import { projectDoor } from './rooms.mjs';
 import { tintCutout } from './waltz.mjs';
 
 export const partyPath = 'isometric/party/';
@@ -45,23 +46,7 @@ function doorFrame(room, dir) {
 }
 
 export function doorTarget(room, dir, p) {
-  if ('se'.includes(dir[0])) {
-    const outward = p.clone();
-    outward[dir[0] === 's' ? 'z' : 'x'] += 1;
-    return { outward };
-  }
-  const west = dir[0] === 'w';
-  const { inset, width, height } = doorFrame(room, dir);
-  const along = west ? 'z' : 'x';
-  p[west ? 'x' : 'z'] += inset;
-  p.y = height / 2;
-  const corners = [-1, 1].flatMap(sign => [0, height].map(y => {
-    const corner = p.clone();
-    corner[along] += sign * width / 2;
-    corner.y = y;
-    return corner;
-  }));
-  return { corners };
+  return projectDoor(dir, p, doorFrame(room, dir));
 }
 
 // Bake the orthographic drawing onto each patch. Combine surfaces with

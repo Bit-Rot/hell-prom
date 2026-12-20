@@ -14,9 +14,11 @@ const hud = $('#hud'),
   main = $('#game'),
   markers = $('#markers');
 const params = new URLSearchParams(location.search);
-const art = document.documentElement.dataset.artPass === '1' ? await import('./interior.mjs') : null;
+const pass = document.documentElement.dataset.artPass;
+const art = pass === '1' ? await import('./interior.mjs')
+  : pass === 'exterior-1' ? await import('./exterior.mjs') : null;
 const title = document.title.split(' · ')[0];
-const savePrefix = art ? 'hell-prom.experiments.interior-art-1' : 'hell-prom.experiments';
+const savePrefix = 'hell-prom.experiments' + (art ? '.' + art.saveSlot : '');
 const sessionKey = savePrefix + '.expedition.v1',
   profileKey = savePrefix + '.profile.v1';
 const read = (k) => {
@@ -578,7 +580,7 @@ async function update(action) {
     await stage.present(game, { scouting, highlight, action });
     drawHUD();
   } catch (err) {
-    if (!art || !(err instanceof art.RoomLoadError)) throw err;
+    if (!art?.RoomLoadError || !(err instanceof art.RoomLoadError)) throw err;
     show('Room artwork unavailable', '<p>Your progress is saved.</p>' + btn('Retry', 'retry-art', '', 'primary'), false);
     return;
   } finally {
@@ -595,7 +597,7 @@ async function launch(mode) {
   if (mode === 'resume' && resume()) {
     const r = structuredClone(session.run);
     r.settings = configure(r.settings);
-    game = new Expedition(r, account, art?.interiorWings);
+    game = new Expedition(r, account, art?.layouts);
   } else {
     const restart = mode === 'restart';
     if (
@@ -604,8 +606,8 @@ async function launch(mode) {
     )
       return prepare();
     const next = restart
-      ? begin(game.s, account, game.run.startingScoutingBonus, game.run.practice || !!price(game.s), art?.interiorWings)
-      : begin(settings, account, bonus, false, art?.interiorWings);
+      ? begin(game.s, account, game.run.startingScoutingBonus, game.run.practice || !!price(game.s), art?.layouts)
+      : begin(settings, account, bonus, false, art?.layouts);
     await save(next);
     game = next;
   }

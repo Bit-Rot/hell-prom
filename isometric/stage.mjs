@@ -55,7 +55,11 @@ export class Stage {
     this.renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.scene = new T.Scene();
-    this.camera = new T.PerspectiveCamera(34, 1, 0.1, 400);
+    // The wider overview needs enough depth precision to separate floor trim
+    // from the room below it, especially in portrait orientation.
+    this.camera = art?.padding
+      ? new T.PerspectiveCamera(34, 1, 2, 1000)
+      : new T.PerspectiveCamera(34, 1, 0.1, 400);
     this.scene.add(new T.HemisphereLight(0xfff2de, 0xb2a4e1, 1.77));
     const key = new T.DirectionalLight(0xffecd0, 1.65);
     key.position.set(4, 9, 6);
@@ -196,6 +200,15 @@ export class Stage {
       const d = Math.max(...bounds.map((b) => b[1] + b[3])) - z;
       target.set((x + w / 2) * unit, 0, (z + d / 2) * unit);
       const width = unit * (w + d) * Math.SQRT1_2;
+      // In perspective, the nearest corner fills more of the frame. Allow
+      // for that extra depth when fitting the expanded diorama grid.
+      if (this.art?.padding) {
+        const left = Math.min(...bounds.map(([x, z, , d]) => x - z - d));
+        const rightmost = Math.max(...bounds.map(([x, z, w]) => x + w - z));
+        const middle = (left + rightmost) * unit * Math.SQRT1_2 / 2;
+        target.addScaledVector(right, middle - target.dot(right));
+        target.addScaledVector(toward, width * 0.1);
+      }
       const fit = (Math.max(width * 0.91 + 2.55, (width + 2.1) / this.camera.aspect) * 1.11) / 0.61;
       const normal = framing(0, this.camera.aspect, g.s.party.length).dist;
       this.zoom = clamp(Math.log(normal / fit), -1, 0);
@@ -264,7 +277,7 @@ export class Stage {
     // The physical door is on whichever side has a north or west wall.
     // Swing a departure door before rebuilding, an arrival door during travel.
     const animate = !reduced();
-    const crossing = this.art && action === 'enter' && animate && game.travel.at(-1)?.exit;
+    const crossing = this.art?.loadRoom && action === 'enter' && animate && game.travel.at(-1)?.exit;
     let arrival;
     if (crossing && crossing.to !== 'bell') {
       if ('nw'.includes(crossing.dir[0])) {
@@ -285,7 +298,7 @@ export class Stage {
       features: g.features(room.id),
       exits: doors.filter(d => d.from === room.id),
     }));
-    if (this.art) {
+    if (this.art?.loadRoom) {
       // Keep the previous scene intact while fetching new textures. Never
       // put a procedural shell or its temporary object icons on the art map.
       const visited = new Set([...g.w.visited, g.current]);
@@ -311,7 +324,7 @@ export class Stage {
     this.overlay.replaceChildren();
     for (const { room, current, cleared, features, exits, build } of rooms) {
       const id = room.id;
-      const model = build ? build() : roomModel(room, current, cleared || current, exits);
+      const model = build ? build() : roomModel(room, current, cleared || current, exits, this.art?.padding);
       if (build) {
         model.position.copy(point(room));
         model.name = id;
@@ -351,8 +364,8 @@ export class Stage {
         const ready = variants.some(
           (o) => !g.need(o) && (!o.requirement?.items || o.requirement.items.some((k) => g.run.inventory[k]))
         );
-        const passage = this.art && obj.id === 'backstage';
         const anchor = model.userData.anchors?.get(obj.id);
+        const passage = anchor && obj.id === 'backstage';
         const p = anchor ? anchor.clone().add(model.position) : onCell(room, obj.at);
         if (!anchor) {
           const prop = objectSprite(objectSymbol[obj.id] || 'supplies', ready);
@@ -426,6 +439,11 @@ export class Stage {
     for (const step of g.travel || []) {
       if (step.exit) {
         route.push(doorPoint(g.school[step.exit.from], step.exit));
+        if (this.art?.padding) {
+          const destination = g.school[step.room];
+          const dir = thresholds[step.exit.dir].opposite;
+          route.push(doorPoint(destination, { dir, ...destination.exits[dir] }));
+        }
         crossings++;
       }
       if (g.s.movement === 'interior') route.push(onCell(g.school[step.room], step.point));
@@ -519,7 +537,7 @@ export class Stage {
     // priority over text when neighbouring anchors converge in perspective.
     for (const { p, el, rank, corners, outward } of this.marks) {
       const [x, y] = at(p);
-      // Painted exits are part of the scene. Never shift them away from
+      // Projected exits are part of the scene. Never shift them away from
       // their threshold to avoid the party or another marker.
       if (corners || outward) {
         let dx = 0, dy = 0;
@@ -604,7 +622,11 @@ export class Stage {
     const zooming = this.lens.tick(now);
     const lens = framing(this.lens.value, this.camera.aspect, this.game.s.party.length);
     this.pose.target.y = lens.height;
-    this.pose.dist = lens.dist;
+    // Only extend the overview end of the lens for the wider exterior grid.
+    const gridScale = this.art?.padding
+      ? (1 + this.art.padding / unit) * (1 + 0.32 * clamp(1.5 - this.camera.aspect))
+      : 1;
+    this.pose.dist = lens.dist * gridScale ** Math.max(0, -this.lens.value);
     this.pose.pitch = lens.pitch;
     if (this.walk) {
       const w = this.walk,

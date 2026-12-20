@@ -4,6 +4,7 @@ import { currentDialogue } from '../dialogue.mjs';
 import { advanceRoom, roomDialogue } from '../isometric/dialogue.mjs';
 import { framing, Lens } from '../isometric/camera.mjs';
 import { begin, Expedition } from '../isometric/expedition.mjs';
+import { layouts as exteriorWings, padding } from '../isometric/exterior.mjs';
 import { interiorWings } from '../isometric/interior-wings.mjs';
 import { thresholds, wings } from '../isometric/content.mjs';
 import { doorTarget, hallwayModel } from '../isometric/hallway.mjs';
@@ -55,6 +56,38 @@ test('the shell uses untextured one-sided geometry with inward normals', () => {
         position.getZ(i) * normal.getZ(i) <
         0
     );
+  }
+});
+
+test('exterior dioramas have uniform gaps, aligned doors and unchanged travel costs', () => {
+  for (const layout of Object.keys(interiorWings)) {
+    const game = begin({ layout }, undefined, 0, false, exteriorWings);
+    const original = paintedGame(layout);
+    const rooms = Object.values(game.school);
+    assert.ok(game.directFeatures);
+    assert.deepEqual(game.doors.map(d => d.id), original.doors.map(d => d.id));
+    for (const [index, room] of rooms.entries()) {
+      const [x, z, w, d] = room.rect;
+      for (const other of rooms.slice(index + 1)) {
+        const [a, b, width, depth] = other.rect;
+        const separation = Math.max(a - x - w, x - a - width, b - z - d, z - b - depth);
+        assert.ok(separation * unit >= padding, layout + ' ' + room.id + ' / ' + other.id);
+      }
+      for (const [dir, exit] of Object.entries(room.exits)) {
+        const other = game.school[exit.to];
+        const back = thresholds[dir].opposite;
+        const start = doorPoint(room, { dir, ...exit });
+        const end = doorPoint(other, { dir: back, ...other.exits[back] });
+        const [dx, dz] = thresholds[dir[0]].delta;
+        assert.ok(end.sub(start).distanceTo({ x: dx * padding, y: 0, z: dz * padding }) < 1e-8);
+        assert.equal(doorPoint(original.school[room.id], {dir, ...original.school[room.id].exits[dir]})
+          .distanceTo(doorPoint(original.school[exit.to], {dir:back, ...original.school[exit.to].exits[back]})), 0);
+      }
+    }
+    for (const door of game.doors) {
+      const action = { type: 'enter', door: door.id };
+      assert.deepEqual(game.step(action).run, original.step(action).run);
+    }
   }
 });
 

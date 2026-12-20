@@ -143,7 +143,7 @@ try {
   await desktop.keyboard.press('Enter');
   await desktop.getByRole('heading', {name:'Experiments', exact:true}).waitFor();
   assert.deepEqual(await desktop.locator('.preset-card h2').allTextContents(),
-    ['Isometric Rooms', 'Isometric Rooms Interior Art Pass 1', 'Uniform Grid', 'Descent']);
+    ['Isometric Rooms', 'Isometric Rooms Interior Art Pass 1', 'Isometric Rooms Exterior Art Pass 1', 'Uniform Grid', 'Descent']);
   await button(desktop, 'Play Uniform Grid').waitFor();
   await capture(desktop, 'catalogue-1280');
   await button(desktop, 'Play Isometric Rooms').focus();
@@ -324,6 +324,32 @@ try {
   assert.match(fightInfo, /−4/);
   await capture(desktop, 'art-fight');
   assert.deepEqual(JSON.parse(await read(desktop, artRunKey)).run.settings.party, ['max', 'felix', 'riley']);
+  assert.equal(await read(desktop, storageKeys.run), originalRun);
+  assert.equal(await read(desktop, storageKeys.profile), originalProfile);
+  const interiorRun = await read(desktop, artRunKey);
+  const exteriorName = 'Isometric Rooms Exterior Art Pass 1';
+  await desktop.goto(base + 'experiments.html');
+  await button(desktop, 'Tune ' + exteriorName).click();
+  await desktop.getByRole('heading', {name:exteriorName,exact:true}).waitFor();
+  await button(desktop, 'Copy Experiment Link').click();
+  const exteriorUrl = new URL(await desktop.evaluate(() => navigator.clipboard.readText()));
+  assert.ok(exteriorUrl.pathname.endsWith('/isometric-exterior-1.html'));
+  await desktop.goto(base + 'experiments.html');
+  await button(desktop, 'Play ' + exteriorName).click();
+  await desktop.locator('canvas[data-room="lobby"][data-party="3"]:not([data-painted])').waitFor();
+  await desktop.locator('.map-door.threshold[data-value="lobby/e"]').click();
+  await desktop.locator('canvas[data-room="hall"]').waitFor();
+  await checkArtMap();
+  await lost.waitFor();
+  assert.equal(await desktop.locator('.faces img[src^="./assets/party/"]').count(), 3);
+  assert.ok(await desktop.evaluate(() => !performance.getEntriesByType('resource').some(r => r.name.includes('/assets/isometric/'))));
+  await capture(desktop, 'exterior-hall');
+  await lost.click();
+  await lost.waitFor({state:'detached'});
+  await desktop.reload();
+  await desktop.locator('canvas[data-room="hall"]').waitFor();
+  assert.equal(await lost.count(), 0);
+  assert.equal(await read(desktop, artRunKey), interiorRun);
   assert.equal(await read(desktop, storageKeys.run), originalRun);
   assert.equal(await read(desktop, storageKeys.profile), originalProfile);
   await desktop.goto(base + 'isometric.html?resume=1');
@@ -797,7 +823,7 @@ try {
   const retired = await newPage(1280, 720);
   await retired.goto(base + 'experiments.html?preset=art');
   await retired.getByRole('heading', {name:'Experiments', exact:true}).waitFor();
-  assert.equal(await retired.locator('.preset-card').count(), 4);
+  assert.equal(await retired.locator('.preset-card').count(), 5);
   await retired.close();
 
   const supplies = await newPage(1280, 720);
