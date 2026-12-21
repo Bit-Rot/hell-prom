@@ -3,6 +3,8 @@ import * as T from './three.mjs';
 import { roomModel, point, onCell, doorPoint, unit } from './rooms.mjs';
 import { sprite, objectSprite, objectSymbol, icon, shadow, Steps } from './sprites.mjs';
 import { thresholds, items } from './content.mjs';
+import { cast, decor } from './riso-cast.mjs';
+import { foeFor } from './riso-foes.mjs';
 
 const rad = Math.PI / 180,
   clamp = (x, min = 0, max = 1) => Math.max(min, Math.min(max, x));
@@ -337,7 +339,9 @@ export class Stage {
       if (enemy[room.kind] && !cleared && (!g.fighting || current)) {
         const pos = offset(point(room), -2.04, -0.85);
         const body = this.actor(
-          foes[id] || enemy[room.kind],
+          document.documentElement.dataset.look === 'riso'
+            ? 'isometric/riso/foes/' + foeFor(room, g.w.layout, g.run.act)
+            : foes[id] || enemy[room.kind],
           room.kind === 'boss' ? 3.5 : room.kind === 'elite' ? 3 : 2.4,
           pos,
           'enemy'
@@ -426,11 +430,39 @@ export class Stage {
       }
     this.marks.sort((a, b) => a.rank - b.rank);
     const positions = this.partyPositions();
+    const riso = document.documentElement.dataset.look === 'riso';
     this.party = g.s.party.map((id, i) => {
-      const body = this.actor((this.art?.partyPath ?? 'party/') + id, 2.04, positions[i], 'party');
+      // The riso pass walks one blank-slate manikin; the trio's slots stay
+      // in the rules so saves and routes keep working.
+      const body = riso
+        ? this.actor('isometric/riso/manikin', 2.1, positions[i], 'party')
+        : this.actor((this.art?.partyPath ?? 'party/') + id, 2.04, positions[i], 'party');
       body.userData.flip = g.fighting;
+      if (riso && i !== 1) body.visible = this.actors.at(-1).disc.visible = false;
       return body;
     });
+    if (riso && !g.fighting) {
+      // Set dressing first, then the people who live in it.
+      for (const [id, pieces] of Object.entries(decor)) {
+        if (!g.known(id)) continue;
+        for (const [file, u, v, height] of pieces) {
+          const prop = this.actor('isometric/riso/decor/' + file, height, point(g.school[id], u, v), 'decor');
+          this.actors.at(-1).disc.visible = false;
+          if (!g.w.cleared.includes(id) && id !== g.current) prop.material.color.set(0xb9a9c4);
+        }
+      }
+      for (const [id, who] of Object.entries(cast)) {
+        if (!g.known(who.room)) continue;
+        const p = point(g.school[who.room], ...who.at);
+        this.actor('isometric/riso/cast/' + id, who.height, p, 'resident').userData.flip = true;
+        const open = g.w.cleared.includes(who.room) || who.room === g.current;
+        if (open && !pending && g.run.status === 'playing') {
+          const pin = p.clone();
+          pin.y = who.height + 0.25;
+          this.mark(pin, 'resident-pin', id, 'Talk to ' + who.name, who.romance ? '♥' : '…');
+        }
+      }
+    }
     this.canvas.dataset.room = g.current;
     this.canvas.dataset.rooms = Object.keys(g.school).filter((id) => g.known(id)).length;
     this.canvas.dataset.party = this.party.length;

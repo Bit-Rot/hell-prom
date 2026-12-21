@@ -1,0 +1,216 @@
+/* Prom Night Riso: cream paper, aubergine ink, sticker-cut HUD. */
+html[data-look="riso"] {
+  color-scheme: light;
+  --ink:#190924; --aubergine:#341839; --violet:#56255a; --pink:#e64166; --marigold:#f1b337;
+  --orange:#e77e3b; --teal:#0f9088; --leaf:#67a57a; --paper:#f9e3b5;
+  --base:#f4e2b8; --plate:#fbecc8; --trim:#190924; --text:#190924; --gold:#f1b337;
+  --green:#0f9088; --red:#e64166;
+}
+/* A Midjourney gouache-and-halftone sheet is the page; the school sits in its clear centre. */
+html[data-look="riso"] body {
+  background:#f4e2b8 url("../assets/isometric/riso/backdrop.webp") center / cover no-repeat fixed;
+}
+/* Paper tooth and a slight ink misregistration over everything drawn. */
+html[data-look="riso"] #print::after {
+  content:"";position:absolute;inset:0;opacity:.09;
+  background:url("../assets/isometric/riso/paint-halftone.webp") 0 0 / 760px;
+}
+html[data-look="riso"] #print {
+  position:fixed;inset:0;pointer-events:none;z-index:3;mix-blend-mode:multiply;opacity:.55;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .3 0 0 0 0 .2 0 0 0 -1.1 .95'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+html[data-look="riso"] canvas {
+  filter:drop-shadow(3px 2px 0 #e6416655) drop-shadow(-2px -1px 0 #0f908840);
+}
+html[data-look="riso"] button,
+html[data-look="riso"] .link,
+html[data-look="riso"] .badge,
+html[data-look="riso"] select,
+html[data-look="riso"] input:not([type=checkbox]) {
+  border:2px solid var(--ink);border-radius:12px;background:var(--plate);color:var(--ink);
+  box-shadow:3px 3px 0 var(--ink);
+}
+html[data-look="riso"] button:hover:enabled,
+html[data-look="riso"] .link:hover,
+html[data-look="riso"] button[aria-pressed=true] {background:var(--marigold);border-color:var(--ink)}
+html[data-look="riso"] .badge.hp {background:#f7b7c2}
+html[data-look="riso"] .badge.supplies {background:#f6d27f}
+html[data-look="riso"] dialog {
+  background:var(--plate);color:var(--ink);border:2px solid var(--ink);box-shadow:6px 6px 0 var(--pink);
+}
+html[data-look="riso"] #game:has(canvas[data-loading])::after {
+  background:var(--ink);color:var(--paper);
+}
+html[data-look="riso"] #markers .map-door {color:var(--ink)}
+/* One blank-slate lead in the HUD instead of the trio. */
+html[data-look="riso"] #hud img.portrait:not(:first-child) {display:none}
+html[data-look="riso"] #hud img.portrait:first-child {
+  content:url("../assets/isometric/riso/manikin-bust.webp");object-fit:cover;object-position:50% 10%;
+  background:var(--paper);border:2px solid var(--ink);
+}
+html[data-look="riso"] #hud .location {color:var(--ink)}
+html[data-look="riso"] #hud .eyebrow {color:var(--violet)}
+html[data-look="riso"] #hud .location {
+  background:var(--paper);border:2px solid var(--ink);border-radius:12px;padding:.35rem .7rem;box-shadow:3px 3px 0 var(--pink);
+}
+
+/* Talk markers over residents. */
+html[data-look="riso"] #markers .resident-pin {
+  position:absolute;transform:translate(-50%,-100%);width:34px;height:34px;padding:0;border-radius:50% 50% 50% 6px;
+  background:var(--pink);color:var(--paper);font-size:17px;line-height:1;border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink);
+  animation:pin-bob 1.6s ease-in-out infinite;
+}
+html[data-look="riso"] #markers .resident-pin:hover {background:var(--marigold);color:var(--ink)}
+@keyframes pin-bob {50% {margin-top:-5px}}
+
+/* Conversation scene. */
+#social {position:fixed;inset:0;z-index:20;overflow:hidden;font-family:"Trebuchet MS","Gill Sans",system-ui,sans-serif;color:#190924}
+#social .social-wash {
+  position:absolute;inset:0;
+  background:
+    radial-gradient(circle, #19092455 0 1.6px, transparent 2.2px) 0 0 / 9px 9px,
+    linear-gradient(100deg, #341839ee 0%, #56255acc 38%, #19092488 100%);
+  animation:wash-in .25s ease-out;
+}
+#social[data-mood="happy"] .social-wash {background:
+    radial-gradient(circle, #f1b33766 0 2px, transparent 2.6px) 0 0 / 10px 10px,
+    linear-gradient(100deg, #e64166dd 0%, #56255acc 42%, #19092488 100%)}
+#social[data-mood="angry"] .social-wash {background:
+    radial-gradient(circle, #190924aa 0 2.4px, transparent 3px) 0 0 / 9px 9px,
+    linear-gradient(100deg, #e77e3bee 0%, #e64166cc 36%, #190924aa 100%)}
+#social[data-mood="sulk"] .social-wash {background:
+    radial-gradient(circle, #0f908855 0 1.8px, transparent 2.4px) 0 0 / 9px 9px,
+    linear-gradient(100deg, #0f9088cc 0%, #341839dd 45%, #190924aa 100%)}
+#social .social-portrait {
+  position:absolute;left:max(1vw, 50vw - 640px);bottom:-3vh;height:96vh;max-width:56vw;object-fit:contain;object-position:left bottom;
+  filter:drop-shadow(10px 8px 0 #e64166aa) drop-shadow(-6px -4px 0 #0f908877);
+}
+#social .social-portrait.pop {animation:portrait-pop .28s cubic-bezier(.2,1.5,.4,1)}
+#social[data-mood="angry"] .social-portrait.pop {animation:portrait-shake .4s linear}
+@keyframes portrait-pop {from {transform:translateX(-40px) scale(.96);opacity:.2}}
+@keyframes portrait-shake {20% {transform:translateX(-14px)} 40% {transform:translateX(12px)} 60% {transform:translateX(-8px)} 80% {transform:translateX(5px)}}
+@keyframes wash-in {from {opacity:0}}
+#social .social-panel {
+  position:absolute;right:max(3vw, 50vw - 600px);bottom:5vh;width:min(640px, 58vw);
+  background:#f9e3b5 url("../assets/isometric/riso/paint-halftone.webp") 0 0 / 900px;background-blend-mode:soft-light;
+  border:3px solid #190924;border-radius:6px 22px 6px 22px;box-shadow:8px 8px 0 #190924, 14px 14px 0 #f1b337;
+  padding:1.6rem 1.5rem 1.2rem;
+}
+#social header {
+  display:flex;align-items:baseline;gap:.2rem .7rem;flex-wrap:wrap;width:fit-content;max-width:100%;
+  margin:-3.9rem 0 1rem -2.6rem;
+  background:#341839;color:#f9e3b5;padding:.45rem 1.1rem .5rem;border:3px solid #190924;border-radius:4px 16px 4px 16px;
+  transform:rotate(-2deg);box-shadow:5px 5px 0 #e64166;
+}
+#social h2 {font:800 1.5rem/1 "Arial Black","Trebuchet MS",sans-serif;letter-spacing:.04em;text-transform:uppercase;margin:0}
+#social .social-title {font-size:.82rem;font-weight:700;color:#f1b337;letter-spacing:.06em;margin:0}
+#social .social-hearts {color:#e64166;font-size:1.05rem;letter-spacing:.12em}
+#social .social-line {font-size:1.22rem;line-height:1.45;font-weight:600;min-height:5.2em;margin:.2rem 0 1rem}
+#social .social-line em {font-style:italic;font-weight:800}
+#social .social-options {display:grid;gap:.5rem}
+#social .social-options button {
+  display:flex;justify-content:flex-start;gap:.7rem;text-align:left;width:100%;font-size:1rem;font-weight:700;
+  background:#fbecc8;color:#190924;border:2px solid #190924;border-radius:10px;padding:.55rem .8rem;box-shadow:3px 3px 0 #190924;
+}
+#social .social-options button:hover, #social .social-options button:focus-visible {background:#f1b337;transform:translate(-1px,-1px);box-shadow:4px 4px 0 #190924}
+#social .social-options i {
+  flex:none;display:grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:50%;background:#190924;color:#f9e3b5;font-style:normal;font-size:.8rem;
+}
+html.talking #hud, html.talking #markers {visibility:hidden}
+@media (max-width:720px) {
+  #social .social-portrait {height:62vh;max-width:90vw;bottom:34vh}
+  #social .social-panel {right:3vw;left:6vw;width:auto;bottom:3vh}
+}
+@media (prefers-reduced-motion: reduce) {#social * {animation:none!important}}
+html[data-look="riso"] #panel, html[data-look="riso"] #panel :not(button):not(svg):not(path), html[data-look="riso"] #setup, html[data-look="riso"] #setup :not(button):not(svg):not(path) {color:var(--ink)}
+html[data-look="riso"] #panel small, html[data-look="riso"] #panel .eyebrow {color:var(--violet)}
+
+/* Dice battle. */
+#battle {position:fixed;inset:0;z-index:22;overflow:hidden;font-family:"Trebuchet MS","Gill Sans",system-ui,sans-serif;color:#190924}
+#battle .battle-wash {position:absolute;inset:0;background:
+  radial-gradient(circle, #19092466 0 2px, transparent 2.6px) 0 0 / 10px 10px,
+  url("../assets/isometric/riso/backdrop.webp") center / cover;filter:saturate(.9)}
+#battle .battle-wash::after {content:"";position:absolute;inset:0;background:linear-gradient(180deg,#341839b0,#190924d0)}
+#battle .battle-foe {position:absolute;left:0;right:0;top:3vh;height:52vh;display:flex;justify-content:center;align-items:flex-end;gap:2vw}
+#battle .battle-foe img {height:100%;max-width:46vw;object-fit:contain;filter:drop-shadow(8px 6px 0 #e64166aa) drop-shadow(-5px -3px 0 #0f908877);animation:foe-bob 2.4s ease-in-out infinite}
+#battle.strike .battle-foe img {animation:foe-hit .35s linear}
+#battle.ouch .battle-you {animation:portrait-shake .3s linear}
+@keyframes foe-bob {50% {transform:translateY(-8px)}}
+@keyframes foe-hit {25% {transform:translateX(18px) rotate(3deg);filter:brightness(2)} 60% {transform:translateX(-10px)}}
+#battle .foe-card {width:min(340px,40vw);margin-bottom:3vh;background:#f9e3b5;border:3px solid #190924;border-radius:6px 20px 6px 20px;box-shadow:7px 7px 0 #190924;padding:.9rem 1rem}
+#battle h2 {font:800 1.35rem/1.1 "Arial Black","Trebuchet MS",sans-serif;text-transform:uppercase;letter-spacing:.03em;margin:0 0 .25rem}
+#battle .foe-blurb {font-size:.86rem;font-style:italic;margin:0 0 .6rem;color:#56255a}
+#battle .foe-intent {margin:.6rem 0 0;font-size:.98rem;background:#341839;color:#f9e3b5;border-radius:8px;padding:.45rem .6rem}
+#battle .foe-intent b {color:#f1b337}
+#battle .bar {position:relative;height:26px;border:3px solid #190924;border-radius:14px;background:#fbecc8;overflow:hidden}
+#battle .bar i {position:absolute;inset:0 auto 0 0;background:#e64166;transition:width .3s}
+#battle .you-bar i {background:#0f9088}
+#battle .bar span {position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:.85rem;color:#190924;text-shadow:0 0 3px #f9e3b5,0 0 3px #f9e3b5}
+#battle .battle-you {position:absolute;left:50%;bottom:3vh;transform:translateX(-50%);width:min(720px,94vw);background:#f9e3b5 url("../assets/isometric/riso/paint-halftone.webp") 0 0 / 900px;background-blend-mode:soft-light;
+  border:3px solid #190924;border-radius:22px 6px 22px 6px;box-shadow:8px 8px 0 #190924,14px 14px 0 #f1b337;padding:1rem 1.2rem}
+#battle .dice {display:flex;justify-content:center;gap:1.1rem;margin:.9rem 0 .5rem}
+#battle .die, #yearbook .face {--ink:#190924}
+#battle .die {position:relative;width:118px;height:132px;padding:0;border:0;background:none;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer}
+#battle .die .face {width:108px;height:100px;border:3px solid #190924;border-radius:20px;box-shadow:5px 5px 0 #190924;background:#fbecc8;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:2px 8px;transition:transform .12s}
+#battle .die.guts .face, #yearbook .book-die.guts .face {background:#f6c08e}
+#battle .die.smarts .face, #yearbook .book-die.smarts .face {background:#a9d8cf}
+#battle .die.charm .face, #yearbook .book-die.charm .face {background:#f7b7c2}
+#battle .die em {font:800 .78rem/1 "Arial Black",sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.08em}
+#battle .die.locked .face {transform:translateY(8px);box-shadow:1px 1px 0 #190924;outline:4px solid #f1b337;outline-offset:2px}
+#battle .die.locked::after {content:"LOCKED";position:absolute;top:-10px;right:-4px;background:#190924;color:#f1b337;font:800 .6rem/1 sans-serif;padding:3px 6px;border-radius:6px}
+#battle .die.rolling .face {animation:die-roll .14s linear}
+@keyframes die-roll {50% {transform:rotate(14deg) scale(.92)}}
+.pip {display:inline-flex;align-items:center;gap:2px;font:800 1.5rem/1 "Arial Black",sans-serif;color:#190924}
+.pip svg {width:26px;height:26px}
+.pip.hit {color:#b01f45}.pip.guard {color:#0b6f69}.pip.mend {color:#c4276a}.pip.daze {color:#56255a}.pip.blank {opacity:.35}
+.face small {flex-basis:100%;text-align:center;font:800 .62rem/1 sans-serif;text-transform:uppercase;letter-spacing:.05em;color:#56255a}
+#battle .battle-log {min-height:1.4em;margin:.2rem 0 .6rem;text-align:center;font-weight:700}
+#battle .battle-actions {display:flex;gap:.8rem;justify-content:center}
+#battle .battle-actions button {font-size:1.05rem;font-weight:800;padding:.6rem 1.4rem;border:3px solid #190924;border-radius:12px;background:#fbecc8;color:#190924;box-shadow:4px 4px 0 #190924}
+#battle .battle-actions .commit {background:#e64166;color:#f9e3b5}
+#battle .battle-actions button:hover:enabled {background:#f1b337;color:#190924}
+#battle .battle-help {margin:.6rem 0 0;text-align:center;font-size:.8rem;color:#56255a}
+#battle .battle-banner {position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) rotate(-4deg);font:900 clamp(2.4rem,8vw,5rem)/1 "Arial Black",sans-serif;text-transform:uppercase;
+  color:#f1b337;-webkit-text-stroke:3px #190924;text-shadow:6px 6px 0 #e64166;animation:portrait-pop .3s cubic-bezier(.2,1.6,.4,1);white-space:nowrap}
+#battle .battle-banner[data-result="lost"] {color:#a9d8cf;text-shadow:6px 6px 0 #341839}
+
+/* Yearbook. */
+#yearbook-open {position:fixed;right:84px;top:18px;z-index:5;border:2px solid #190924;border-radius:12px;background:#f7b7c2;color:#190924;font-weight:800;padding:.55rem .85rem;box-shadow:3px 3px 0 #190924}
+#yearbook-open span {color:#e64166}
+#yearbook-open:hover {background:#f1b337}
+html.talking #yearbook-open, #game[hidden] ~ #yearbook-open {display:none}
+#yearbook {position:fixed;inset:0;z-index:24;background:#190924bb;display:grid;place-items:center;padding:3vh 3vw;font-family:"Trebuchet MS","Gill Sans",system-ui,sans-serif;color:#190924}
+#yearbook .book {position:relative;width:min(980px,100%);max-height:94vh;overflow:auto;background:#f9e3b5 url("../assets/isometric/riso/paint-halftone.webp") 0 0 / 1000px;background-blend-mode:soft-light;
+  border:3px solid #190924;border-radius:8px 26px 8px 26px;box-shadow:10px 10px 0 #e64166;padding:1.4rem 1.6rem 1.8rem}
+#yearbook h2 {font:900 2.2rem/1 "Arial Black",sans-serif;text-transform:uppercase;margin:0}
+#yearbook .book-sub {margin:.2rem 0 1rem;font-weight:700;color:#56255a;letter-spacing:.08em;text-transform:uppercase;font-size:.8rem}
+#yearbook h3 {font:800 1.05rem/1 "Arial Black",sans-serif;text-transform:uppercase;letter-spacing:.06em;margin:1.2rem 0 .6rem;border-bottom:3px solid #190924;padding-bottom:.3rem}
+#yearbook .close {position:absolute;right:14px;top:12px;width:40px;height:40px;border:3px solid #190924;border-radius:50%;background:#fbecc8;color:#190924;font-size:1.3rem;font-weight:800;box-shadow:3px 3px 0 #190924}
+#yearbook .book-row {display:flex;gap:1.2rem;flex-wrap:wrap}
+#yearbook .book-die b {display:block;font:800 .8rem/1 "Arial Black",sans-serif;text-transform:uppercase;letter-spacing:.08em;margin-bottom:.35rem}
+#yearbook .faces {display:grid;grid-template-columns:repeat(3,62px);gap:6px}
+#yearbook .face {height:54px;border:2px solid #190924;border-radius:10px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:0 4px}
+#yearbook .face .pip {font-size:.95rem}#yearbook .face .pip svg {width:15px;height:15px}
+#yearbook .face small {font-size:.48rem}
+#yearbook .face.gifted {outline:3px solid #e64166;outline-offset:1px}
+#yearbook .face.empty {background:#fbecc8!important}
+#yearbook .perks {margin:.7rem 0 0;padding-left:1.1rem;font-weight:700}
+#yearbook .book-hint {color:#56255a;font-style:italic;margin:.6rem 0 0}
+#yearbook .book-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:.9rem}
+#yearbook .book-card {display:flex;gap:.8rem;background:#fbecc8;border:2px solid #190924;border-radius:6px 16px 6px 16px;box-shadow:4px 4px 0 #190924;padding:.7rem;font-size:.88rem;line-height:1.35}
+#yearbook .book-card img {width:104px;height:124px;object-fit:cover;object-position:50% 12%;border:2px solid #190924;border-radius:8px;background:#a9d8cf;flex:none}
+#yearbook .book-card.date img {background:#f7b7c2}#yearbook .book-card.fought img {background:#b6a3c4}
+#yearbook h4 {font:800 1.05rem/1.1 "Arial Black",sans-serif;margin:0;text-transform:uppercase}
+#yearbook .role {margin:.1rem 0 .3rem;font-size:.72rem;font-weight:700;color:#56255a;letter-spacing:.04em;text-transform:uppercase}
+#yearbook .status span {display:inline-block;background:#341839;color:#f9e3b5;font-weight:800;font-size:.72rem;padding:.15rem .5rem;border-radius:8px;text-transform:uppercase;letter-spacing:.05em}
+#yearbook .book-card.date .status span {background:#e64166}#yearbook .book-card.friend .status span {background:#0f9088}
+#yearbook .status i {color:#e64166;font-style:normal;letter-spacing:.1em}
+#yearbook .book-card p {margin:.25rem 0}
+#yearbook .note {font-size:.8rem;color:#341839}#yearbook .note.gift {color:#b01f45;font-weight:700}
+
+/* First meeting: the full figure stands centre-left before the close-up. */
+#social.reveal .social-portrait {left:max(6vw, 50vw - 520px);bottom:2vh;height:94vh;max-width:44vw;object-position:center bottom;animation:reveal-in .45s cubic-bezier(.2,1.3,.4,1)}
+#social.reveal .social-panel {bottom:14vh;width:min(520px, 46vw)}
+#social.reveal .social-line {min-height:0;font-style:italic}
+@keyframes reveal-in {from {transform:translateY(60px) scale(.94);opacity:0}}

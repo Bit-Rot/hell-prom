@@ -57,6 +57,81 @@ const finishes = {
   pool: [0xb2d3cd, 0x3a7392],
   council: [0xc39874, 0x434c68],
 };
+// Prom Night Riso: every authored colour snaps to the reference palette, and
+// each room trades its finish for a cream or tan floor under one ink wall.
+const riso = globalThis.document?.documentElement.dataset.look === 'riso';
+const swatches = [0x190924, 0x341839, 0x56255a, 0xe64166, 0xf1b337, 0xe77e3b, 0x0f9088, 0x67a57a, 0x3f7460,
+  0xe4be8b, 0x91695a, 0xf9e3b5].map((hex) => new T.Color(hex));
+const risoFinishes = {
+  lobby: [0xf3dcab, 0x0f9088], hall: [0xe4be8b, 0x56255a], shop: [0xe9c98f, 0x3f7460], nurse: [0xf9e3b5, 0xe64166],
+  math: [0xe4be8b, 0x0f9088], cafe: [0xf3dcab, 0xe77e3b], library: [0xe4be8b, 0x341839], auditorium: [0xe9c98f, 0x56255a],
+  bell: [0x91695a, 0x341839], english: [0xf3dcab, 0x3f7460], security: [0xe4be8b, 0x341839], science: [0xf9e3b5, 0x0f9088],
+  courtyard: [0x67a57a, 0x3f7460], utility: [0xe4be8b, 0x56255a], music: [0xf3dcab, 0xe64166], art: [0xf9e3b5, 0xe77e3b],
+  gym: [0xe9c98f, 0x0f9088], pool: [0xf9e3b5, 0x0f9088], council: [0xe4be8b, 0x56255a],
+};
+// Rugs, doors and upholstery become the pink and violet splashes.
+const accents = { 0x9d5448: 0xe64166, 0xaa6243: 0x56255a, 0x97c7c4: 0xf1b337, 0x9c5441: 0xe77e3b, 0x8c2639: 0xe64166, 0xb64349: 0xe64166 };
+function snap(tint) {
+  let best = swatches[0], near = Infinity;
+  for (const c of swatches) {
+    const d = (c.r - tint.r) ** 2 + (c.g - tint.g) ** 2 + (c.b - tint.b) ** 2;
+    if (d < near) [near, best] = [d, c];
+  }
+  // Keep a little of the authored value so stacked trims stay distinct.
+  return tint.lerp(best, 0.86);
+}
+let paintMaps;
+function painted(material) {
+  if (!paintMaps) {
+    const load = (name) => {
+      const map = new T.TextureLoader().load(
+        new URL('../assets/isometric/riso/' + name + '.webp', import.meta.url).href,
+        () => dispatchEvent(new Event('resize'))
+      );
+      map.wrapS = map.wrapT = 1000;
+      map.anisotropy = 4;
+      return map;
+    };
+    paintMaps = { stroke: load('paint-drybrush'), tone: load('paint-halftone'), block: load('paint-blocks') };
+  }
+  material.customProgramCacheKey = () => 'riso-room';
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, {
+      strokeMap: { value: paintMaps.stroke }, toneMap: { value: paintMaps.tone }, blockMap: { value: paintMaps.block },
+      dotCell: { value: 7 * Math.min(devicePixelRatio, 2) },
+    });
+    shader.vertexShader = 'varying vec3 paintPos;\nvarying vec3 paintN;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\npaintPos = position; paintN = normal;');
+    shader.fragmentShader = `varying vec3 paintPos; varying vec3 paintN;
+      uniform sampler2D strokeMap; uniform sampler2D toneMap; uniform sampler2D blockMap; uniform float dotCell;
+      ` + shader.fragmentShader.replace('#include <dithering_fragment>', `
+      {
+        // Display-space paint: Midjourney brush scans laid over the flat fills.
+        vec3 c = gl_FragColor.rgb;
+        const vec3 paper = vec3(0.976, 0.89, 0.71), ink = vec3(0.098, 0.035, 0.141);
+        const vec3 pink = vec3(0.902, 0.255, 0.4), gold = vec3(0.945, 0.702, 0.216);
+        bool flat_ = abs(paintN.y) > 0.5;
+        vec2 uv = flat_ ? paintPos.xz : vec2(paintPos.x - paintPos.z, paintPos.y * 1.4);
+        float stroke = texture2D(strokeMap, uv * 0.13).r;
+        float block = texture2D(blockMap, uv * 0.071 + 0.37).r;
+        float tone = texture2D(toneMap, uv * 0.09 + 0.11).r;
+        float lum = dot(c, vec3(0.299, 0.587, 0.114));
+        // Dry brush: light scans let the paper through, dark scans pool the pigment.
+        c = mix(c, mix(c, paper, 0.5), smoothstep(0.45, 0.95, stroke) * (flat_ ? 0.55 : 0.8));
+        c = mix(c, c * mix(vec3(0.5, 0.36, 0.62), vec3(0.78), lum), (1.0 - smoothstep(0.08, 0.55, block)) * 0.6);
+        // Scanned halftone passes carry a spot colour: pink on light fills, gold on dark.
+        vec3 spot = lum > 0.5 ? pink : gold;
+        c = mix(c, spot, (1.0 - smoothstep(0.1, 0.5, tone)) * (lum > 0.5 ? 0.3 : 0.38));
+        // Screen-space ink dots take over in the shade.
+        vec2 g = mat2(0.7071, -0.7071, 0.7071, 0.7071) * gl_FragCoord.xy / dotCell;
+        float r = 0.5 * (1.0 - smoothstep(0.1, 0.42, lum));
+        c = mix(c, ink, (1.0 - smoothstep(r - 0.08, r + 0.08, length(fract(g) - 0.5))) * 0.7);
+        gl_FragColor.rgb = c;
+      }
+      #include <dithering_fragment>`);
+  };
+  return material;
+}
 const cube = new T.BoxGeometry();
 const { position, normal } = cube.attributes;
 
@@ -70,7 +145,9 @@ function builder() {
     const tint = new T.Color();
     for (let f = 0; f < 6; f++) {
       if (side !== null && side !== f) continue;
-      tint.set(Array.isArray(colour) ? colour[f] : colour);
+      const hex = Array.isArray(colour) ? colour[f] : colour;
+      tint.set(riso ? accents[hex] ?? hex : hex);
+      if (riso) snap(tint);
       for (let n = 0; n < 6; n++) {
         const i = cube.index.getX(6 * f + (inward ? 5 - n : n)),
           sign = inward ? -1 : 1;
@@ -84,7 +161,8 @@ function builder() {
     const geo = new T.BufferGeometry();
     for (const [name, values] of Object.entries({ position: positions, normal: normals, color: colours }))
       geo.setAttribute(name, new T.Float32BufferAttribute(values, 3));
-    return new T.Mesh(geo, new T.MeshLambertMaterial({ vertexColors: true }));
+    const material = new T.MeshLambertMaterial({ vertexColors: true });
+    return new T.Mesh(geo, riso ? painted(material) : material);
   }
   return { box, mesh };
 }
@@ -94,9 +172,9 @@ export function roomModel(room, active, cleared, doors, padding = 0) {
   const W = room.rect[2] * unit,
     D = room.rect[3] * unit,
     H = room.id === 'courtyard' ? 0.9 : 2.65;
-  const [floor, wall] = finishes[room.id];
+  const [floor, wall] = (riso ? risoFinishes : finishes)[room.id];
   const dark = new T.Color(wall).multiplyScalar(0.5);
-  const edge = active ? 0xffce79 : ink;
+  const edge = active ? (riso ? 0xe64166 : 0xffce79) : ink;
   box(0, -0.23, 0, W - 0.02, 0.42, D - 0.02, ink);
   box(0, -0.075, 0, W - 0.01, 0.09, D - 0.01, edge);
   const floorColor = new T.Color(floor).multiplyScalar(cleared ? 1 : 0.8);

@@ -18,7 +18,8 @@ const pass = document.documentElement.dataset.artPass;
 const art = pass === '1' ? await import('./interior.mjs')
   : pass === 'exterior-1' ? await import('./exterior.mjs') : null;
 const title = document.title.split(' · ')[0];
-const savePrefix = 'hell-prom.experiments' + (art ? '.' + art.saveSlot : '');
+const riso = document.documentElement.dataset.look === 'riso';
+const savePrefix = riso ? 'hell-prom.experiments.riso-1' : 'hell-prom.experiments' + (art ? '.' + art.saveSlot : '');
 const sessionKey = savePrefix + '.expedition.v1',
   profileKey = savePrefix + '.profile.v1';
 const read = (k) => {
@@ -30,7 +31,8 @@ const read = (k) => {
 };
 let session = read(sessionKey);
 let account = session?.profile ?? read(profileKey) ?? { stash: 8, wings: 0 };
-let settings = configure(Object.fromEntries(params));
+const risoLook = document.documentElement.dataset.look === 'riso';
+let settings = configure({ ...(risoLook ? { length: 'three' } : {}), ...Object.fromEntries(params) });
 let bonus = ['0', '1'].includes(params.get('scoutingBonus')) ? Number(params.get('scoutingBonus')) : undefined;
 let game,
   stage,
@@ -322,8 +324,8 @@ function decision() {
   const boss = room.kind === 'boss';
   const stats = encounters[room.kind];
   const info = [
-    !art && room.name,
-    icon('heart') + ' −' + game.damage(room.kind),
+    !art && !riso && room.name,
+    riso ? '<b>' + foeData.foes[foeData.foeFor(room, game.w.layout, game.run.act)].name + '</b>' : icon('heart') + ' −' + game.damage(room.kind),
     stats.supplies && icon('supplies') + ' +' + (stats.supplies + game.stat('supplies')),
     stats.relic && icon('relic'),
   ]
@@ -333,7 +335,7 @@ function decision() {
     '<section class="encounter"><div class="info">' +
     info +
     '</div><div class="row">' +
-    act('Resolve fight', { type: boss ? 'resolve-boss' : 'resolve', choice: 0 }) +
+    act(riso ? 'Roll for it' : 'Resolve fight', { type: boss ? 'resolve-boss' : 'resolve', choice: 0 }) +
     '</div></section>'
   );
 }
@@ -587,9 +589,29 @@ async function update(action) {
     busy = false;
     main.inert = false;
   }
-  story = roomDialogue(game, session.dialogue);
+  story = riso ? null : roomDialogue(game, session.dialogue);
   if (story) $('.dialogue-room').textContent = game.encounter.name;
   dialogue.update(story, { restore: !!session.dialogue });
+  if (riso) social.welcome().then(roomEvent);
+}
+// SCHOOL DRAFT 1 has no trio in the party, so room events are narrated to
+// the manikin and resolve through the same reward indices.
+const eventLines = {
+  nurse: 'Four cots with hospital corners. Three are empty. The chart on the fourth has your name on it, in your handwriting.',
+  library: 'A 1996 yearbook lies open. You are in the back row of every photo. You were not there a moment ago.',
+  music: 'A tape deck clicks on by itself. The voice on the tape is yours. It is asking somebody to prom.',
+  science: 'A scale model of the school sits under glass. A very small you is walking its halls, slightly ahead of you.',
+  pool: 'The water is perfectly still. Your reflection waves first.',
+};
+async function roomEvent() {
+  if (game.run.pending?.type !== 'entrance' || game.fighting || game.run.status !== 'playing') return;
+  const options = game.choices().map((c, i) => ({ c, i })).filter(({ c }) => game.available(c) && !game.need(c));
+  if (!options.length) return;
+  const gain = (e = {}) => [e.heal && '+' + e.heal + ' HP', e.supplies && '+' + e.supplies + ' supplies', e.item && '+1 ' + items[e.item].name,
+    e.scout && '+' + e.scout + ' scouting', e.reveal && 'reveal nearby rooms'].filter(Boolean).join(' · ');
+  const pick = await social.event(game.encounter.name, eventLines[game.current] ?? 'Something in this room has been waiting since 1996.',
+    options.map(({ c }) => c.label + (gain(c.effects) ? '  ·  ' + gain(c.effects) : '')));
+  await play({ type: 'resolve', choice: options[pick].i });
 }
 async function launch(mode) {
   if (busy) return;
@@ -610,6 +632,7 @@ async function launch(mode) {
       : begin(settings, account, bonus, false, art?.layouts);
     await save(next);
     game = next;
+    social?.reset();
   }
   scouting = false;
   highlight = '';
@@ -644,6 +667,8 @@ function showReward(action, reward, next) {
 
 async function play(action, reward) {
   if (busy) return;
+  if (riso && !action.diced && ['resolve', 'resolve-boss'].includes(action.type) && game.fighting)
+    action = await diceFight(action);
   const boss = action.type === 'boss' ||
     (action.type === 'enter' && game.doors.some(d => d.id === action.door && d.to === 'bell'));
   if (art && boss) {
@@ -673,6 +698,37 @@ async function commitPlay(action, reward) {
   await update(action.type);
   if (action.inspect) object(action.inspect);
 }
+// SCHOOL DRAFT 1 residents talk through their own overlay and write
+// straight to the live run, then save and redraw like any other action.
+const social = riso ? await import('./riso-social.mjs') : null;
+const foeData = riso ? await import('./riso-foes.mjs') : null;
+social?.setup({
+  hp: () => game.run.hp,
+  maxHP: () => game.maxHP,
+  setHP: (n) => { game.run.hp = Math.max(0, Math.min(game.maxHP, n)); },
+  heal: (n) => game.heal(n),
+  supply: (n) => game.supply(n),
+  act: () => game.run.act,
+  commit: async () => { await save(game, session?.dialogue); await update('social'); },
+  get auto() { return !!window.__auto; },
+});
+if (riso) {
+  window.__talk = (id) => social.talk(id);
+  window.__fight = (id) => social.battle(foeData.foes[id], './assets/isometric/riso/foes/' + id + '.webp', game.run.act);
+  window.__yearbook = () => social.yearbook();
+  window.__dbg = () => ({ room: game.current, pending: game.run.pending, fighting: game.fighting, status: game.run.status, act: game.run.act, hp: game.run.hp,
+    choices: game.choices().map((c) => [c.label, game.available(c), game.need(c)]) });
+}
+// Room fights are settled with dice. The expedition still charges its flat
+// toll when the fight resolves, so the dice result is set one toll high.
+async function diceFight(action) {
+  const room = game.encounter;
+  const id = foeData.foeFor(room, game.w.layout, game.run.act);
+  const result = await social.battle(foeData.foes[id], './assets/isometric/riso/foes/' + id + '.webp', game.run.act);
+  const toll = game.damage(room.kind);
+  game.run.hp = result.won ? result.hp + toll : toll;
+  return { ...action, diced: true };
+}
 markers.onclick = (e) => {
   const b = e.target.closest('button');
   if (!b || busy) return;
@@ -680,7 +736,8 @@ markers.onclick = (e) => {
     play({ type: scouting ? 'scout' : 'enter', door: b.dataset.value }).catch(error);
   else {
     if (scouting) return;
-    if (b.classList.contains('feature-pin')) object(b.dataset.value);
+    if (b.classList.contains('resident-pin')) social?.talk(b.dataset.value);
+    else if (b.classList.contains('feature-pin')) object(b.dataset.value);
     else detail(b.dataset.value);
   }
 };
@@ -702,7 +759,7 @@ document.addEventListener('click', async (e) => {
         prepare();
         break;
       case 'reset':
-        settings = configure();
+        settings = configure(risoLook ? { length: 'three' } : undefined);
         bonus = undefined;
         prepare();
         break;
