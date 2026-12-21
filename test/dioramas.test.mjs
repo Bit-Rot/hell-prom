@@ -1,3 +1,4 @@
+import { registerGrid, boxLandmarks } from '../.agents/skills/texture-projection/scripts/register.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -48,6 +49,41 @@ test('interlocking crops keep one scale across bands, mirrored UVs and folds', (
   );
 });
 
+test('registration tolerates a drifting gutter and rejects ambiguous atlases', () => {
+  const sheet = {
+    size: [80, 40],
+    alpha: (u, v) => Number(v > 0.1 && v < 0.88 && ((u > 0.05 && u < 0.54) || (u > 0.68 && u < 0.93))),
+  };
+  const crops = registerGrid(sheet, 2, 1, 3);
+  assert.deepEqual(crops, [
+    [1, 1, 46, 38],
+    [51, 1, 77, 38],
+  ]);
+  assert.equal(boxLandmarks(sheet, crops[0]).length, 7);
+  assert.throws(() => registerGrid(sheet, 2, 0), /Invalid grid/);
+  assert.throws(() => registerGrid({ ...sheet, alpha: () => 1 }, 2, 1), /gutter/);
+  assert.throws(() => registerGrid({ ...sheet, alpha: () => 0 }, 1, 1), /Empty/);
+});
+
+test('all 19 room types have a study and optional pickups have separate positions', () => {
+  const ids = new Set(Object.values(layouts).flatMap((wing) => Object.keys(wing.plan)));
+  assert.equal(ids.size, 19);
+  assert.deepEqual(new Set([...Object.keys(rooms), 'nurse']), ids);
+  for (const [id, room] of Object.entries(rooms)) {
+    const opts = room.placements.filter((p) => p.pickup);
+    for (const a of opts) {
+      assert.ok(room.pins[a.pickup], id + ' ' + a.pickup);
+      for (const b of opts) {
+        if (a === b) continue;
+        assert.ok(
+          Math.hypot(a.at[0] - b.at[0], a.at[2] - b.at[2]) > 1.05,
+          id + ' overlap ' + a.id + ' ' + b.id
+        );
+      }
+    }
+  }
+});
+
 for (const [id, model] of Object.entries(rooms)) {
   test(id + ' keeps feature anchors, game and viewer projections in sync', () => {
     const { layout } = dioramas[id];
@@ -79,7 +115,8 @@ for (const [id, model] of Object.entries(rooms)) {
       assert.deepEqual(game.userData.anchors.get(key), view.userData.anchors.get(key));
     const spent = projectedModel(model, textures);
     assert.equal(spent.userData.anchors.size, 0);
-    assert.ok(count(spent) < count(game));
+    if (model.placements.some((p) => p.pickup)) assert.ok(count(spent) < count(game));
+    else assert.equal(count(spent), count(game));
     for (const a of game.children) {
       const pieces = view.children.filter(
         (b) => b.material.map === a.material.map && !!b.userData.fits === a.name.startsWith('rim/')

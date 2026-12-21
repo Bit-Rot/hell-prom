@@ -157,9 +157,11 @@ export function projectedModel(
         ? id + '/' + piece.name
         : backdrop
           ? 'sky/' + piece.map
-          : piece.rim
-            ? 'rim/' + piece.map
-            : piece.map;
+          : piece.light
+            ? 'light/' + piece.map
+            : piece.rim
+              ? 'rim/' + piece.map
+              : piece.map;
       if (!batches.has(key))
         batches.set(key, {
           id,
@@ -167,6 +169,7 @@ export function projectedModel(
           label: piece.name,
           map: piece.map,
           rim: piece.rim,
+          light: piece.light,
           backdrop,
           position: [],
           uv: [],
@@ -184,7 +187,7 @@ export function projectedModel(
       for (const n of piece.index) batch.index.push(start + n);
     }
   }
-  for (const [key, { id, group, label, map, rim, backdrop, position, uv, index }] of batches) {
+  for (const [key, { id, group, label, map, rim, light, backdrop, position, uv, index }] of batches) {
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.Float32BufferAttribute(position, 3));
     geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
@@ -199,7 +202,12 @@ export function projectedModel(
         : { color: 0x411936, opacity: 0.33, transparent: true, depthWrite: false, side: 2 }
     );
     // The flat shadow polygons only need one draw, even on mirrored placements.
-    if (!map) material.forceSinglePass = true;
+    if (light) {
+      material.transparent = true;
+      material.opacity = 0.58;
+      material.depthWrite = false;
+    }
+    if (!map || light) material.forceSinglePass = true;
     if (rim) {
       const top = parts.find((p) => p.group === group && p.name === rim.top);
       erodedRim(material, textures.get(top.map), top, position, rim);

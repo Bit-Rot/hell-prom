@@ -29,3 +29,9 @@ Use [scripts/cutout.mjs](scripts/cutout.mjs) for flat or folded receivers. Call 
 - Prefer a new drawing when silhouettes actually touch or overlap. Use the fewest bands that separate them. Inspect at the smallest delivered mip level.
 
 Bake uses fan triangulation. Split concave forms into convex pieces first. A perspective source requires a different camera transform and perspective-correct mapping. Do not pass perspective guide coordinates as an orthographic frame.
+
+## Register a regular atlas
+
+Use [scripts/register.mjs](scripts/register.mjs) with a decoded image described by `{size:[width,height], alpha(u,v)}`. Run `registerGrid(image,columns,rows,padding)` on the final encoded texture. It finds the nearest transparent horizontal gap to each intended row break, then column gaps separately for each row. It returns pixel rectangles in reading order. Check the returned count and the subject in each cell. A transparent break inside one subject can be mistaken for a gutter. Use manual registration when the silhouettes interlock.
+
+For a straight box at the default isometric angle, `boxLandmarks(image,crop,inset)` estimates the outer corners from the silhouette and the interior corner from the top face. Pass the result to `boxPins` and verify every opaque face. The estimate assumes a rectangular top, straight sides and clean contours. A handle, lip or second level can move a support point far from the seam. Measure those corners separately and split protruding levels into their own simple receivers. Keep the seam check even when all coverage samples are opaque.

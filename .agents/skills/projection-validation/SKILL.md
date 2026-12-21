@@ -31,3 +31,7 @@ View adjacent placements from both sides of each crossing. Large sky details and
 - If a renderer submits more triangles than the visible mesh contains, check multi-pass draws such as double-sided transparent material. A flat contact shadow can often draw once.
 - A shimmering overlap calls for checking depth precision and spacing before adding geometry.
 - An irregular floor needs coverage checks under every supported contact point, including the edges of the party formation.
+
+## Check variable placements
+
+Test the full optional inventory together as well as the ordinary state. Two individually valid placements can share a corner or obscure a target when their conditions coincide. Compare world-space clearances and test the actual screen targets in a running scene. Verify that collecting one object removes only its marker and any art intended to disappear. Also test scenes where the rules exclude pickups entirely.

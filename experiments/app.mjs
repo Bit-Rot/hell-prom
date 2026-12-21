@@ -42,7 +42,7 @@ const cataloguePresets = {
   'interior-art-1': ['Interior 3D Asset Test',
     'Explore painted rooms with Max, Felix and Riley. Look for small arrows over objects you can use. This version saves separately.'],
   'exterior-art-1': ['Exterior 3D Asset Test',
-    'Explore the Hallway, Nurse’s Room and Auditorium in the West Wing, or the Pool in the Field House. This version saves separately.'],
+    'Explore all 15 West Wing rooms, the Art Classroom and Principal’s Office in the East Annex, and the Gym and Pool in the Field House. This version saves separately.'],
   'riso-1': ['Chris Aesthetic Experiment 1',
     'A riso-print school with dice battles and a prom to get through. Talk to the residents, or roll for it. This version saves separately.'],
   ...presets,

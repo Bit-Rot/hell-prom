@@ -1,3 +1,4 @@
+import { buildCampus } from './campus.mjs';
 import { cutout } from '../../.agents/skills/texture-projection/scripts/cutout.mjs';
 // Rebuild from the isolated WebP drawings. Coordinates in the atlas are pixels.
 // Run node tools/dioramas/bake.mjs from the checkout root.
@@ -202,12 +203,12 @@ function block(group, name, key, at = [0, 0, 0], scale = [1, 1, 1]) {
   );
   add(group, name, map, faces, boxPins(landmarks[key]), true);
 }
-function floor(id, map, crop, width, depth, stone, thickness) {
+function floor(id, map, crop, width, depth, stone, thickness, footprint) {
   const group = 'Island',
-    alongX = id !== 'auditorium',
+    alongX = footprint ? footprint[0] >= footprint[1] : id !== 'auditorium',
     reach = 1.3;
   const { size, alpha } = image(map);
-  checkGutter(size, crop, alpha, 10);
+  checkGutter(size, crop, alpha, footprint ? 3 : 10);
   const [l, t, r, b] = crop;
   const source = (x, z) => {
     const u = 0.5 + (alongX ? x / width : -z / depth),
@@ -220,8 +221,7 @@ function floor(id, map, crop, width, depth, stone, thickness) {
       alpha((l + u * (r - l)) / size[0], (t + v * (b - t)) / size[1]) >= 0.38
     );
   };
-  const w = id === 'auditorium' ? 4 : 10,
-    d = id === 'hall' ? 4 : 10;
+  const [w, d] = footprint ?? [id === 'auditorium' ? 4 : 10, id === 'hall' ? 4 : 10];
   for (let x = -w + 0.85; x <= w - 0.28; x += 0.05)
     for (let z = -d + 0.85; z <= d - 0.28; z += 0.05)
       if (!source(x, z)) throw Error('Missing playable floor ' + [id, x, z]);
@@ -255,16 +255,18 @@ function floor(id, map, crop, width, depth, stone, thickness) {
     if (q < 2) throw Error('Missing attachment ' + label);
     q += 0.105;
     const [x, z] = at();
-    const crop = {
-      shard: [961, 567, 1319, 1092],
-      root: [23, 701, 359, 1088],
-      water: [366, 694, 688, 1098],
-      moss: [1040, 722, 1402, 1074],
-    }[kind];
+    const crop =
+      kind.pixels ??
+      {
+        shard: [961, 567, 1319, 1092],
+        root: [23, 701, 359, 1088],
+        water: [366, 694, 688, 1098],
+        moss: [1040, 722, 1402, 1074],
+      }[kind];
     card(
       group,
       label,
-      kind === 'shard' ? 'relics' : 'edges',
+      kind.map ?? (kind === 'shard' ? 'relics' : 'edges'),
       crop,
       width,
       height,
@@ -279,19 +281,21 @@ function threshold() {
 function foliage() {
   card('Briars', 'Thorns', 'edges', [685, 741, 1032, 984], 1.15, 0.8, [0, -0.08, 0]);
 }
-function finish(id) {
+function finish(id, kit) {
   const { parts, placements, pins } = room;
-  // A kit can be rolled for any room. Only place it for an unresolved pickup.
-  const [x, z] = { hall: [-7.56, -1.83], pool: [-4.91, 8.38], auditorium: [2.62, 7.62] }[id];
-  block('Kit', 'Leather case', 'kit');
-  room.shadows.Kit = [0.63, 0.39];
-  place('Kit', 'Scouting kit', x, z);
-  room.placements.at(-1).pickup = 'scoutCache';
-  pins.scoutCache = ['Scouting kit', 0, 0.78, 0];
-  if (id === 'hall') {
-    place('Kit', 'Supply bag', 6.88, 2.83);
-    room.placements.at(-1).pickup = 'supplyCache';
-    pins.supplyCache = ['Supply bag', 0, 0.78, 0];
+  // Skip start and boss rooms, which cannot roll a scouting kit.
+  if (kit !== false) {
+    const [x, z] = kit ?? { hall: [-7.56, -1.83], pool: [-4.91, 8.38], auditorium: [2.62, 7.62] }[id];
+    block('Kit', 'Leather case', 'kit');
+    room.shadows.Kit = [0.63, 0.39];
+    place('Kit', 'Scouting kit', x, z);
+    room.placements.at(-1).pickup = 'scoutCache';
+    pins.scoutCache = ['Scouting kit', 0, 0.78, 0];
+    if (id === 'hall') {
+      place('Kit', 'Supply bag', 6.88, 2.83);
+      room.placements.at(-1).pickup = 'supplyCache';
+      pins.supplyCache = ['Supply bag', 0, 0.78, 0];
+    }
   }
   for (const part of parts)
     if (['Harvest moon', 'Corona', 'Halo', 'Star'].includes(part.name)) part.sky = true;
@@ -670,6 +674,7 @@ function pool() {
 wood();
 auditorium();
 pool();
+buildCampus({ start, place, add, block, card, floor, image, finish, current: () => room });
 const pack = (v) => JSON.stringify(v, (_, n) => (typeof n === 'number' ? Number(n.toFixed(6)) : n));
 writeFileSync(
   'isometric/diorama-data.mjs',

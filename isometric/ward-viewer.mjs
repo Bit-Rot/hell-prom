@@ -9,7 +9,7 @@ const url = new URL(location.href);
 const key = url.searchParams.get('room');
 const id = Object.hasOwn(dioramas, key) ? key : 'nurse';
 const roomInfo = dioramas[id];
-const wing = roomInfo.layout === 'west' ? 'West Wing' : 'Field House';
+const wing = { west: 'West Wing', east: 'East Annex', field: 'Field House' }[roomInfo.layout];
 $('wing').textContent = 'HELL PROM  /  ' + wing.toUpperCase();
 document.title = roomInfo.title + ' · Hell Prom';
 document.querySelector('h1').textContent = roomInfo.title;

@@ -194,7 +194,7 @@ try {
   assert.equal(await cabinet.count(), 0);
   await shot('after');
   await door('nurse/e').click();
-  await page.locator('canvas[data-room="math"]:not([data-painted])').waitFor();
+  await page.locator('canvas[data-room="math"][data-painted="math"]').waitFor();
   const fixture = async (layout, room) => {
     const { run, profile } = begin({ layout }, undefined, 0, false, layouts);
     run.wing.room = room;

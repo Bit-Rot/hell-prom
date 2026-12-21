@@ -27,6 +27,8 @@ export function doorTarget(room, dir, p, layout) {
     // Align the boss marker with the bell raised above the stage.
     return projectDoor(dir, p, { inset: 1.45, width: 2.7, height: 5.4 });
   }
+  if (acceptsRoom(layout, room.id) && room.id === 'gym' && dir === 'n')
+    return projectDoor(dir, p, { inset: 0.31, width: 2.7, height: 4.6 });
   return projectDoor(dir, p, { inset: 0.08, width: 1.65, height: 2.1 });
 }
 
@@ -41,6 +43,21 @@ export function exteriorDistance(distance, aspect, zoom, scale = 1) {
 }
 
 export const dioramas = {
+  lobby: { layout: 'west', scale: 1.02, name: 'Main Lobby', title: 'The Last Check-In' },
+  math: { layout: 'west', scale: 1.19, name: 'Math Classroom', title: 'The Crooked Orbit' },
+  library: { layout: 'west', scale: 1.19, name: 'Library', title: 'The Paper Tide' },
+  english: { layout: 'west', scale: 1.02, name: 'English Classroom', title: 'The Unfinished Sentence' },
+  shop: { layout: 'west', scale: 1.02, name: 'Woodshop', title: 'The Iron Orchard' },
+  cafe: { layout: 'west', scale: 1.19, name: 'Cafeteria', title: 'The Hungry Spring' },
+  security: { layout: 'west', scale: 1.02, name: 'Security Office', title: 'The Night Watch' },
+  science: { layout: 'west', scale: 1.02, name: 'Science Lab', title: 'The Lightning Garden' },
+  courtyard: { layout: 'west', scale: 1.19, name: 'Garden', title: 'Under Glass' },
+  utility: { layout: 'west', scale: 1.02, name: 'Custodian’s Closet', title: 'The Undertow' },
+  music: { layout: 'west', scale: 1.02, name: 'Music Room', title: 'The Brass Choir' },
+  council: { layout: 'east', scale: 1.02, name: 'Principal’s Office', title: 'The Weight of Office' },
+  art: { layout: 'east', scale: 1.02, name: 'Art Classroom', title: 'Through the Canvas' },
+  gym: { layout: 'field', scale: 1.19, name: 'Gymnasium', title: 'Sudden Death' },
+  bell: { layout: 'west', scale: 1.3, name: 'Bell Tower', title: 'The Last Toll' },
   hall: { layout: 'west', scale: 1.25, name: 'Hallway', title: 'The Watching Wood' },
   nurse: { layout: 'west', scale: 1, name: 'Nurse’s Room', title: 'The Still Ward' },
   auditorium: { layout: 'west', scale: 1.2, name: 'Auditorium', title: 'The Final Curtain' },

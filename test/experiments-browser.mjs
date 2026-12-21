@@ -336,7 +336,7 @@ try {
   assert.ok(exteriorUrl.pathname.endsWith('/isometric-exterior-1.html'));
   await desktop.goto(base + 'experiments.html');
   await button(desktop, 'Play ' + exteriorName).click();
-  await desktop.locator('canvas[data-room="lobby"][data-party="3"]:not([data-painted])').waitFor();
+  await desktop.locator('canvas[data-room="lobby"][data-party="3"][data-painted="lobby"]').waitFor();
   await desktop.locator('.map-door.threshold[data-value="lobby/e"]').click();
   await desktop.locator('canvas[data-room="hall"]').waitFor();
   await checkArtMap();

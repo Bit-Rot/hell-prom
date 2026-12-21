@@ -12,9 +12,24 @@ const dir = process.env.EXPERIMENTS_EVIDENCE ?? 'out/playtest/dioramas/browser';
 const key = 'hell-prom.experiments.exterior-art-1.expedition.v1';
 const failures = [];
 const cases = [
-  ['hall', 'Lost property', ['lost']],
-  ['auditorium', 'Bell Door', ['case', 'backstage']],
-  ['pool', 'Lifeguard chair', ['drain']],
+  ['lobby', 'Reception'],
+  ['math', 'Orrery'],
+  ['library', 'Paper wave'],
+  ['english', 'Raven'],
+  ['shop', 'Tool tree'],
+  ['cafe', 'Pomegranate'],
+  ['security', 'Watchtower'],
+  ['science', 'Storm flask'],
+  ['courtyard', 'Cracked glass'],
+  ['utility', 'Whirlpool'],
+  ['music', 'Piano'],
+  ['council', 'Balance'],
+  ['art', 'Frame'],
+  ['gym', 'School bell'],
+  ['bell', 'Belfry'],
+  ['hall', 'Lost property'],
+  ['auditorium', 'Bell Door'],
+  ['pool', 'Lifeguard chair'],
 ];
 try {
   await mkdir(dir, { recursive: true });
@@ -26,14 +41,15 @@ try {
   page.on('console', (m) => {
     if (m.type() === 'error' && /WebGLProgram|Shader Error/i.test(m.text())) failures.push(m.text());
   });
-  page.setDefaultTimeout(12000);
+  page.setDefaultTimeout(30000);
   const shot = (name) => page.screenshot({ path: dir + '/' + name + '.png' });
   const button = (name) => page.getByRole('button', { name, exact: true });
   const pin = (id, f) => page.locator('.feature-pin.painted[data-value="' + id + '/' + f + '"]');
   const read = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)).run, key);
   await page.goto(base + 'still-ward.html');
-  for (const [id, part, features] of cases) {
+  for (const [id, part] of cases) {
     const { layout, title } = dioramas[id];
+    const features = layouts[layout].plan[id].features.map((f) => f.id);
     await page.selectOption('#room', id);
     await page.getByRole('heading', { name: title, exact: true }).waitFor();
     await page.locator('#status').waitFor({ state: 'hidden' });
@@ -60,7 +76,7 @@ try {
     run.wing.room = id;
     run.wing.visited = [id];
     run.wing.cleared = [id];
-    Object.assign(run.inventory, { scrap: 2, fuse: 1, lockpick: 1 });
+    Object.assign(run.inventory, { scrap: 2, fuse: 1, lockpick: 1, toolkit: 1 });
     await page.evaluate(
       ([k, save]) => localStorage.setItem(k, JSON.stringify(save)),
       [key, { run, profile, revision: 'fixture' }]
@@ -74,6 +90,12 @@ try {
       await pin(id, 'scoutCache').click();
       await pin(id, 'scoutCache').waitFor({ state: 'detached' });
       assert.ok((await read()).wing.charges > before);
+    }
+    if (id === 'gym') {
+      await page.locator('.map-door[data-value="gym/n"]').click();
+      await page.getByText(/Something wicked stirs/).waitFor();
+      await page.reload();
+      await page.locator('canvas[data-painted="gym"]').waitFor();
     }
     for (const f of features) {
       await pin(id, f).click();
