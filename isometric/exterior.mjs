@@ -5,7 +5,7 @@ export const saveSlot = 'exterior-art-1';
 // Models and door offsets were authored with four-unit internal seams.
 // Increase the space between islands without stretching a multi-cell floor.
 export const seam = 4;
-export const padding = 3 * seam;
+export const padding = 10;
 const gap = seam / unit;
 export const layouts = structuredClone(interiorWings);
 

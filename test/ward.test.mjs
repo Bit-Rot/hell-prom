@@ -44,7 +44,7 @@ test('the exterior art covers all approved concept layouts and preserves feature
   }
   assert.equal(exteriorDistance(31, 1.6, 0), 31);
   assert.equal(exteriorDistance(94, 1.6, -1), 141);
-  assert.equal(mapDistance(94, 1.6, -1), 235);
+  assert.equal(mapDistance(94, 1.6, -1), 211.5);
   const g = begin({ layout: 'west' }, undefined, 0, false, layouts);
   assert.deepEqual(g.school.nurse.rect.slice(2), [1, 2.5]);
   assert.deepEqual(

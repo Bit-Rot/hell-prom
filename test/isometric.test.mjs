@@ -73,12 +73,12 @@ test('standard and interior layouts always use their authored positions', () => 
   }
 });
 
-test('exterior dioramas keep local doors, triple the base gap and jitter sideways per seed', () => {
+test('exterior dioramas keep local doors, leave a ten-unit base gap and jitter sideways per seed', () => {
   for (const layout of Object.keys(interiorWings)) {
     const game = begin({ layout }, undefined, 0, false, exteriorWings);
     const original = paintedGame(layout);
     const base = exteriorWings[layout].plan;
-    assert.equal(padding, 12);
+    assert.equal(padding, 10);
     const resumed = new Expedition(structuredClone(game.run), game.profile, exteriorWings);
     assert.deepEqual(resumed.plan, game.plan);
     const alternate = begin({ layout, seed: 'different' }, undefined, 0, false, exteriorWings);
