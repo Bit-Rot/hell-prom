@@ -2,24 +2,68 @@ import { interiorWings } from './interior-wings.mjs';
 import { projectDoor, unit } from './rooms.mjs';
 
 export const saveSlot = 'exterior-art-1';
-export const padding = 4; // World units between edges. One grid square is eight units.
+// Models and door offsets were authored with four-unit internal seams.
+// Increase the space between islands without stretching a multi-cell floor.
+export const seam = 4;
+export const padding = 3 * seam;
+const gap = seam / unit;
 export const layouts = structuredClone(interiorWings);
 
-// Expand the grid pitch, then inset each footprint on all four sides.
-// A room spanning multiple squares stays continuous across internal seams.
-const gap = padding / unit;
-const pitch = 1 + gap;
-for (const { plan } of Object.values(layouts)) {
+// Each chain of east/west or north/south crossings needs one extra gap per
+// crossing. Center the chain on its original grid span, even when two paths
+// cross different numbers of rooms (e.g. Hallway below Math and Auditorium).
+function spread(plan, axis, directions) {
+  const shifts = new Map();
+  for (const root of Object.keys(plan)) {
+    if (shifts.has(root)) continue;
+    const chain = [root];
+    shifts.set(root, 0);
+    for (const id of chain) {
+      for (const [dir, { to }] of Object.entries(plan[id].exits)) {
+        const side = directions.indexOf(dir[0]);
+        if (side < 0 || shifts.has(to)) continue;
+        shifts.set(to, shifts.get(id) + (side === 0 ? -1 : 1));
+        chain.push(to);
+      }
+    }
+    // Average the translation needed to keep each room centered on its
+    // expanded grid cells. All members retain their shared edge spacing.
+    let center = 0;
+    for (const id of chain) {
+      const rect = plan[id].rect;
+      center += rect[axis] + (rect[axis + 2] - 1) / 2 - shifts.get(id);
+    }
+    for (const id of chain) {
+      plan[id].rect[axis] =
+        (1 + gap) * plan[id].rect[axis] +
+        ((padding - seam) / unit) * (center / chain.length + shifts.get(id));
+    }
+  }
+}
+
+for (const wing of Object.values(layouts)) {
+  const { plan } = wing;
+  spread(plan, 0, 'we');
+  spread(plan, 1, 'ns');
   for (const room of Object.values(plan)) {
-    const [x, z, w, d] = room.rect;
-    room.rect = [x * pitch, z * pitch, w * pitch - gap, d * pitch - gap];
-    // Project both ends of a crossing from the same original grid coordinate,
-    // even when the opposite door belongs to a shorter wall.
+    const [, , w, d] = room.rect;
+    room.rect[2] = w * (1 + gap) - gap;
+    room.rect[3] = d * (1 + gap) - gap;
     for (const [dir, exit] of Object.entries(room.exits)) {
-      const length = ('ns'.includes(dir[0]) ? w : d) * pitch;
+      const length = ('ns'.includes(dir[0]) ? w : d) * (1 + gap);
       exit.offset = (exit.offset * length - gap / 2) / (length - gap);
     }
   }
+  // The camera's horizontal axis is (+X,-Z). Opposite shifts along those
+  // axes move the entire island sideways without changing its depth.
+  wing.arrange = (random) =>
+    Object.fromEntries(
+      Object.entries(plan).map(([id, room]) => {
+        const [x, z, w, d] = room.rect;
+        const shift = ((random(id) - 0.5) * padding * Math.SQRT1_2) / unit;
+        return [id, { ...room, rect: [x + shift, z - shift, w, d] }];
+      })
+    );
 }
 
 export function doorTarget(room, dir, p, layout) {
@@ -36,10 +80,14 @@ export function roomScale(layout, id) {
   return acceptsRoom(layout, id) ? dioramas[id].scale : 1;
 }
 
-export function exteriorDistance(distance, aspect, zoom, scale = 1) {
+// The isolated viewer keeps its original camera presets.
+export function exteriorDistance(distance, aspect, zoom, scale = 1, pitch = 1 + gap) {
   const portrait = Math.min(1, Math.max(0, 1.5 - aspect));
-  // Leave the combat and overview endpoints intact.
   return distance * scale ** (1 - Math.abs(zoom)) * (pitch * (1 + 0.32 * portrait)) ** Math.max(0, -zoom);
+}
+
+export function mapDistance(distance, aspect, zoom, scale) {
+  return exteriorDistance(distance, aspect, zoom, scale, 1 + padding / unit);
 }
 
 export const dioramas = {

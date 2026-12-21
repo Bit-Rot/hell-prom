@@ -8,7 +8,7 @@ import { checkGutter, inspect } from '../.agents/skills/projection-validation/sc
 import { inventory } from '../.agents/skills/scene-decomposition/scripts/inventory.mjs';
 import { parts, placements } from '../isometric/ward-data.mjs';
 import { wardModel } from '../isometric/ward.mjs';
-import { layouts, acceptsRoom, exteriorDistance } from '../isometric/exterior.mjs';
+import { layouts, acceptsRoom, exteriorDistance, mapDistance } from '../isometric/exterior.mjs';
 import { begin } from '../isometric/expedition.mjs';
 
 test('isolated guide round-trip on a new prop preserves seams and detects missing artwork', () => {
@@ -44,6 +44,7 @@ test('the exterior art covers all approved concept layouts and preserves feature
   }
   assert.equal(exteriorDistance(31, 1.6, 0), 31);
   assert.equal(exteriorDistance(94, 1.6, -1), 141);
+  assert.equal(mapDistance(94, 1.6, -1), 235);
   const g = begin({ layout: 'west' }, undefined, 0, false, layouts);
   assert.deepEqual(g.school.nurse.rect.slice(2), [1, 2.5]);
   assert.deepEqual(

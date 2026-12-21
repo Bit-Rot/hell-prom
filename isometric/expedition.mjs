@@ -111,7 +111,9 @@ export class Expedition {
     }
     this.w = run.wing;
     const wing = this.layouts[this.w.layout];
-    this.plan = wing.plan;
+    this.plan =
+      wing.arrange?.((id) => roll(['position', this.s.seed, run.act, this.w.layout, id].join('/')) / 2 ** 32) ??
+      wing.plan;
     this.directFeatures = !!wing.directFeatures;
     this.school = {};
     for (const [id, site] of Object.entries(this.plan)) {

@@ -329,7 +329,7 @@ export class Stage {
     this.overlay.replaceChildren();
     for (const { room, current, cleared, features, exits, build } of rooms) {
       const id = room.id;
-      const model = build ? build() : roomModel(room, current, cleared || current, exits, this.art?.padding);
+      const model = build ? build() : roomModel(room, current, cleared || current, exits, this.art?.seam);
       if (build) {
         model.position.copy(point(room));
         model.name = id;
@@ -658,7 +658,7 @@ export class Stage {
     const zooming = this.lens.tick(now);
     const lens = framing(this.lens.value, this.camera.aspect, this.game.s.party.length);
     this.pose.target.y = lens.height;
-    this.pose.dist = this.art?.exteriorDistance?.(lens.dist, this.camera.aspect, this.lens.value,this.pose.scale) ?? lens.dist;
+    this.pose.dist = this.art?.mapDistance?.(lens.dist, this.camera.aspect, this.lens.value, this.pose.scale) ?? lens.dist;
     this.pose.pitch = lens.pitch;
     if (this.walk) {
       const w = this.walk,

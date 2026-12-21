@@ -59,31 +59,62 @@ test('the shell uses untextured one-sided geometry with inward normals', () => {
   }
 });
 
-test('exterior dioramas have uniform gaps, aligned doors and unchanged travel costs', () => {
+test('standard and interior layouts always use their authored positions', () => {
+  for (const layouts of [wings, interiorWings]) {
+    for (const [layout, wing] of Object.entries(layouts)) {
+      for (const seed of ['first-bell', 'different']) {
+        const game = begin({ layout, seed }, undefined, 0, false, layouts);
+        assert.equal(game.plan, wing.plan);
+        for (const [id, room] of Object.entries(game.school)) {
+          assert.deepEqual(room.rect, wing.plan[id].rect);
+        }
+      }
+    }
+  }
+});
+
+test('exterior dioramas keep local doors, triple the base gap and jitter sideways per seed', () => {
   for (const layout of Object.keys(interiorWings)) {
     const game = begin({ layout }, undefined, 0, false, exteriorWings);
     const original = paintedGame(layout);
+    const base = exteriorWings[layout].plan;
+    assert.equal(padding, 12);
+    const resumed = new Expedition(structuredClone(game.run), game.profile, exteriorWings);
+    assert.deepEqual(resumed.plan, game.plan);
+    const alternate = begin({ layout, seed: 'different' }, undefined, 0, false, exteriorWings);
+    const offsets = [];
     const rooms = Object.values(game.school);
     assert.ok(game.directFeatures);
     assert.deepEqual(game.doors.map(d => d.id), original.doors.map(d => d.id));
     for (const [index, room] of rooms.entries()) {
       const [x, z, w, d] = room.rect;
+      const [x0, z0] = base[room.id].rect;
+      const dx = (x - x0) * unit;
+      const dz = (z - z0) * unit;
+      assert.ok(Math.abs(dx + dz) < 1e-8);
+      assert.ok(Math.hypot(dx, dz) <= padding / 2);
+      offsets.push(dx);
+      assert.notDeepEqual(alternate.plan[room.id].rect, room.rect);
+      assert.deepEqual([w, d], original.plan[room.id].rect.slice(2).map(n => n + (n - 1) * 0.5));
+      // Even two maximal opposing shifts cannot close the gap on both axes.
       for (const other of rooms.slice(index + 1)) {
-        const [a, b, width, depth] = other.rect;
-        const separation = Math.max(a - x - w, x - a - width, b - z - d, z - b - depth);
-        assert.ok(separation * unit >= padding, layout + ' ' + room.id + ' / ' + other.id);
+        const [a, b, width, depth] = base[other.id].rect;
+        const separation = Math.max(a - x0 - w, x0 - a - width, b - z0 - d, z0 - b - depth);
+        assert.ok(separation * unit > padding * Math.SQRT1_2, layout + ' ' + room.id + ' / ' + other.id);
       }
       for (const [dir, exit] of Object.entries(room.exits)) {
         const other = game.school[exit.to];
         const back = thresholds[dir].opposite;
-        const start = doorPoint(room, { dir, ...exit });
-        const end = doorPoint(other, { dir: back, ...other.exits[back] });
-        const [dx, dz] = thresholds[dir[0]].delta;
-        assert.ok(end.sub(start).distanceTo({ x: dx * padding, y: 0, z: dz * padding }) < 1e-8);
+        const start = doorPoint(base[room.id], { dir, ...exit });
+        const end = doorPoint(base[exit.to], { dir: back, ...other.exits[back] });
+        const [east, south] = thresholds[dir[0]].delta;
+        assert.ok(Math.abs((end.x - start.x) * east + (end.z - start.z) * south - padding) < 1e-8);
+        assert.ok(doorPoint(room, { dir, ...exit }).sub(start).distanceTo({ x: dx, y: 0, z: dz }) < 1e-8);
         assert.equal(doorPoint(original.school[room.id], {dir, ...original.school[room.id].exits[dir]})
           .distanceTo(doorPoint(original.school[exit.to], {dir:back, ...original.school[exit.to].exits[back]})), 0);
       }
     }
+    assert.ok(Math.min(...offsets) < 0 && Math.max(...offsets) > 0);
     for (const door of game.doors) {
       const action = { type: 'enter', door: door.id };
       assert.deepEqual(game.step(action).run, original.step(action).run);
