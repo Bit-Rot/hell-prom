@@ -275,6 +275,8 @@ strong {
   small {
     font-size: 9px;
   }
+  header {flex-wrap:wrap;gap:6px}
+  nav {margin-left:auto}
   nav a:first-child {
     display: none;
   }

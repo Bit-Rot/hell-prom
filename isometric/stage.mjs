@@ -218,8 +218,9 @@ export class Stage {
     const now = performance.now();
     const glide = this.pose && animate && !reduced();
     this.lens.set(g.fighting ? 1 : this.zoom, now, glide);
-    this.tween = glide ? { start: now, from: this.pose.target.clone(), target, ms } : null;
-    if (!glide) this.pose = { target };
+    const scale = this.art?.roomScale?.(g.w.layout,g.current) ?? 1;
+    this.tween = glide ? { start: now, from: this.pose.target.clone(), target, ms, fromScale:this.pose.scale,scale } : null;
+    if (!glide) this.pose = { target,scale };
     this.invalidate();
   }
   mark(p, kind, value, label, html, disabled = false, target = null) {
@@ -423,7 +424,7 @@ export class Stage {
           (this.art ? '' : icon(scouting ? 'scout' : 'door')) +
             (d.to === 'bell' ? '<i>' + icon('crown') + '</i>' : !scouting && cost ? '<i>' + cost + '</i>' : ''),
           scouting ? !g.scoutable(d).length || g.w.charges < g.scoutCost : cost == null || cost > g.w.movement,
-          this.art?.doorTarget(source, d.dir, p)
+          this.art?.doorTarget(source, d.dir, p, g.w.layout)
         );
         if (this.art && !wall) el.classList.add('threshold');
         el.dataset.from = d.from;
@@ -651,13 +652,13 @@ export class Stage {
       const { start, from, target, ms } = this.tween;
       const t = clamp((now - start) / ms);
       this.pose.target.lerpVectors(from, target, ease(t));
+      this.pose.scale=this.tween.fromScale+(this.tween.scale-this.tween.fromScale)*ease(t);
       if (t === 1) this.tween = null;
     }
     const zooming = this.lens.tick(now);
     const lens = framing(this.lens.value, this.camera.aspect, this.game.s.party.length);
     this.pose.target.y = lens.height;
-    // Only extend the overview end of the lens for the wider exterior grid.
-    this.pose.dist = this.art?.exteriorDistance?.(lens.dist, this.camera.aspect, this.lens.value) ?? lens.dist;
+    this.pose.dist = this.art?.exteriorDistance?.(lens.dist, this.camera.aspect, this.lens.value,this.pose.scale) ?? lens.dist;
     this.pose.pitch = lens.pitch;
     if (this.walk) {
       const w = this.walk,

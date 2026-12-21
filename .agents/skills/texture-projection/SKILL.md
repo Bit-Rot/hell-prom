@@ -20,4 +20,12 @@ Import `bake` and `boxPins` from the module. The frame contains yaw, pitch, pixe
 4. Preserve each strip's local depth. Keep all intentional cutout margins inside its atlas cell. For an iron grille or sloped arch, check the top and bottom of **both** posts before fixing the quad. A diagonal bounding box can slice off a finial even when all four UVs are legal.
 5. Return position triples, UV pairs and triangle indices. Keep the transform and name per placement. Use the same baked geometry for inspection and delivery. Batch by material for play when the runtime allows.
 
+## Cutouts on a shared texture
+
+Use [scripts/cutout.mjs](scripts/cutout.mjs) for flat or folded receivers. Call `cutout(crop, point, options)` with pixel edges `[left, top, right, bottom]`. The function returns `faces` and pixel landmarks `uv` for `bake(faces, size, null, uv)`. The callback `point(u, v, depth)` maps fractions across and down the full drawing to XYZ. Return a position at the chosen depth along the guide ray.
+
+- For a plane, omit options. For a ridge, supply `profile: [[0,0],[0.5,0.25],[1,0]]` with the depth expressed in world units. Use `mirror: true` to flip the illustration.
+- If two drawings have overlapping bounding rectangles with a clear gap between their silhouettes, use `bands` to trim only the affected rows. Each band is a pixel rectangle. Bands must touch vertically and span the full crop height. Keep margins on exposed edges. Check shared edges for matching UVs and position. The helper preserves one scale across all bands.
+- Prefer a new drawing when silhouettes actually touch or overlap. Use the fewest bands that separate them. Inspect at the smallest delivered mip level.
+
 Bake uses fan triangulation. Split concave forms into convex pieces first. A perspective source requires a different camera transform and perspective-correct mapping. Do not pass perspective guide coordinates as an orthographic frame.

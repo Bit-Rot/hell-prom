@@ -22,23 +22,43 @@ for (const { plan } of Object.values(layouts)) {
   }
 }
 
-export function doorTarget(room, dir, p) {
+export function doorTarget(room, dir, p, layout) {
+  if (layout === 'west' && room.id === 'auditorium' && dir === 'n') {
+    // Align the boss marker with the bell raised above the stage.
+    return projectDoor(dir, p, { inset: 1.45, width: 2.7, height: 5.4 });
+  }
   return projectDoor(dir, p, { inset: 0.08, width: 1.65, height: 2.1 });
 }
 
-export function exteriorDistance(distance, aspect, zoom) {
-  const portrait = Math.min(1, Math.max(0, 1.5 - aspect));
-  return distance * (pitch * (1 + .32 * portrait)) ** Math.max(0, -zoom);
+export function roomScale(layout, id) {
+  return acceptsRoom(layout, id) ? dioramas[id].scale : 1;
 }
 
-export const acceptsRoom = (layout, id) => layout === 'west' && id === 'nurse';
+export function exteriorDistance(distance, aspect, zoom, scale = 1) {
+  const portrait = Math.min(1, Math.max(0, 1.5 - aspect));
+  // Leave the combat and overview endpoints intact.
+  return distance * scale ** (1 - Math.abs(zoom)) * (pitch * (1 + 0.32 * portrait)) ** Math.max(0, -zoom);
+}
+
+export const dioramas = {
+  hall: { layout: 'west', scale: 1.25, name: 'Hallway', title: 'The Watching Wood' },
+  nurse: { layout: 'west', scale: 1, name: 'Nurse’s Room', title: 'The Still Ward' },
+  auditorium: { layout: 'west', scale: 1.2, name: 'Auditorium', title: 'The Final Curtain' },
+  pool: { layout: 'field', scale: 1.55, name: 'Swimming Pool', title: 'The Drowned Sky' },
+};
+export const acceptsRoom = (layout, id) => Object.hasOwn(dioramas, id) && dioramas[id].layout === layout;
 export class RoomLoadError extends Error {}
 
 export async function loadRoom(room, unit, options) {
   try {
-    const { wardModel, wardTextures } = await import('./ward.mjs');
-    const maps = await wardTextures();
-    return () => wardModel(maps, options);
+    const { projectedModel, projectedTextures } = await import('./projected.mjs');
+    const data =
+      room.id === 'nurse'
+        ? (await import('./ward.mjs')).ward
+        : (await import('./diorama-data.mjs')).rooms[room.id];
+    const model = { ...data, title: dioramas[room.id].title };
+    const maps = await projectedTextures(model);
+    return () => projectedModel(model, maps, options);
   } catch (cause) {
     throw new RoomLoadError('Could not load ' + room.name, { cause });
   }

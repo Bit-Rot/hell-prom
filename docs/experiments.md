@@ -8,7 +8,7 @@ Isometric Rooms and Uniform Grid start in the West Wing with Max, Felix and Rile
 | --- | --- | --- |
 | Isometric Rooms | Untimed, with rooms spanning whole grid squares and an extra door per wing | Did the footprints or the second door along a long wall change your route? |
 | Interior 3D Asset Test | Painted interiors and three fighters with an independent expedition and stash | Are the characters and doors easy to recognize at each zoom level? |
-| Exterior 3D Asset Test | Original room and character art on separate dioramas with an independent expedition and stash | Can you follow the route across the gaps between rooms? |
+| Exterior 3D Asset Test | Four illustrated dioramas with an independent expedition and stash | Can you follow the route across the gaps between rooms? |
 | Uniform Grid | Untimed, with equal square rooms | How far did you explore before taking the boss door? |
 | Descent | Three rotating wings with six turns per wing and a curse draft after each of the first two bosses | Which curse changed your next decision? When did the longer route become more engaging or tiring? |
 
@@ -30,9 +30,9 @@ In combat the camera moves closer, with enemies on the left and the party on the
 
 ## Exterior 3D Asset Test
 
-[Play or resume the exterior test](../isometric-exterior-1.html) or [tune its settings](../isometric-exterior-1.html?setup=1). From the West Wing lobby, select the upper right door to visit **The Still Ward**. The party can cross the shallow red water. The medicine cabinet contains one first-aid kit. Other rooms use the original meshes and sprites with the Interior Art Pass controls. Each gap is half the width of a single grid square. Select a door or an outward triangle to cross at the usual movement cost. Select a feature icon to use it directly. The exterior expedition and stash save separately.
+[Play or resume the exterior test](../isometric-exterior-1.html) or [tune its settings](../isometric-exterior-1.html?setup=1). The West Wing lobby leads north to the Nurse’s Room and east to the Hallway. Take the northeast Hallway door for the Auditorium. Choose [Field House](../isometric-exterior-1.html?setup=1&layout=field) to find the Swimming Pool west of the Hallway. You can cross the shallow red water. Each gap is half the width of a single grid square. Select a door or an outward triangle to cross at the usual movement cost. Select a feature icon to use it directly. The exterior expedition and stash save separately.
 
-[Inspect The Still Ward in 3D](../still-ward.html) without starting a run. Drag to pan and scroll to zoom. Select **Solo** to isolate an object, then expand its row to hide individual parts. **Both** overlays the wireframe. **Fit** frames visible parts at the current angle. **Show all** restores the room. The three game presets reset the perspective camera to its original room center.
+[Inspect all four rooms in 3D](../still-ward.html) without starting a run. Switch rooms in the header. The viewer includes optional pickups that depend on the expedition settings and seed. Drag to pan and scroll to zoom. Select **Solo** to isolate an object, then expand its row to hide individual parts. **Both** overlays the wireframe. **Fit** frames visible parts at the current angle. **Show all** restores the room. The three game presets reset the perspective camera to its original room center.
 
 ## Controls
 

@@ -29,7 +29,7 @@ try {
   const saved = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)).run, key);
   const door = (id) => page.locator('.map-door[data-value="' + id + '"]');
   await page.goto(base + 'experiments.html');
-  await page.getByRole('link', { name: 'Inspect the 3D model' }).click();
+  await page.getByRole('link', { name: 'Inspect the 3D models' }).click();
   await page.locator('#status').waitFor({ state: 'hidden' });
   const total = Number(await page.locator('#count').textContent());
   assert.ok(total > 0);

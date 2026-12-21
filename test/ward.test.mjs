@@ -37,10 +37,10 @@ test('isolated guide round-trip on a new prop preserves seams and detects missin
   assert.throws(() => inventory([{ group: 'seat', name: 'cloth', map: 'cotton' }], []), /Unused/);
 });
 
-test('the exterior override is limited to the West Wing and preserves feature and movement rules', () => {
+test('the exterior art covers only the four concept layouts and preserves feature and movement rules', () => {
   for (const [layout, wing] of Object.entries(layouts)) {
     for (const id of Object.keys(wing.plan))
-      assert.equal(acceptsRoom(layout, id), layout === 'west' && id === 'nurse');
+      assert.equal(acceptsRoom(layout, id), (layout === 'west' && ['nurse','hall','auditorium'].includes(id)) || (layout==='field' && id==='pool'));
   }
   assert.equal(exteriorDistance(31, 1.6, 0), 31);
   assert.equal(exteriorDistance(94, 1.6, -1), 141);

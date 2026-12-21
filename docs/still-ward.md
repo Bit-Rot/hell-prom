@@ -1,6 +1,6 @@
 # The Still Ward
 
-[Inspect the room](../still-ward.html) or [play the exterior experiment](../isometric-exterior-1.html). The West Wing Nurse’s Room is the north exit from the lobby. Both views use the same model, textures and placements. Only the game batches the parts by material. The other wings retain their procedural rooms.
+[Inspect the room](../still-ward.html) or [play the exterior experiment](../isometric-exterior-1.html). The West Wing Nurse’s Room is the north exit from the lobby. Both views use the same model, textures and placements. Only the game batches the parts by material. The same viewer also includes the [other three exterior rooms](exterior-dioramas.md).
 
 ## Rebuild the projections
 

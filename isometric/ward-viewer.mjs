@@ -1,10 +1,26 @@
 import * as T from './three.mjs';
+import { unit } from './rooms.mjs';
 import { framing } from './camera.mjs';
-import { exteriorDistance } from './exterior.mjs';
-import { wardModel, wardTextures } from './ward.mjs';
+import { dioramas, exteriorDistance, loadRoom } from './exterior.mjs';
 
 const $ = (id) => document.getElementById(id);
 const canvas = document.querySelector('canvas');
+const url = new URL(location.href);
+const key = url.searchParams.get('room');
+const id = Object.hasOwn(dioramas, key) ? key : 'nurse';
+const roomInfo = dioramas[id];
+const wing = roomInfo.layout === 'west' ? 'West Wing' : 'Field House';
+$('wing').textContent = 'HELL PROM  /  ' + wing.toUpperCase();
+document.title = roomInfo.title + ' · Hell Prom';
+document.querySelector('h1').textContent = roomInfo.title;
+document.querySelector('a.play').href = './isometric-exterior-1.html?setup=1&layout=' + roomInfo.layout;
+$('scene').setAttribute('aria-label', wing + ' ' + roomInfo.name);
+for (const [value, { name }] of Object.entries(dioramas))
+  $('room').add(new Option(name, value, false, id === value));
+$('room').onchange = () => {
+  url.searchParams.set('room', $('room').value);
+  location.assign(url.href);
+};
 const rad = Math.PI / 180;
 const diagonal = Math.SQRT1_2;
 const right = new T.Vector3(diagonal, 0, -diagonal);
@@ -66,10 +82,9 @@ function frame() {
   const axes = [right, up(), toward()];
   // The side shader needs an oversized receiver at grazing angles. Frame the
   // painted bank in texture mode and the full receiver when inspecting wires.
-  const bank = entries.find((e) => e.label === 'Salt bank');
-  for (const { on, surface, label } of entries)
+  for (const { on, surface, fits } of entries)
     if (on) {
-      const receiver = mode === 'art' && label === 'Eroded rim' ? bank.surface : surface;
+      const receiver = mode === 'art' && fits ? entries.find((e) => e.label === fits).surface : surface;
       const pos = receiver.geometry.attributes.position;
       for (let i = 0; i < pos.count; i++) {
         const v = new T.Vector3().fromBufferAttribute(pos, i);
@@ -117,7 +132,7 @@ function gameAngle(zoom) {
   const lens = framing(zoom, camera.aspect, 3);
   center.set(0, lens.height, 0);
   pitch = lens.pitch * rad;
-  distance = exteriorDistance(lens.dist, camera.aspect, zoom);
+  distance = exteriorDistance(lens.dist, camera.aspect, zoom, roomInfo.scale);
   $('camera').selectedIndex = 0;
   fitted = false;
   preset = zoom;
@@ -262,7 +277,8 @@ function controls() {
 try {
   renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  const room = wardModel(await wardTextures(), { inspect: true });
+  const build = await loadRoom({ id, name: roomInfo.name }, unit, { inspect: true });
+  const room = build();
   scene.add(room);
   entries = room.children.map((surface) => {
     const lines = new T.Mesh(surface.geometry, wire);

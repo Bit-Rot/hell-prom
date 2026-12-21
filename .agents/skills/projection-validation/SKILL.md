@@ -18,6 +18,10 @@ Use `checkGutter([width,height], [left,top,right,bottom], alpha, padding, thresh
 
 Inspect irregular layers alone before recombining them. Test the union of the decoded alpha masks over the usable area, and sample each support separately. A covered center can hide an unsupported corner. Derive attachment points from the painted contour and recheck them after registering new art.
 
+## Check the assembled scene
+
+View adjacent placements from both sides of each crossing. Large sky details and high silhouettes can cover a distant playable surface even when the individual models look correct. Test the usual framing as well as the extremes, with the same field of view and subject scale as the game. Draw distant background details behind foreground surfaces if they intrude. Verify the camera transition, interactions and optional placements separately.
+
 ## Triage
 
 - A hole under a removed layer calls for complete new surface art.
