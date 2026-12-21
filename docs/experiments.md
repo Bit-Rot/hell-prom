@@ -7,8 +7,8 @@ Isometric Rooms and Uniform Grid start in the West Wing with Max, Felix and Rile
 | Preset | Default rules | What feedback helps |
 | --- | --- | --- |
 | Isometric Rooms | Untimed, with rooms spanning whole grid squares and an extra door per wing | Did the footprints or the second door along a long wall change your route? |
-| Isometric Rooms Interior Art Pass 1 | Painted interiors and three fighters with an independent expedition and stash | Are the characters and doors easy to recognize at each zoom level? |
-| Isometric Rooms Exterior Art Pass 1 | Original room and character art on separate dioramas with an independent expedition and stash | Can you follow the route across the gaps between rooms? |
+| Interior 3D Asset Test | Painted interiors and three fighters with an independent expedition and stash | Are the characters and doors easy to recognize at each zoom level? |
+| Exterior 3D Asset Test | Original room and character art on separate dioramas with an independent expedition and stash | Can you follow the route across the gaps between rooms? |
 | Uniform Grid | Untimed, with equal square rooms | How far did you explore before taking the boss door? |
 | Descent | Three rotating wings with six turns per wing and a curse draft after each of the first two bosses | Which curse changed your next decision? When did the longer route become more engaging or tiring? |
 
@@ -24,13 +24,13 @@ The camera glides between rooms at your chosen zoom. Scroll up or pinch outward 
 
 In combat the camera moves closer, with enemies on the left and the party on the right. The numbers above **Resolve fight** show HP cost and rewards. After the fight, the camera returns to your exploration zoom. Combat uses the expedition’s fixed outcomes. You can mute footsteps in the expedition menu. Reduced motion skips the walk and camera animation.
 
-## Isometric Rooms Interior Art Pass 1
+## Interior 3D Asset Test
 
-[Play or resume the art pass](../isometric-art-1.html) or [tune its settings](../isometric-art-1.html?setup=1). The three wings share 40 props. Tap a scouted room’s floor to inspect it or a cleared floor to walk there. The expedition menu shows your current room. Green arrows mark objects you can use now. Peach arrows mark those with unmet requirements. In the West Wing, take the south door from the Main Lobby to salvage scrap in the Woodshop, or head east to search the lost property chest. The party is Max, Felix and Riley, just like in Isometric Rooms. The art pass saves separately. The catalogue’s general Resume expedition button still opens the standard experiments.
+[Play or resume the interior test](../isometric-art-1.html) or [tune its settings](../isometric-art-1.html?setup=1). The three wings share 40 props. Tap a scouted room’s floor to inspect it or a cleared floor to walk there. The expedition menu shows your current room. Green arrows mark objects you can use now. Peach arrows mark those with unmet requirements. In the West Wing, take the south door from the Main Lobby to salvage scrap in the Woodshop, or head east to search the lost property chest. The party is Max, Felix and Riley, just like in Isometric Rooms. The art pass saves separately. The catalogue’s general Resume expedition button still opens the standard experiments.
 
-## Isometric Rooms Exterior Art Pass 1
+## Exterior 3D Asset Test
 
-[Play or resume the exterior pass](../isometric-exterior-1.html) or [tune its settings](../isometric-exterior-1.html?setup=1). From the West Wing lobby, select the upper right door to visit **The Still Ward**. The party can cross the shallow red water. The medicine cabinet contains one first-aid kit. Other rooms use the original meshes and sprites with the Interior Art Pass controls. Each gap is half the width of a single grid square. Select a door or an outward triangle to cross at the usual movement cost. Select a feature icon to use it directly. The exterior expedition and stash save separately.
+[Play or resume the exterior test](../isometric-exterior-1.html) or [tune its settings](../isometric-exterior-1.html?setup=1). From the West Wing lobby, select the upper right door to visit **The Still Ward**. The party can cross the shallow red water. The medicine cabinet contains one first-aid kit. Other rooms use the original meshes and sprites with the Interior Art Pass controls. Each gap is half the width of a single grid square. Select a door or an outward triangle to cross at the usual movement cost. Select a feature icon to use it directly. The exterior expedition and stash save separately.
 
 [Inspect The Still Ward in 3D](../still-ward.html) without starting a run. Drag to pan and scroll to zoom. Select **Solo** to isolate an object, then expand its row to hide individual parts. **Both** overlays the wireframe. **Fit** frames visible parts at the current angle. **Show all** restores the room. The three game presets reset the perspective camera to its original room center.
 

@@ -142,8 +142,10 @@ try {
   await link(desktop, 'Experiments').focus();
   await desktop.keyboard.press('Enter');
   await desktop.getByRole('heading', {name:'Experiments', exact:true}).waitFor();
-  assert.deepEqual(await desktop.locator('.preset-card h2').allTextContents(),
-    ['Isometric Rooms', 'Isometric Rooms Interior Art Pass 1', 'Isometric Rooms Exterior Art Pass 1', 'Uniform Grid', 'Descent']);
+  const passName = 'Interior 3D Asset Test';
+  const exteriorName = 'Exterior 3D Asset Test';
+  const catalogueNames = ['Isometric Rooms', passName, exteriorName, 'Chris Aesthetic Experiment 1', 'Uniform Grid', 'Descent'];
+  assert.deepEqual(await desktop.locator('.preset-card h2').allTextContents(), catalogueNames);
   await button(desktop, 'Play Uniform Grid').waitFor();
   await capture(desktop, 'catalogue-1280');
   await button(desktop, 'Play Isometric Rooms').focus();
@@ -190,7 +192,6 @@ try {
   // The paint study must not replace a standard expedition, its stash, or its URL.
   const originalRun = await read(desktop, storageKeys.run);
   const originalProfile = await read(desktop, storageKeys.profile);
-  const passName = 'Isometric Rooms Interior Art Pass 1';
   await desktop.goto(base + 'experiments.html');
   await button(desktop, 'Tune ' + passName).click();
   await desktop.getByRole('heading', {name:passName,exact:true}).waitFor();
@@ -327,7 +328,6 @@ try {
   assert.equal(await read(desktop, storageKeys.run), originalRun);
   assert.equal(await read(desktop, storageKeys.profile), originalProfile);
   const interiorRun = await read(desktop, artRunKey);
-  const exteriorName = 'Isometric Rooms Exterior Art Pass 1';
   await desktop.goto(base + 'experiments.html');
   await button(desktop, 'Tune ' + exteriorName).click();
   await desktop.getByRole('heading', {name:exteriorName,exact:true}).waitFor();
@@ -823,7 +823,7 @@ try {
   const retired = await newPage(1280, 720);
   await retired.goto(base + 'experiments.html?preset=art');
   await retired.getByRole('heading', {name:'Experiments', exact:true}).waitFor();
-  assert.equal(await retired.locator('.preset-card').count(), 5);
+  assert.deepEqual(await retired.locator('.preset-card h2').allTextContents(), catalogueNames);
   await retired.close();
 
   const supplies = await newPage(1280, 720);
