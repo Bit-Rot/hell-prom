@@ -329,7 +329,9 @@ export class Stage {
     this.overlay.replaceChildren();
     for (const { room, current, cleared, features, exits, build } of rooms) {
       const id = room.id;
-      const model = build ? build() : roomModel(room, current, cleared || current, exits, this.art?.seam);
+      const model = build
+        ? build()
+        : roomModel(room, current, cleared || current, this.art?.mapExits ? null : exits, this.art?.seam);
       if (build) {
         model.position.copy(point(room));
         model.name = id;
@@ -402,13 +404,18 @@ export class Stage {
         if (anchor) tag.classList.add('painted');
       }
     }
-    if (!pending && g.run.status === 'playing')
-      for (const d of doors) {
+    if ((!pending || this.art?.mapExits) && g.run.status === 'playing')
+      for (const d of this.art?.mapExits?.(g) ?? doors) {
         const source = g.school[d.from],
           p = doorPoint(source, d);
         const wall = 'nw'.includes(d.dir[0]);
         if (!this.art) p.y = wall ? 1.15 : 0.32;
-        const cost = g.route(d.from, thresholds[d.dir].cell)?.cost;
+        const cost = pending
+          ? null
+          : d.move
+            ? g.route(d.move.room, d.move.cell)?.cost
+            : g.route(d.from, thresholds[d.dir].cell)?.cost;
+        const target = this.art?.doorTarget(source, d.dir, p, g.w.layout);
         const label =
           (scouting ? 'Scout ' : '') +
           thresholds[d.dir].name +
@@ -423,10 +430,13 @@ export class Stage {
           label,
           (this.art ? '' : icon(scouting ? 'scout' : 'door')) +
             (d.to === 'bell' ? '<i>' + icon('crown') + '</i>' : !scouting && cost ? '<i>' + cost + '</i>' : ''),
-          scouting ? !g.scoutable(d).length || g.w.charges < g.scoutCost : cost == null || cost > g.w.movement,
-          this.art?.doorTarget(source, d.dir, p, g.w.layout)
+          !!pending || (scouting
+            ? !!d.move || !g.scoutable(d).length || g.w.charges < g.scoutCost
+            : cost == null || cost > g.w.movement),
+          target
         );
-        if (this.art && !wall) el.classList.add('threshold');
+        if (target?.outward) el.classList.add('threshold');
+        if (d.move) el.dataset.move = JSON.stringify(d.move);
         el.dataset.from = d.from;
       }
     this.marks.sort((a, b) => a.rank - b.rank);
@@ -570,7 +580,7 @@ export class Stage {
     }
     // Feature hit areas remain attached to the actual sprites. Give doors
     // priority over text when neighbouring anchors converge in perspective.
-    for (const { p, el, rank, corners, outward } of this.marks) {
+    for (const { p, el, rank, corners, outward, scaleArrow } of this.marks) {
       const [x, y] = at(p);
       // Projected exits are part of the scene. Never shift them away from
       // their threshold to avoid the party or another marker.
@@ -580,8 +590,12 @@ export class Stage {
           const [u, v] = at(outward);
           const angle = Math.atan2(v - y, u - x);
           el.style.setProperty('--angle', angle + 'rad');
-          dx = 15 * Math.cos(angle);
-          dy = 15 * Math.sin(angle);
+          // Opposing arrows share a narrow gap at overview zoom.
+          const projectedUnit = Math.hypot(u - x, v - y);
+          const distance = scaleArrow ? Math.min(15, projectedUnit * 0.85) : 15;
+          if (scaleArrow) el.style.setProperty('--arrow-scale', clamp(projectedUnit / 16, 0.32, 1));
+          dx = distance * Math.cos(angle);
+          dy = distance * Math.sin(angle);
         } else {
           const projected = corners.map(at);
           el.style.width = Math.max(44, ...projected.map(([u]) => Math.abs(u - x) * 2)) + 'px';

@@ -4,7 +4,7 @@ import { currentDialogue } from '../dialogue.mjs';
 import { advanceRoom, roomDialogue } from '../isometric/dialogue.mjs';
 import { framing, Lens } from '../isometric/camera.mjs';
 import { begin, Expedition } from '../isometric/expedition.mjs';
-import { layouts as exteriorWings, padding } from '../isometric/exterior.mjs';
+import { layouts as exteriorWings, padding, mapExits, doorTarget as exteriorTarget } from '../isometric/exterior.mjs';
 import { interiorWings } from '../isometric/interior-wings.mjs';
 import { thresholds, wings } from '../isometric/content.mjs';
 import { doorTarget, hallwayModel } from '../isometric/hallway.mjs';
@@ -69,6 +69,48 @@ test('standard and interior layouts always use their authored positions', () => 
           assert.deepEqual(room.rect, wing.plan[id].rect);
         }
       }
+    }
+  }
+});
+
+test('exterior arrows point outward on each wall and follow shortcut unlocks', () => {
+  for (const layout of Object.keys(exteriorWings)) {
+    const game = begin({ layout }, undefined, 0, false, exteriorWings);
+    game.w.visited = game.w.cleared = Object.keys(game.school).filter(id => id !== 'bell');
+    assert.ok(!mapExits(game).some(d => d.shortcut));
+    game.w.unlocked = ['drain', 'backstage'];
+    const exits = mapExits(game);
+    assert.equal(exits.filter(d => d.shortcut).length, 2);
+    assert.deepEqual(exits.filter(d => !d.move), game.doors);
+    assert.equal(game.doors.length, 1);
+    for (const d of exits) {
+      const room = game.school[d.from];
+      const p = doorPoint(room, d);
+      const { outward } = exteriorTarget(room, d.dir, p);
+      const [dx, dz] = thresholds[d.dir[0]].delta;
+      assert.ok(outward.sub(p).distanceTo({ x: dx, y: 0, z: dz }) < 1e-8);
+      if (d.to === 'bell') continue;
+      const back = exits.find(e => e.from === d.to && e.to === d.from);
+      assert.deepEqual(d.move, { type: 'move', room: d.to, cell: thresholds[back.dir].cell });
+    }
+  }
+});
+
+test('return arrows use the existing travel cost without replaying entry or refreshing movement', () => {
+  for (const [movement, cost] of [['free', 0], ['room', 1], ['interior', 3]]) {
+    const g = begin({ layout: 'west', movement }, undefined, 0, false, exteriorWings);
+    g.w.visited.push('hall');
+    g.w.cleared.push('hall');
+    const arrow = mapExits(g).find(d => d.id === 'lobby/e');
+    const next = g.step(arrow.move);
+    assert.equal(next.current, 'hall');
+    assert.equal(next.run.pending, null);
+    assert.equal(next.run.metrics.revisits, 1);
+    assert.deepEqual(next.w.visited, g.w.visited);
+    assert.equal(next.w.movement, g.w.movement - cost);
+    if (cost) {
+      g.w.movement = cost - 1;
+      assert.throws(() => g.step(arrow.move), /Move closer/);
     }
   }
 });

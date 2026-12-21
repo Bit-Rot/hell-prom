@@ -1,5 +1,6 @@
 import { interiorWings } from './interior-wings.mjs';
-import { projectDoor, unit } from './rooms.mjs';
+import { unit } from './rooms.mjs';
+import { thresholds } from './content.mjs';
 
 export const saveSlot = 'exterior-art-1';
 // Models and door offsets were authored with four-unit internal seams.
@@ -66,14 +67,30 @@ for (const wing of Object.values(layouts)) {
     );
 }
 
-export function doorTarget(room, dir, p, layout) {
-  if (layout === 'west' && room.id === 'auditorium' && dir === 'n') {
-    // Align the boss marker with the bell raised above the stage.
-    return projectDoor(dir, p, { inset: 1.45, width: 2.7, height: 5.4 });
-  }
-  if (acceptsRoom(layout, room.id) && room.id === 'gym' && dir === 'n')
-    return projectDoor(dir, p, { inset: 0.31, width: 2.7, height: 4.6 });
-  return projectDoor(dir, p, { inset: 0.08, width: 1.65, height: 2.1 });
+// Keep the expedition's frontier (scouting and boss progress) separate
+// from the visible exits. A return trip is ordinary travel, never an encounter.
+export function mapExits(game) {
+  return [...new Set([...game.w.cleared, game.current])].flatMap((id) =>
+    game.exits(id).map((door) => {
+      if (!game.w.cleared.includes(door.to)) return door;
+      const cell = thresholds[thresholds[door.dir].opposite].cell;
+      return { ...door, move: { type: 'move', room: door.to, cell } };
+    })
+  );
+}
+
+export function doorTarget(_room, dir, p) {
+  const [x, z] = thresholds[dir[0]].delta;
+  return { outward: p.clone().set(p.x + x, p.y, p.z + z), scaleArrow: true };
+}
+
+// Keep complete source models available in the inspector. The auditorium
+// reuses its exit arch for decorative arcades, so omit only the crossing.
+const doorGroups = new Set(['Door', 'gate', 'service', 'Portal', 'Bell Door', 'School bell']);
+export function mapModel(data) {
+  const placements = data.placements.filter(({ id, group }) => id !== 'Math arch' && !doorGroups.has(group));
+  const groups = new Set(placements.map((p) => p.group));
+  return { ...data, placements, parts: data.parts.filter((part) => groups.has(part.group)) };
 }
 
 export function roomScale(layout, id) {
@@ -121,7 +138,7 @@ export async function loadRoom(room, unit, options) {
       room.id === 'nurse'
         ? (await import('./ward.mjs')).ward
         : (await import('./diorama-data.mjs')).rooms[room.id];
-    const model = { ...data, title: dioramas[room.id].title };
+    const model = { ...(options?.inspect ? data : mapModel(data)), title: dioramas[room.id].title };
     const maps = await projectedTextures(model);
     return () => projectedModel(model, maps, options);
   } catch (cause) {

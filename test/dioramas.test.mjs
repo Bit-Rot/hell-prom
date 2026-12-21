@@ -7,7 +7,7 @@ import { inventory } from '../.agents/skills/scene-decomposition/scripts/invento
 import { inspect } from '../.agents/skills/projection-validation/scripts/check.mjs';
 import { rooms } from '../isometric/diorama-data.mjs';
 import { projectedModel } from '../isometric/projected.mjs';
-import { exteriorDistance, roomScale, layouts, dioramas } from '../isometric/exterior.mjs';
+import { exteriorDistance, roomScale, layouts, dioramas, mapModel } from '../isometric/exterior.mjs';
 
 test('interlocking crops keep one scale across bands, mirrored UVs and folds', () => {
   const crop = [12, 10, 112, 110],
@@ -63,6 +63,20 @@ test('registration tolerates a drifting gutter and rejects ambiguous atlases', (
   assert.throws(() => registerGrid(sheet, 2, 0), /Invalid grid/);
   assert.throws(() => registerGrid({ ...sheet, alpha: () => 1 }, 2, 1), /gutter/);
   assert.throws(() => registerGrid({ ...sheet, alpha: () => 0 }, 1, 1), /Empty/);
+});
+
+test('exterior game omits crossing meshes while preserving scenery and the inspector', () => {
+  for (const [id, source] of Object.entries(rooms)) {
+    const model = mapModel(source);
+    const rearExits = Object.keys(layouts[dioramas[id].layout].plan[id].exits).filter(dir => /^[nw]/.test(dir));
+    const removed = source.placements.filter(p => !model.placements.includes(p));
+    assert.equal(removed.length, rearExits.length + Number(id === 'gym'), id);
+    for (const p of removed) assert.match(p.id, /door$|gate$|arch$|^School bell$/i);
+    for (const [anchor] of Object.values(source.pins))
+      assert.ok(model.placements.some(p => p.id === anchor), anchor);
+  }
+  assert.ok(mapModel(rooms.auditorium).placements.some(p => p.id === 'Arcade 1'));
+  assert.ok(rooms.auditorium.placements.some(p => p.id === 'Bell Door'));
 });
 
 test('all 19 room types have a study and optional pickups have separate positions', () => {

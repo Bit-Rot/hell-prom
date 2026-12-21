@@ -53,6 +53,12 @@ html[data-art-pass] #markers .map-door.scout {color:#9adcf4}
   width:19px;height:23px;background:linear-gradient(150deg,currentColor 60%,#da5984 61%);
   transform:rotate(var(--angle)) translateX(-1px);
 }
+html[data-art-pass="exterior-1"] #markers button.threshold {
+  border-radius:50%;
+  width:min(58px,calc(40px + 18px * var(--arrow-scale,1)));
+  height:min(58px,calc(40px + 18px * var(--arrow-scale,1)));
+  transform:translate(-50%,-50%) scale(var(--arrow-scale,1));
+}
 #markers .feature-pin {z-index:3;width:52px;height:52px;transform:translate(-50%,-98%);background:none;box-shadow:none;border:2px solid transparent}
 #markers .feature-pin.painted {transform:translate(-50%,-50%)}
 #markers .feature-pin.threshold {color:#ffceaa;transform:translate(-50%,-50%)}
@@ -67,6 +73,9 @@ html[data-art-pass] #markers .map-door.boss i {
   padding:5px;background:#230e24;color:#ffda91;box-shadow:0 2px 4px #14091d99;
 }
 html[data-art-pass] #markers .map-door.boss i svg {width:18px;height:18px}
+html[data-art-pass="exterior-1"] #markers .map-door.boss i {
+  inset:auto auto 50% -10px;transform:none;
+}
 .feature-reward {
   position:absolute;z-index:7;pointer-events:none;display:flex;align-items:center;gap:7px;
   white-space:nowrap;padding:5px 12px 5px 6px;border:2px solid #150e20;border-radius:20px;

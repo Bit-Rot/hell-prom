@@ -216,9 +216,11 @@ function prepare() {
     (resume() ? btn('Resume expedition', 'resume', '', 'end') : '') +
     '</div>' +
     '<div class="stack"><span class="eyebrow">Hell Prom · 3D exploration</span><h1>' + esc(title) + '</h1>' +
-    (art
-      ? '<p class="muted">Select a door or an outward triangle to enter. Choose Scout first to peek inside.</p></div>'
-      : '<p class="muted">Walk through the school at your own pace. Select a door to enter or an eye to scout.</p></div>') +
+    (art?.mapExits
+      ? '<p class="muted">Select an arrow to travel between rooms. Choose Scout first to peek inside.</p></div>'
+      : art
+        ? '<p class="muted">Select a door or an outward triangle to enter. Choose Scout first to peek inside.</p></div>'
+        : '<p class="muted">Walk through the school at your own pace. Select a door to enter or an eye to scout.</p></div>') +
     '<div class="row">' +
     btn('Start expedition', 'start', '', 'primary', price(settings) > account.stash) +
     btn('Reset Preset', 'reset') +
@@ -455,7 +457,7 @@ function menu() {
       ' · ' +
       game.encounter.name +
       '</p>' +
-      '<small>Tap the floor to walk. Select a door' + (art ? ' or triangle' : '') +
+      '<small>Tap the floor to walk. Select ' + (art?.mapExits ? 'an arrow' : art ? 'a door or triangle' : 'a door') +
       ' to enter. Drag to pan, pinch or scroll to zoom.</small>' +
       [...game.run.relics.map((k) => relics[k]), ...game.run.curses.map((k) => curses[k])]
         .map((v) => '<small>' + v.name + ' · ' + v.description + '</small>')
@@ -732,9 +734,13 @@ async function diceFight(action) {
 markers.onclick = (e) => {
   const b = e.target.closest('button');
   if (!b || busy) return;
-  if (b.classList.contains('map-door'))
-    play({ type: scouting ? 'scout' : 'enter', door: b.dataset.value }).catch(error);
-  else {
+  if (b.classList.contains('map-door')) {
+    if (b.disabled) return;
+    const action = b.dataset.move
+      ? JSON.parse(b.dataset.move)
+      : { type: scouting ? 'scout' : 'enter', door: b.dataset.value };
+    play(action).catch(error);
+  } else {
     if (scouting) return;
     if (b.classList.contains('resident-pin')) social?.talk(b.dataset.value);
     else if (b.classList.contains('feature-pin')) object(b.dataset.value);

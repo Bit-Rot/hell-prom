@@ -129,6 +129,9 @@ try {
   }
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(base + 'isometric-exterior-1.html?play=1&layout=west');
+  await door('lobby/n').waitFor();
+  assert.equal(await page.locator('.map-door:not(.threshold)').count(), 0);
+  await shot('lobby');
   if (!process.env.EXPERIMENTS_URL) {
     let release;
     const pause = new Promise((resolve) => {
@@ -155,6 +158,9 @@ try {
   await door('lobby/n').click();
   const painted = page.locator('canvas[data-painted="nurse"]');
   await painted.waitFor();
+  assert.ok(await door('nurse/s').isVisible());
+  assert.ok(await door('nurse/s').isDisabled());
+  assert.ok(await door('lobby/n').isDisabled());
   const beat = async (name) => {
     await page.locator('#dialogue[data-beat="' + name + '"]').waitFor();
     await revealDialogueLine(page);
@@ -193,6 +199,21 @@ try {
   assert.equal((await saved()).inventory.aid, 1);
   assert.equal(await cabinet.count(), 0);
   await shot('after');
+  const before = await saved();
+  for (const [id, room] of [['nurse/s', 'lobby'], ['lobby/n', 'nurse']]) {
+    const arrow = door(id);
+    assert.ok(await arrow.evaluate((el) => el.matches('.threshold[data-move]')));
+    await arrow.click();
+    await page.locator('canvas[data-painted="' + room + '"]').waitFor();
+    const run = await saved();
+    assert.equal(run.pending, null);
+    assert.deepEqual(run.wing.visited, before.wing.visited);
+    assert.equal(run.metrics.rooms, before.metrics.rooms);
+    assert.equal(run.inventory.aid, 1);
+    assert.equal(await cabinet.count(), 0);
+    await shot('return-' + room);
+  }
+  assert.equal((await saved()).metrics.revisits, before.metrics.revisits + 2);
   await door('nurse/e').click();
   await page.locator('canvas[data-room="math"][data-painted="math"]').waitFor();
   const fixture = async (layout, room) => {
@@ -215,6 +236,28 @@ try {
   await fixture('west', 'math');
   await door('math/w').click();
   await painted.waitFor();
+  // In the most crowded map view neither arrow may steal its opposite's click.
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const layout of Object.keys(layouts)) {
+    const g = begin({ layout }, undefined, 0, false, layouts);
+    g.w.visited = g.w.cleared = Object.keys(g.school).filter(id => id !== 'bell');
+    g.w.unlocked = ['backstage', 'drain'];
+    await page.evaluate(
+      ([k, s]) => localStorage.setItem(k, JSON.stringify(s)),
+      [key, { run: g.run, profile: g.profile, revision: 'fixture' }]
+    );
+    await page.goto(base + 'isometric-exterior-1.html?resume=1');
+    await page.locator('canvas[data-room="lobby"]:not([data-loading])').waitFor();
+    await button('School overview').click();
+    await shot(layout + '-exits');
+    const arrows = page.locator('.map-door.threshold');
+    assert.equal(await arrows.count(), g.w.cleared.flatMap(id => g.exits(id)).length);
+    const blocked = await arrows.evaluateAll(buttons => buttons.filter(button => {
+      const { x, y, width, height } = button.getBoundingClientRect();
+      return document.elementFromPoint(x + width / 2, y + height / 2)?.closest('button') !== button;
+    }).map(button => button.dataset.value));
+    assert.deepEqual(blocked, [], layout);
+  }
   assert.deepEqual(errors, []);
   console.log('Ward browser checks passed at ' + base + ' with ' + total + ' visible triangles');
 } finally {

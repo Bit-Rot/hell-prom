@@ -203,6 +203,7 @@ export function roomModel(room, active, cleared, doors, padding = 0) {
     strip(0, H - 0.08, length, 0.16, ink);
     strip(0, H - 0.2, length, 0.05, brass);
     for (let u = 0.42; u < length; u += 0.85) strip(u - length / 2, 0.35, 0.035, 0.7, wall, 0.022);
+    if (!doors) continue; // Exterior fallback rooms use arrows on all four sides.
     for (const [dir, exit] of Object.entries(room.exits)) {
       if (dir[0] !== face) continue;
       const offset = length * (exit.offset - 0.5);
@@ -248,8 +249,7 @@ export function roomModel(room, active, cleared, doors, padding = 0) {
   };
   const back = -D / 2 + 0.55,
     left = -W / 2 + 0.55;
-  // The exterior pass uses the door panel itself as a button. Leave it
-  // visible where the original room relied on a floating door icon.
+  // Keep furniture clear of the exterior exit arrows.
   const clearNorth = padding && room.exits.n?.offset === 0.5;
   const clearWest = padding && room.exits.w?.offset === 0.5;
   switch (room.id) {
