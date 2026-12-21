@@ -43,6 +43,8 @@ const cataloguePresets = {
     'Explore painted rooms with Max, Felix and Riley. Look for small arrows over objects you can use. This version saves separately.'],
   'exterior-art-1': ['Isometric Rooms Exterior Art Pass 1',
     'Visit the West Wing nurse’s room. This version saves separately.'],
+  'riso-1': ['Chris Aesthetic Experiment 1',
+    'A riso-print school with dice battles and a prom to get through. Talk to the residents, or roll for it. This version saves separately.'],
   ...presets,
 };
 
@@ -513,6 +515,10 @@ root.addEventListener('click', async event => {
         if (value === 'interior-art-1' || value === 'exterior-art-1') {
           const page = value === 'interior-art-1' ? './isometric-art-1.html' : './isometric-exterior-1.html';
           location.assign(page + (type === 'prepare' ? '?setup=1' : ''));
+          return;
+        }
+        if (value === 'riso-1') {
+          location.assign('./isometric-riso.html' + (type === 'prepare' ? '?setup=1' : ''));
           return;
         }
         if (value === 'floor') {
