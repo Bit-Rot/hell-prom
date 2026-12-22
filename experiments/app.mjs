@@ -44,7 +44,7 @@ const cataloguePresets = {
   'exterior-art-1': ['Exterior 3D Asset Test',
     'Explore all 15 West Wing rooms, the Art Classroom and Principal’s Office in the East Annex, and the Gym and Pool in the Field House. This version saves separately.'],
   'riso-1': ['Chris Aesthetic Experiment 1',
-    'A riso-print school that rearranges itself every night. Dice battles, fifteen residents who remember you, and a dance to get through. This version saves separately.'],
+    'A riso-print school that rearranges itself every night. Dice you can open up and improve, sixteen residents who remember you and will step into a fight for you, and a dance to get through. This version saves separately.'],
   ...presets,
 };
 
