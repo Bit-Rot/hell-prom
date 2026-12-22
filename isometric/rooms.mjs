@@ -1,5 +1,6 @@
 import * as T from './three.mjs';
 import { extraFinishes, looks } from './riso-school.mjs';
+import { dress } from './riso-props.mjs';
 
 export const unit = 8;
 export function point(room, u = 0.5, v = 0.5) {
@@ -158,6 +159,21 @@ function builder() {
       }
     }
   }
+  // Free triangles for the riso props: flat-shaded, palette-snapped like the boxes.
+  const shades = new Map();
+  function tri(a, b, c, colour) {
+    let tint = shades.get(colour);
+    if (!tint) shades.set(colour, (tint = snap(new T.Color(colour))));
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    nx /= len; ny /= len; nz /= len;
+    for (const p of [a, b, c]) {
+      positions.push(p[0], p[1], p[2]);
+      normals.push(nx, ny, nz);
+      colours.push(tint.r, tint.g, tint.b);
+    }
+  }
   function mesh() {
     const geo = new T.BufferGeometry();
     for (const [name, values] of Object.entries({ position: positions, normal: normals, color: colours }))
@@ -165,11 +181,11 @@ function builder() {
     const material = new T.MeshLambertMaterial({ vertexColors: true });
     return new T.Mesh(geo, riso ? painted(material) : material);
   }
-  return { box, mesh };
+  return { box, tri, mesh };
 }
 
 export function roomModel(room, active, cleared, doors, padding = 0) {
-  const { box, mesh } = builder();
+  const { box, tri, mesh } = builder();
   const W = room.rect[2] * unit,
     D = room.rect[3] * unit,
     H = room.id === 'courtyard' ? 0.9 : 2.65;
@@ -279,6 +295,7 @@ export function roomModel(room, active, cleared, doors, padding = 0) {
     case 'hall':
     case 'security':
     case 'utility':
+      if (riso && room.id === 'hall') break; // the riso hallway brings its own lockers
       for (let i = 0; i < 4; i++) {
         const x = -1.44 + i * 0.96;
         cabinet(clearNorth ? x + Math.sign(x) * 1.1 : x, back, 0.91, 1.75, i % 2 ? 0x3b5471 : 0x506c8b);
@@ -329,6 +346,7 @@ export function roomModel(room, active, cleared, doors, padding = 0) {
         box(x, 1.58, back - 0.43, width - 0.21, 1.14, 0.06, 0x245249);
       }
   }
+  if (riso) dress(room, tri, W, D);
   const result = mesh();
   result.position.copy(point(room));
   result.name = room.id;

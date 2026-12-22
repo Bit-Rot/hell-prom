@@ -320,6 +320,7 @@ let nights = () => 0;
 export const setGuests = (fn) => { guests = fn; };
 export const setNights = (fn) => { nights = fn; };
 const spots = [[0.72, 0.32], [0.3, 0.42], [0.7, 0.62], [0.28, 0.66]];
+const early = ['dru', 'cal'];
 const placed = new Map();
 export function residents(game, loops = nights()) {
   const { seed } = game.s, act = game.run.act, layout = game.w.layout;
@@ -334,22 +335,26 @@ export function residents(game, loops = nights()) {
   if (placed.has(key)) return placed.get(key);
   const plan = game.plan, here = {}, taken = new Set(['bell']);
   const free = shuffle(Object.keys(plan).filter((id) => id !== 'bell' && id !== 'lobby'), rng(key + '/free'));
+  // The three seniors wander, so they never keep a resident out of a room.
   const seat = (id) => {
-    const who = cast[id];
-    let room = plan[who.room] && !taken.has(who.room) ? who.room : free.find((q) => !taken.has(q));
+    const who = cast[id], mine = who.romance ? taken : new Set(['bell']);
+    let room = plan[who.room] && !mine.has(who.room) ? who.room : free.find((q) => !taken.has(q));
     if (!room) return;
-    taken.add(room);
+    if (who.romance) taken.add(room);
     here[id] = { room, at: room === who.room ? who.at : spots[hash(id + key) % spots.length] };
   };
-  const dates = shuffle(Object.keys(cast).filter((id) => cast[id].romance), rng(seed + '/cast'));
+  const dates = shuffle(Object.keys(cast).filter((id) => cast[id].romance && !early.includes(id)), rng(seed + '/cast'));
   const trio = Object.keys(cast).filter((id) => !cast[id].romance);
   if (act === 0 && !loops) {
-    for (const id of Object.keys(cast)) if (plan[cast[id].room] && !taken.has(cast[id].room)) seat(id);
+    for (const id of Object.keys(cast)) if (plan[cast[id].room]) seat(id);
   } else {
+    // Whoever lives by the front doors is there at the start of every night.
+    if (act === 0) early.forEach(seat);
     dates.forEach((id, i) => {
       const first = i % 4, again = (first + 1 + (Math.floor(i / 4) % 3)) % 4;
       if (act === first || act === again) seat(id);
     });
+    early.forEach((id, i) => { if (act === 2 + (i + hash(seed)) % 2) seat(id); });
     if (act === 0) trio.forEach(seat);
     else seat(trio[(act + hash(seed)) % trio.length]);
   }

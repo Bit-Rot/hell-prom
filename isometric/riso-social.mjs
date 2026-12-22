@@ -45,6 +45,11 @@ export function newRun(seed) {
   state.run = freshRun(seed);
   keep();
 }
+// Back to the first night: nobody has met you and nothing has happened.
+export function forget() {
+  state = fresh();
+  keep();
+}
 const romance = () => Object.keys(cast).filter((id) => cast[id].romance);
 const candidates = () => romance().filter((id) => state.bonds[id]?.met && state.bonds[id].state !== 'fought' && state.bonds[id].rapport >= 6)
   .sort((a, b) => state.bonds[b].rapport - state.bonds[a].rapport).slice(0, 3);

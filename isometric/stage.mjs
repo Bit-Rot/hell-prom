@@ -5,6 +5,7 @@ import { sprite, objectSprite, objectSymbol, icon, shadow, Steps } from './sprit
 import { thresholds, items } from './content.mjs';
 import { cast, decor } from './riso-cast.mjs';
 import { extraDecor, residents } from './riso-school.mjs';
+import { dressed } from './riso-props.mjs';
 import { foeFor } from './riso-foes.mjs';
 
 const rad = Math.PI / 180,
@@ -44,6 +45,45 @@ function fadeRoom(model) {
     material.alphaTest *= material.opacity;
     material.depthWrite = false;
   });
+}
+
+
+// SCHOOL DRAFT 1 cutouts are seated in the room: a warm paper tint so their
+// whites do not glow, ink pooled round the feet, and a printed halftone
+// shadow slipped to one side like the props' drop shadows.
+let dots;
+function ground(body, disc, kind) {
+  const m = body.material;
+  m.color.set(0xf4e8d6);
+  if (kind !== 'decor') {
+    m.customProgramCacheKey = () => 'riso-seated';
+    m.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',
+        '#include <map_fragment>\n\tdiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.09, 0.22), smoothstep(0.13, 0.0, vMapUv.y) * 0.55);');
+    };
+  }
+  if (!dots) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 160;
+    const x = c.getContext('2d');
+    x.fillStyle = '#341839';
+    const step = 9;
+    for (let i = -20; i < 40; i++) for (let j = -20; j < 40; j++) {
+      const px = 80 + (i - j) * step * 0.707, py = 80 + (i + j) * step * 0.707;
+      const d = Math.hypot(px - 80, py - 80) / 78;
+      if (d >= 1) continue;
+      x.beginPath();
+      x.arc(px, py, step * 0.72 * Math.min(1, 1.25 - d * d * 1.2), 0, Math.PI * 2);
+      x.fill();
+    }
+    dots = new T.CanvasTexture(c);
+    dots.colorSpace = T.SRGBColorSpace;
+  }
+  disc.material.map = dots;
+  disc.material.color.set(0xffffff);
+  disc.material.opacity = 0.62;
+  disc.scale.set(1.5, 0.82, 1);
+  disc.userData.slip = -body.userData.height * 0.13;
 }
 
 export class Stage {
@@ -241,6 +281,7 @@ export class Stage {
   actor(file, height, pos, kind) {
     const body = sprite(file, height, this.invalidate, !!this.art && kind === 'party'),
       disc = shadow(height * 0.3);
+    if (document.documentElement.dataset.look === 'riso') ground(body, disc, kind);
     body.position.copy(pos);
     body.name = kind;
     this.actors.push({ body, disc });
@@ -456,7 +497,8 @@ export class Stage {
     if (riso && !g.fighting) {
       // Set dressing first, then the people who live in it.
       for (const [id, pieces] of Object.entries({ ...decor, ...extraDecor })) {
-        if (!g.school[id] || !g.known(id)) continue;
+        // Rooms with built set dressing no longer need their cutouts.
+        if (!g.school[id] || !g.known(id) || dressed(id)) continue;
         for (const [file, u, v, height] of pieces) {
           const prop = this.actor('isometric/riso/decor/' + file, height, point(g.school[id], u, v), 'decor');
           this.actors.at(-1).disc.visible = false;
@@ -721,7 +763,7 @@ export class Stage {
       body.material.map.repeat.x = body.userData.flip ? -1 : 1;
       body.material.map.offset.x = body.userData.flip ? 1 : 0;
       body.renderOrder = 60 - Math.round(body.position.distanceTo(this.camera.position) * 10) / 100;
-      disc.position.set(body.position.x, 0.11, body.position.z);
+      disc.position.set(body.position.x + (disc.userData.slip ?? 0), 0.11, body.position.z + (disc.userData.slip ?? 0) * -0.35);
     }
     const project = (p) => p.clone().project(this.camera);
     for (const prop of this.props) {

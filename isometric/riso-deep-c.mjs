@@ -225,6 +225,50 @@ export const deepC = {
       farewell: ['happy', 'Go gently. I’ll feel the door. I’ll feel it open again in the morning, too. I’ve come to rather like that part.'],
     },
   },
+  cal: {
+    temper: 'quiet',
+    loop: ['happy', 'You came back in by the front doors. I watched from the trophy case. I’m in it. Twice. Hi.'],
+    second: {
+      intro: ['neutral', 'You again. Good. I had a whole lean ready and I’m not going to use it. Watch me not use it.'],
+      rounds: [
+        R('I hold every record on that wall. Fifty free, hundred fly, all of it. Thirty years. Do you know why nobody’s beaten them? Nobody’s swum since.', 'neutral',
+          O('Then race me. I’ll lose, but the wall gets a second name.', 2, 'happy', 'A second name. You’d go up there in last place, on purpose, so I’m not alone on a plaque. I need to sit down. In water. There isn’t any. I’ll sit in the puddle.',
+            R('Can I tell you what I think about underwater? Nothing. It’s the only place nobody’s looking at my face. I miss it the way you’d miss a person.', 'sulk',
+              O('Then I’ll look somewhere else for a minute. Take as long as you like.', 2, 'happy', '…That’s the kindest thing anybody’s done with their eyes. Okay. I’m back. You can look. I’d actually like it if you looked.'),
+              O('What’s wrong with your face?', 0, 'neutral', 'Nothing. That’s what’s wrong with it.'),
+              O('Most people would kill for that problem.', -2, 'angry', 'Most people can have it. I’ll throw in the sash.'))),
+          O('What’s your best time?', 0, 'neutral', 'Twenty-one four. It’s been twenty-one four for thirty years. I’m not even tired.'),
+          O('So you’re winning against nobody.', -2, 'sulk', 'Yeah. I’d worked that out. Thanks for swimming it back to me.')),
+        R('Everyone here has told me I’m handsome. Nobody’s told me a joke. I think they assume I wouldn’t get it.', 'sulk',
+          O('What do you call a fish with no eyes?', 2, 'happy', 'Fsh. …FSH. Oh, that’s terrible. That’s so bad. Tell it again. No, don’t, I want to tell it to the sign.'),
+          O('You don’t seem like a joke person.', 0, 'neutral', 'I’m a joke person. I’m just usually the setup.'),
+          O('Well, you are mostly there to look at.', -2, 'angry', 'And you’re mostly there to leave. We’ve all got a thing.')),
+      ],
+      warm: ['happy', 'You’re the first person who’s made me laugh with my actual face. It does a thing. I’d forgotten it did a thing.'],
+      cool: ['neutral', 'See you around. I’ll be the wet one. By the sign.'],
+    },
+    third: {
+      intro: ['sulk', 'Come here. Off the record. Off the wall, too. I want to tell you something about that fifty free.'],
+      rounds: [
+        R('Merfolk are meant to go back. To the sea. That’s the arrangement: a few years on land, then the tide calls and you go. I’ve been waiting on that call since 1996. I swim the fifty, I touch the wall, and it’s the same wall. The tide doesn’t come in here.', 'sulk',
+          O('Then I’ll wait on it with you. If it never comes, you’re not waiting alone.', 2, 'neutral', 'Not alone. …I do the leaning so nobody sees me listening for it. You’re the first one who’s seen. It’s quieter with two.'),
+          O('Could you get to the river?', 0, 'neutral', 'There’s a creek behind the gym. I can hear it. The fence is always one more fence away.'),
+          O('So you’re a fish out of water. Literally.', -2, 'angry', 'Yes. Well done. Thirty years, and you’re the first to say it to my face. Everyone else had the decency to only think it.')),
+        R('You go out those doors every night. Straight out. No tide, no whistle. Then you walk back in as if it’s nothing. Do you know what I’d give to make one exit that nobody watched?', 'neutral',
+          O('Tonight I’ll walk you to the doors and shut my eyes. It’s yours.', 2, 'happy', 'I can’t get through them. You know that. But I’d get to walk up to a door with nobody looking. That’s… yeah. Yeah. Don’t peek. I’ll know.'),
+          O('People watch me leave, too.', 0, 'neutral', 'They watch you because you can. It’s different. It’s nicer, I think.'),
+          O('You like being watched. Admit it.', -2, 'sulk', 'I’m good at it. That isn’t the same as liking it. Ask anyone who’s good at something.')),
+      ],
+      warm: ['happy', 'Find me at the dance. I’ll be the one not posing by the punch. If I’m posing, cough.'],
+      cool: ['neutral', 'Go on. I’ll watch you go. Sorry. Habit.'],
+    },
+    dance: {
+      yes: ['happy', 'You’re asking me. Not the sash. Me. Okay. I’m going to dance badly on purpose, so you know it’s real.'],
+      no: ['sulk', 'Hey. No. It’s all right. I’m used to being looked at. I don’t get much practice at being looked past. Here. It’s the medal. I’ve got thirty. They’re all for the same race.'],
+      aside: 'Cal leans on the wall by the punch bowl, perfectly, and for once nobody is looking.',
+      farewell: ['happy', 'Go on. I’ll shut my eyes this time. It’s only fair. …I’m peeking. I’m sorry. I’m glad I did.'],
+    },
+  },
 };
 
 // The three seniors don’t know yet. They get one more exchange each time

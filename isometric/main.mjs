@@ -466,7 +466,8 @@ function menu() {
         .map((v) => '<small>' + v.name + ' · ' + v.description + '</small>')
         .join('') +
       btn(stage.audio.enabled ? 'Sound on' : 'Sound off', 'sound') +
-      btn('Restart Same Scenario', 'restart') +
+      btn(riso ? 'Start tonight again' : 'Restart Same Scenario', 'restart') +
+      (riso ? btn('Reset to the first night', 'forget') : '') +
       btn('Copy Experiment Link', 'copy') +
       btn('Tune preset', 'tune') +
       catalogue +
@@ -799,6 +800,15 @@ document.addEventListener('click', async (e) => {
       case 'restart':
       case 'resume':
         await launch(op);
+        break;
+      case 'forget':
+        show('Reset to the first night?',
+          '<p>Everyone forgets you. Every night so far, everything you were given and tonight’s run are erased, and you enrol for the first time. This cannot be undone.</p>' +
+          '<div class="row">' + btn('Cancel', 'menu') + btn('Reset everything', 'forget-yes', '', 'primary') + '</div>');
+        break;
+      case 'forget-yes':
+        social.forget();
+        await launch('restart');
         break;
       case 'tune':
         settings = structuredClone(game.s);
