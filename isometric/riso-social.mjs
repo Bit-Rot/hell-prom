@@ -443,10 +443,10 @@ export async function welcome(wing) {
     state.seenIntro = true;
     state.run.hello[0] = true;
     keep();
-    await event('Enrolment', 'On the day of the big dance, the school was swallowed whole by forces the district has classified as “supernatural, pending review.” That was in 1996. The dance is still going. You signed one form at the door, and you are now a senior.',
+    await event('Enrolment', 'On the day of the big dance, the school was swallowed whole by forces the district has classified as “supernatural, pending review.” That was in 1996. The dance is still going.',
       ['Find a date, or at least survive']);
-    await event('How tonight works', 'Rooms with something hostile in them are settled with dice: roll three, lock what you like, reroll what you don’t, commit. You get five rerolls a fight, so spend them like they’re yours. The *Dice* button shows what you are carrying. People with a heart over their head can be talked to. Talk well and they may improve your dice, or step into a fight for you. Talk badly and it’s dice again. The photographer at the sign-in desk gives lessons.',
-      ['Got it']);
+    await event('A word from the prom committee', 'The committee wishes every student a magical evening. Fall in love if you can. Do not get eaten if you can help it.',
+      ['Go in']);
     return;
   }
   if (state.run.hello[act]) return;
