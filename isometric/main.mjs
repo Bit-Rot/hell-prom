@@ -20,7 +20,8 @@ const art = pass === '1' ? await import('./interior.mjs')
 const title = document.title.split(' · ')[0];
 const riso = document.documentElement.dataset.look === 'riso';
 const savePrefix = riso ? 'hell-prom.experiments.riso-1' : 'hell-prom.experiments' + (art ? '.' + art.saveSlot : '');
-const sessionKey = savePrefix + '.expedition.v1',
+// The riso school grew new wings; runs saved before that cannot resume.
+const sessionKey = savePrefix + (riso ? '.expedition.v2' : '.expedition.v1'),
   profileKey = savePrefix + '.profile.v1';
 const read = (k) => {
   try {
@@ -29,6 +30,8 @@ const read = (k) => {
     return null;
   }
 };
+const school = riso ? await import('./riso-school.mjs') : null;
+const layoutsFor = (seed) => (school ? school.layouts(seed) : art?.layouts);
 let session = read(sessionKey);
 let account = session?.profile ?? read(profileKey) ?? { stash: 8, wings: 0 };
 const risoLook = document.documentElement.dataset.look === 'riso';
@@ -397,7 +400,7 @@ function drawHUD() {
       ? decision()
       : '<div class="bottom">' +
         (art ? '' : '<div class="location"><span class="eyebrow">' +
-          wings[w.layout].name + '</span><strong>' + game.encounter.name + '</strong></div>') +
+          game.layouts[w.layout].name + '</span><strong>' + game.encounter.name + '</strong></div>') +
         '<div class="inventory row">' +
         inventory +
         (highlight ? btn('Clear highlight', 'highlight') : '') +
@@ -420,7 +423,7 @@ function drawHUD() {
     );
   } else if (run.status !== 'playing') {
     show(
-      run.status === 'cleared' ? 'Expedition cleared' : 'Expedition ended',
+      riso ? (run.status === 'cleared' ? 'You got out. It is tomorrow, which is to say tonight.' : 'Lights out') : run.status === 'cleared' ? 'Expedition cleared' : 'Expedition ended',
       Object.entries(run.metrics)
         .map(
           ([key, n]) =>
@@ -428,7 +431,7 @@ function drawHUD() {
         )
         .join('') +
         btn('Copy summary', 'summary') +
-        btn('Restart Same Scenario', 'restart') +
+        btn(riso ? 'Enrol again' : 'Restart Same Scenario', 'restart', '', riso ? 'primary' : '') +
         catalogue,
       false
     );
@@ -453,7 +456,7 @@ function menu() {
   show(
     title,
     '<p>' +
-      wings[game.w.layout].name +
+      game.layouts[game.w.layout].name +
       ' · ' +
       game.encounter.name +
       '</p>' +
@@ -481,7 +484,7 @@ function detail(id) {
       ? act('Move here', { type: 'move', room: id })
       : '<p>' +
         encounters[r.kind].name +
-        (game.damage(r.kind) ? ' · −' + game.damage(r.kind) + ' HP' : '') +
+        (game.damage(r.kind) ? (riso ? ' · ' + foeData.foes[foeData.foeFor(r, game.w.layout, game.run.act)].name : ' · −' + game.damage(r.kind) + ' HP') : '') +
         '</p>' +
         accessible
           .map((d) => act('Enter from ' + game.school[d.from].name, { type: 'enter', door: d.id }))
@@ -594,7 +597,7 @@ async function update(action) {
   story = riso ? null : roomDialogue(game, session.dialogue);
   if (story) $('.dialogue-room').textContent = game.encounter.name;
   dialogue.update(story, { restore: !!session.dialogue });
-  if (riso) social.welcome().then(roomEvent);
+  if (riso) afterUpdate().catch(error);
 }
 // SCHOOL DRAFT 1 has no trio in the party, so room events are narrated to
 // the manikin and resolve through the same reward indices.
@@ -605,13 +608,26 @@ const eventLines = {
   science: 'A scale model of the school sits under glass. A very small you is walking its halls, slightly ahead of you.',
   pool: 'The water is perfectly still. Your reflection waves first.',
 };
+// What the riso school does once the room has been drawn: the night's
+// opening and closing cards, the table after each bell, and the dance.
+async function afterUpdate() {
+  if (social.busy()) return;
+  const { run } = game;
+  if (run.status === 'dead') return social.wake();
+  if (run.status === 'cleared') return social.epilogue();
+  if (run.pending?.type === 'transition') return social.swag(run.act);
+  const wing = game.layouts[game.w.layout];
+  await social.welcome(wing);
+  await roomEvent();
+  if (wing.finale && game.current === 'dance' && !game.run.pending && !social.danced()) await social.dance();
+}
 async function roomEvent() {
   if (game.run.pending?.type !== 'entrance' || game.fighting || game.run.status !== 'playing') return;
   const options = game.choices().map((c, i) => ({ c, i })).filter(({ c }) => game.available(c) && !game.need(c));
   if (!options.length) return;
   const gain = (e = {}) => [e.heal && '+' + e.heal + ' HP', e.supplies && '+' + e.supplies + ' supplies', e.item && '+1 ' + items[e.item].name,
     e.scout && '+' + e.scout + ' scouting', e.reveal && 'reveal nearby rooms'].filter(Boolean).join(' · ');
-  const pick = await social.event(game.encounter.name, eventLines[game.current] ?? 'Something in this room has been waiting since 1996.',
+  const pick = await social.event(game.encounter.name, (eventLines[game.current] ?? school.eventLines[game.current]) ?? 'Something in this room has been waiting since 1996.',
     options.map(({ c }) => c.label + (gain(c.effects) ? '  ·  ' + gain(c.effects) : '')));
   await play({ type: 'resolve', choice: options[pick].i });
 }
@@ -621,7 +637,7 @@ async function launch(mode) {
   if (mode === 'resume' && resume()) {
     const r = structuredClone(session.run);
     r.settings = configure(r.settings);
-    game = new Expedition(r, account, art?.layouts);
+    game = new Expedition(r, account, layoutsFor(r.settings.seed));
   } else {
     const restart = mode === 'restart';
     if (
@@ -629,12 +645,16 @@ async function launch(mode) {
       !confirm(restart ? 'Restart this expedition from the lobby?' : 'Replace the active experiment expedition?')
     )
       return prepare();
+    // Every new night at the riso school is laid out from a new seed.
+    const seed = school?.newSeed();
+    const from = restart ? game.s : settings;
+    const using = seed ? { ...from, seed } : from;
     const next = restart
-      ? begin(game.s, account, game.run.startingScoutingBonus, game.run.practice || !!price(game.s), art?.layouts)
-      : begin(settings, account, bonus, false, art?.layouts);
+      ? begin(using, account, game.run.startingScoutingBonus, game.run.practice || !!price(game.s), layoutsFor(seed))
+      : begin(using, account, bonus, false, layoutsFor(seed));
     await save(next);
     game = next;
-    social?.reset();
+    social?.newRun(next.s.seed);
   }
   scouting = false;
   highlight = '';
@@ -718,6 +738,12 @@ if (riso) {
   window.__talk = (id) => social.talk(id);
   window.__fight = (id) => social.battle(foeData.foes[id], './assets/isometric/riso/foes/' + id + '.webp', game.run.act);
   window.__yearbook = () => social.yearbook();
+  window.__social = social;
+  window.__school = school;
+  window.__game = () => game;
+  window.__redraw = () => update('restart');
+  window.__openAll = async () => { const ids = Object.keys(game.plan); game.w.visited = ids.filter((i) => i !== 'bell'); game.w.cleared = [...game.w.visited]; game.w.scouted = ['bell']; game.run.pending = null; await update('restart'); };
+  window.__skip = async (act) => { game.run.act = act; game.run.wing = null; game.run.pending = null; game = new Expedition(game.run, account, game.layouts); await save(game); await update('restart'); };
   window.__dbg = () => ({ room: game.current, pending: game.run.pending, fighting: game.fighting, status: game.run.status, act: game.run.act, hp: game.run.hp,
     choices: game.choices().map((c) => [c.label, game.available(c), game.need(c)]) });
 }

@@ -4,6 +4,7 @@ import { roomModel, point, onCell, doorPoint, unit } from './rooms.mjs';
 import { sprite, objectSprite, objectSymbol, icon, shadow, Steps } from './sprites.mjs';
 import { thresholds, items } from './content.mjs';
 import { cast, decor } from './riso-cast.mjs';
+import { extraDecor, residents } from './riso-school.mjs';
 import { foeFor } from './riso-foes.mjs';
 
 const rad = Math.PI / 180,
@@ -360,7 +361,7 @@ export class Stage {
           'room-tag' + (cleared ? '' : ' known'),
           id,
           room.name,
-          (!cleared && g.damage(room.kind) ? icon('blade') + '−' + g.damage(room.kind) + ' ' : '') + room.name
+          (!cleared && g.damage(room.kind) ? icon('blade') + (document.documentElement.dataset.look === 'riso' ? '' : '−' + g.damage(room.kind)) + ' ' : '') + room.name
         );
         tag.dataset.room = id;
       }
@@ -454,19 +455,21 @@ export class Stage {
     });
     if (riso && !g.fighting) {
       // Set dressing first, then the people who live in it.
-      for (const [id, pieces] of Object.entries(decor)) {
-        if (!g.known(id)) continue;
+      for (const [id, pieces] of Object.entries({ ...decor, ...extraDecor })) {
+        if (!g.school[id] || !g.known(id)) continue;
         for (const [file, u, v, height] of pieces) {
           const prop = this.actor('isometric/riso/decor/' + file, height, point(g.school[id], u, v), 'decor');
           this.actors.at(-1).disc.visible = false;
           if (!g.w.cleared.includes(id) && id !== g.current) prop.material.color.set(0xb9a9c4);
         }
       }
-      for (const [id, who] of Object.entries(cast)) {
-        if (!g.known(who.room)) continue;
-        const p = point(g.school[who.room], ...who.at);
+      // Who is in this wing tonight, and where, is the school's decision.
+      for (const [id, spot] of Object.entries(residents(g))) {
+        const who = cast[id];
+        if (!g.school[spot.room] || !g.known(spot.room)) continue;
+        const p = point(g.school[spot.room], ...spot.at);
         this.actor('isometric/riso/cast/' + id, who.height, p, 'resident').userData.flip = true;
-        const open = g.w.cleared.includes(who.room) || who.room === g.current;
+        const open = g.w.cleared.includes(spot.room) || spot.room === g.current;
         if (open && !pending && g.run.status === 'playing') {
           const pin = p.clone();
           pin.y = who.height + 0.25;

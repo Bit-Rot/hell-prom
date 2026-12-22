@@ -38,20 +38,47 @@ function mount() {
     '<p class="battle-log" aria-live="polite"></p>' +
     '<div class="battle-actions"><button type="button" class="reroll"></button><button type="button" class="commit">Commit</button></div>' +
     '<p class="battle-help">Click a die to lock it. Daze cuts the foe’s attack; guard blocks what is left.</p></div>' +
+    '<div class="battle-impact" aria-hidden="true"><i class="burst"></i><img alt=""><b></b></div>' +
     '<div class="battle-banner" hidden></div>';
   document.body.append(root);
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms));
 
+
+// Landing a hit: two frozen impact frames (the foe as a flat silhouette on a
+// burst), then a shake that scales with the damage, and a number that pops.
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+async function strike(out) {
+  const hit = out.dealt, heavy = hit >= 8;
+  const number = root.querySelector('.battle-impact b');
+  number.textContent = hit ? '−' + hit : out.blocked ? 'Blocked' : '';
+  root.style.setProperty('--amp', Math.min(34, 8 + hit * 2.6) + 'px');
+  root.style.setProperty('--tilt', (hit % 2 ? -1 : 1) * Math.min(7, 2 + hit / 2) + 'deg');
+  if (hit && !still()) {
+    root.classList.add('impact', 'impact-a');
+    await wait(heavy ? 95 : 70);
+    root.classList.replace('impact-a', 'impact-b');
+    await wait(heavy ? 95 : 60);
+    if (heavy) { root.classList.replace('impact-b', 'impact-a'); await wait(55); }
+    root.classList.remove('impact', 'impact-a', 'impact-b');
+  }
+  if (hit || out.blocked) {
+    root.classList.add(hit ? 'strike' : 'clang', 'pop');
+    await wait(hit ? (heavy ? 520 : 400) : 300);
+    root.classList.remove('strike', 'clang', 'pop');
+  } else await wait(160);
+}
+
 // spec: { foe, art, hp, maxHP, dice, perks, act, auto }. Resolves to { won, hp }.
 export async function fight(spec) {
   mount();
-  const s = newFight(spec.foe, spec.hp, spec.maxHP, spec.dice, spec.perks, spec.act);
+  const s = newFight(spec.foe, spec.hp, spec.maxHP, spec.dice, spec.perks, spec.act, Math.random, spec.heat ?? 0);
   const $ = (q) => root.querySelector(q);
   root.hidden = false;
   document.documentElement.classList.add('talking');
   $('.battle-banner').hidden = true;
   $('.battle-foe img').src = spec.art;
+  $('.battle-impact img').src = spec.art;
   $('.battle-foe img').alt = spec.foe.name;
   $('h2').textContent = spec.foe.name;
   $('.foe-blurb').textContent = spec.foe.blurb ?? '';
@@ -107,13 +134,11 @@ export async function fight(spec) {
       if (out.dealt || out.blocked) parts.push('You hit for ' + out.dealt + (out.blocked ? ' (' + out.blocked + ' blocked)' : ''));
       if (out.healed) parts.push('heal ' + out.healed);
       if (out.recoil) parts.push('it costs you ' + out.recoil);
-      root.classList.add('strike');
       draw();
-      await wait(380);
-      root.classList.remove('strike');
+      await strike(out);
       if (!out.won && !out.lost) {
         parts.push(out.move.dmg ? out.move.name + ' hits you for ' + out.taken + (out.shield + out.dazed ? ' (' + (out.move.dmg - out.taken) + ' stopped)' : '') : spec.foe.name + ' uses ' + out.move.name);
-        if (out.taken) { root.classList.add('ouch'); await wait(300); root.classList.remove('ouch'); }
+        if (out.taken) { root.style.setProperty('--amp', Math.min(26, 6 + out.taken * 2) + 'px'); root.classList.add('ouch'); await wait(340); root.classList.remove('ouch'); }
       }
       $('.battle-log').textContent = parts.join('. ') + '.';
       if (out.won || out.lost) return finish(out.won);

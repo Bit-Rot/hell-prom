@@ -30,14 +30,16 @@ export function graft(dice, dieId, face) {
 
 export const roll = (die, random = Math.random) => Math.floor(random() * die.faces.length);
 
-export function newFight(foe, hp, maxHP, dice, perks = [], act = 0, random = Math.random) {
-  const scale = 1 + 0.2 * act;
+// heat: how many nights you have already got out. The school remembers.
+export function newFight(foe, hp, maxHP, dice, perks = [], act = 0, random = Math.random, heat = 0) {
+  // Five acts: foes toughen by about a fifth each act and hit harder from the third.
+  const scale = 1 + 0.25 * act + 0.06 * Math.min(5, heat);
   return {
     foe, random, dice, perks, turn: 0, hp, maxHP,
     foeHP: Math.round(foe.hp * scale), foeMax: Math.round(foe.hp * scale), foeGuard: foe.armor ?? 0,
-    bonus: Math.floor(act / 2), charge: 0, at: Math.floor(random() * foe.moves.length),
+    bonus: [0, 0, 1, 1, 2][Math.min(4, act)], charge: 0, at: Math.floor(random() * foe.moves.length),
     rerollsPerTurn: 2 - (foe.sticky ? 1 : 0),
-    opening: perks.includes('nightlight') ? 3 : 0,
+    opening: (perks.includes('nightlight') ? 2 : 0) + (perks.includes('letterman') ? 2 : 0),
     log: [],
   };
 }
@@ -54,6 +56,8 @@ export function resolve(s, faces) {
   let dealt = faces.reduce((n, x) => n + x.hit, 0);
   const pierce = faces.filter((x) => x.pierce).reduce((n, x) => n + x.hit, 0);
   if (s.turn === 0 && s.perks.includes('pep') && dealt) dealt += 2;
+  if (s.turn % 3 === 2 && s.perks.includes('backbeat') && dealt) dealt += 3;
+  if (s.perks.includes('partner')) dealt += 2;
   const shield = faces.reduce((n, x) => n + x.guard, 0) + (s.turn === 0 ? s.opening : 0);
   const healed = Math.min(s.maxHP - s.hp, faces.reduce((n, x) => n + x.mend, 0));
   const dazed = faces.reduce((n, x) => n + x.daze, 0);
@@ -66,6 +70,10 @@ export function resolve(s, faces) {
   const out = { dealt: through, blocked, healed, shield, dazed, recoil, move, taken: 0, won: s.foeHP === 0, lost: false };
   if (!out.won && s.hp > 0) {
     out.taken = Math.max(0, move.dmg - dazed - shield);
+    if (out.taken && s.perks.includes('deeproots') && !s.rooted) {
+      s.rooted = true;
+      out.taken = Math.max(0, out.taken - 2);
+    }
     s.hp = Math.max(0, s.hp - out.taken);
     if (move.guard) s.foeGuard += move.guard;
     if (move.heal) s.foeHP = Math.min(s.foeMax, s.foeHP + move.heal);

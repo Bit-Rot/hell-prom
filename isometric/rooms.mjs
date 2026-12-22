@@ -1,4 +1,5 @@
 import * as T from './three.mjs';
+import { extraFinishes, looks } from './riso-school.mjs';
 
 export const unit = 8;
 export function point(room, u = 0.5, v = 0.5) {
@@ -172,7 +173,7 @@ export function roomModel(room, active, cleared, doors, padding = 0) {
   const W = room.rect[2] * unit,
     D = room.rect[3] * unit,
     H = room.id === 'courtyard' ? 0.9 : 2.65;
-  const [floor, wall] = (riso ? risoFinishes : finishes)[room.id];
+  const [floor, wall] = (riso ? { ...risoFinishes, ...extraFinishes } : finishes)[room.id];
   const dark = new T.Color(wall).multiplyScalar(0.5);
   const edge = active ? (riso ? 0xe64166 : 0xffce79) : ink;
   box(0, -0.23, 0, W - 0.02, 0.42, D - 0.02, ink);
@@ -252,7 +253,8 @@ export function roomModel(room, active, cleared, doors, padding = 0) {
   // Keep furniture clear of the exterior exit arrows.
   const clearNorth = padding && room.exits.n?.offset === 0.5;
   const clearWest = padding && room.exits.w?.offset === 0.5;
-  switch (room.id) {
+  // Rooms the riso school added borrow the furniture of a room like them.
+  switch ((riso && looks[room.id]) || room.id) {
     case 'lobby':
       planter(left + 0.24, back + 0.26);
       planter(-left - 0.26, back + 0.24);

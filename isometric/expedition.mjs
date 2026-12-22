@@ -119,7 +119,7 @@ export class Expedition {
     for (const [id, site] of Object.entries(this.plan)) {
       const spec = rooms[id];
       const seed = roll([this.s.seed, run.act, this.w.layout, id].join('/'));
-      const kind = Array.isArray(spec.entrance) ? spec.entrance[seed % spec.entrance.length] : spec.entrance;
+      const kind = site.kind ?? (Array.isArray(spec.entrance) ? spec.entrance[seed % spec.entrance.length] : spec.entrance);
       const objects = [...(site.features ?? spec.features)];
       if (
         run.curses.includes('lockdown') &&
@@ -149,7 +149,7 @@ export class Expedition {
       }
       pickups.forEach(place);
       const blocked = shapes[spec.shape].blocked.filter((p) => !objects.some((o) => same(o.at, p)));
-      this.school[id] = { id, ...site, seed, kind, name: spec.name, objects, blocked };
+      this.school[id] = { id, ...site, seed, kind, name: site.name ?? spec.name, objects, blocked };
     }
     run.manualPickups = true;
     // Also release saves paused on an old one-button entrance.
@@ -367,7 +367,8 @@ export class Expedition {
     r.metrics.missed += this.w.visited.reduce((n, id) => n + this.features(id).length, 0);
     r.supplies = 0;
     r.pending = null;
-    if (!won || this.s.length === 'wing' || r.act === 2) {
+    // Generated schools can run longer than the three authored wings.
+    if (!won || this.s.length === 'wing' || r.act >= Object.keys(this.layouts).length - 1) {
       r.status = won ? 'cleared' : 'dead';
       return;
     }
