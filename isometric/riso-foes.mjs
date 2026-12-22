@@ -12,8 +12,8 @@ export const foes = {
     moves: [m('Pep', 3), m('Tackle', 6), m('Restuff', 0, { heal: 3 })] },
   gum: { name: 'Underdesk', kind: 'fight', hp: 14, sticky: true, blurb: 'Thirty years of gum with a pencil problem. Sticky: you get one fewer reroll.',
     moves: [m('Stick', 4), m('Stick', 4), m('Chew', 6)] },
-  projector: { name: 'Overhead', kind: 'fight', hp: 12, blurb: 'Still warming up. Has been warming up since 1996.',
-    moves: [m('Flash', 4), m('Focus', 0, { charge: 3 }), m('Burn', 5)] },
+  projector: { name: 'Overhead', kind: 'fight', hp: 12, blurb: 'Still warming up. Has been warming up since 1996. Turns the lights off so you cannot see what it does next.',
+    moves: [m('Flash', 4), m('Lights off', 0, { charge: 2, veil: 4 }), m('Burn', 5)] },
   frogs: { name: 'Biology Choir', kind: 'fight', hp: 12, blurb: 'Four frogs, one tray, close harmony.',
     moves: [m('Ribbit', 2), m('Chorus', 4), m('Chorus', 6), m('Big finish', 7)] },
   vending: { name: 'Exact Change', kind: 'fight', hp: 13, blurb: 'It kept every dollar it ever ate and grew teeth to match.',
@@ -39,8 +39,8 @@ export const foes = {
   buffer: { name: 'Sir Buffer', kind: 'elite', hp: 16, armor: 1, blurb: 'The floor has never been shinier. The floor is afraid.',
     moves: [m('Polish', 0, { guard: 3 }), m('Cord lash', 5), m('Charge', 8)] },
 
-  photobooth: { name: 'Say Cheese', kind: 'elite', hp: 17, blurb: 'Four poses for a dollar. It keeps the fifth.',
-    moves: [m('Flash', 4), m('Flash', 5), m('Develop', 0, { charge: 3, guard: 2 }), m('Strip of four', 7)] },
+  photobooth: { name: 'Say Cheese', kind: 'elite', hp: 17, blurb: 'Four poses for a dollar. It keeps the fifth, and it draws the curtain when it has plans.',
+    moves: [m('Flash', 4), m('Flash', 5), m('Draw the curtain', 0, { charge: 2, guard: 2, veil: 6 }), m('Strip of four', 7)] },
   laminator: { name: 'The Laminator', kind: 'elite', hp: 18, armor: 2, blurb: 'Everything it has ever liked, it has kept flat and shiny.',
     moves: [m('Hot roller', 5), m('Seal', 0, { guard: 4 }), m('Paper jam', 4), m('Permanent', 8)] },
   coatrack: { name: 'Coat Check', kind: 'elite', hp: 18, blurb: 'Not Dru’s date. A cousin. It wants your jacket and it has more arms than tickets.',
@@ -51,11 +51,11 @@ export const foes = {
   queen: { name: 'Queen of Queens', kind: 'boss', hp: 27, blurb: 'Every prom queen since 1996, wearing each other.',
     moves: [m('Royal wave', 4), m('Sash bind', 5, { guard: 2 }), m('Tiara rain', 6), m('Coronation', 0, { charge: 4, heal: 3 }), m('Decree', 7)] },
   principal: { name: 'Principal Intercom', kind: 'boss', hp: 27, armor: 0, blurb: 'Attention students. Attention students. Attention.',
-    moves: [m('Announcement', 5), m('Detention', 6), m('Paperwork', 0, { guard: 3, charge: 2 }), m('Suspension', 7), m('Expulsion', 8)] },
-  punch: { name: 'The Punch', kind: 'boss', hp: 28, blurb: 'Somebody spiked it in 1996. It has been fermenting an opinion ever since.',
-    moves: [m('Ladle', 5), m('Splash', 4, { guard: 2 }), m('Top up', 0, { heal: 4, charge: 2 }), m('Paper cups', 6), m('Bottoms up', 8)] },
-  mirrorball: { name: 'The Last Song', kind: 'boss', hp: 31, blurb: 'It has watched this dance eleven thousand times. It knows how it ends, and it would like it to keep ending that way.',
-    moves: [m('Spotlight', 5), m('Slow dance', 4, { heal: 3 }), m('Streamers', 0, { guard: 4, charge: 2 }), m('Last call', 7), m('One more song', 0, { charge: 4, heal: 2 }), m('Encore', 10)] },
+    moves: [m('Announcement', 4), m('Detention', 5), m('Redacted', 0, { guard: 3, charge: 2, veil: 7 }), m('Suspension', 5), m('Expulsion', 7)] },
+  punch: { name: 'The Punch', kind: 'boss', hp: 26, blurb: 'Somebody spiked it in 1996. It has been fermenting an opinion ever since.',
+    moves: [m('Ladle', 5), m('Splash', 4, { guard: 2 }), m('Top up', 0, { heal: 3, charge: 2 }), m('Paper cups', 6), m('Bottoms up', 8)] },
+  mirrorball: { name: 'The Last Song', kind: 'boss', hp: 36, shroud: 0.25, blurb: 'It has watched this dance eleven thousand times. It knows how it ends, and it would like it to keep ending that way.',
+    moves: [m('Spotlight', 6), m('Slow dance', 5, { heal: 3 }), m('Streamers', 0, { guard: 5, charge: 2 }), m('Last call', 8), m('One more song', 0, { charge: 4, heal: 3 }), m('Encore', 11)] },
 };
 
 const byRoom = {

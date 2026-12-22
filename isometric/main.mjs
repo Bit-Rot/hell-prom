@@ -630,7 +630,9 @@ async function roomEvent() {
     e.scout && '+' + e.scout + ' scouting', e.reveal && 'reveal nearby rooms'].filter(Boolean).join(' · ');
   const pick = await social.event(game.encounter.name, (eventLines[game.current] ?? school.eventLines[game.current]) ?? 'Something in this room has been waiting since 1996.',
     options.map(({ c }) => c.label + (gain(c.effects) ? '  ·  ' + gain(c.effects) : '')));
+  const room = game.current;
   await play({ type: 'resolve', choice: options[pick].i });
+  await social.luck(room);
 }
 async function launch(mode) {
   if (busy) return;
@@ -731,6 +733,8 @@ social?.setup({
   setHP: (n) => { game.run.hp = Math.max(0, Math.min(game.maxHP, n)); },
   heal: (n) => game.heal(n),
   supply: (n) => game.supply(n),
+  supplies: () => game.run.supplies,
+  spend: (n) => { game.run.supplies = Math.max(0, game.run.supplies - n); },
   act: () => game.run.act,
   commit: async () => { await save(game, session?.dialogue); await update('social'); },
   get auto() { return !!window.__auto; },
@@ -753,7 +757,7 @@ if (riso) {
 async function diceFight(action) {
   const room = game.encounter;
   const id = foeData.foeFor(room, game.w.layout, game.run.act);
-  const result = await social.battle(foeData.foes[id], './assets/isometric/riso/foes/' + id + '.webp', game.run.act);
+  const result = await social.battle(foeData.foes[id], './assets/isometric/riso/foes/' + id + '.webp', game.run.act, { kind: room.kind });
   const toll = game.damage(room.kind);
   game.run.hp = result.won ? result.hp + toll : toll;
   return { ...action, diced: true };

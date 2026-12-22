@@ -133,10 +133,10 @@ html[data-look="riso"] #panel small, html[data-look="riso"] #panel .eyebrow {col
   url("../assets/isometric/riso/backdrop.webp") center / cover;filter:saturate(.9)}
 #battle .battle-wash::after {content:"";position:absolute;inset:0;background:linear-gradient(180deg,#341839b0,#190924d0)}
 #battle .battle-foe {position:absolute;left:0;right:0;top:3vh;height:52vh;display:flex;justify-content:center;align-items:flex-end;gap:2vw}
-#battle .battle-foe img {height:100%;max-width:46vw;object-fit:contain;filter:drop-shadow(8px 6px 0 #e64166aa) drop-shadow(-5px -3px 0 #0f908877);animation:foe-bob 2.4s ease-in-out infinite}
-#battle.strike .battle-foe img {animation:foe-hit .4s cubic-bezier(.2,.9,.3,1)}
+#battle .battle-foe > img {height:100%;max-width:46vw;object-fit:contain;filter:drop-shadow(8px 6px 0 #e64166aa) drop-shadow(-5px -3px 0 #0f908877);animation:foe-bob 2.4s ease-in-out infinite}
+#battle.strike .battle-foe > img {animation:foe-hit .4s cubic-bezier(.2,.9,.3,1)}
 #battle.strike {animation:screen-shake .4s linear}
-#battle.clang .battle-foe img {animation:foe-clang .3s linear}
+#battle.clang .battle-foe > img {animation:foe-clang .3s linear}
 #battle.ouch {animation:screen-shake .34s linear reverse}
 #battle.ouch .battle-you {animation:portrait-shake .3s linear}
 #battle.ouch .battle-wash::after {background:linear-gradient(180deg,#e6416690,#190924d0)}
@@ -147,7 +147,7 @@ html[data-look="riso"] #panel small, html[data-look="riso"] #panel .eyebrow {col
   background:repeating-conic-gradient(from 8deg,var(--ray) 0 5deg,transparent 5deg 13deg);
   -webkit-mask:radial-gradient(circle,transparent 0 9vmax,#000 16vmax);mask:radial-gradient(circle,transparent 0 9vmax,#000 16vmax)}
 #battle.impact .battle-impact {display:block}
-#battle.impact .battle-foe img {visibility:hidden}
+#battle.impact .battle-foe > img {visibility:hidden}
 #battle.impact-a .battle-impact {background:#190924;--ray:#e64166}
 #battle.impact-a .battle-impact img {filter:brightness(0) invert(1) sepia(1) saturate(1.6) hue-rotate(-12deg)}
 #battle.impact-b .battle-impact {background:#f1b337;--ray:#f9e3b5}
@@ -177,28 +177,26 @@ html[data-look="riso"] #panel small, html[data-look="riso"] #panel .eyebrow {col
 #battle .bar span {position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:.85rem;color:#190924;text-shadow:0 0 3px #f9e3b5,0 0 3px #f9e3b5}
 #battle .battle-you {position:absolute;left:50%;bottom:3vh;transform:translateX(-50%);width:min(720px,94vw);background:#f9e3b5 url("../assets/isometric/riso/paint-halftone.webp") 0 0 / 900px;background-blend-mode:soft-light;
   border:3px solid #190924;border-radius:22px 6px 22px 6px;box-shadow:8px 8px 0 #190924,14px 14px 0 #f1b337;padding:1rem 1.2rem}
-#battle .dice {display:flex;justify-content:center;gap:1.1rem;margin:.9rem 0 .5rem}
+#battle .dice {display:flex;justify-content:center;gap:1.1rem;margin:.8rem 0 .4rem}
 #battle .die, #yearbook .face {--ink:#190924}
-#battle .die {position:relative;width:118px;height:132px;padding:0;border:0;background:none;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer}
-#battle .die .face {width:108px;height:100px;border:3px solid #190924;border-radius:20px;box-shadow:5px 5px 0 #190924;background:#fbecc8;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:2px 8px;transition:transform .12s}
-#battle .die.guts .face, #yearbook .book-die.guts .face {background:#f6c08e}
-#battle .die.smarts .face, #yearbook .book-die.smarts .face {background:#a9d8cf}
-#battle .die.charm .face, #yearbook .book-die.charm .face {background:#f7b7c2}
+#battle .die {position:relative;width:118px;height:136px;padding:0;border:0;background:none;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer}
+#battle .die .face {--s:104px;position:relative;width:108px;height:104px;border:3px solid #190924;border-radius:18px;box-shadow:5px 5px 0 #190924;background:#fbecc8;transition:transform .12s}
+#battle .die.guts .face, #yearbook .book-die.guts .face {box-shadow:inset 0 0 0 5px #f6c08e,5px 5px 0 #190924}
+#battle .die.smarts .face, #yearbook .book-die.smarts .face {box-shadow:inset 0 0 0 5px #a9d8cf,5px 5px 0 #190924}
+#battle .die.charm .face, #yearbook .book-die.charm .face {box-shadow:inset 0 0 0 5px #f7b7c2,5px 5px 0 #190924}
 #battle .die em {font:800 .78rem/1 "Arial Black",sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.08em}
-#battle .die.locked .face {transform:translateY(8px);box-shadow:1px 1px 0 #190924;outline:4px solid #f1b337;outline-offset:2px}
+#battle .die.locked .face {transform:translateY(3px) scale(.96);box-shadow:1px 1px 0 #190924;outline:4px solid #f1b337;outline-offset:2px}
 #battle .die.locked::after {content:"LOCKED";position:absolute;top:-10px;right:-4px;background:#190924;color:#f1b337;font:800 .6rem/1 sans-serif;padding:3px 6px;border-radius:6px}
 #battle .die.rolling .face {animation:die-roll .14s linear}
 @keyframes die-roll {50% {transform:rotate(14deg) scale(.92)}}
-.pip {display:inline-flex;align-items:center;gap:2px;font:800 1.5rem/1 "Arial Black",sans-serif;color:#190924}
-.pip svg {width:26px;height:26px}
-.pip.hit {color:#b01f45}.pip.guard {color:#0b6f69}.pip.mend {color:#c4276a}.pip.daze {color:#56255a}.pip.blank {opacity:.35}
-.face small {flex-basis:100%;text-align:center;font:800 .62rem/1 sans-serif;text-transform:uppercase;letter-spacing:.05em;color:#56255a}
-#battle .battle-log {min-height:1.4em;margin:.2rem 0 .6rem;text-align:center;font-weight:700}
-#battle .battle-actions {display:flex;gap:.8rem;justify-content:center}
-#battle .battle-actions button {font-size:1.05rem;font-weight:800;padding:.6rem 1.4rem;border:3px solid #190924;border-radius:12px;background:#fbecc8;color:#190924;box-shadow:4px 4px 0 #190924}
+#battle .battle-log {min-height:1.4em;margin:.2rem 0 .5rem;text-align:center;font-weight:700;font-size:.92rem}
+#battle .battle-actions {display:flex;gap:.8rem;justify-content:center;align-items:center}
+#battle .battle-actions > button {font-size:1.05rem;font-weight:800;padding:.6rem 1.4rem;border:3px solid #190924;border-radius:12px;background:#fbecc8;color:#190924;box-shadow:4px 4px 0 #190924;display:inline-flex;align-items:center;gap:.4rem}
+#battle .battle-actions .reroll .ico {width:26px;height:26px;margin:-6px 0}
+#battle .battle-actions .reroll b {display:inline-grid;place-items:center;min-width:1.5em;height:1.5em;border-radius:50%;background:#190924;color:#f1b337;font-size:.9rem}
 #battle .battle-actions .commit {background:#e64166;color:#f9e3b5}
-#battle .battle-actions button:hover:enabled {background:#f1b337;color:#190924}
-#battle .battle-help {margin:.6rem 0 0;text-align:center;font-size:.8rem;color:#56255a}
+#battle .battle-actions > button:hover:enabled {background:#f1b337;color:#190924}
+#battle .battle-actions > button:disabled {opacity:.5}
 #battle .battle-banner {position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) rotate(-4deg);font:900 clamp(2.4rem,8vw,5rem)/1 "Arial Black",sans-serif;text-transform:uppercase;
   color:#f1b337;-webkit-text-stroke:3px #190924;text-shadow:6px 6px 0 #e64166;animation:portrait-pop .3s cubic-bezier(.2,1.6,.4,1);white-space:nowrap}
 #battle .battle-banner[data-result="lost"] {color:#a9d8cf;text-shadow:6px 6px 0 #341839}
@@ -207,7 +205,8 @@ html[data-look="riso"] #panel small, html[data-look="riso"] #panel .eyebrow {col
 #yearbook-open {position:fixed;right:84px;top:18px;z-index:5;border:2px solid #190924;border-radius:12px;background:#f7b7c2;color:#190924;font-weight:800;padding:.55rem .85rem;box-shadow:3px 3px 0 #190924}
 #yearbook-open span {color:#e64166}
 #yearbook-open:hover {background:#f1b337}
-html.talking #yearbook-open, #game[hidden] ~ #yearbook-open {display:none}
+html.talking #yearbook-open, html.dicing #yearbook-open, #game[hidden] ~ #yearbook-open {display:none}
+html.dicing #hud, html.dicing #markers {visibility:hidden}
 #yearbook {position:fixed;inset:0;z-index:24;background:#190924bb;display:grid;place-items:center;padding:3vh 3vw;font-family:"Trebuchet MS","Gill Sans",system-ui,sans-serif;color:#190924}
 #yearbook .book {position:relative;width:min(980px,100%);max-height:94vh;overflow:auto;background:#f9e3b5 url("../assets/isometric/riso/paint-halftone.webp") 0 0 / 1000px;background-blend-mode:soft-light;
   border:3px solid #190924;border-radius:8px 26px 8px 26px;box-shadow:10px 10px 0 #e64166;padding:1.4rem 1.6rem 1.8rem}
@@ -218,9 +217,10 @@ html.talking #yearbook-open, #game[hidden] ~ #yearbook-open {display:none}
 #yearbook .book-row {display:flex;gap:1.2rem;flex-wrap:wrap}
 #yearbook .book-die b {display:block;font:800 .8rem/1 "Arial Black",sans-serif;text-transform:uppercase;letter-spacing:.08em;margin-bottom:.35rem}
 #yearbook .faces {display:grid;grid-template-columns:repeat(3,62px);gap:6px}
-#yearbook .face {height:54px;border:2px solid #190924;border-radius:10px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:0 4px}
-#yearbook .face .pip {font-size:.95rem}#yearbook .face .pip svg {width:15px;height:15px}
-#yearbook .face small {font-size:.48rem}
+#yearbook .face {--s:56px;position:relative;height:56px;border:2px solid #190924;border-radius:10px;background:#fbecc8}
+#yearbook .book-die .face {box-shadow:inset 0 0 0 3px var(--tint,#f6c08e)}
+#yearbook .book-die.smarts {--tint:#a9d8cf}#yearbook .book-die.charm {--tint:#f7b7c2}
+#yearbook .face small {display:none}
 #yearbook .face.gifted {outline:3px solid #e64166;outline-offset:1px}
 #yearbook .face.empty {background:#fbecc8!important}
 #yearbook .perks {margin:.7rem 0 0;padding-left:1.1rem;font-weight:700}
@@ -248,3 +248,285 @@ html.talking #yearbook-open, #game[hidden] ~ #yearbook-open {display:none}
 #yearbook .talks span {font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:.1rem .4rem;border:2px solid #190924;border-radius:8px;color:#56255a;opacity:.45}
 #yearbook .talks span.had {background:#f1b337;color:#190924;opacity:1}
 #yearbook .note.stuck {color:#56255a;font-style:italic}
+
+/* ------------------------------------------------------------------ */
+/* Fourth pass: dice you can open up, friends who step in, small effects. */
+
+/* How any die face is drawn: the picture, a number in an ink dot, a name. */
+.ico {display:inline-block;object-fit:contain;vertical-align:middle;user-select:none;-webkit-user-drag:none}
+.pips {position:absolute;inset:8% 5% 7%;display:flex;align-items:center;justify-content:center;gap:2%}
+.pip {position:relative;flex:1 1 0;min-width:0;height:100%;display:grid;place-items:center}
+.pip .ico {width:78%;height:86%;filter:drop-shadow(2px 2px 0 #19092426)}
+.pip b {position:absolute;right:2%;bottom:-4%;min-width:1.55em;height:1.55em;padding:0 .2em;display:grid;place-items:center;border-radius:1em;background:#190924;color:#f9e3b5;
+  font:900 calc(var(--s,100px) * .2)/1 "Arial Black","Trebuchet MS",sans-serif;box-shadow:0 0 0 2px #fbecc8}
+.pips.n2 .pip .ico, .pips.n3 .pip .ico {width:100%;height:74%}
+.pips.n2 .pip b {font-size:calc(var(--s,100px) * .17);right:-2%}
+.pips.n3 .pip b {font-size:calc(var(--s,100px) * .14);right:-4%}
+.pip.blank {font:900 calc(var(--s,100px) * .34)/1 "Arial Black",sans-serif;color:#19092440}
+.pip.encore b {background:#3f7460}
+.face small, .cf small {position:absolute;left:0;right:0;top:3%;text-align:center;font:800 calc(var(--s,100px) * .092)/1 "Trebuchet MS",sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#56255a;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 5%}
+.face .ups, .cf .ups {position:absolute;left:5%;bottom:3%;font:900 calc(var(--s,100px) * .15)/1 sans-serif;font-style:normal;color:#e77e3b;text-shadow:1px 1px 0 #190924;letter-spacing:-.08em}
+.face .cost, .cf .cost {position:absolute;left:5%;top:16%;font:900 calc(var(--s,100px) * .13)/1 "Arial Black",sans-serif;font-style:normal;color:#e64166}
+.cf {position:relative;display:inline-block;width:var(--s,60px);height:var(--s,60px);padding:0;border:2px solid #190924;border-radius:calc(var(--s,60px) * .1);background:#fbecc8;color:#190924;box-sizing:border-box;vertical-align:middle}
+
+/* Hover notes. */
+#riso-tip {position:fixed;z-index:80;max-width:min(320px,86vw);pointer-events:none;background:#fbecc8 url("../assets/isometric/riso/paint-halftone.webp") 0 0 / 700px;background-blend-mode:soft-light;color:#190924;
+  border:3px solid #190924;border-radius:4px 14px 4px 14px;box-shadow:5px 5px 0 #e64166;padding:.6rem .75rem .65rem;font:500 .86rem/1.38 "Trebuchet MS","Gill Sans",system-ui,sans-serif;animation:tip-in .12s ease-out}
+#riso-tip[data-side="below"] {box-shadow:5px 5px 0 #0f9088}
+#riso-tip b {font-weight:800;color:#b01f45}
+#riso-tip .tip-title {display:flex;align-items:center;gap:.35rem;font:900 .92rem/1.1 "Arial Black","Trebuchet MS",sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#190924;margin:0 0 .3rem}
+#riso-tip .tip-title:not(:first-child) {margin-top:.55rem}
+#riso-tip .tip-title .ico {width:26px;height:26px}
+#riso-tip .tip-row {display:flex;gap:.4rem;align-items:flex-start;margin:.3rem 0}
+#riso-tip .tip-row .ico {width:22px;height:22px;flex:none;margin-top:.1rem}
+#riso-tip .tip-foot {display:block;margin-top:.4rem;font-size:.76rem;color:#56255a}
+#riso-tip .tip-faces {display:flex;gap:4px;margin-top:.3rem}
+#riso-tip .tip-faces .cf {--s:42px;border-width:2px;opacity:.72}
+#riso-tip .tip-faces .cf.now {opacity:1;outline:3px solid #f1b337;outline-offset:1px}
+#riso-tip .tip-faces small, #riso-tip .tip-faces .ups {display:none}
+@keyframes tip-in {from {opacity:0;transform:translateY(4px)}}
+
+/* Effects layer: hearts, sparks, confetti, halftone dots. */
+#riso-fx {position:fixed;inset:0;z-index:70;pointer-events:none;overflow:hidden}
+.fx {position:absolute;color:var(--ink);font:900 calc(22px * var(--size,1))/1 "Arial Black",sans-serif;font-style:normal;text-shadow:2px 2px 0 #190924;animation:fx-fly .7s cubic-bezier(.15,.7,.3,1) both;will-change:transform,opacity}
+.fx.confetti {width:calc(9px * var(--size,1));height:calc(15px * var(--size,1));background:var(--ink);box-shadow:2px 2px 0 #19092455}
+.fx.dots {width:calc(13px * var(--size,1));height:calc(13px * var(--size,1));border-radius:50%;background:var(--ink);box-shadow:2px 2px 0 #190924}
+.fx.burn {font-size:calc(16px * var(--size,1))}
+.fx.fall {animation-name:fx-fall;animation-timing-function:cubic-bezier(.3,.1,.6,1)}
+@keyframes fx-fly {0% {opacity:0;transform:translate(-50%,-50%) scale(.2)} 12% {opacity:1} 70% {opacity:1} 100% {opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--rot)) scale(1)}}
+@keyframes fx-fall {0% {opacity:1;transform:translate(0,0)} 85% {opacity:1} 100% {opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--rot))}}
+.fx-word {position:absolute;transform:translate(-50%,-50%);font:900 1.7rem/1 "Arial Black",sans-serif;color:#f9e3b5;-webkit-text-stroke:1.5px #190924;text-shadow:3px 3px 0 #190924;white-space:nowrap;animation:fx-word 1s cubic-bezier(.2,1.3,.4,1) both}
+.fx-word.gold {color:#f1b337}.fx-word.pink {color:#e64166}.fx-word.teal {color:#7fd6c8}.fx-word.green {color:#8fd0a0}.fx-word.violet {color:#c79ad6}
+@keyframes fx-word {0% {opacity:0;transform:translate(-50%,-10%) scale(.5)} 22% {opacity:1;transform:translate(-50%,-90%) scale(1.15)} 75% {opacity:1} 100% {opacity:0;transform:translate(-50%,-190%) scale(1)}}
+@media (prefers-reduced-motion: reduce) {.fx-word {animation:none}}
+
+/* The Dice button, next to the Yearbook. */
+#dice-open {position:fixed;right:212px;top:18px;z-index:5;display:inline-flex;align-items:center;gap:.45rem;border:2px solid #190924;border-radius:12px;background:#a9d8cf;color:#190924;font:800 1rem/1 inherit;font-weight:800;padding:.55rem .85rem;box-shadow:3px 3px 0 #190924}
+#dice-open:hover {background:#f1b337}
+#dice-open .mini {display:inline-flex;gap:2px}
+#dice-open .mini i {width:11px;height:11px;border:2px solid #190924;border-radius:3px;background:#f6c08e;transform:rotate(-8deg)}
+#dice-open .mini i:nth-child(2) {background:#fbecc8;transform:rotate(6deg) translateY(-2px)}#dice-open .mini i:nth-child(3) {background:#f7b7c2;transform:rotate(-3deg)}
+#dice-open .count {display:inline-flex;align-items:center;gap:1px;background:#190924;color:#f1b337;border-radius:10px;padding:.1rem .45rem .1rem .2rem;font-size:.85rem}
+#dice-open .count .ico {width:18px;height:18px}
+#dice-open.ready {background:#f1b337;animation:ready-pulse 1.5s ease-in-out infinite}
+@keyframes ready-pulse {50% {box-shadow:3px 3px 0 #190924,0 0 0 6px #f1b33766;transform:translateY(-2px)}}
+html.talking #dice-open, html.dicing #dice-open, #game[hidden] ~ #dice-open {display:none}
+@media (prefers-reduced-motion: reduce) {#dice-open.ready {animation:none}}
+
+/* The dice screen: a cutting mat, three dice, and one of them opened flat. */
+#loadout {position:fixed;inset:0;z-index:26;background:#190924cc;display:grid;place-items:center;padding:2vh 2vw;font-family:"Trebuchet MS","Gill Sans",system-ui,sans-serif;color:#190924}
+#loadout .lo-sheet {position:relative;width:min(1040px,100%);max-height:96vh;overflow:auto;background:#f3e2b8 url("../assets/isometric/riso/paint-halftone.webp") 0 0 / 1100px;background-blend-mode:soft-light;
+  border:3px solid #190924;border-radius:8px 26px 8px 26px;box-shadow:10px 10px 0 #0f9088,18px 18px 0 #f1b337;padding:1.1rem 1.4rem 1rem}
+#loadout header {display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;padding-right:54px;border-bottom:3px solid #190924;padding-bottom:.6rem}
+#loadout h2 {font:900 2rem/1 "Arial Black",sans-serif;text-transform:uppercase;margin:0}
+#loadout .lo-sub {margin:.25rem 0 0;font-weight:700;color:#56255a;letter-spacing:.06em;text-transform:uppercase;font-size:.76rem}
+#loadout .close {position:absolute;right:14px;top:12px;width:40px;height:40px;border:3px solid #190924;border-radius:50%;background:#fbecc8;color:#190924;font-size:1.3rem;font-weight:800;box-shadow:3px 3px 0 #190924}
+#loadout .lo-purse {display:flex;gap:.6rem}
+#loadout .coin {display:inline-flex;align-items:center;gap:.3rem;border:2px solid #190924;border-radius:20px;background:#fbecc8;padding:.25rem .7rem .25rem .35rem;font-weight:700;font-size:.9rem}
+#loadout .coin .ico {width:28px;height:28px}
+#loadout .coin b {font:900 1.1rem/1 "Arial Black",sans-serif}
+#loadout .coin.sparks.has {background:#f1b337;box-shadow:0 0 0 4px #f1b33755}
+#loadout .lo-banner {display:flex;align-items:center;gap:.8rem;margin:.7rem 0 0;background:#341839;color:#f9e3b5;border-radius:6px 16px 6px 16px;padding:.5rem .9rem .5rem .5rem;border:3px solid #190924}
+#loadout .lo-banner img {width:62px;height:62px;object-fit:cover;object-position:50% 12%;border-radius:50%;border:3px solid #f1b337;background:#f7b7c2;flex:none}
+#loadout .lo-banner p {margin:0;font-size:.98rem;line-height:1.35}
+#loadout .lo-banner b {color:#f1b337}
+#loadout .lo-table {display:grid;grid-template-columns:132px minmax(0,1fr) 300px;gap:1.1rem;align-items:start;margin-top:.8rem}
+#loadout .lo-tray {display:flex;flex-direction:column;gap:.7rem}
+#loadout .lo-die {position:relative;height:124px;border:3px solid #190924;border-radius:14px;background:#fbecc8;box-shadow:4px 4px 0 #190924;perspective:520px;display:grid;place-items:center;cursor:pointer;padding:0 0 18px}
+#loadout .lo-die em {position:absolute;left:0;right:0;bottom:7px;font:900 .74rem/1 "Arial Black",sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.1em;text-align:center}
+#loadout .lo-die.on {background:#f1b337;transform:translate(3px,3px);box-shadow:1px 1px 0 #190924}
+#loadout .lo-die:hover .cube {animation:cube-turn 1.6s ease-in-out infinite}
+@keyframes cube-turn {50% {transform:rotateX(-22deg) rotateY(-58deg)}}
+#loadout .lo-mat {position:relative;min-height:470px;border:3px dashed #19092466;border-radius:14px;background:
+  radial-gradient(circle,#19092414 0 1.5px,transparent 2px) 0 0 / 14px 14px,#f8ebc9d9;display:grid;place-items:center;perspective:1300px;overflow:hidden}
+#loadout .lo-empty {text-align:center;font-weight:700;color:#56255a;font-style:italic}
+
+/* A die is six squares hinged together. Folded it is a cube; opened it is the net. */
+.cube {--s:54px;--d:.62s;position:relative;width:var(--s);height:var(--s);transform-style:preserve-3d;transform-origin:50% 50% calc(var(--s) / -2);transform:rotateX(-24deg) rotateY(-34deg);transition:transform var(--d) cubic-bezier(.3,1.1,.4,1)}
+.cube .cf {position:absolute;left:0;top:0;--tint:#f6c08e;box-shadow:inset 0 0 0 calc(var(--s) * .05) var(--tint);transition:transform var(--d) cubic-bezier(.3,1.1,.4,1),box-shadow .2s,background .2s;backface-visibility:visible}
+.cube.smarts .cf {--tint:#a9d8cf}.cube.charm .cf {--tint:#f7b7c2}
+.cube .cf.top {top:calc(var(--s) * -1);transform-origin:50% 100%;transform:rotateX(90deg)}
+.cube .cf.left {left:calc(var(--s) * -1);transform-origin:100% 50%;transform:rotateY(-90deg)}
+.cube .cf.right {left:var(--s);transform-origin:0 50%;transform:rotateY(90deg)}
+.cube .hinge, .cube .hinge2 {position:absolute;left:0;top:var(--s);width:var(--s);height:var(--s);transform-style:preserve-3d;transform-origin:50% 0;transform:rotateX(-90deg);transition:transform var(--d) cubic-bezier(.3,1.1,.4,1)}
+.cube.open {transform:none}
+.cube.open .cf.top, .cube.open .cf.left, .cube.open .cf.right, .cube.open .hinge, .cube.open .hinge2 {transform:none}
+.cube.open .cf.left, .cube.open .cf.right {transition-delay:.12s}.cube.open .hinge {transition-delay:.24s}.cube.open .hinge2 {transition-delay:.42s}
+.cube.snap, .cube.snap * {transition:none!important}
+.cube .cf.raised {background:color-mix(in srgb,var(--tint) 55%,#fbecc8)}
+.cube .cf.rare {box-shadow:inset 0 0 0 calc(var(--s) * .05) #f1b337,0 0 calc(var(--s) * .16) #f1b337cc}
+.cube .cf.empty {background:#f0dfb6}
+.cube.big {--s:104px;margin:var(--s) var(--s) calc(var(--s) * 2)}
+.cube.big .cf {cursor:pointer;border-width:3px}
+.cube.big .cf:hover, .cube.big .cf:focus-visible {outline:4px solid #0f9088;outline-offset:-3px;z-index:2}
+.cube.big .cf.sel {outline:5px solid #e64166;outline-offset:-3px;z-index:3}
+.cube.big .cf.hint {outline:4px dashed #e64166;outline-offset:-4px;animation:hint-blink 1s steps(2) infinite}
+.cube.big .cf.pop {animation:face-pop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes hint-blink {50% {outline-color:#f1b337}}
+@keyframes face-pop {30% {transform:scale(1.18) rotate(-4deg)} 60% {transform:scale(.96)}}
+/* Printer's marks on the opened net, as on the sketch. */
+.cube .reg, .cube .fold {position:absolute;opacity:0;transition:opacity .3s;pointer-events:none}
+.cube.open .reg, .cube.open .fold {opacity:1;transition-delay:.75s}
+.cube .reg {width:18px;height:18px;border:2px solid #190924;border-radius:50%;background:linear-gradient(#190924,#190924) 50% 50% / 26px 2px no-repeat,linear-gradient(#190924,#190924) 50% 50% / 2px 26px no-repeat;overflow:visible}
+.cube .reg.r1 {left:calc(50% - 11px);top:calc(var(--s) * -1 - 30px)}.cube .reg.r2 {left:calc(50% - 11px);top:calc(var(--s) * 3 + 10px)}
+.cube .reg.r3 {left:calc(var(--s) * -1 - 32px);top:calc(50% - 11px)}.cube .reg.r4 {left:calc(var(--s) * 2 + 10px);top:calc(50% - 11px)}
+.cube .fold {width:calc(var(--s) * .8);height:calc(var(--s) * .22);left:calc(var(--s) * -.9);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 26' preserveAspectRatio='none'%3E%3Cpath d='M2 25 16 2h68l14 23' fill='%23ead7a8' stroke='%23190924' stroke-width='2.4'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat}
+.cube .fold.f1 {top:calc(var(--s) * -.22)}
+.cube .fold.f2 {top:var(--s);transform:scaleY(-1)}
+.cube .fold::after {content:"";position:absolute;left:calc(var(--s) * 2);top:0;width:100%;height:100%;background:inherit}
+#loadout .lo-inspect {background:#fbecc8;border:3px solid #190924;border-radius:6px 18px 6px 18px;box-shadow:5px 5px 0 #190924;padding:.8rem .9rem 1rem;min-height:300px}
+#loadout .lo-inspect h3 {font:900 1rem/1.1 "Arial Black",sans-serif;text-transform:uppercase;letter-spacing:.05em;margin:0 0 .5rem;border-bottom:3px solid #190924;padding-bottom:.35rem}
+#loadout .lo-tip {margin:0 0 .6rem;font-size:.86rem;line-height:1.38}
+#loadout .lo-tip b {color:#b01f45}
+#loadout .lo-tip .tip-title {display:flex;align-items:center;gap:.35rem;font:900 .9rem/1.1 "Arial Black",sans-serif;text-transform:uppercase;color:#190924;margin:.4rem 0 .2rem}
+#loadout .lo-tip .tip-title .ico {width:26px;height:26px}
+#loadout .lo-tip .tip-row {display:flex;gap:.4rem;align-items:flex-start;margin:.3rem 0}#loadout .lo-tip .tip-row .ico {width:22px;height:22px;flex:none}
+#loadout .lo-tip .tip-foot {display:block;margin-top:.3rem;font-size:.76rem;color:#56255a}
+#loadout .lo-hint {font-size:.84rem;line-height:1.4;color:#341839;margin:.45rem 0}
+#loadout .lo-hint .ico {width:22px;height:22px;margin-right:.15rem}
+#loadout .lo-swap {display:flex;align-items:center;justify-content:center;gap:.6rem;margin:.5rem 0 .7rem}
+#loadout .lo-swap .cf {--s:78px;border-width:3px}
+#loadout .lo-swap.small .cf {--s:64px}
+#loadout .lo-swap > b {font:900 1.5rem/1 "Arial Black",sans-serif;color:#e64166}
+#loadout .lo-offer {display:grid;place-items:center;margin:.5rem 0}#loadout .lo-offer .cf {--s:96px;border-width:3px}
+#loadout .lo-inspect .cf.rare {box-shadow:inset 0 0 0 4px #f1b337,0 0 12px #f1b337cc}
+#loadout .lo-inspect .cf.raised {background:#f8d9a0}
+#loadout .act {display:flex;align-items:center;justify-content:center;gap:.35rem;width:100%;margin:.4rem 0 0;font-size:.95rem;font-weight:800;padding:.5rem .7rem;border:3px solid #190924;border-radius:12px;background:#fbecc8;color:#190924;box-shadow:3px 3px 0 #190924}
+#loadout .act .ico {width:24px;height:24px}
+#loadout .act.go {background:#e64166;color:#f9e3b5}
+#loadout .act:hover:enabled {background:#f1b337;color:#190924}
+#loadout .act:disabled {opacity:.45;box-shadow:none}
+#loadout .lo-remake {margin-top:.8rem;border-top:2px dashed #19092455;padding-top:.5rem;display:grid;grid-template-columns:repeat(4,1fr);gap:.35rem}
+#loadout .lo-remake p {grid-column:1/-1;margin:0;font-size:.74rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#56255a}
+#loadout .act.tiny {margin:0;padding:.3rem .2rem;font-size:.95rem}
+#loadout .lo-key {display:flex;gap:1.3rem;flex-wrap:wrap;align-items:center;margin-top:.8rem;font-size:.78rem;font-weight:700;color:#341839}
+#loadout .lo-key span {display:inline-flex;align-items:center;gap:.35rem}
+#loadout .lo-key .key {width:20px;height:20px;border:2px solid #190924;border-radius:4px;background:#fbecc8;transform:rotate(-6deg)}
+#loadout .lo-key .key.raised {background:#f6c08e}#loadout .lo-key .key.rare {background:#fbecc8;box-shadow:inset 0 0 0 3px #f1b337,0 0 8px #f1b337}
+#loadout .lo-key b {color:#e77e3b}
+#loadout.placing .lo-sheet {box-shadow:10px 10px 0 #e64166,18px 18px 0 #f1b337}
+@media (max-width: 860px) {#loadout .lo-table {grid-template-columns:1fr}#loadout .lo-tray {flex-direction:row}#loadout .lo-die {flex:1}}
+
+/* Battle: status chips, the preview line, friends, commentary. */
+#battle .you-top {display:flex;gap:.6rem;align-items:center}
+#battle .you-top .bar {flex:1}
+#battle .chips {display:flex;gap:.35rem;flex-wrap:wrap}
+#battle .foe-chips {margin-top:.45rem;min-height:0}
+#battle .chip {display:inline-flex;align-items:center;gap:.15rem;border:2px solid #190924;border-radius:14px;background:#fbecc8;padding:.05rem .5rem .05rem .2rem;font:900 .9rem/1 "Arial Black",sans-serif;cursor:help}
+#battle .chip .ico {width:24px;height:24px}
+#battle .chip.burn {background:#d9c2e6}#battle .chip.expose {background:#f7b7c2}#battle .chip.guard {background:#a9d8cf}
+#battle .foe-intent {cursor:help}
+#battle .die {cursor:pointer}
+#battle .die.rare .face {box-shadow:inset 0 0 0 5px #f1b337,5px 5px 0 #190924,0 0 16px #f1b337}
+#battle .die.empty .face {background:#f0dfb6}
+#battle .die.landed .face {animation:die-land .22s cubic-bezier(.2,1.6,.4,1)}
+@keyframes die-land {0% {transform:translateY(-10px) rotate(-5deg)} 100% {transform:none}}
+#battle .battle-preview {display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center;align-items:center;margin:.1rem 0 .35rem;min-height:1.9rem;font-size:.9rem}
+#battle .battle-preview > i {font-style:normal;font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:.72rem;color:#56255a;margin-right:.2rem}
+#battle .pv {display:inline-flex;align-items:center;gap:.25rem;border:2px solid #190924;border-radius:8px;background:#fbecc8;padding:.1rem .5rem .1rem .25rem;font-weight:700}
+#battle .pv .ico {width:22px;height:22px}
+#battle .pv b {font:900 1.02rem/1 "Arial Black",sans-serif}
+#battle .pv small {font-size:.74rem;color:#56255a}
+#battle .pv.take {background:#f7b7c2}#battle .pv.safe {background:#a9d8cf}#battle .pv.win {background:#f1b337;padding-left:.5rem;font-weight:900;text-transform:uppercase;letter-spacing:.04em}
+#battle .helpers {display:flex;gap:.45rem;margin-right:auto}
+#battle .helpers:empty {display:none}
+#battle .helper {display:flex;align-items:center;gap:.4rem;border:3px solid #190924;border-radius:30px;background:#f7b7c2;color:#190924;padding:.15rem .8rem .15rem .15rem;font-weight:800;font-size:.86rem;box-shadow:3px 3px 0 #190924;animation:ready-pulse 1.8s ease-in-out infinite}
+#battle .helper img {width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:50% 10%;border:2px solid #190924;background:#f1b337}
+#battle .helper:hover {background:#f1b337}
+#battle .battle-coach {align-self:center;width:min(300px,25vw);margin:0 -1vw 6vh 0;background:#fbecc8;border:3px solid #190924;border-radius:18px 18px 4px 18px;box-shadow:5px 5px 0 #e64166;padding:.7rem .85rem;font-size:.95rem;line-height:1.38;font-weight:600;position:relative}
+#battle .battle-coach::after {content:"";position:absolute;right:-17px;bottom:14px;border:9px solid transparent;border-left-color:#190924}
+#battle .battle-coach em {font-style:normal;font-weight:900;color:#b01f45}
+#battle.coached .battle-foe > img {max-width:34vw}
+#battle.practice .battle-wash::after {background:linear-gradient(180deg,#0f9088a0,#341839d8)}
+#battle.singe .battle-foe > img {animation:foe-clang .26s linear;filter:drop-shadow(0 0 0 #56255a) sepia(1) hue-rotate(230deg) saturate(2)}
+#battle.ouch-frame::after {content:"";position:absolute;inset:0;z-index:6;background:repeating-conic-gradient(from 4deg at 50% 88%,#e64166 0 6deg,#190924 6deg 13deg)}
+#battle.ouch-frame .battle-you {z-index:7;filter:invert(1) hue-rotate(180deg)}
+/* A friend steps in: two bands across the screen and a face in the middle of them. */
+#battle .battle-cutin {position:absolute;inset:0;z-index:8;overflow:hidden;pointer-events:none;background:#190924d8}
+#battle .battle-cutin .band {position:absolute;left:-10vw;right:-10vw;top:24vh;height:46vh;background:#f1b337;transform:rotate(-7deg) scaleX(0);transform-origin:0 50%;
+  background-image:radial-gradient(circle,#e77e3b 0 3px,transparent 3.6px);background-size:14px 14px;border-top:6px solid #190924;border-bottom:6px solid #190924}
+#battle .battle-cutin .band.two {top:62vh;height:9vh;background:#e64166;transform-origin:100% 50%}
+#battle .battle-cutin img {position:absolute;right:8vw;top:6vh;height:88vh;max-width:52vw;object-fit:contain;object-position:50% 0;transform:translateX(70vw);filter:drop-shadow(-12px 8px 0 #190924)}
+#battle .battle-cutin .cut-text {position:absolute;left:7vw;top:31vh;transform:rotate(-7deg) translateX(-80vw);max-width:44vw}
+#battle .battle-cutin .cut-text b {display:block;font:900 clamp(2.6rem,7vw,5.4rem)/.9 "Arial Black",sans-serif;text-transform:uppercase;color:#f9e3b5;-webkit-text-stroke:3px #190924;text-shadow:6px 6px 0 #e64166}
+#battle .battle-cutin .cut-text span {display:inline-block;margin-top:.5rem;background:#190924;color:#f1b337;font:900 clamp(1.1rem,2.4vw,1.8rem)/1 "Arial Black",sans-serif;text-transform:uppercase;letter-spacing:.06em;padding:.35rem .7rem}
+#battle .battle-cutin .cut-text em {display:block;margin-top:.6rem;font:italic 700 clamp(1rem,1.8vw,1.4rem)/1.2 "Trebuchet MS",sans-serif;color:#190924}
+#battle .battle-cutin.go .band {animation:cut-band 1.25s cubic-bezier(.2,.9,.2,1) both}
+#battle .battle-cutin.go img {animation:cut-face 1.25s cubic-bezier(.2,.9,.2,1) both}
+#battle .battle-cutin.go .cut-text {animation:cut-text 1.25s cubic-bezier(.2,.9,.2,1) both}
+@keyframes cut-band {0% {transform:rotate(-7deg) scaleX(0)} 16% {transform:rotate(-7deg) scaleX(1)} 86% {transform:rotate(-7deg) scaleX(1);opacity:1} 100% {transform:rotate(-7deg) scaleX(1);opacity:0}}
+@keyframes cut-face {0% {transform:translateX(70vw)} 20% {transform:translateX(-2vw)} 28% {transform:translateX(0)} 84% {transform:translateX(-1.5vw);opacity:1} 100% {transform:translateX(-30vw);opacity:0}}
+@keyframes cut-text {0%,10% {transform:rotate(-7deg) translateX(-80vw)} 30% {transform:rotate(-7deg) translateX(1vw)} 36% {transform:rotate(-7deg) translateX(0)} 84% {transform:rotate(-7deg) translateX(.8vw);opacity:1} 100% {transform:rotate(-7deg) translateX(20vw);opacity:0}}
+@media (prefers-reduced-motion: reduce) {#battle .battle-cutin .band {transform:rotate(-7deg)} #battle .battle-cutin img, #battle .battle-cutin .cut-text {transform:rotate(0)} #battle .battle-cutin.go * {animation:none}}
+/* Yearbook: who will step in, and a way to the dice. */
+#yearbook .note.help {color:#0b6f69;font-weight:700}
+#yearbook .book-open-dice {display:inline-flex;align-items:center;gap:.3rem;border:2px solid #190924;border-radius:10px;background:#a9d8cf;color:#190924;font-weight:800;font-style:normal;padding:.3rem .7rem;box-shadow:3px 3px 0 #190924;margin-right:.5rem}
+#yearbook .book-open-dice .ico {width:22px;height:22px}
+#yearbook .book-open-dice:hover {background:#f1b337}
+#loadout .lo-done {margin-left:auto;font-size:1rem;font-weight:800;padding:.45rem 1.5rem;border:3px solid #190924;border-radius:12px;background:#0f9088;color:#f9e3b5;box-shadow:3px 3px 0 #190924}
+#loadout .lo-done:hover {background:#f1b337;color:#190924}
+#loadout.placing .lo-done {display:none}
+#social .social-portrait.flinch {animation:portrait-shake .32s linear}
+#social .social-hearts {cursor:help;pointer-events:auto}
+#battle .foe-then {margin:.35rem 0 0;font-size:.78rem;font-weight:700;color:#56255a;letter-spacing:.02em}
+#battle .battle-actions kbd, #battle .die kbd {font:800 .62rem/1 "Trebuchet MS",sans-serif;border:1.5px solid currentColor;border-radius:4px;padding:1px 4px;opacity:.6}
+@media (hover: none) {#battle kbd {display:none}}
+#battle .battle-foe > img.down {animation:foe-down .7s cubic-bezier(.4,0,.8,.4) forwards}
+@keyframes foe-down {30% {transform:translateY(-14px) rotate(-4deg);filter:brightness(1.6) saturate(.4)} 100% {transform:translateY(40px) rotate(9deg) scale(.9);opacity:0;filter:grayscale(1) brightness(.6)}}
+#yearbook .faces img.ico {background:none;border:0;border-radius:0;width:78%;height:86%;object-fit:contain;object-position:center;margin:0}
+#yearbook .faces .pips.n2 img.ico {width:100%;height:74%}
+
+/* ------------------------------------------------------------------ */
+/* Fifth pass: no forecast, five rerolls a fight, hidden moves, cut-paper speech. */
+#battle .battle-actions .reroll small {font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;opacity:.75}
+#battle .battle-actions .reroll.low b {background:#e64166;color:#f9e3b5}
+#battle .battle-actions .reroll:disabled b {background:#56255a;color:#f9e3b5}
+#battle .dice {margin:.9rem 0 .7rem}
+#battle .bar .mark {position:absolute;top:-3px;bottom:-3px;width:0;border-left:3px dashed #190924;z-index:1}
+#battle .bar .mark::after {content:"?";position:absolute;left:-9px;top:-17px;width:16px;height:16px;border-radius:50%;background:#190924;color:#f1b337;font:900 .68rem/16px "Arial Black",sans-serif;text-align:center}
+#battle .foe-bar {overflow:visible}
+#battle .foe-bar i {border-radius:11px}
+#battle .foe-intent.veiled {background:repeating-linear-gradient(-45deg,#190924 0 10px,#341839 10px 20px);border:2px dashed #f1b337;animation:veil-hum 2.2s ease-in-out infinite}
+#battle .foe-intent .qqq {display:inline-block;color:#f9e3b5;letter-spacing:.1em;animation:qqq 1.1s steps(3) infinite}
+@keyframes qqq {33% {transform:translateY(-2px) rotate(-4deg)} 66% {transform:translateY(1px) rotate(3deg)}}
+@keyframes veil-hum {50% {border-color:#e64166}}
+#battle .chip.veil {background:#190924;color:#f9e3b5;padding-left:.45rem}
+#battle .chip.veil i {font:900 1rem/1 "Arial Black",sans-serif;font-style:normal;color:#f1b337;margin-right:.2rem}
+#battle.veil-in .battle-foe > img {animation:veil-in .7s ease-out}
+#battle.veil-in .battle-wash::after {background:linear-gradient(180deg,#190924f0,#190924d0)}
+@keyframes veil-in {0% {filter:brightness(1)} 35% {filter:brightness(0) drop-shadow(0 0 0 #000)} 100% {filter:brightness(1)}}
+@media (prefers-reduced-motion: reduce) {#battle .foe-intent.veiled, #battle .foe-intent .qqq {animation:none}}
+
+/* Speech in a fight: a scrap cut out with scissors, never the same cut twice running. */
+#battle .battle-coach {position:relative;align-self:center;width:min(330px,27vw);margin:0 -1vw 5vh 0;padding:0;background:none;border:0;border-radius:0;box-shadow:none;
+  transform:rotate(var(--lean,-2deg));filter:drop-shadow(6px 7px 0 #e64166) drop-shadow(-3px -3px 0 #0f9088cc);--paper:#fbecc8;--edge:#190924;--word:#190924;--loud:#b01f45;
+  --cut:polygon(2% 7%,13% 1%,30% 6%,50% 0%,69% 5%,84% 1%,88% 12%,85% 30%,89% 45%,86% 54%,100% 71%,85% 70%,88% 89%,76% 97%,58% 92%,41% 100%,21% 94%,6% 99%,1% 81%,5% 60%,0% 37%)}
+#battle .battle-coach[data-cut="1"] {--cut:polygon(4% 3%,22% 7%,39% 1%,57% 6%,78% 0%,87% 8%,84% 26%,90% 38%,85% 49%,100% 58%,86% 64%,89% 82%,83% 98%,64% 93%,47% 99%,28% 93%,10% 100%,3% 86%,7% 66%,0% 48%,5% 27%)}
+#battle .battle-coach[data-cut="2"] {--cut:polygon(1% 12%,9% 2%,27% 4%,45% 0%,62% 6%,80% 2%,89% 10%,86% 33%,88% 52%,100% 78%,84% 66%,87% 86%,79% 99%,60% 95%,38% 100%,19% 95%,4% 98%,0% 76%,4% 55%,1% 33%)}
+#battle .battle-coach::before, #battle .battle-coach::after {content:"";position:absolute;border:0;right:auto;bottom:auto;clip-path:var(--cut)}
+#battle .battle-coach::before {left:-14px;top:-12px;width:calc(100% + 66px);height:calc(100% + 26px);background:var(--edge)}
+#battle .battle-coach::after {left:-9px;top:-7px;width:calc(100% + 56px);height:calc(100% + 16px);
+  background:radial-gradient(circle,#e7416630 0 2px,transparent 2.6px) 0 0 / 9px 9px,linear-gradient(115deg,transparent 55%,#f1b33755 55% 70%,transparent 70%),var(--paper)}
+#battle .battle-coach p {position:relative;z-index:1;margin:0;min-height:2.8em;padding:.95rem .5rem 1rem .9rem;font:700 1rem/1.36 "Trebuchet MS","Gill Sans",system-ui,sans-serif;color:var(--word)}
+#battle .battle-coach em {font-style:normal;font-weight:900;color:var(--loud);text-transform:uppercase;letter-spacing:.03em;font-size:.94em}
+#battle .battle-coach[data-mood="happy"] {--paper:#fde3e6;filter:drop-shadow(6px 7px 0 #f1b337) drop-shadow(-3px -3px 0 #e64166cc)}
+#battle .battle-coach[data-mood="angry"] {--paper:#190924;--edge:#e64166;--word:#f9e3b5;--loud:#f1b337;filter:drop-shadow(7px 8px 0 #f1b337) drop-shadow(-3px -3px 0 #e64166)}
+#battle .battle-coach[data-mood="angry"]::after {background:repeating-linear-gradient(-60deg,#ffffff0d 0 6px,transparent 6px 16px),var(--paper)}
+#battle .battle-coach[data-mood="angry"] p {font-weight:800;font-size:1.04rem}
+#battle .battle-coach[data-mood="sulk"] {--paper:#dccbe8;--loud:#56255a;filter:drop-shadow(5px 6px 0 #56255a) drop-shadow(-2px -2px 0 #0f9088aa)}
+#battle .battle-coach.pop {animation:scrap-in .34s cubic-bezier(.2,1.5,.35,1)}
+#battle .battle-coach[data-mood="angry"].pop {animation:scrap-slam .42s cubic-bezier(.2,1.3,.3,1)}
+@keyframes scrap-in {0% {opacity:0;transform:rotate(calc(var(--lean,-2deg) * -4)) scale(.55) translateX(30px)} 60% {opacity:1;transform:rotate(calc(var(--lean,-2deg) * 1.8)) scale(1.06)} 100% {transform:rotate(var(--lean,-2deg)) scale(1)}}
+@keyframes scrap-slam {0% {opacity:0;transform:rotate(calc(var(--lean,-2deg) * 5)) scale(1.5)} 35% {opacity:1;transform:rotate(calc(var(--lean,-2deg) * -1)) scale(.94)} 55% {transform:rotate(var(--lean,-2deg)) scale(1.03) translateX(-6px)} 75% {transform:rotate(var(--lean,-2deg)) translateX(5px)} 100% {transform:rotate(var(--lean,-2deg))}}
+@media (prefers-reduced-motion: reduce) {#battle .battle-coach.pop {animation:none}}
+
+/* Dice screen: a reroll for keeps. */
+#loadout .lo-buy-reroll {margin-left:auto;display:inline-flex;align-items:center;gap:.35rem;font-size:.9rem;font-weight:800;padding:.42rem .9rem;border:3px solid #190924;border-radius:12px;background:#f1b337;color:#190924;box-shadow:3px 3px 0 #190924}
+#loadout .lo-buy-reroll .ico {width:24px;height:24px}
+#loadout .lo-buy-reroll:hover:enabled {background:#e64166;color:#f9e3b5}
+#loadout .lo-buy-reroll:disabled {background:#fbecc8;color:#19092499;box-shadow:none;border-color:#19092466}
+#loadout .lo-buy-reroll:disabled .ico {opacity:.5}
+#loadout .lo-done {margin-left:.6rem}
+#loadout.placing .lo-buy-reroll {display:none}
+#loadout .lo-purse {flex-wrap:wrap;justify-content:flex-end}

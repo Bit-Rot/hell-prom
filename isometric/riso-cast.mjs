@@ -43,7 +43,7 @@ export const cast = {
     bio: 'Guards a blood drive that closed in 1996 and edits a poetry zine with a circulation of one. Spends every prom haunting the punch bowl.',
     likes: 'Being asked to read aloud. Anyone who holds the notebook.', dislikes: '“Smile more.” Jokes about biting.',
     gift: { die: 'charm', face: special({ hit: 2, mend: 2 }, 'Love Bite'), text: 'Love Bite: a Charm face that hits for 2 and heals 2.' },
-    foe: { hp: 12, moves: [m('Scathing stanza', 4), m('Bite', 4, { heal: 2 }), m('Slam poem', 6)] },
+    foe: { hp: 12, moves: [m('Scathing stanza', 4), m('Mist', 0, { guard: 2, veil: 5 }), m('Bite', 4, { heal: 2 }), m('Slam poem', 6)] },
     intro: ['sulk', 'The blood drive is closed. It has been closed since 1996. Stop donating at me.'],
     rounds: [
       R('You have a pulse. A loud one. What are you doing in a nurse’s office.', 'neutral',
@@ -126,7 +126,7 @@ export const cast = {
     name: 'Chet Graves', title: 'Zombie · Lunch Line', room: 'cafe', at: [0.72, 0.3], height: 2.45, romance: true,
     bio: 'Missed a kickflip on the gym stairs at prom in ’96 and never got to the dance part. Vegetarian since ’98. Parts fall off; he is relaxed about it.',
     likes: 'People who don’t back away. Someone holding his hand, attached or not.', dislikes: 'Being told he smells. Anyone mocking the kickflip.',
-    gift: { perk: 'sparehand', text: 'Spare Hand: one extra reroll on the first turn of every fight.' },
+    gift: { perk: 'sparehand', text: 'Spare Hand: one extra reroll in every fight.' },
     foe: { hp: 13, moves: [m('Thrown hand', 4), m('Tray block', 0, { guard: 3 }), m('Board slam', 6)] },
     intro: ['neutral', 'Yo. Lunch line’s open. Today’s special is the same as 1996’s special. Same actual tray.'],
     rounds: [
@@ -211,7 +211,7 @@ export const cast = {
     bio: 'Shelves by night and apologises to the books. Helplessly drawn to lamps. Once ate somebody’s grandmother’s cardigan and returned what was left with a card.',
     likes: 'Someone standing between him and the lamp. Paper.', dislikes: '“Bug.” Jokes about light bulbs.',
     gift: { perk: 'nightlight', text: 'Night Light: start every fight with 2 guard.' },
-    foe: { hp: 12, moves: [m('Overdue notice', 3), m('Dust', 0, { guard: 4 }), m('Collected works', 6)] },
+    foe: { hp: 12, moves: [m('Overdue notice', 3), m('Wing dust', 0, { guard: 3, veil: 4 }), m('Collected works', 6)] },
     intro: ['neutral', 'Shh. Sorry. I don’t mean you. I mean me. I was about to say something loud about the Dewey Decimal System.'],
     rounds: [
       R('Is that a corsage? May I— no. It’s wool-adjacent. I’ve had an incident. With a cardigan. It was someone’s grandmother’s.', 'neutral',
@@ -295,7 +295,7 @@ export const cast = {
     bio: 'An art student who became the medium. The senior self-portrait has been “almost done” since 1996; every time the face comes right, it runs. Reviews everything as if it were hanging in a gallery.',
     likes: 'Being asked for notes. Anyone who lets the paint stay on.', dislikes: '“It’s only a painting.”',
     gift: { perk: 'signed', text: 'Signed: Hue signs your dice. It does nothing in a fight. Hue would like that understood.' },
-    foe: { hp: 13, moves: [m('Bold stroke', 4), m('Wet floor', 0, { guard: 3, charge: 1 }), m('Impasto', 6)] },
+    foe: { hp: 13, moves: [m('Bold stroke', 4), m('Wet paint', 0, { guard: 3, charge: 1, veil: 5 }), m('Impasto', 6)] },
     intro: ['neutral', 'Don’t step there. That’s wet. That’s me. I’m in a transitional period.'],
     rounds: [
       R('Hm. You. Strong silhouette. Confused palette. Who dressed you, a committee?', 'neutral',
@@ -379,7 +379,7 @@ export const cast = {
     bio: 'Drums for Wake and runs the AV cart. Nobody has seen their hands attached to anything, including Dez. Keeps perfect time and is still never where anyone is looking.',
     likes: 'Being noticed without having to make a noise. Somebody counting them in.', dislikes: '“Is anyone there?” Being talked through.',
     gift: { perk: 'backbeat', text: 'Backbeat: on every third turn of a fight, your hits deal 3 extra.' },
-    foe: { hp: 12, moves: [m('Rimshot', 3), m('Paradiddle', 4), m('Things off shelves', 0, { guard: 2, charge: 2 }), m('Drum solo', 6)] },
+    foe: { hp: 12, shroud: 0.4, moves: [m('Rimshot', 3), m('Paradiddle', 4), m('Things off shelves', 0, { guard: 2, charge: 2 }), m('Drum solo', 6)] },
     intro: ['neutral', 'Yo. Down here. No, left. The jacket. I’m the jacket. And the headphones. And, like, a general vibe between them.'],
     rounds: [
       R('People walk right through me. Mid-sentence. Mine. So I finish it louder, and then things fall off shelves, and then I’m “a disturbance.”', 'sulk',
