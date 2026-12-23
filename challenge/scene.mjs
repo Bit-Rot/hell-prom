@@ -104,13 +104,13 @@ export async function createScene(canvas, overlay, handle, world) {
     dispose(body);
     actors.delete(body);
   }
-  function mark(pos, kind, label, op, value = '', html = label, outward, prop) {
+  function mark(pos, kind, label, op, value, { html, outward, prop } = {}) {
     const node = document.createElement('button');
     node.className = kind;
     node.dataset.op = op;
     node.dataset.value = value;
     node.setAttribute('aria-label', label);
-    node.innerHTML = '<span>' + html + '</span>';
+    if (html) node.innerHTML = '<span>' + html + '</span>';
     overlay.append(node);
     markers.push({ pos, node, outward, prop });
   }
@@ -123,12 +123,12 @@ export async function createScene(canvas, overlay, handle, world) {
         v = (i < 5 ? -10.35 : -0.65) + Math.abs(u) * 0.58;
       const pos = vec((u + v) / 2, (v - u) / 2);
       actor('isometric/riso/cast/' + cast[name][1], pos, 2.85);
-      mark(pos, 'person', name, 'talk', name);
+      mark(pos, 'person', name, 'talk', name, { html: name });
     });
     const vendor = vec(2.65, 6.9);
     actor(mannequin, vendor, 2.6);
-    mark(vendor, 'person vendor', 'Utility vendor', 'vendor', '', icon('pack') + 'Vendor');
-    mark(vec(6.9, 2.65, 0.45), 'departure', 'Depart', 'depart', '', icon('door') + 'Depart');
+    mark(vendor, 'person vendor', 'Utility vendor', 'vendor', '', { html: icon('pack') + 'Vendor' });
+    mark(vec(6.9, 2.65, 0.45), 'departure', 'Depart', 'depart', '', { html: icon('door') + 'Depart' });
   }
   // Only adjacent cutaways, active trim and changes to a room's contents
   // invalidate a shell. Panels, rolls and combat never clear the scene.
@@ -220,24 +220,16 @@ export async function createScene(canvas, overlay, handle, world) {
           d.dir.toUpperCase() + ' · ' + d.name + ' from room ' + id,
           'enter',
           id === r.current ? d.dir : id + '/' + d.dir,
-          d.boss ? icon('crown') : '',
-          { from: pos, to: arrow },
+          { html: d.boss ? icon('crown') : '', outward: { from: pos, to: arrow } },
         );
       }
       for (const [feature, label] of Object.entries(features)) {
         if (!r.rooms[id][feature]) continue;
         const model = models.get(id).model;
         const pos = model.userData[feature].clone().add(model.position);
-        mark(
-          pos,
-          'feature ' + feature,
-          label + ' in room ' + id,
-          feature,
-          id === r.current ? '' : id,
-          feature === 'dummy' ? label : '',
-          undefined,
-          featureModel(model, feature),
-        );
+        mark(pos, 'feature ' + feature, label + ' in room ' + id, feature, id === r.current ? '' : id, {
+          prop: featureModel(model, feature),
+        });
       }
     }
   }

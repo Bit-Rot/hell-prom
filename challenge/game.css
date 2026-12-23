@@ -165,7 +165,7 @@ a {
   outline: 2px solid var(--mint);
   border-radius: 50%;
 }
-#markers .feature:is(:hover, :focus-visible) span {
+#markers .feature:is(:hover, :focus-visible)::before {
   transform: translateY(-4px);
 }
 .person:is(:hover, :focus-visible) span,
@@ -219,7 +219,8 @@ a {
   box-shadow: none;
   transform: translate(-50%, -50%) scale(var(--scale));
 }
-.feature span {
+#markers .feature::before {
+  content: '';
   transition: transform 0.14s ease-out;
   position: absolute;
   top: -7px;
@@ -909,7 +910,7 @@ output:not(:empty) {
 .offer span {
   color: var(--amber);
 }
-#markers .treasure span {
+#markers .treasure::before {
   border-top-color: var(--amber);
 }
 
@@ -1080,10 +1081,10 @@ output:not(:empty) {
   }
 }
 
-#markers .silverPile span {
+#markers .silverPile::before {
   border-top-color: #e3e8ff;
 }
-#markers .hallucination span {
+#markers .hallucination::before {
   border-top-color: #c695ff;
 }
 
@@ -1778,16 +1779,4 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
     grid-template-columns: minmax(92px, 1.5fr) minmax(42px, 1fr) 64px 18px;
     gap: 5px;
   }
-}
-#markers .dummy span {
-  position: absolute;
-  left: 50%;
-  translate: -50% 0;
-  top: -10px;
-  padding: 3px 9px;
-  font-size: 13px;
-  color: var(--mint);
-  background: var(--ink);
-  border: 1px solid var(--mint);
-  border-radius: 6px;
 }

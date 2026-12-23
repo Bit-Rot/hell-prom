@@ -741,6 +741,9 @@ async function tuningChecks() {
   await page.reload();
   const dummy = page.locator('[data-op=dummy]');
   await dummy.waitFor();
+  assert.match(await dummy.getAttribute('aria-label'), /Test dummy/);
+  assert.equal(await dummy.textContent(), '');
+  assert.equal(await dummy.locator('span').count(), 0);
   const snap = async (name) => {
     if (!process.env.EXPERIMENTS_EVIDENCE) return;
     await page.mouse.move(0, 0);
@@ -790,7 +793,8 @@ async function tuningChecks() {
     }).observe(w, { attributes: true, attributeFilter: ['data-framing', 'data-rolling'] });
   });
   for (const id of [0, 2]) {
-    await dummy.click();
+    if (id === 0) await dummy.click();
+    else await dummy.press('Enter');
     const rolling = page.locator('#encounter[data-rolling]');
     await rolling.waitFor();
     if (!id) assert.ok(await page.evaluate(() => window.delay >= 1350));
