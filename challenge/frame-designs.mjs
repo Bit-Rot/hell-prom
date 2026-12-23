@@ -252,7 +252,7 @@ function sockets(c, y, slots) {
   });
 }
 
-export function paintFrame(canvas, frame, copy, front) {
+export function paintFrame(canvas, frame, copy, front, artwork = null) {
   const c = canvas.getContext('2d');
   const { title, text, slots, detail } = describe(copy);
   canvas.width = 750;
@@ -266,7 +266,13 @@ export function paintFrame(canvas, frame, copy, front) {
   c.save();
   c.clip(new Path2D(frame.window));
   c.translate(5, 102);
-  illustration(c, copy.key, front);
+  if (artwork) {
+    // Fit a single full-bleed painting behind the original window and trim.
+    const scale = Math.max(240 / artwork.width, 140 / artwork.height);
+    const w = artwork.width * scale,
+      h = artwork.height * scale;
+    c.drawImage(artwork, (240 - w) / 2, (140 - h) / 2, w, h);
+  } else illustration(c, copy.key, front);
   c.restore();
   if (!front) {
     brush.path(frame.window, null, ink, 5);

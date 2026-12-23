@@ -62,7 +62,8 @@ function menu() {
     '<nav>' +
     btn('Resume', 'close', '', 'primary') +
     btn('Card gallery', 'gallery') +
-    '<a href="./challenge-frames.html" target="_blank" rel="noopener">Frame gallery ↗</a>' +
+    '<div class="labs"><a href="./challenge-art.html" target="_blank" rel="noopener">Art gallery ↗</a>' +
+    '<a href="./challenge-frames.html" target="_blank" rel="noopener">Frame gallery ↗</a></div>' +
     (state.deck ? btn('Deck · ' + state.deck.length, 'deck') : '') +
     btn(
       'Auto-slot dice · ' + (state.settings.autoSlot ? 'On' : 'Off'),

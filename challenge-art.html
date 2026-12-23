@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#171224" />
+    <title>Card art · Challenge Dice · Hell Prom</title>
+    <link rel="icon" href="./assets/favicon.png" />
+    <link rel="stylesheet" href="./challenge/frame-lab.css" />
+    <link rel="stylesheet" href="./challenge/art-lab.css" />
+    <script type="module" src="./challenge/art-lab.mjs"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <svg viewBox="0 0 96 80" aria-hidden="true">
+          <g fill="#ff5478" stroke="#130e22" stroke-width="3" stroke-linejoin="round">
+            <path
+              d="M46 36Q22 13 5 5L14 30 4 25Q10 54 37 55L49 75 61 55Q87 54 92 25L82 30 91 5Q72 14 46 36Z"
+            />
+            <path d="M48 7 62 26 81 40 48 67 15 40 34 26Z" fill="#ffca73" />
+            <path d="M21 40Q49 14 75 40Q48 64 21 40Z" fill="#fff0cf" />
+            <circle cx="48" cy="40" r="11" />
+            <path d="M48 32 52 40 48 48 44 40Z" fill="#130e22" />
+          </g>
+        </svg>
+        <div>
+          <p class="eyebrow">Hell Prom &nbsp; / &nbsp; Challenge Dice</p>
+          <h1>Card art</h1>
+        </div>
+        <a href="./isometric-challenge.html">Back to game <span aria-hidden="true">↗</span></a>
+      </header>
+      <nav aria-label="Art comparison">
+        <label>View <select id="frame"><option value="">Full artwork</option></select></label>
+        <label><input type="checkbox" id="original" /> Show current art</label>
+        <a href="./challenge-frames.html">Compare frames →</a>
+      </nav>
+      <div id="studies" aria-live="polite">Loading artwork…</div>
+      <dialog aria-labelledby="detail">
+        <div class="controls">
+          <button id="prev" aria-label="Previous style">←</button>
+          <button id="next" aria-label="Next style">→</button>
+          <h2 id="detail" aria-live="polite"></h2>
+          <button id="close" aria-label="Close" autofocus>×</button>
+        </div>
+        <canvas></canvas>
+      </dialog>
+    </main>
+  </body>
+</html>

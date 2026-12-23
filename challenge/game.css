@@ -429,6 +429,13 @@ nav {
   display: grid;
   gap: 10px;
 }
+nav .labs {
+  display: flex;
+  justify-content: space-evenly;
+}
+nav .labs a {
+  padding-inline: 4px;
+}
 nav a {
   background: transparent;
   border-color: transparent;
