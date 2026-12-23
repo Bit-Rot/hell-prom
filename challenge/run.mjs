@@ -6,7 +6,7 @@ import {
   pool,
   die,
   sanityDie,
-  owned,
+  hudDice,
   matches,
   locked,
   socketOf,
@@ -16,6 +16,7 @@ import {
 export const utility = [...mundane, ...arcane];
 export const cards = ['Strike', 'Defend', 'Gambit'];
 export const forgeCards = [...cards, 'Focus', 'Bash', 'Riposte', 'Dash', 'Fireworks', 'Backstep', 'Jab'];
+export const saveVersion = 4;
 export const price = 1;
 const startingSupplies = 2;
 export const canBuy = (r) => r.status === 'lobby' && r.utility.length < 3 && r.supplies >= price;
@@ -24,7 +25,6 @@ export const labels = {
   empty: 'Empty room',
   combat: 'Combat',
   boss: 'Boss',
-  rest: 'Rest site',
   shop: 'Shop',
   treasure: 'Treasure',
   mystery: 'Mystery',
@@ -41,7 +41,8 @@ export function lobby(input = {}) {
   if (!Array.isArray(loadout) || loadout.length > 3 || loadout.some((x) => !utility.includes(x)))
     throw Error('Choose up to three utility dice.');
   return {
-    version: 3,
+    version: saveVersion,
+    resources: {},
     supplies: startingSupplies,
     status: 'lobby',
     settings: configure(settings),
@@ -52,7 +53,7 @@ export function lobby(input = {}) {
 }
 export function resumeSave(r) {
   if (
-    ![1, 2, 3].includes(r.version) ||
+    ![1, 2, 3, saveVersion].includes(r.version) ||
     !['lobby', 'playing', 'hp', 'sanity', 'abandoned', 'won'].includes(r.status)
   )
     throw Error('Unknown save format.');
@@ -81,6 +82,22 @@ export function resumeSave(r) {
       p.slots = {};
       if (!p.dice && ['forge', 'campfire'].includes(p.source)) roll(r);
     }
+  }
+  if (r.version < 4) {
+    r.resources = {};
+    for (const room of r.rooms ?? []) {
+      if (room.kind !== 'rest') continue;
+      room.kind = 'empty';
+      // An old mandatory rest already resolved on any prior visit.
+      if (!r.visited.includes(room.id)) room.rest = true;
+      else if (room.id === r.current && r.pending?.type === 'rest') {
+        room.rest = true;
+        r.pending.source = 'bed';
+      }
+    }
+    if (r.pending?.type === 'result' && ['Supply crate', 'Rested'].includes(r.pending.title))
+      r.pending = null;
+    r.version = saveVersion;
   }
   return r;
 }
@@ -140,7 +157,7 @@ function check(r, source, details = {}) {
 }
 function accept(r, index) {
   const p = r.pending;
-  const { used, name } = outcomes(p)[index];
+  const { used } = outcomes(p)[index];
   const spent = used
     .map((i) => p.dice[i])
     .filter((d) => d.index != null)
@@ -164,7 +181,7 @@ function accept(r, index) {
     else result(r, 'Kept your nerve', 'Your Sanity dice are safe.');
   } else if (p.source === 'campfire') {
     if (index === 2) check(r, 'campfire', { target: 3 });
-    else if (index === 1) r.pending = { type: 'rest' };
+    else if (index === 1) r.pending = { type: 'rest', source: 'campfire' };
     else restore(r, 'both');
   } else if (p.source === 'forge') {
     // The Forge's ten-card sample deck lasts for this run. Placeholder
@@ -174,18 +191,22 @@ function accept(r, index) {
     result(r, 'Infernal Forge', index === 0 ? p.card + ' was upgraded.' : p.card + ' became a curse.');
   } else {
     delete r.rooms[r.current].crate;
-    result(r, 'Supply crate', index === 2 ? name : '[PLACEHOLDER] ' + name + ' · Tier 1 preview');
+    for (const reward of p.rewards.slice(0, used.length))
+      r.resources[reward] = (r.resources[reward] ?? 0) + 1;
   }
 }
 function restore(r, kind) {
-  const before = r.hp,
-    count = r.sanity.length;
+  if (r.pending?.source === 'bed') delete r.rooms[r.current].rest;
+  r.pending = null;
   if (kind !== 'sanity') r.hp = Math.min(r.settings.hp, r.hp + healing(r));
-  if (kind !== 'hp' && count < r.settings.sanity) r.sanity.push(sanityDie(count));
-  result(
-    r,
-    'Rested',
-    'Recovered ' + (r.hp - before) + ' HP and ' + (r.sanity.length - count) + ' Sanity dice.',
+  if (kind !== 'hp' && r.sanity.length < r.settings.sanity) r.sanity.push(sanityDie(r.sanity.length));
+}
+
+export function canRestore(r, kind) {
+  // The Campfire reward is mandatory, even if both pools are full.
+  return (
+    r.pending?.source !== 'bed' ||
+    (kind === 'hp' ? r.hp < r.settings.hp : r.sanity.length < r.settings.sanity)
   );
 }
 
@@ -206,7 +227,7 @@ export function actions(r) {
       const here = id === r.current;
       if (!here) add('travel', id);
       for (const d of doors(r, id)) if (here || !d.seen) add('enter', here ? d.dir : id + '/' + d.dir);
-      if (r.rooms[id].crate) add('crate', here ? undefined : id);
+      for (const feature of ['crate', 'rest']) if (r.rooms[id][feature]) add(feature, here ? undefined : id);
     }
   } else
     switch (p.type) {
@@ -249,8 +270,8 @@ export function actions(r) {
         add('leave');
         break;
       case 'rest':
-        add('restore', 'hp');
-        add('restore', 'sanity');
+        for (const kind of ['hp', 'sanity']) if (canRestore(r, kind)) add('restore', kind);
+        if (p.source === 'bed') add('leave');
         break;
       case 'fight':
         add('fight');
@@ -303,6 +324,10 @@ export function step(state, action) {
     }
     case 'travel':
       arrive(r, value);
+      break;
+    case 'rest':
+      if (value != null) r.current = value;
+      r.pending = { type: 'rest', source: 'bed' };
       break;
     case 'crate':
       if (value != null) r.current = value;
@@ -378,14 +403,11 @@ export function destination(r, { type, value }) {
 export function report(r) {
   const { rooms, rolls, ...visible } = r;
   const list = actions(r);
-  const rolling = r.pending?.dice ?? [];
-  visible.hud = owned(r)
-    .filter((d) => !rolling.some((roll) => roll.id === d.id))
-    .map((d) => d.id);
+  visible.hud = hudDice(r).map((d) => d.id);
   if (!rooms) return { ...visible, rooms: [], doors: [], actions: list };
   const known = r.visited.map((id) => {
-    const { kind, x, y, w, h, offsets, exits, crate } = rooms[id];
-    return { id, kind, x, y, w, h, offsets, exits: Object.keys(exits), crate: !!crate };
+    const { kind, x, y, w, h, offsets, exits, crate, rest } = rooms[id];
+    return { id, kind, x, y, w, h, offsets, exits: Object.keys(exits), crate: !!crate, rest: !!rest };
   });
   const p = r.pending;
   const exits = r.visited

@@ -77,7 +77,7 @@ button:disabled {
   cursor: default;
   opacity: 0.46;
 }
-button:enabled:hover,
+button:enabled:hover:not(#markers button),
 a:hover,
 button:focus-visible,
 summary:focus-visible {
@@ -142,8 +142,16 @@ a {
   padding: 2px 9px 3px;
   box-shadow: 0 2px 5px #170d21;
 }
-#markers .person:hover {
+#markers button:enabled:hover {
   outline: none;
+  filter: brightness(1.18) drop-shadow(0 0 5px #8de9c988);
+}
+#markers button:focus-visible {
+  outline: 2px solid var(--mint);
+  border-radius: 50%;
+}
+#markers .feature:is(:hover, :focus-visible) span {
+  transform: translateY(-4px);
 }
 .person:is(:hover, :focus-visible) span,
 .vendor span {
@@ -187,7 +195,7 @@ a {
   background: #230e24;
   color: #ffda91;
 }
-#markers .crate {
+#markers .feature {
   width: 42px;
   height: 42px;
   min-height: 0;
@@ -196,7 +204,8 @@ a {
   box-shadow: none;
   transform: translate(-50%, -50%) scale(var(--scale));
 }
-.crate span {
+.feature span {
+  transition: transform 0.14s ease-out;
   position: absolute;
   top: -7px;
   border: 8px solid transparent;
@@ -236,15 +245,6 @@ h3 {
   font-size: 23px;
   margin: 18px 0 8px;
 }
-small {
-  display: block;
-  color: var(--gold);
-  font-size: 11px;
-  font-weight: 850;
-  letter-spacing: 1.7px;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
 header {
   display: flex;
   justify-content: space-between;
@@ -252,8 +252,11 @@ header {
   padding: clamp(12px, 3vw, 32px);
   gap: 10px;
 }
-header .square {
+.resources {
   margin-left: auto;
+}
+header .square {
+  flex: none;
 }
 .square {
   width: 45px;
@@ -263,6 +266,7 @@ header .square {
 }
 .actions,
 .stats,
+.resources,
 footer {
   display: flex;
   align-items: center;
@@ -296,7 +300,8 @@ footer {
 .character + .sanity {
   margin-left: clamp(6px, 1vw, 16px);
 }
-.stats {
+.stats,
+.resources {
   background: #1f1329ee;
   border: 1px solid var(--edge);
   padding: 10px 16px;
@@ -304,18 +309,33 @@ footer {
   font-weight: 800;
   gap: 20px;
 }
-.stats span {
+header span {
+  display: inline-flex;
+  align-items: center;
   white-space: nowrap;
+  pointer-events: auto;
+  font-variant-numeric: tabular-nums;
 }
-.stats svg {
-  color: var(--gold);
-  margin-right: 5px;
+header span svg {
+  margin-right: 6px;
 }
-.stats span:first-child svg {
+.heart svg {
   color: var(--berry);
 }
-.stats span:nth-child(2) svg {
+.luck svg {
   color: var(--mint);
+}
+.supplies svg {
+  color: var(--gold);
+}
+.Reagent svg {
+  color: #cfa6ff;
+}
+.Greenery svg {
+  color: #b4e96d;
+}
+.Indulgence svg {
+  color: #ff96bc;
 }
 #shade {
   position: fixed;
@@ -372,8 +392,8 @@ dialog.fight {
   box-shadow: none;
   background: #21142a;
 }
-dialog > small {
-  padding-right: 44px;
+.required h2 {
+  padding-right: 0;
 }
 p {
   color: var(--muted);
@@ -481,67 +501,55 @@ nav a {
 .roster .chosen {
   box-shadow: inset 0 0 0 2px var(--mint);
 }
-.cards {
-  display: flex;
-  gap: 9px;
-  flex-wrap: wrap;
-  margin: 18px 0;
-}
-.card {
-  --edge: #8d6752;
-  --plate: #33241f;
-  display: flex;
-  flex: 1 1 108px;
-  flex-direction: column;
-  min-width: 0;
-  padding: 7px;
-  border: 1px solid var(--edge);
-  border-radius: 8px;
-  background: linear-gradient(154deg, var(--plate), #181819 83%);
-  box-shadow:
-    inset 0 0 0 3px #141415ad,
-    0 5px 10px #0006;
-  color: #f0dfc2;
-  text-align: center;
-}
-.card .card-name {
+.options {
   display: grid;
-  place-content: center;
-  min-height: 32px;
-  border-bottom: 1px solid #8d675280;
-  font:
-    700 16px/1.08 Georgia,
-    serif;
+  gap: 11px;
+}
+.options button {
+  padding: 14px;
+  font-size: 16px;
+}
+.options [data-op='leave'] {
+  color: var(--muted);
+  background: transparent;
+  box-shadow: none;
+}
+.deck-card {
+  min-width: 0;
+  padding: 12px 8px;
+  border: 1px solid #a36978;
+  background: linear-gradient(155deg, #47243e, #201629);
+  box-shadow:
+    inset 0 0 0 3px #201326,
+    0 4px 0 #110b19;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 182px;
+}
+.deck-card strong {
+  font: 20px/1.1 Bangers;
+  font-weight: 400;
+  letter-spacing: 0.8px;
   overflow-wrap: anywhere;
-}
-.card-art {
-  width: 100%;
-  height: clamp(55px, 8vw, 92px);
-  overflow: hidden;
-  border: 1px solid #8d675280;
-  border-radius: 4px;
-}
-.card-art img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 .card-text {
-  flex: 1;
-  color: #ffd196;
-  font-size: 14px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
-.card.match {
-  --plate: #244042;
-  border-color: var(--mint);
-  box-shadow:
-    inset 0 0 0 3px #37796180,
-    0 0 12px #8de9c932;
-}
-.card:disabled {
-  opacity: 0.78;
+.card-slot {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border: 2px dashed #bf8299;
+  border-radius: 9px;
+  background: #180d20;
+  color: #ffc5da;
+  font-size: 13px;
 }
 .fields {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -609,7 +617,8 @@ output:not(:empty) {
   header {
     padding: 10px;
   }
-  .stats {
+  .stats,
+  .resources {
     padding: 9px;
     gap: 12px;
     font-size: 14px;
@@ -675,17 +684,6 @@ output:not(:empty) {
   }
   .actions button {
     padding: 10px;
-  }
-  .card {
-    min-height: 96px;
-    flex-basis: 80px;
-    padding: 7px;
-  }
-  .card .card-name {
-    font-size: 14px;
-  }
-  .card-text {
-    font-size: 12px;
   }
 }
 @media (max-height: 530px) {
@@ -778,10 +776,6 @@ output:not(:empty) {
     font-size: 13px;
   }
 }
-.stats .supplies svg,
-.supplies {
-  color: var(--gold);
-}
 .corner {
   display: flex;
   gap: 6px;
@@ -827,8 +821,9 @@ output:not(:empty) {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
 }
-.forge-deck .card-text {
-  flex: none;
+.tabletop .actions {
+  justify-content: center;
+  margin: 12px auto 18px;
 }
 
 dialog.check {
@@ -868,6 +863,7 @@ dialog.check {
   gap: 3px;
 }
 .rolled,
+.unrolled,
 .return,
 .socket {
   width: var(--rolled);
@@ -923,7 +919,7 @@ dialog.check {
   align-items: center;
 }
 .finish {
-  padding: 8px;
+  padding: 9px 16px;
   padding-right: calc(20px + var(--slots) * (var(--socket) + 6px));
   justify-content: flex-start;
   text-align: left;
@@ -937,16 +933,6 @@ dialog.check {
   opacity: 1;
   color: #ddc2cf;
   border-color: #593451;
-}
-.finish img {
-  flex: none;
-  width: 76px;
-  height: 58px;
-  border-radius: 6px;
-  object-fit: cover;
-}
-.finish:disabled img {
-  opacity: 0.6;
 }
 .finish strong {
   font-size: 17px;
@@ -1028,9 +1014,6 @@ dialog.check {
   .finish strong {
     font-size: 15px;
   }
-  .finish img {
-    display: none;
-  }
   .requires {
     font-size: 12px;
   }
@@ -1042,40 +1025,16 @@ dialog.check {
     right: 8px;
     gap: 4px;
   }
-  .stats:has(span + span) .currency {
-    display: none;
-  }
   .forge-deck {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
-  }
-  .forge-deck .card {
-    display: grid;
-    grid-template-columns: 40% 1fr;
-    min-height: 80px;
-    gap: 2px 6px;
-  }
-  .forge-deck .card-art {
-    grid-column: 1;
-    grid-row: 1/3;
-    height: 100%;
-  }
-  .forge-deck .card-name {
-    font-size: 14px;
   }
 }
 @media (max-width: 365px) {
   .market h2 {
     font-size: 26px;
   }
-  .stats {
-    font-size: 12px;
-    gap: 7px;
-  }
-  .stats svg {
-    width: 15px;
-    margin-right: 2px;
-  }
+
   .finish {
     padding-right: calc(12px + var(--slots) * (var(--socket) + 4px));
   }
@@ -1089,6 +1048,14 @@ dialog.check {
     --socket: clamp(36px, 5.4vw, 50px);
     --rolled: min(6.1vw, 58px);
     padding: 10px 13px;
+  }
+  .tabletop .actions {
+    margin: 8px 0 0;
+    gap: 7px;
+  }
+  .tabletop .actions button {
+    padding: 8px;
+    font-size: 14px;
   }
   .check-body {
     display: grid;
@@ -1122,14 +1089,46 @@ dialog.check {
     font-size: 12px;
     margin-top: 2px;
   }
-  .finish img {
-    display: none;
-  }
   .choices {
     gap: 6px;
   }
 }
+@media (max-width: 690px), (max-height: 770px) {
+  .deck-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr;
+    min-height: clamp(110px, 21vh, 166px);
+    padding: 7px;
+    gap: 5px;
+    text-align: left;
+    align-items: center;
+  }
+  .deck-card strong {
+    font-size: 18px;
+  }
+  .card-text {
+    grid-column: 1/-1;
+    line-height: 1.2;
+    font-size: 12px;
+  }
+  .card-slot {
+    grid-row: 1;
+    grid-column: 2;
+    width: 37px;
+    height: 35px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 690px) {
+  .deck-card {
+    min-height: 111px;
+  }
+}
 @media (max-height: 590px) and (min-width: 560px) {
+  dialog.smith {
+    padding: 8px 12px;
+  }
   .smith h2 {
     font-size: 26px;
     margin: 0 0 6px;
@@ -1138,21 +1137,17 @@ dialog.check {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 7px;
   }
-  .forge-deck .card {
-    display: flex;
-    min-height: 0;
+  .deck-card {
+    min-height: 96px;
     gap: 3px;
-    padding: 4px;
+    padding: 5px 8px;
   }
-  .forge-deck .card-name {
-    font-size: 14px;
-    min-height: 20px;
+  .deck-card strong {
+    font-size: 16px;
   }
-  .forge-deck .card-text {
-    font-size: 12px;
-  }
-  .forge-deck .card-art {
-    height: clamp(32px, 11vh, 59px);
+  .card-slot {
+    height: 31px;
+    width: 34px;
   }
 }
 @media (min-height: 531px) and (max-height: 770px) and (min-width: 800px) {
@@ -1246,8 +1241,9 @@ dialog.check {
   dialog.check {
     padding: 6px 12px;
   }
-  .tabletop small {
-    display: none;
+  .tabletop .actions button {
+    min-height: 36px;
+    font-size: 12px;
   }
   .choices .finish {
     padding-right: calc(12px + var(--slots) * (var(--socket) + 4px));
@@ -1276,5 +1272,58 @@ dialog.check {
   }
   .choices .requires {
     font-size: 11px;
+  }
+}
+@media (max-width: 480px) {
+  header {
+    gap: 6px;
+    align-items: start;
+  }
+  header .square {
+    height: 40px;
+    width: 40px;
+    min-height: 40px;
+  }
+  header span svg {
+    width: 17px;
+    height: 17px;
+    margin-right: 3px;
+  }
+  .stats,
+  .resources {
+    gap: 8px;
+    padding: 9px 7px;
+  }
+  .resources:has(:nth-child(3)) {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 3px 9px;
+    padding-block: 4px;
+  }
+}
+@media (max-width: 365px) {
+  header {
+    padding: 9px 6px;
+    gap: 4px;
+  }
+  .stats,
+  .resources {
+    font-size: 12px;
+    gap: 6px;
+    padding: 9px 5px;
+  }
+  header span svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+@media (max-height: 695px) and (max-width: 559px) {
+  .tabletop .actions {
+    margin: 7px 0 9px;
+  }
+  .tabletop .actions button {
+    padding: 7px;
+    font-size: 14px;
+    min-height: 38px;
   }
 }

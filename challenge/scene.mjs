@@ -3,6 +3,8 @@ import { loadHallway, hallwayModel, doorTarget } from '../isometric/hallway.mjs'
 import { point, doorPoint, unit } from '../isometric/rooms.mjs';
 import { Lens, framing } from '../isometric/camera.mjs';
 import { sprite, shadow, icon, Steps } from '../isometric/sprites.mjs';
+import { ward } from '../isometric/ward.mjs';
+import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
 import { directions } from './floor.mjs';
 import { names, cast } from './dice.mjs';
 import { doors, destination } from './run.mjs';
@@ -14,6 +16,14 @@ const radial = Math.PI / 180;
 const mannequin = 'isometric/riso/manikin';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ease = (t) => t * t * (3 - 2 * t);
+// Reuse the Still Ward's projected linen, frame, rails and contact shadow.
+const bed = {
+  ...ward,
+  title: 'Rest site',
+  parts: ward.parts.filter((part) => part.group === 'Bed'),
+  placements: [{ id: 'Rest site', group: 'Bed', at: [0, 0.055, 0] }],
+};
+const features = { crate: 'Supply crate', rest: 'Rest site' };
 const lobbyRoom = { id: 'lobby', rect: [-1, -1, 2, 2], exits: {} };
 
 function roomPlan(r, id) {
@@ -34,7 +44,7 @@ function dispose(model) {
   });
 }
 export async function createScene(canvas, overlay, handle) {
-  const maps = await loadHallway();
+  const [maps, bedMaps] = await Promise.all([loadHallway(), projectedTextures(bed)]);
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
   const camera = new T.PerspectiveCamera(34, 1, 0.1, 600),
     scene = new T.Scene();
@@ -107,18 +117,28 @@ export async function createScene(canvas, overlay, handle) {
     const exits = doors(r, id),
       open = exits.filter((d) => d.seen).map((d) => d.dir);
     const active = id === focusId,
-      lost = !!r.rooms[id].crate;
-    const key = [active, lost, cut ? focusId : '', ...open].join('/');
+      lost = !!r.rooms[id].crate,
+      rest = !!r.rooms[id].rest;
+    const key = [active, lost, rest, cut ? focusId : '', ...open].join('/');
     const old = models.get(id);
     if (old?.key === key) return old.model;
     if (old) dispose(old.model);
     const model = hallwayModel(plan, unit, maps, { active, cleared: true, doors: exits, open, lost, focus });
+    if (lost) model.userData.crate = model.userData.lost;
+    if (rest) {
+      const mesh = projectedModel(bed, bedMaps);
+      // Opposite the crate, clear of the central path and east doorway.
+      mesh.position.set((w * unit) / 2 - 2.05, 0, -2.28);
+      model.add(mesh);
+      model.userData.rest = mesh.position.clone().setY(1.08);
+    }
     model.position.copy(point(plan));
     scene.add(model);
     models.set(id, { model, key });
     return model;
   }
   function pins(r) {
+    canvas.style.cursor = '';
     overlay.replaceChildren();
     markers.length = 0;
     if (r.pending || r.status !== 'playing') return;
@@ -140,10 +160,11 @@ export async function createScene(canvas, overlay, handle) {
           { from: pos, to: arrow },
         );
       }
-      if (r.rooms[id].crate) {
+      for (const [feature, label] of Object.entries(features)) {
+        if (!r.rooms[id][feature]) continue;
         const model = models.get(id).model;
-        const pos = model.userData.lost.clone().add(model.position);
-        mark(pos, 'crate', 'Supply crate in room ' + id, 'crate', id === r.current ? '' : id, '');
+        const pos = model.userData[feature].clone().add(model.position);
+        mark(pos, 'feature ' + feature, label + ' in room ' + id, feature, id === r.current ? '' : id, '');
       }
     }
   }
@@ -177,7 +198,11 @@ export async function createScene(canvas, overlay, handle) {
       focus(center, 0);
     }
     if (r.rooms) {
-      if (fresh || r.current !== old.current || !!r.rooms[r.current].crate !== !!old.rooms[r.current].crate)
+      if (
+        fresh ||
+        r.current !== old.current ||
+        Object.keys(features).some((k) => !!r.rooms[r.current][k] !== !!old.rooms[r.current][k])
+      )
         for (const id of r.visited) reveal(r, id, r.current);
       if (
         fresh ||
@@ -288,9 +313,10 @@ export async function createScene(canvas, overlay, handle) {
       points.push(p, p.clone().addScaledVector(normal, 1.25));
     }
     const center = point(room(next.current));
-    if (action.type === 'crate') {
+    if (Object.hasOwn(features, action.type)) {
       const model = models.get(next.current).model;
-      points.push(model.userData.lost.clone().add(model.position).setY(0).add(vec(0.5, 1.1)));
+      const offset = action.type === 'rest' ? vec(-0.45, 1.65) : vec(0.5, 1.1);
+      points.push(model.userData[action.type].clone().add(model.position).setY(0).add(offset));
     } else if (!exit || exit.to === next.current)
       points.push(at ?? center.add(next.pending?.type === 'fight' ? vec(1.1, -1) : vec(0.4, 0.4)));
     await walkTo(points, events);
@@ -374,9 +400,20 @@ export async function createScene(canvas, overlay, handle) {
     lens.set(zoom, performance.now(), !reduced());
     invalidate();
   }
-  function pick(e) {
-    const ray = new T.Raycaster();
+  const ray = new T.Raycaster();
+  // The map pins remain keyboard targets. Also let a player click the bed
+  // itself, including its footboard or pillow beyond the pin at close zoom.
+  function bedAt(e) {
     ray.setFromCamera({ x: (2 * e.x) / innerWidth - 1, y: 1 - (2 * e.y) / innerHeight }, camera);
+    for (const id of state.visited ?? []) {
+      if (!state.rooms[id].rest) continue;
+      const mesh = models.get(id)?.model.getObjectByName(bed.title);
+      if (mesh && ray.intersectObject(mesh).length) return id;
+    }
+  }
+  function pick(e) {
+    const id = bedAt(e);
+    if (id != null) return handle('rest', id === state.current ? '' : id);
     const p = ray.ray.intersectPlane(new T.Plane(vec(0, 0, 1), 0), vec());
     if (!p) return;
     for (const id of state.visited ?? [undefined]) {
@@ -409,7 +446,11 @@ export async function createScene(canvas, overlay, handle) {
     if (contacts.size === 2) span = distance();
   };
   canvas.onpointermove = (e) => {
-    if (!drag || !contacts.has(e.pointerId)) return;
+    if (!drag || !contacts.has(e.pointerId)) {
+      if (e.pointerType === 'mouse' && !busy && state)
+        canvas.style.cursor = bedAt(e) != null ? 'pointer' : '';
+      return;
+    }
     contacts.set(e.pointerId, e);
     if (contacts.size === 2) {
       const next = distance();

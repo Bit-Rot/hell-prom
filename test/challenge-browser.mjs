@@ -94,7 +94,9 @@ try {
     await click('enter', 'e');
     await capture('combat');
     assert.equal(await page.locator('footer .piece').count(), 9);
-    assert.equal(await page.locator('.stats > span').count(), 3);
+    assert.equal(await page.locator('.stats > span').count(), 2);
+    assert.equal(await page.locator('.resources .supplies').innerText(), '0');
+    assert.doesNotMatch(await page.locator('header').innerText(), /HP|Luck|Supplies/i);
     await click('fight');
     await click('enter', 'n');
     await click('fight');
@@ -153,11 +155,41 @@ try {
     await click('accept', 2);
     await page.locator('dialog .finish.match').click();
     await click('continue');
+    const before = await saved();
+    const crate = page.locator('[data-op=crate]');
+    await crate.hover();
+    assert.equal(await crate.evaluate((el) => getComputedStyle(el).outlineStyle), 'none');
     await click('crate');
+    await capture('preview');
+    assert.ok(await fits());
+    assert.equal(await dialog.locator('.unrolled').count(), 5);
+    assert.equal(await dialog.locator('.finish:disabled').count(), 3);
+    assert.equal(await dialog.locator('.socket:disabled').count(), 3);
+    assert.equal(await dialog.locator('small,img').count(), 0);
+    assert.equal(await dialog.locator('[data-op=reroll]').count(), 0);
     await click('leave');
+    assert.deepEqual(await saved(), before);
     await click('enter', 'e');
-    await click('restore', 'sanity');
-    await click('continue');
+    assert.equal((await saved()).pending, null);
+    assert.equal(await dialog.isVisible(), false);
+    const bed = page.locator('[data-op=rest]');
+    await bed.hover();
+    assert.equal(await bed.evaluate((el) => getComputedStyle(el).outlineStyle), 'none');
+    await capture('bed');
+    if (width === 1280) {
+      const { x, y, width: w, height: h } = await bed.boundingBox();
+      await page.mouse.click(x + w / 2 - 40, y + h / 2 - 12);
+    } else await click('rest');
+    await capture('rest');
+    assert.equal(await dialog.locator('img,small,.deck-card').count(), 0);
+    assert.equal(await dialog.locator('button').count(), 3);
+    await click('leave');
+    assert.equal((await saved()).rooms[5].rest, true);
+    await click('rest');
+    await click('restore', 'hp');
+    assert.equal((await saved()).hp, 48);
+    assert.equal(await dialog.isVisible(), false);
+    assert.equal(await bed.count(), 0);
     // Zoom out and walk to a crate across a previously opened door.
     await page.mouse.move(width / 2, height / 2);
     await page.mouse.wheel(0, 1200);
@@ -166,7 +198,7 @@ try {
     assert.equal((await saved()).current, 4);
     await click('roll');
     await click('accept', 2);
-    await click('continue');
+    assert.equal(await dialog.isVisible(), false);
     assert.equal(await page.locator('[data-op=crate]').count(), 0);
     await click('enter', 'w');
     await capture('forge');
@@ -178,6 +210,9 @@ try {
     assert.equal(await page.locator('dialog button').count(), 2);
     await click('smith');
     await capture('deck');
+    assert.ok(await fits());
+    assert.equal(await dialog.locator('img,small').count(), 0);
+    assert.equal(await dialog.locator('.deck-card .card-slot').count(), 10);
     assert.equal(await page.locator('[data-op=card]').count(), 10);
     await click('card', 'Strike');
     await capture('smith');
@@ -189,6 +224,9 @@ try {
     await click('enter', 'e');
     await click('continue');
     await click('enter', '6/n');
+    await capture('treasure');
+    assert.equal(await dialog.locator('.deck-card,img,small').count(), 0);
+    assert.equal(await dialog.locator('[data-op=card]').count(), 3);
     await click('leave');
     await capture('portal');
     await click('menu');
@@ -341,11 +379,45 @@ async function motionChecks() {
   await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).current === 2, storage);
   assert.deepEqual((await saved()).visited, fixture.visited);
   await click('enter', '4/n');
+  await page.locator('dialog [data-op=roll]').waitFor();
+  assert.equal(await page.locator('dialog .finish:disabled').count(), 2);
+  assert.equal(await page.locator('dialog .unrolled').count(), 1);
   await click('roll');
   await click('accept', 1);
   assert.equal((await saved()).status, 'sanity');
   assert.equal(await page.locator('footer .piece').count(), 0);
 
+  const loot = step(
+    lobby({ party: ['Holleigh', 'Hunter', 'Ryan'], loadout: ['Hammer'], seed: 'first-bell' }),
+    { type: 'start' },
+  );
+  loot.rooms[0].crate = { faces: ['Hammer', 'Fire'], rewards: ['Reagent', 'Greenery'] };
+  loot.rooms[0].rest = true;
+  loot.resources = { Greenery: 2, Indulgence: 1 };
+  await page.evaluate(([key, r]) => localStorage.setItem(key, JSON.stringify(r)), [storage, loot]);
+  await page.reload();
+  await click('crate');
+  assert.equal((await saved()).rolls, 0);
+  await click('roll');
+  await page.locator('dialog[data-rolling]').waitFor({ state: 'detached' });
+  await page.locator('[data-roll=utility-0]').dragTo(page.locator('[data-socket="1/0"]'));
+  await click('accept', 1);
+  assert.equal(await page.locator('dialog').isVisible(), false);
+  assert.equal(await page.locator('.resources .Reagent').innerText(), '1');
+  assert.equal(await page.locator('[data-op=rest]').count(), 1);
+  await page.reload();
+  await page.locator('.resources .Reagent').waitFor();
+  for (const [width, height] of [
+    [960, 640],
+    [320, 568],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(450);
+    assert.ok(await page.locator('header').evaluate((el) => el.scrollWidth <= el.clientWidth));
+    if (process.env.EXPERIMENTS_EVIDENCE)
+      await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/' + width + '-loot.png' });
+  }
+  await page.setViewportSize({ width: 960, height: 640 });
   const smith = step(
     lobby({ party: ['Holleigh', 'Hunter', 'Ryan'], loadout: ['Hammer'], seed: 'first-bell' }),
     { type: 'start' },

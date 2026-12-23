@@ -35,7 +35,7 @@ export const actFields = {
   combat: ['Combat', 0, 60],
   mystery: ['Mystery', 0, 60],
   treasure: ['Treasure', 0, 60],
-  rest: ['Rest', 0, 60],
+  rest: ['Rest sites', 0, 60],
   shop: ['Shop', 0, 60],
   crates: ['Supply crates', 0, 60],
   campfirePercent: ['Campfires (%)', 0, 100],
@@ -45,7 +45,7 @@ export const actFields = {
   bossDamage: ['Boss damage', 0, 999],
 };
 export const rules = (s, i) => ({ ...s, ...s.acts[i] });
-export const emptyCount = (s) => s.rooms - s.combat - s.mystery - s.treasure - s.rest - s.shop;
+export const emptyCount = (s) => s.rooms - s.combat - s.mystery - s.treasure - s.shop;
 function validate(s, fields, prefix = '') {
   for (const [k, [name, min, max]] of Object.entries(fields)) {
     if (!Number.isInteger(s[k]) || s[k] < min || s[k] > max)
@@ -66,6 +66,7 @@ export function configure(input = {}) {
     const a = rules(s, i);
     validate(a, actFields, p);
     if (emptyCount(a) < 0) throw Error(p + 'Too many encounters for the room count.');
+    if (a.rest > a.rooms) throw Error(p + 'Only one rest site fits in each room.');
     if (a.crates > a.rooms) throw Error(p + 'Only one crate fits in each room.');
     if (Math.max(0, a.threshold - a.rooms * a.reduction) > 2)
       throw Error(p + 'The boss must remain reachable with one Sanity die after exploring all rooms.');
@@ -268,11 +269,22 @@ export function floor(settings, act) {
     return list;
   }
   const ordinary = rooms.filter((r) => r.id && r.kind !== 'boss');
-  const bag = shuffle(['combat', 'treasure', 'rest', 'shop', 'mystery'].flatMap((k) => repeat(s[k], k)));
+  // Prefer empty rooms for beds. Keeping those spaces in the original
+  // shuffle preserves existing seeded encounters and crate locations.
+  const beds = Math.min(s.rest, emptyCount(s));
+  const bag = shuffle([
+    ...repeat(s.combat, 'combat'),
+    ...repeat(s.treasure, 'treasure'),
+    ...repeat(beds, 'bed'),
+    ...repeat(s.shop, 'shop'),
+    ...repeat(s.mystery, 'mystery'),
+  ]);
   const camps = Math.floor((s.mystery * s.campfirePercent) / 100 + rand(100) / 100);
   const events = shuffle([...repeat(camps, 'campfire'), ...repeat(s.mystery - camps, 'forge')]);
   for (const r of ordinary) {
-    r.kind = bag.pop() ?? 'empty';
+    const kind = bag.pop();
+    if (kind === 'bed') r.rest = true;
+    else r.kind = kind ?? 'empty';
     if (r.kind === 'mystery') r.event = events.pop();
   }
   for (const r of shuffle(ordinary).slice(0, s.crates)) {
@@ -281,5 +293,8 @@ export function floor(settings, act) {
       rewards: Array.from({ length: 2 }, () => pick(['Reagent', 'Greenery', 'Indulgence'])),
     };
   }
+  // Beds can also share a room with an encounter or a crate.
+  if (s.rest > beds)
+    for (const r of shuffle(ordinary.filter((r) => !r.rest)).slice(0, s.rest - beds)) r.rest = true;
   return rooms;
 }

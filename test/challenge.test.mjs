@@ -24,6 +24,7 @@ import {
 } from '../challenge/run.mjs';
 import { names, cast, outcomes, owned, die } from '../challenge/dice.mjs';
 import { faceRotation, faceTiles } from '../challenge/die-material.mjs';
+import { encounterPanel, settingsView, summary, talk, vendor, depart } from '../challenge/ui.mjs';
 import { symbols } from '../challenge/atlas.mjs';
 import { Vector3 } from '../isometric/three.mjs';
 import { ExperimentSession, replayExperiment } from '../tools/playtest-experiments.mjs';
@@ -84,7 +85,9 @@ test('generated acts are reproducible, traversable and respect budgets', () => {
       assert.equal(Object.keys(paths).length, rooms.length);
       assert.equal(new Set(rooms.map((r) => [r.x, r.y].join(','))).size, rooms.length);
       assert.equal(rooms.filter((r) => r.crate).length, a.crates);
-      for (const k of ['combat', 'mystery', 'rest', 'shop', 'treasure', 'empty', 'boss', 'entrance']) {
+      assert.equal(rooms.filter((r) => r.rest).length, a.rest);
+      assert.ok(!rooms.some((r) => r.kind === 'rest' || (r.rest && ['boss', 'entrance'].includes(r.kind))));
+      for (const k of ['combat', 'mystery', 'shop', 'treasure', 'empty', 'boss', 'entrance']) {
         assert.equal(rooms.filter((r) => r.kind === k).length, k === 'empty' ? emptyCount(a) : (a[k] ?? 1));
       }
       for (const r of rooms) {
@@ -234,6 +237,7 @@ test('skill checks persist, spend Luck, enforce freeze limit and consume matched
     lower.utility.map((d) => d.label),
     ['Angelic'],
   );
+  assert.throws(() => act(lower, 'leave'));
   assert.equal(act(lower, 'restore', 'hp').hp, 48);
   const fail = act(r, 'accept', 2);
   assert.equal(fail.pending.target, 3);
@@ -243,7 +247,10 @@ test('skill checks persist, spend Luck, enforce freeze limit and consume matched
 test('optional crate needs distinct dice, survives walking away, and resolves once', () => {
   let r = start({ loadout: ['Hammer', 'Hammer'] });
   r.rooms[0].crate = { faces: ['Hammer', 'Hammer'], rewards: ['Reagent', 'Indulgence'] };
-  r = act(act(r, 'crate'), 'leave');
+  const preview = act(r, 'crate');
+  assert.equal(preview.rolls, 0);
+  assert.ok(outcomes(preview.pending).every((o) => o.used === null));
+  assert.deepEqual(act(preview, 'leave'), r);
   r = act(act(r, 'crate'), 'roll');
   r.pending.dice[3].value = 'Hammer';
   r.pending.dice[4].value = null;
@@ -251,17 +258,89 @@ test('optional crate needs distinct dice, survives walking away, and resolves on
   r = act(r, 'slot', '1/0/utility-0');
   const lost = act(r, 'accept', 2);
   assert.equal(lost.utility.length, 2);
-  r = act(act(r, 'accept', 1), 'continue');
+  assert.equal(lost.pending, null);
+  assert.deepEqual(lost.resources, {});
+  r = act(r, 'accept', 1);
+  assert.equal(r.pending, null);
+  assert.deepEqual(r.resources, { Reagent: 1 });
   assert.equal(r.utility.length, 1);
   assert.equal(r.utility[0].id, 'utility-1');
   assert.throws(() => act(r, 'crate'));
 });
-test('forge, treasure, shop and rest resolve only once', () => {
+test('rest sites are optional, reachable across rooms and independent of crates and encounters', () => {
+  let r = start({ ...short, rest: 4, combat: 4, crates: 4 });
+  r = act(r, 'enter', 'e');
+  assert.equal(r.pending.type, 'fight');
+  assert.throws(() => act(r, 'rest'));
+  r = act(r, 'fight');
+  const preview = act(r, 'rest');
+  assert.throws(() => act(preview, 'restore', 'sanity'));
+  assert.deepEqual(act(preview, 'leave'), r);
+  r = act(r, 'travel', 0);
+  assert.equal(report(r).rooms[1].rest, true);
+  const remote = act(r, 'rest', 1);
+  assert.equal(remote.current, 1);
+  assert.equal(remote.pending.source, 'bed');
+  r = act(remote, 'restore', 'hp');
+  assert.equal(r.hp, r.settings.hp);
+  assert.equal(r.pending, null);
+  assert.ok(r.rooms[1].crate);
+  assert.throws(() => act(r, 'rest'));
+  r = act(act(r, 'enter', 'e'), 'fight');
+  r.sanity.pop();
+  r = act(act(r, 'rest'), 'restore', 'sanity');
+  assert.equal(r.sanity.length, r.settings.sanity);
+  assert.equal(r.pending, null);
+  assert.throws(() => act(r, 'rest'));
+});
+test('panels omit category labels and reserve card placeholders for the sample deck', () => {
+  const r = start();
+  const panels = [
+    settingsView(r.settings),
+    summary({ ...r, status: 'won' }),
+    talk('Hunter'),
+    vendor(r),
+    depart(r),
+  ];
+  for (const type of ['fight', 'shop', 'treasure', 'campfire', 'forge', 'rest', 'result']) {
+    const panel = encounterPanel({
+      ...r,
+      pending: { type, source: 'bed', title: 'Done', message: 'Done', damage: 4 },
+    });
+    assert.doesNotMatch(panel, /<img|deck-card/);
+    panels.push(panel);
+  }
+  for (const status of [undefined, 'Upgraded', 'Cursed']) {
+    const deck = encounterPanel({ ...r, pending: { type: 'smith' }, forged: { Strike: status } });
+    assert.equal(deck.match(/class="card-slot"/g).length, 10);
+    assert.doesNotMatch(deck, /<img/);
+    panels.push(deck);
+  }
+  for (const panel of panels) assert.doesNotMatch(panel, /<small|assets\/cards/);
+});
+test('rest migration preserves open and unseen sites without regranting used beds', () => {
+  const r = start({ ...short, rest: 0 });
+  r.version = 3;
+  delete r.resources;
+  r.visited = [0, 1, 2];
+  r.current = 2;
+  for (const id of [1, 2, 3]) r.rooms[id].kind = 'rest';
+  r.pending = { type: 'rest' };
+  const next = resumeSave(structuredClone(r));
+  assert.equal(next.pending.source, 'bed');
+  assert.deepEqual(next.resources, {});
+  assert.equal(next.rooms[1].rest, undefined);
+  assert.ok(next.rooms[2].rest && next.rooms[3].rest);
+  assert.equal(act(next, 'leave').pending, null);
+  r.pending = { type: 'result', title: 'Rested' };
+  assert.equal(resumeSave(r).pending, null);
+  assert.equal(r.rooms[2].rest, undefined);
+});
+test('forge, treasure and shop resolve only once', () => {
   for (const [kind, event, type, value] of [
     ['mystery', 'forge', 'card', 'Defend'],
     ['treasure', null, 'leave'],
     ['shop', null, 'continue'],
-    ['rest', null, 'restore', 'sanity'],
   ]) {
     let r = start({ loadout: ['Hammer'] });
     Object.assign(r.rooms[1], { kind, event });
@@ -287,7 +366,6 @@ test('forge, treasure, shop and rest resolve only once', () => {
       assert.equal(r.forged.Defend, 'Upgraded');
       assert.equal(r.utility.length, 0);
     }
-    if (kind === 'rest') assert.equal(r.sanity.length, 4);
     if (r.pending) r = act(r, 'continue');
     r = act(act(r, 'enter', 'w'), 'enter', 'e');
     assert.equal(r.pending, null);
@@ -377,7 +455,7 @@ test('version one save retains legacy coordinates, frozen results and arcane fac
     delete room.offsets;
   });
   const restored = resumeSave(structuredClone(r));
-  assert.equal(restored.version, 3);
+  assert.equal(restored.version, 4);
   assert.ok(validLayout(restored.rooms));
   assert.deepEqual(
     restored.rooms.map((d) => [d.x, d.y]),
@@ -386,7 +464,7 @@ test('version one save retains legacy coordinates, frozen results and arcane fac
   assert.equal(restored.pending.dice[3].id, restored.utility[0].id);
   assert.deepEqual(act(restored, 'reroll').pending.dice[3], restored.pending.dice[3]);
   assert.deepEqual(resumeSave(structuredClone(restored)), restored);
-  r = act(act(restored, 'accept', 2), 'continue');
+  r = act(restored, 'accept', 2);
   for (const dir of 'eennn') r = act(r, 'enter', dir);
   r = act(r, 'fight');
   assert.deepEqual(r.rooms, floor(r.settings, 1));
@@ -408,6 +486,10 @@ test('socketed dice survive rerolls independently of freezing, move once and spe
   assert.throws(() => act(r, 'accept', 0));
   r = act(r, 'slot', '0/1/utility-0');
   assert.deepEqual(outcomes(r.pending)[0].used, [4, 3]);
+  const both = act(r, 'accept', 0);
+  assert.equal(both.pending, null);
+  assert.deepEqual(both.resources, { Reagent: 1, Greenery: 1 });
+  assert.deepEqual(resumeSave(structuredClone(both)), both);
   const before = structuredClone(r.pending.dice);
   r = act(resumeSave(structuredClone(r)), 'reroll');
   assert.equal(r.luck, 5);

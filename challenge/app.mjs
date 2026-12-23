@@ -1,7 +1,7 @@
 import { createScene } from './scene.mjs';
 import { placement } from './placement.mjs';
 import { diceLayer } from './dice-layer.mjs';
-import { lobby, step, resumeSave } from './run.mjs';
+import { lobby, step, resumeSave, saveVersion } from './run.mjs';
 import { configure, defaults, rules, emptyCount } from './floor.mjs';
 import * as ui from './ui.mjs';
 const { btn, head, esc } = ui;
@@ -32,7 +32,7 @@ function resume() {
   try {
     const r = JSON.parse(localStorage.getItem(key));
     if (!r) return lobby();
-    const migrate = r.version < 3;
+    const migrate = r.version < saveVersion;
     const restored = resumeSave(r);
     if (migrate) save(restored);
     return restored;
@@ -43,7 +43,10 @@ function resume() {
 }
 function menu() {
   return (
-    head('Experiment menu', 'Seed / ' + esc(state.settings.seed)) +
+    head('Experiment menu') +
+    '<p>Seed ' +
+    esc(state.settings.seed) +
+    '</p>' +
     '<nav>' +
     btn('Resume', 'close', '', 'primary') +
     btn('Tune experiment', 'settings') +
@@ -89,7 +92,7 @@ function layout() {
 function render(purchase, toss = false) {
   const check = !page && state.pending?.dice ? state.pending : null;
   stage.show(state);
-  hud.innerHTML = ui.hud(state, check);
+  hud.innerHTML = ui.hud(state, !page && state.pending?.type === 'check');
   layout();
   showPanel();
   layer.sync(ui.definitions(state), purchase, check, toss);
@@ -110,7 +113,7 @@ function showPanel() {
     const mode =
       state.pending.type === 'fight'
         ? 'fight'
-        : state.pending.dice
+        : state.pending.type === 'check'
           ? 'required check'
           : state.pending.type === 'smith'
             ? 'required wide smith'
@@ -150,10 +153,13 @@ async function handle(op, value = '', point) {
   }
   const action = { type: op };
   if (value !== '')
-    action.value = ['crate', 'travel', 'accept', 'freeze'].includes(op) ? Number(value) : value;
+    action.value = ['crate', 'rest', 'travel', 'accept', 'freeze'].includes(op) ? Number(value) : value;
   const old = state;
   const next = step(state, action);
-  if (['enter', 'travel', 'crate'].includes(op) || (op === 'accept' && next.current !== state.current)) {
+  if (
+    ['enter', 'travel', 'crate', 'rest'].includes(op) ||
+    (op === 'accept' && next.current !== state.current)
+  ) {
     if (op === 'accept') dialog('');
     await stage.travel(action, next, point);
   }
@@ -179,7 +185,9 @@ panel.addEventListener('submit', (e) => {
 panel.addEventListener('input', (e) => {
   const s = ui.readSettings(e.target.form);
   find('.error').textContent = '';
-  s.acts.forEach((_, i) => (find('#count' + i).textContent = emptyCount(rules(s, i)) + ' empty'));
+  s.acts.forEach(
+    (_, i) => (find('#count' + i).textContent = emptyCount(rules(s, i)) + ' without encounters'),
+  );
 });
 document.addEventListener('keydown', (e) => {
   if (

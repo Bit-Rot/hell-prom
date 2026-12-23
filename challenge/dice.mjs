@@ -36,6 +36,11 @@ export function pool(run) {
     ? run.sanity
     : [...run.party.map(character), ...run.utility.map((d, index) => ({ ...d, index }))];
 }
+export function hudDice(r, checking = r.pending?.type === 'check') {
+  if (!checking) return owned(r);
+  const checkingIds = new Set(pool(r).map((d) => d.id));
+  return owned(r).filter((d) => !checkingIds.has(d.id));
+}
 export function locked(p, index) {
   return p.frozen.includes(index) || Object.values(p.slots).includes(p.dice[index].id);
 }
@@ -70,7 +75,7 @@ export function outcomes(p) {
       {
         name: p.source === 'boss' ? 'Enter boss room' : 'Stay calm',
         needs: ['Sum ≥ ' + p.target],
-        used: success ? [] : null,
+        used: p.dice && success ? [] : null,
       },
       { name: 'Lose 1 Sanity die', needs: ['Below ' + p.target], used: !success && p.dice ? [] : null },
     ];
