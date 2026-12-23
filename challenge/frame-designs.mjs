@@ -1,6 +1,7 @@
 // Each original print occupies 250 × 350 art units. Both plates use the
 // same illustration window so subjects stay inside the cutout on tilt.
 import { illustration } from './illustrations.mjs';
+import { painted } from './study-sheets.mjs';
 import { describe } from './card-ui.mjs';
 
 const ink = '#1c102b',
@@ -54,6 +55,7 @@ function tools(c) {
 }
 
 export const frames = [
+  ...painted,
   {
     id: 'A1',
     name: 'Varsity',
@@ -211,7 +213,7 @@ export const frames = [
   },
 ];
 
-function fitEffect(c, text) {
+function fitEffect(c, text, width, height) {
   for (let size = 23; size >= 10; size--) {
     c.font = 'bold ' + size + 'px Hand';
     const lines = [''];
@@ -219,10 +221,10 @@ function fitEffect(c, text) {
     const words = text.replace(/ (\S{1,4})$/, '\u00a0$1').split(' ');
     for (const word of words) {
       const next = (lines.at(-1) + ' ' + word).trim();
-      if (c.measureText(next).width > 188) lines.push(word);
+      if (c.measureText(next).width > width) lines.push(word);
       else lines[lines.length - 1] = next;
     }
-    if (lines.length * size * 1.08 <= 68) return { lines, size };
+    if (lines.length * size * 1.08 <= height) return { lines, size };
   }
   throw Error('Card effect is too long to fit.');
 }
@@ -254,7 +256,6 @@ function sockets(c, y, slots) {
 
 export function paintFrame(canvas, frame, copy, front, artwork = null) {
   const c = canvas.getContext('2d');
-  const { title, text, slots, detail } = describe(copy);
   canvas.width = 750;
   canvas.height = 1050;
   c.scale(3, 3);
@@ -262,29 +263,66 @@ export function paintFrame(canvas, frame, copy, front, artwork = null) {
   c.textBaseline = 'middle';
   c.lineJoin = 'round';
   const brush = tools(c);
-  if (!front) frame.draw(brush, c);
-  c.save();
-  c.clip(new Path2D(frame.window));
-  c.translate(5, 102);
-  if (artwork) {
-    // Fit a single full-bleed painting behind the original window and trim.
-    const scale = Math.max(240 / artwork.width, 140 / artwork.height);
-    const w = artwork.width * scale,
-      h = artwork.height * scale;
-    c.drawImage(artwork, (240 - w) / 2, (140 - h) / 2, w, h);
-  } else illustration(c, copy.key, front);
-  c.restore();
+  const { rim, box } = frame;
+  if (!front && !rim) frame.draw(brush, c);
+  if (!copy) {
+    if (!front) {
+      if (rim) c.drawImage(rim, 0, 0, 250, 350);
+      else brush.path(frame.window, 'white', ink, 5);
+    }
+    return frame.id + ' ' + frame.name;
+  }
+  const { title, text, slots, detail } = describe(copy);
+  // The original prints have two depth layers. The paintings are
+  // single plates, clipped behind the transparent window in the rim.
+  const [x, y, w, h] = box || [5, 102, 240, 140];
+  if (!front || !artwork) {
+    c.save();
+    if (rim) {
+      c.beginPath();
+      c.rect(x, y, w, h);
+      c.clip();
+    } else c.clip(new Path2D(frame.window));
+    c.translate(x, y);
+    if (artwork) {
+      const white = artwork.dataset.matte === 'white';
+      const scale = white
+        ? Math.min((w - 6) / artwork.width, (h - 6) / artwork.height)
+        : Math.max(w / artwork.width, h / artwork.height);
+      const aw = artwork.width * scale,
+        ah = artwork.height * scale;
+      c.fillStyle = '#fff';
+      c.fillRect(0, 0, w, h);
+      c.drawImage(artwork, (w - aw) / 2, (h - ah) / 2, aw, ah);
+    } else {
+      c.scale(w / 240, h / 140);
+      illustration(c, copy.key, front);
+    }
+    c.restore();
+  }
+  if (front && !artwork && rim) {
+    c.globalCompositeOperation = 'destination-out';
+    c.drawImage(rim, 0, 0, 250, 350);
+  }
   if (!front) {
-    brush.path(frame.window, null, ink, 5);
+    if (rim) c.drawImage(rim, 0, 0, 250, 350);
+    else brush.path(frame.window, null, ink, 5);
     c.font = '31px Bangers';
     c.fillStyle = copy.up ? gold : ivory;
     c.strokeStyle = ink;
     c.lineWidth = 4;
     c.strokeText(title, 125, frame.title, 168);
     c.fillText(title, 125, frame.title, 168);
+    c.save();
+    if (rim) {
+      c.translate(125, frame.slot);
+      c.scale(0.76, 0.76);
+      c.translate(-125, -frame.slot);
+    }
     sockets(c, frame.slot, slots);
-    const { lines, size } = fitEffect(c, text);
-    c.fillStyle = frame.color;
+    c.restore();
+    const { lines, size } = fitEffect(c, text, rim ? 174 : 188, rim ? 60 : 68);
+    c.fillStyle = frame.color ?? ink;
     lines.forEach((line, i) =>
       c.fillText(line, 125, frame.effect + (i - (lines.length - 1) / 2) * size * 1.08, 196),
     );

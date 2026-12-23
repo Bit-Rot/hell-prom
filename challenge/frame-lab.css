@@ -265,3 +265,32 @@ section button:hover {
     display: none;
   }
 }
+
+@media (max-width: 550px) {
+  #cards,
+  #art {
+    width: min(35vw, 160px);
+  }
+  nav:has(#art) {
+    gap: 12px 4px;
+  }
+}
+
+#downloads:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin-top: 15px;
+}
+#downloads a {
+  margin: 0;
+}
+@media (min-width: 1000px) {
+  nav:has(#art) {
+    column-gap: 18px;
+  }
+  #cards {
+    width: 180px;
+  }
+}

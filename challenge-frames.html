@@ -6,8 +6,8 @@
     <meta name="theme-color" content="#171224" />
     <title>Card frames · Challenge Dice · Hell Prom</title>
     <link rel="icon" href="./assets/favicon.png" />
-    <link rel="stylesheet" href="./challenge/frame-lab.css" />
-    <script type="module" src="./challenge/frame-lab.mjs"></script>
+    <link rel="stylesheet" href="./challenge/frame-lab.css?v=2" />
+    <script type="module" src="./challenge/frame-lab.mjs?v=2"></script>
   </head>
   <body>
     <main>
@@ -30,18 +30,25 @@
         <a href="./isometric-challenge.html">Back to game <span aria-hidden="true">↗</span></a>
       </header>
       <nav aria-label="Frame comparison">
-        <label
-          >Preview
-          <select id="cards"></select
-        ></label>
+        <label>Card <select id="cards"></select></label>
+        <label>Art
+          <select id="art">
+            <option value="ink">Rough ink</option>
+            <option value="gouache">Gouache</option>
+            <option value="brush">Brush &amp; ink</option>
+            <option value="current">Current art</option>
+            <option value="blank">Empty frames</option>
+          </select>
+        </label>
         <label><input type="checkbox" id="upgrade" /> Upgraded</label>
         <label>Size <input type="range" id="size" min="150" max="350" step="10" value="240" /></label>
         <a href="./challenge-art.html" style="margin-left:0">Compare art →</a>
         <button id="copy" disabled>Copy picks</button>
       </nav>
       <p id="note" role="status">
-        Pick your favorite frames. Choose one card to compare it across all six designs.
+        The first three frames are new. Pick your favorites to compare with the earlier designs.
       </p>
+      <div id="downloads" hidden>Save empty PNGs</div>
       <section aria-label="Frame designs"></section>
     </main>
   </body>

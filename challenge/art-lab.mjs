@@ -1,43 +1,30 @@
 import { cards } from '../content.mjs';
 import { illustration } from './illustrations.mjs';
-import { frames, paintFrame } from './frame-designs.mjs?v=2';
+import { frames, paintFrame } from './frame-designs.mjs?v=3';
+import { subjects as keys, variants, loadStudies } from './study-sheets.mjs';
 
 const studies = document.querySelector('#studies');
 const frame = document.querySelector('#frame');
 const original = document.querySelector('#original');
 const dialog = document.querySelector('dialog');
 const detail = dialog.querySelector('canvas');
-const keys = ['strike', 'defend', 'wind-up'];
-const styles = [
-  { name: 'Rough ink', file: 'ink' },
-  { name: 'Gouache', file: 'gouache' },
-  { name: 'Brush & ink', file: 'brush' },
-  { name: 'Current art' },
-];
+const scenes = document.querySelector('#scenes');
+const save = document.querySelector('#save');
+const styles = [...variants, { name: 'Current art' }];
 const columns = () => (original.checked ? styles.length : styles.length - 1);
 const caption = (row, col) => cards[keys[row]].name + ' · ' + styles[col].name;
 let active;
 
 function artwork(canvas, row, col) {
   const context = canvas.getContext('2d');
-  const sheet = styles[col].image;
-  if (sheet) {
-    // The three paintings in each sheet meet at the horizontal seams.
-    // Exclude two pixels on both edges to avoid sampling a neighboring row.
-    const height = sheet.naturalHeight / keys.length;
-    canvas.width = sheet.naturalWidth;
-    canvas.height = height - 4;
-    context.drawImage(
-      sheet,
-      0,
-      row * height + 2,
-      canvas.width,
-      canvas.height,
-      0,
-      0,
-      canvas.width,
-      canvas.height,
-    );
+  const key = scenes.checked ? 'scenes' : 'white';
+  const painting = styles[col][key]?.[row];
+  canvas.dataset.matte = '';
+  if (painting) {
+    canvas.width = painting.width;
+    canvas.height = painting.height;
+    canvas.dataset.matte = painting.dataset.matte || '';
+    context.drawImage(painting, 0, 0);
   } else {
     canvas.width = 960;
     canvas.height = 560;
@@ -50,6 +37,9 @@ function enlarge(row, col) {
   active = { row, col };
   dialog.querySelector('#detail').textContent = caption(row, col);
   artwork(detail, row, col);
+  save.download =
+    [keys[row], styles[col].file ?? 'current', detail.dataset.matte || 'scene'].join('-') + '.png';
+  save.href = detail.toDataURL();
   if (!dialog.open) dialog.showModal();
 }
 function cycle(delta) {
@@ -91,19 +81,8 @@ function display() {
 
 for (const f of frames) frame.add(new Option(f.id + ' · ' + f.name, f.id));
 try {
-  await Promise.all([
-    document.fonts.load('bold 23px Hand'),
-    document.fonts.load('31px Bangers'),
-    ...styles
-      .filter((s) => s.file)
-      .map(async (s) => {
-        const image = new Image();
-        image.src = './assets/challenge/studies/' + s.file + '.webp';
-        await image.decode();
-        s.image = image;
-      }),
-  ]);
-  frame.onchange = original.onchange = display;
+  await loadStudies(true);
+  frame.onchange = original.onchange = scenes.onchange = display;
   display();
 } catch (error) {
   console.error(error);

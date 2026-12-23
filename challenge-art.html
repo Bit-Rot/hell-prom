@@ -7,8 +7,8 @@
     <title>Card art · Challenge Dice · Hell Prom</title>
     <link rel="icon" href="./assets/favicon.png" />
     <link rel="stylesheet" href="./challenge/frame-lab.css" />
-    <link rel="stylesheet" href="./challenge/art-lab.css" />
-    <script type="module" src="./challenge/art-lab.mjs"></script>
+    <link rel="stylesheet" href="./challenge/art-lab.css?v=2" />
+    <script type="module" src="./challenge/art-lab.mjs?v=2"></script>
   </head>
   <body>
     <main>
@@ -32,6 +32,7 @@
       </header>
       <nav aria-label="Art comparison">
         <label>View <select id="frame"><option value="">Full artwork</option></select></label>
+        <label><input type="checkbox" id="scenes" /> Original scenes</label>
         <label><input type="checkbox" id="original" /> Show current art</label>
         <a href="./challenge-frames.html">Compare frames →</a>
       </nav>
@@ -44,6 +45,7 @@
           <button id="close" aria-label="Close" autofocus>×</button>
         </div>
         <canvas></canvas>
+        <a id="save" download>Save PNG ↓</a>
       </dialog>
     </main>
   </body>

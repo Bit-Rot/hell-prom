@@ -16,6 +16,10 @@
   object-fit: cover;
   box-shadow: 0 5px 8px #0f061799;
 }
+#studies canvas[data-matte='white'] {
+  object-fit: contain;
+  background: #fff;
+}
 #studies.framed canvas {
   max-width: 255px;
   margin: auto;
@@ -122,4 +126,11 @@ h2 {
   #frame {
     min-width: 132px;
   }
+}
+
+#save {
+  display: block;
+  width: fit-content;
+  margin-top: 10px;
+  padding: 4px;
 }
