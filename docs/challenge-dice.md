@@ -7,7 +7,7 @@ The question for this build is whether one more room is worth the risk. Explorin
 ## First run
 
 1. Click the floor to walk, drag to pan, and scroll or pinch to zoom. Tap a resident for a placeholder line.
-2. Visit the mannequin marked **Vendor**. A fresh lobby starts with 2 supplies. Each navy Utility Die costs 1 supply. The gold case in the top right shows your balance. Tap **?** for help or tap a die to buy it. Stock is unlimited, duplicates are allowed and you can carry up to three Utility Dice. Purchases are final. Unspent dice stay with you until the run ends or you reset the experiment.
+2. Visit the mannequin marked **Vendor**. A fresh lobby starts with 2 supplies. Each navy Utility Die costs 1 supply. The satchel in the top right shows your balance. Tap **?** for help or tap a die to buy it. Stock is unlimited, duplicates are allowed and you can carry up to three Utility Dice. Purchases are final. Unspent dice stay with you until the run ends or you reset the experiment.
 3. Choose **Depart** in the lobby. Select three different portraits. Tap a selected portrait again to deselect it. **Start run** adds the three yellow Character Dice and your lime Sanity Dice to the HUD. Each character has two matching attribute faces and four blanks. Hunter and Ryan use Constitution. Attribute matches are reserved for later encounters.
 4. Hover, focus with the keyboard or press and hold a die to inspect the other three faces. Release to return to the preview. Reduced motion follows your device setting.
 5. Follow arrows into unknown rooms. Zoom out to see the floor you have explored. Click any cleared floor, exit, marked crate, treasure chest or bed to walk there through open doors. Revisits are free. Resolve mandatory encounters before moving on.
@@ -18,7 +18,7 @@ The top left shows HP beside the heart and Luck beside the rolling die. The top 
 
 ## Reading a check
 
-Your Character Dice and remaining Utility Dice move from the HUD to the tray for skill checks. At a crate or boss door, inspect the unrolled dice and all outcomes before choosing to roll or walk away. Mystery checks roll automatically when you commit. A Tier 1 Utility Die has one icon and five blanks. The first roll is free.
+Your Character Dice and remaining Utility Dice move from the HUD to the tray for skill checks. At a crate or boss door, inspect the unrolled dice and all outcomes before choosing to roll or walk away. Mystery checks roll automatically when you commit. Each die sold by the vendor or shop has three copies of its own symbol and three blank faces. Each loose die has a 50% chance of rolling its symbol. The five Arcane dice used in test loadouts still have one symbol each. The first roll is free.
 
 Drag a die onto a matching symbol, or select the die and then the slot by tap, click or keyboard. Tap a slotted die to return it or drag it to another matching slot. Rerolling costs 1 Luck. Dice in slots keep their faces for free. If you raise the freeze allowance above zero in the menu, **Hold** also lets you keep loose dice.
 
@@ -47,7 +47,7 @@ Open **☰ → Tune experiment**. The initial seed is `first-bell`. Use **New se
 
 | Setting | Starting value |
 | --- | --- |
-| HP / Sanity dice / Luck | 48 / 4 / 6 |
+| HP / Sanity dice / Luck | 48 / 4 / 3 |
 | Starting supplies / price per Utility Die | 2 / 1 |
 | Rooms per act | 15 plus entrance and boss |
 | Encounters | 5 combat, 3 mystery, 1 shop, 6 rooms without encounters |
@@ -63,7 +63,7 @@ Fights use fixed HP costs. The Forge sample deck doesn’t affect combat. Crate 
 
 ## Reproduction and tests
 
-Use Node 22. The browser and CLI share the same rules. The browser stores its own versioned save under `hell-prom.experiments.challenge.v1`. Version 5 keeps this key and records Gold, shop inventory and available treasure chests. Earlier runs start with zero Gold. Pending fights and shops gain rewards and prices. Unvisited or pending treasure becomes an optional chest. Previously resolved treasure stays spent. Older saves preserve current purchases, supplies, floors, rolls and placements. Saves from before supplies were introduced receive 2 supplies. Previously completed rest encounters remain spent. Unvisited or pending rest encounters become optional beds. The next act or reset uses the new layout generator. Settings and the seed survive returning to the lobby. Record the revision, seed, settings and loadout when comparing runs.
+Use Node 22. The browser and CLI share the same rules. The browser stores its own versioned save under `hell-prom.experiments.challenge.v1`. Version 6 upgrades existing vendor dice while preserving IDs, rolled values, slots and remaining Luck. Future runs use 3 Luck if the previous setting was the old default of 6. Other Luck settings are retained. Version 5 added Gold, shop inventory and available treasure chests. Runs from before version 5 start with zero Gold. Pending fights and shops gain rewards and prices. Unvisited or pending treasure becomes an optional chest. Previously resolved treasure stays spent. Older saves preserve current purchases, supplies, floors, rolls and placements. Saves from before supplies were introduced receive 2 supplies. Previously completed rest encounters remain spent. Unvisited or pending rest encounters become optional beds. The next act or reset uses the new layout generator. Settings and the seed survive returning to the lobby. Record the revision, seed, settings and loadout when comparing runs.
 
 ```sh
 node tools/playtest.mjs play --experiment challenge --seed first-bell --trace out/playtest/challenge.json
@@ -71,6 +71,8 @@ node tools/playtest.mjs replay out/playtest/challenge.json
 node --test test/challenge.test.mjs
 node test/challenge-browser.mjs
 ```
+
+The HUD uses seven illustrations in `assets/challenge/hud.webp`. The 3D dice and matching slots share `assets/challenge/marks.png`. Each 128-pixel cell in the mask sheet corresponds to an entry in `challenge/atlas.mjs`. The atlas adds the numeric row at runtime, with a common pip radius and a clear zero face.
 
 Use the [direct playtest protocol](playtest.md). Choose individual actions from each response. For example, send `{"op":"act","seq":0,"action":{"type":"buy","value":"Fire"}}` from a fresh lobby. The CLI accepts optional `--party Holleigh,Wendy,Hunter` and `--settings '{"loadout":["Hammer"],"freeze":1}'`. Browser tests use the existing Chromium harness with `CHROME_BIN` and `PLAYWRIGHT_CORE` as needed. Fixed test routes exercise functionality only.
 

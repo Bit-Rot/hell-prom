@@ -1,4 +1,4 @@
-import { configure, floor, arcane, mundane, rules, route, random } from './floor.mjs';
+import { configure, defaults, floor, arcane, mundane, rules, route, random } from './floor.mjs';
 import {
   names,
   outcomes,
@@ -17,7 +17,7 @@ import {
 export const utility = [...mundane, ...arcane];
 export const cards = ['Strike', 'Defend', 'Gambit'];
 export const forgeCards = [...cards, 'Focus', 'Bash', 'Riposte', 'Dash', 'Fireworks', 'Backstep', 'Jab'];
-export const saveVersion = 5;
+export const saveVersion = 6;
 export const price = 1;
 const startingSupplies = 2;
 export const shopDice = ['Hammer', 'Fire', 'Heal'];
@@ -67,7 +67,7 @@ export function lobby(input = {}) {
 }
 export function resumeSave(r) {
   if (
-    ![1, 2, 3, 4, saveVersion].includes(r.version) ||
+    ![1, 2, 3, 4, 5, saveVersion].includes(r.version) ||
     !['lobby', 'playing', 'hp', 'sanity', 'abandoned', 'won'].includes(r.status)
   )
     throw Error('Unknown save format.');
@@ -126,6 +126,17 @@ export function resumeSave(r) {
     if (r.pending?.type === 'shop') r.pending = shop(r);
     if (r.pending?.type === 'fight') r.pending.gold = fightGold(r);
     if (r.pending?.type === 'result' && r.pending.title === 'Treasure') r.pending = null;
+    r.version = 5;
+  }
+  if (r.version < 6) {
+    // Apply the old default's replacement only to future runs. Preserve
+    // this run's remaining Luck and every face the player has already rolled.
+    if (r.settings.luck === 6) r.settings.luck = defaults.luck;
+    for (const d of r.utility) {
+      d.faces = die('utility', d.label, d.id).faces;
+      const rolled = r.pending?.dice?.find((item) => item.id === d.id);
+      if (rolled && d.faces[rolled.face] !== rolled.value) rolled.face = d.faces.indexOf(rolled.value);
+    }
     r.version = saveVersion;
   }
   return r;

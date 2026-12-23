@@ -19,7 +19,7 @@ let stage,
 function notify(message) {
   clearTimeout(timer);
   notice.textContent = message;
-  timer = setTimeout(() => (notice.textContent = ''), 4000);
+  if (message) timer = setTimeout(() => (notice.textContent = ''), 4000);
 }
 function save(data = state) {
   try {
@@ -127,6 +127,7 @@ function showPanel() {
 }
 function reset(settings) {
   if (!confirm('Reset this experiment and return to an empty lobby loadout?')) return;
+  notify('');
   state = lobby(settings);
   page = '';
   save();
@@ -177,15 +178,11 @@ async function handle(op, value = '', point) {
     await stage.travel(action, next, point);
   }
   state = next;
+  if (op === 'start' || op === 'lobby') notify('');
   if (!['buy', 'select'].includes(op)) page = '';
   save();
   render(op === 'buy' ? state.utility.at(-1) : null, !!state.pending?.dice && old.rolls !== state.rolls);
-  const gained = state.gold - old.gold;
-  if (state.status === 'playing' && old.act !== state.act)
-    notify(
-      (gained > 0 ? '+' + gained + ' Gold · ' : '') + 'Act ' + (state.act + 1) + ' · Find the boss door',
-    );
-  else if (op === 'fight' && state.status === 'playing') notify('+' + gained + ' Gold');
+  if (op === 'fight' && state.status === 'playing') notify('+' + (state.gold - old.gold) + ' Gold');
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-op]');
@@ -220,10 +217,12 @@ document.addEventListener('keydown', (e) => {
   }
 });
 try {
-  layer = diceLayer(find('#dice-layer'), panel);
+  [layer, stage] = await Promise.all([
+    diceLayer(find('#dice-layer'), panel),
+    createScene(find('main canvas'), find('#markers'), handle),
+  ]);
   slots = placement(panel, layer, () => state?.pending, handle);
   window.addEventListener('resize', layout);
-  stage = await createScene(find('main canvas'), find('#markers'), handle);
   notice.textContent = '';
   state = resume();
   if (new URLSearchParams(location.search).has('setup')) {

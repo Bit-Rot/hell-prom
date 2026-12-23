@@ -2,7 +2,7 @@ import { icon } from '../isometric/sprites.mjs';
 import { gameData } from '../game-data.mjs';
 import { names, cast, checkOptions, owned, hudDice, pool, character, die, socketOf } from './dice.mjs';
 import { mundane, globalFields, actFields, rules, emptyCount } from './floor.mjs';
-import { marks } from './atlas.mjs';
+import { maskPosition } from './atlas.mjs';
 import {
   cards,
   canRestore,
@@ -33,17 +33,8 @@ export function definitions(r) {
 }
 const slot = (d, area) =>
   `<span class="anchor" data-die="${esc(d.id)}" data-slot="${area}/${esc(d.id)}"></span>`;
-const symbols = {
-  gold: '<ellipse cx="9" cy="6" rx="7" ry="3"/><path d="M2 6v4c0 1.8 3 3 7 3m7-7v3M2 10v4c0 1.8 2.5 3 6 3"/><circle cx="15.5" cy="15.5" r="6.5" fill="#44263b"/><path d="m15.5 13 1.5 2.5-1.5 2.5-1.5-2.5Z"/>',
-  luck: '<path d="M3 10a9 9 0 0 1 15-5l2 2m0-5v5h-5"/><rect x="4" y="9" width="13" height="13" rx="2.5" transform="rotate(-12 10 15)"/><path stroke-width="2.4" d="M7 13.3h.1m3.4 2.2h.1m3.4 2.2h.1"/>',
-  Reagent: '<path d="M8 3h8m-6 0v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M7 14h10"/>',
-  Greenery: '<path d="M4 20 15 9M6 18C2 7 14 5 21 3c-1 9-4 18-15 15Z"/>',
-  Indulgence: '<path d="M6 4h12v4q0 8-6 8T6 8zM12 16v5m-4 0h8M6 9h12"/>',
-};
 function counter(id, label, value) {
-  const glyph = symbols[id]
-    ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${symbols[id]}</svg>`
-    : icon(id);
+  const glyph = '<i class="hud-icon" aria-hidden="true"></i>';
   return `<span role="img" class="${id}" title="${label}" aria-label="${label} ${value}">${glyph}${value}</span>`;
 }
 export function hud(r, checking) {
@@ -179,10 +170,7 @@ function deckCard(name, status) {
 }
 function socket(p, face, key) {
   const id = p.slots[key];
-  const symbol =
-    face === 'Arcane'
-      ? icon('relic')
-      : `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${marks[face]}"/></svg>`;
+  const symbol = `<i class="face-mark" aria-hidden="true" style="mask-position:${maskPosition(face)}"></i>`;
   const content = id ? slot({ id }, 'socket/' + key) : symbol;
   const label = id
     ? 'Return ' + esc(p.dice.find((d) => d.id === id).label) + ' to the tray'

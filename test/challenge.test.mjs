@@ -130,7 +130,12 @@ test('vendor purchases are final, distinct and capped; characters can be deselec
   assert.equal(names.length, 10);
   assert.equal(utility.length, 15);
   assert.equal(mundane.length, 10);
-  for (const face of mundane) assert.equal(act(r, 'buy', face).utility[0].label, face);
+  for (const face of mundane) {
+    const [purchased] = act(r, 'buy', face).utility;
+    assert.equal(purchased.label, face);
+    assert.deepEqual(purchased.faces.filter(Boolean), [face, face, face]);
+    assert.equal(purchased.faces.filter((value) => value === null).length, 3);
+  }
   for (const face of arcane) assert.throws(() => act(r, 'buy', face));
   assert.equal(r.supplies, 2);
   r = act(r, 'buy', 'Hammer');
@@ -149,6 +154,7 @@ test('vendor purchases are final, distinct and capped; characters can be deselec
   assert.equal(new Set(r.utility.map((d) => d.id)).size, 2);
   assert.deepEqual(owned(r), r.utility);
   const run = act(r, 'start');
+  assert.equal(run.luck, 3);
   assert.equal(run.party.length, 3);
   assert.deepEqual(
     run.utility.map((d) => d.label),
@@ -464,7 +470,7 @@ test('version one save retains legacy coordinates, frozen results and arcane fac
     delete room.offsets;
   });
   const restored = resumeSave(structuredClone(r));
-  assert.equal(restored.version, 5);
+  assert.equal(restored.version, 6);
   assert.ok(validLayout(restored.rooms));
   assert.deepEqual(
     restored.rooms.map((d) => [d.x, d.y]),
@@ -505,7 +511,7 @@ test('socketed dice survive rerolls independently of freezing, move once and spe
   r.pending.dice[4].value = null;
   const before = structuredClone(r.pending.dice);
   r = act(resumeSave(structuredClone(r)), 'reroll');
-  assert.equal(r.luck, 5);
+  assert.equal(r.luck, 2);
   assert.deepEqual(r.pending.dice[3], before[3]);
   assert.notDeepEqual(r.pending.dice[5], before[5]);
   r = act(r, 'slot', '1/0/utility-0');
@@ -631,6 +637,7 @@ test('shop purchases enforce funds, stock, capacity, and unique utility IDs afte
   r = act(act(r, 'buy', 'Fire'), 'buy', 'Fire');
   assert.equal(r.supplies, supplies);
   assert.equal(r.gold, 200 - cost - 30);
+  assert.deepEqual(r.utility[2].faces.filter(Boolean), ['Fire', 'Fire', 'Fire']);
   assert.deepEqual(
     r.utility.map((d) => d.id),
     ['utility-1', 'utility-2', 'utility-3'],
@@ -663,4 +670,27 @@ test('version four saves convert unclaimed treasures, in-progress fights and sho
   assert.equal(store.pending.offers.length, 4);
   r.pending = { type: 'fight', kind: 'combat', damage: 4 };
   assert.ok(act(resumeSave(r), 'fight').gold >= 12);
+});
+
+test('older saves gain three symbol faces without changing an active roll or remaining Luck', () => {
+  let r = start({ loadout: ['Hammer', 'Hammer'], luck: 6 });
+  r.rooms[0].crate = { faces: ['Hammer', 'Hammer'], rewards: ['Reagent', 'Indulgence'] };
+  r = act(act(r, 'crate'), 'roll');
+  r = act(r, 'slot', '1/0/utility-0');
+  r.version = 5;
+  r.luck = 4;
+  for (const d of r.utility) d.faces = [d.label, null, null, null, null, null];
+  Object.assign(r.pending.dice[4], { face: 2, value: null });
+  const saved = resumeSave(structuredClone(r));
+  assert.equal(saved.settings.luck, 3);
+  assert.equal(saved.luck, 4);
+  assert.deepEqual(saved.pending.slots, r.pending.slots);
+  assert.equal(saved.pending.dice[4].value, null);
+  assert.equal(saved.utility[1].faces[saved.pending.dice[4].face], null);
+  assert.equal(saved.utility[1].faces.filter(Boolean).length, 3);
+  assert.equal(act(saved, 'accept', 1).resources.Reagent, 1);
+  const custom = lobby({ luck: 8 });
+  custom.version = 5;
+  assert.equal(resumeSave(custom).settings.luck, 8);
+  assert.equal(resumeSave(lobby({ luck: 6 })).settings.luck, 6);
 });

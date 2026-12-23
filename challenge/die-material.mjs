@@ -87,9 +87,9 @@ export function faceRotation(die, result) {
   ][order(die).indexOf(index)];
   return new T.Quaternion().setFromEuler(new T.Euler(x, y, 0));
 }
-export function dieFactory() {
+export async function dieFactory() {
   const geometry = roundedBox(),
-    markings = atlas(),
+    markings = await atlas(),
     materials = new Map();
   const plane = new T.PlaneGeometry(1.55, 0.49);
   const shade = new T.ShaderMaterial({

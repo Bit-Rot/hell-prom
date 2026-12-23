@@ -57,7 +57,7 @@ function shatter(item, a, t) {
 
 // Slots are ephemeral DOM anchors. Only the layer owns meshes and motion.
 // One camera unit is one CSS pixel. Vector z stores scale during interpolation.
-export function diceLayer(canvas, panel) {
+export async function diceLayer(canvas, panel) {
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.autoClear = false;
   renderer.setClearColor(0, 0);
@@ -65,7 +65,7 @@ export function diceLayer(canvas, panel) {
   camera.position.z = 1000;
   const foreground = new T.Scene(),
     previews = new T.Scene();
-  const create = dieFactory(),
+  const create = await dieFactory(),
     live = new Map(),
     clouds = new Map(),
     slots = new Map();

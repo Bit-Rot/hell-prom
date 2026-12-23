@@ -8,7 +8,7 @@ export const defaults = {
   seed: 'first-bell',
   hp: 48,
   sanity: 4,
-  luck: 6,
+  luck: 3,
   freeze: 0,
   rooms: 15,
   combat: 5,

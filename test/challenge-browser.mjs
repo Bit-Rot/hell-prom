@@ -47,6 +47,9 @@ try {
       for (const name of ['Holleigh', 'Hunter', 'Caleb']) await click('select', name);
       if ((await saved()).utility.length) await capture('roster');
       await click('start');
+      assert.equal((await saved()).luck, 3);
+      assert.equal(await page.locator('output').textContent(), '');
+      assert.equal(await page.locator('.stats .hud-icon').count(), 2);
       assert.equal(await page.locator('footer [data-die=character-Hunter]').getAttribute('data-mesh'), mesh);
       assert.equal(await page.locator('footer .character').count(), 3);
     };
@@ -79,6 +82,10 @@ try {
     assert.match(await page.locator('.supplies').innerText(), /2/);
     assert.equal(await page.locator('.price').filter({ hasText: '1 supply' }).count(), 10);
     await activate(page, page.getByRole('button', { name: 'About Utility Dice' }));
+    assert.equal(
+      await page.locator('#utility-help p').textContent(),
+      'Utility dice are one-time-use dice that help you overcome challenges on your journey.  Be sure to take a variety with you!',
+    );
     await capture('help');
     await activate(page, page.getByRole('button', { name: 'Got it' }));
     for (const value of ['Fire', 'Heal']) await click('buy', value);
@@ -143,7 +150,7 @@ try {
     await target.locator('.anchor').waitFor();
     assert.deepEqual(await saved(), rolled);
     await click('reroll');
-    assert.equal((await saved()).luck, 5);
+    assert.equal((await saved()).luck, 2);
     assert.deepEqual((await saved()).pending.dice[3], rolled.pending.dice[3]);
     await activate(page, target);
     assert.deepEqual((await saved()).pending.slots, {});
@@ -320,6 +327,23 @@ async function motionChecks() {
   await page.goto(base + 'isometric-challenge.html');
   const vendor = page.locator('.vendor');
   await vendor.waitFor();
+  // Measure actual alpha coverage in the texture supplied to the shader.
+  const tiles = await page.evaluate(async () => {
+    const { atlas } = await import('./challenge/atlas.mjs');
+    const texture = await atlas();
+    const ctx = texture.image.getContext('2d');
+    const ink = Array.from({ length: 30 }, (_, index) => {
+      const pixels = ctx.getImageData((index % 8) * 128, Math.floor(index / 8) * 128, 128, 128).data;
+      let area = 0;
+      for (let i = 3; i < pixels.length; i += 4) area += pixels[i] / 255;
+      return area;
+    });
+    texture.dispose();
+    return ink;
+  });
+  assert.deepEqual(tiles.slice(0, 2), [0, 0]);
+  for (let value = 1; value <= 6; value++) assert.ok(Math.abs(tiles[value + 1] / value - tiles[2]) < 1);
+  assert.ok(tiles.slice(8).every((area) => area > 500));
   const x = () => vendor.evaluate((el) => parseFloat(el.style.left));
   await page.waitForFunction(() => document.querySelector('.vendor')?.style.left);
   const start = await x();

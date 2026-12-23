@@ -1,4 +1,4 @@
-import { arcane, random } from './floor.mjs';
+import { arcane, mundane, random } from './floor.mjs';
 
 export const cast = {
   Holleigh: ['Strength', 'bo', 'Save me a seat when you get back.'],
@@ -22,7 +22,9 @@ export function die(family, label, id) {
       ? [...tierOne]
       : family === 'character'
         ? [cast[label][0], cast[label][0], null, null, null, null]
-        : [label, null, null, null, null, null];
+        : mundane.includes(label)
+          ? [label, null, label, null, null, label]
+          : [label, null, null, null, null, null];
   return { id, family, label, faces };
 }
 export const character = (name) => die('character', name, 'character-' + name);
