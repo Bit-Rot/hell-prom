@@ -1227,6 +1227,11 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   align-items: stretch;
   justify-content: safe center;
 }
+@media (orientation: landscape), (min-width: 680px) {
+  .fight .choices {
+    max-width: 40vw;
+  }
+}
 .choices {
   width: var(--width);
   max-height: 100%;
@@ -1247,6 +1252,7 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   padding: 0;
 }
 .opponent p {
+  text-wrap: balance;
   margin: 0;
   color: inherit;
   font-size: 0.8em;

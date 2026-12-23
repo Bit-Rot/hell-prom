@@ -42,8 +42,10 @@ try {
     });
     page.setDefaultTimeout(10000);
     page.on('pageerror', (e) => errors.push(e.message));
+    const sprites = new Set();
     page.on('response', (r) => {
       if (r.status() >= 400 && r.url().startsWith(base)) errors.push(r.url());
+      if (r.ok() && r.url().endsWith('.webp')) sprites.add(r.url());
     });
     page.on('dialog', (d) => d.accept());
     const capture = async (name) => {
@@ -351,8 +353,11 @@ try {
     for (const route of ['eennn', 'nnwwn', 'nwwnn']) {
       for (const dir of route) await click('enter', dir);
       assert.equal((await saved()).pending.kind, 'boss');
+      if (route === 'eennn') await capture('boss');
       await click('fight');
     }
+    for (const id of ['mannequin', 'blinkfang', 'bell-ringer'])
+      assert.ok(sprites.has(base + 'assets/challenge/' + id + '.webp'), id);
     assert.equal((await saved()).status, 'won');
     assert.equal(await page.locator('dialog h2').innerText(), 'Run complete');
     await click('lobby');

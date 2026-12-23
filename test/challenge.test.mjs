@@ -1033,6 +1033,23 @@ test('camera-relative placement keeps the player left and the subject right on r
   }
 });
 
+test('combat keeps the belfry below the HUD and stacked choices', () => {
+  for (const [w, h] of [
+    [320, 568],
+    [620, 700],
+    [568, 320],
+    [844, 390],
+    [1280, 800],
+    [1920, 1080],
+  ]) {
+    const { baseline, maxHeight, scale } = composition(w, h, true);
+    const span = 2 * Math.tan((17 * Math.PI) / 180) * framing(1, w / h, 1).dist;
+    const top = (baseline - maxHeight / span) * h;
+    assert.ok(top >= (w < 680 && h >= w ? 0.44 * h : Math.min(64, h * 0.2)));
+    assert.ok(2.15 * scale < maxHeight);
+  }
+});
+
 test('room starts 15% into the camera and dice launch with the choices on a 50% longer timeline', () => {
   const starts = timing(transition);
   assert.equal(starts.room, transition.cameraMs * 0.15);

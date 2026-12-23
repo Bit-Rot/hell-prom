@@ -117,15 +117,21 @@ export function scenery(models, subject, markers, p = defaults) {
 
 // Place both ground pivots on the plane through the look target, using
 // fractions of the visible frustum. Resizing never changes the game position.
-export function composition(w, h) {
+export function composition(w, h, combat = false) {
   const portrait = w < 680 && h >= w;
   const span = 2 * Math.tan((17 * Math.PI) / 180) * framing(1, w / h, 1).dist;
   const width = (span * w) / h;
+  // In combat, leave the belfry below the HUD or the stacked dialogue.
+  const baseline = combat ? (portrait ? 0.76 : 0.7) : portrait ? 0.705 : 0.64;
+  const top = portrait ? 0.45 : Math.min(0.21, 96 / h);
+  const maxHeight = combat ? (baseline - top) * span : Infinity;
   const scale = Math.min(span / 6.4, width / (portrait ? 5.7 : 9.2));
   return {
-    baseline: portrait ? 0.705 : 0.64,
+    baseline,
+    maxHeight,
     offset: width * (portrait ? 0.275 : 0.337),
-    scale,
+    // Keep the 2.15-unit player within 80% of the available height.
+    scale: Math.min(scale, maxHeight / 2.7),
     maxWidth: width * (portrait ? 0.37 : 0.245),
   };
 }

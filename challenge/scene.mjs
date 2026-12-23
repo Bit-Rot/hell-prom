@@ -18,7 +18,7 @@ const toward = vec(1, 1).normalize(),
 const radial = Math.PI / 180;
 const dummyHeight = 2.55,
   dummyWidth = dummyHeight * (497 / 600);
-const mannequin = 'isometric/riso/manikin';
+const mannequin = 'challenge/mannequin';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Reuse the Still Ward's projected linen, frame, rails and contact shadow.
 const bed = {
@@ -321,11 +321,7 @@ export async function createScene(canvas, overlay, handle, world) {
     const spawned = !subject;
     if (spawned) {
       const h = p.type === 'fight' ? (p.kind === 'boss' ? 3.9 : 2.85) : source === 'forge' ? 2.08 : 1.48;
-      subject = actor(
-        p.type === 'fight' ? p.foe : 'challenge/' + source,
-        model.position.clone().addScaledVector(right, 0.96),
-        h,
-      );
+      subject = actor('challenge/' + source, model.position.clone().addScaledVector(right, 0.96), h);
     } else if (fresh && features[source]) hero.position.copy(approach(model, source));
     // The boss door belongs to the shell except when it is the subject.
     const shell = subject.parent.name === 'shell' ? subject.parent : null;
@@ -339,6 +335,7 @@ export async function createScene(canvas, overlay, handle, world) {
       source,
       subject,
       spawned,
+      combat: p.type === 'fight',
       playerStart: hero.position.clone(),
       objectStart: subject.position.clone(),
       scatter: scenery(models, subject, markers, tuning),
@@ -421,7 +418,11 @@ export async function createScene(canvas, overlay, handle, world) {
       : { dummy: dummyWidth, rest: 3.95, treasure: 2.1, hallucination: 2.15, silverPile: 1.58, boss: 6.7 }[
           source
         ];
-    const size = Math.min(scale * ({ boss: 0.39, silverPile: 1.25 }[source] ?? 1), maxWidth / width);
+    const size = Math.min(
+      scale * ({ boss: 0.39, silverPile: 1.25 }[source] ?? 1),
+      maxWidth / width,
+      layout.maxHeight / subject.scale.y,
+    );
     hero.scale.multiplyScalar(1 + (scale - 1) * mix);
     if (spawned) subject.scale.multiplyScalar(1 + (size - 1) * mix);
     else subject.scale.setScalar(1 + (size - 1) * mix);
@@ -571,7 +572,7 @@ export async function createScene(canvas, overlay, handle, world) {
     if (lens.tick(now)) invalidate();
     if (shot?.duration) animateFrame(now);
     const mix = shot ? ease(shot.tuning.cameraEase, shot.progress) : 0;
-    const layout = shot && composition(w, h);
+    const layout = shot && composition(w, h, shot.combat);
     camera.aspect = w / h;
     const { dist, pitch, height } = framing(lens.value + (1 - lens.value) * mix, camera.aspect, 1);
     const look = target.clone().setY(height * (1 - mix));
