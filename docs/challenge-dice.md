@@ -26,7 +26,7 @@ Select **Test dummy** in the Act I entrance to try the transition as often as yo
 
 Compare the nine [room feature button designs](../challenge-options.html) at different sizes. Select designs and use **Copy picks** to share their IDs. Room features use **C1 Witchfire**. Its nine-slice frame preserves the corner flames when a button grows.
 
-The separate [dialogue box lab](../challenge-dialogue.html) compares the original striped CSS with a WebGL 2 signed distance field. Try **Wide** or **Tall** and toggle **Gradient correction** to inspect the rim. **Copy link** saves the dimensions, shape, color, sample text and display settings in the URL.
+The separate [dialogue box lab](../challenge-dialogue.html) compares two WebGL 2 shaders with the original striped CSS. Option 1 measures distance directly to the polygon and varies the stroke at each vertex. Set **Option 1 variation** to 0% and turn off **Fixed notches** to isolate the difference between the polygon and Option 2’s corrected distance texture. **Copy link** includes the size, design, text and shader settings.
 
 ## Reading a check
 

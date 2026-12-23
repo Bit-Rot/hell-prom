@@ -17,30 +17,45 @@ try {
   await page.goto(prefix + 'challenge-dialogue.html', { waitUntil: 'networkidle' });
   // Read both mint edges down a nearly horizontal section of Cut 1.
   // Request a redraw and sample the framebuffer before the browser composites it.
-  const measure = () =>
-    page.evaluate(() => {
-      const canvas = document.querySelector('canvas'),
-        gl = canvas.getContext('webgl2');
-      document.querySelector('#width').dispatchEvent(new Event('input'));
-      const buffer = new Uint8Array(4 * canvas.height);
-      gl.readPixels(Math.round(canvas.width * 0.36), 0, 1, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, buffer);
-      let mint = 0;
-      for (let i = 1; i < buffer.length; i += 4) if (buffer[i] > 140) mint++;
-      return mint / 2 / (canvas.width / canvas.clientWidth);
-    });
-  const getSize = () => page.locator('canvas').evaluate((c) => [c.clientWidth, c.clientHeight]);
+  const measure = (id = 'prototype', x = 0.36, topOnly = false) =>
+    page.evaluate(
+      ({ id, x, topOnly }) => {
+        const canvas = document.querySelector('#' + id + ' canvas'),
+          gl = canvas.getContext('webgl2');
+        document.querySelector('#width').dispatchEvent(new Event('input'));
+        const buffer = new Uint8Array(4 * canvas.height);
+        gl.readPixels(Math.round(canvas.width * x), 0, 1, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, buffer);
+        let mint = 0;
+        for (let i = topOnly ? 4 * Math.floor(canvas.height / 2) + 1 : 1; i < buffer.length; i += 4)
+          if (buffer[i] > 140) mint++;
+        return mint / (topOnly ? 1 : 2) / (canvas.width / canvas.clientWidth);
+      },
+      { id, x, topOnly },
+    );
+  const getSize = () => page.locator('#polygon canvas').evaluate((c) => [c.clientWidth, c.clientHeight]);
   const transform = () => page.locator('#prototype').evaluate((p) => getComputedStyle(p).transform);
   assert.match(await page.locator('#technique').textContent(), /Option 2/);
+  assert.match(await page.locator('#polygon-title').textContent(), /Option 1/);
+  const thin = await measure('polygon', 0.3, true);
+  const thick = await measure('polygon', 0.69, true);
+  console.log('Polygon at 75% variation', { thin, thick });
+  assert.ok(thick - thin >= 2);
+  await page.getByLabel('Option 1 variation in percent').fill('0');
   for (const name of ['Compact', 'Wide', 'Tall']) {
     await page.getByText(name, { exact: true }).click();
+    const polygon = await measure('polygon');
+    assert.ok(Math.abs(polygon - 5) < 0.7);
     const corrected = await measure();
     assert.ok(Math.abs(corrected - 5) < 0.7);
     await page.uncheck('#correct');
     const uncorrected = await measure();
-    console.log(name, 'border px', { corrected, uncorrected });
+    console.log(name, 'border px', { polygon, corrected, uncorrected });
     assert.ok(Math.abs(uncorrected - 5) > 0.5);
     await page.check('#correct');
   }
+  const fixed = await page.locator('#polygon canvas').screenshot();
+  await page.uncheck('#fixed');
+  assert.ok(!fixed.equals(await page.locator('#polygon canvas').screenshot()));
   await page.selectOption('#shape', '1');
   await page.getByLabel('Width in pixels').fill('1080');
   await page.getByLabel('Height in pixels').fill('60');
@@ -65,6 +80,9 @@ try {
   await page.goto(url, { waitUntil: 'networkidle' });
   assert.equal(await page.locator('#prototype .caption').textContent(), 'A & B');
   assert.equal(await page.inputValue('#shape'), '2');
+  assert.equal(await page.inputValue('#variation'), '0');
+  assert.equal(await page.isChecked('#fixed'), false);
+  assert.equal(await page.locator('#polygon .caption').textContent(), 'A & B');
   assert.equal(await page.inputValue('#border'), '8');
   assert.equal(await page.inputValue('#rim'), '#e64166');
   assert.deepEqual(await getSize(), [1080, 61]);
@@ -72,6 +90,8 @@ try {
   assert.equal(await page.locator('#prototype .caption').textContent(), '');
   await page.click('#reset');
   assert.deepEqual(await getSize(), [480, 116]);
+  assert.equal(await page.inputValue('#variation'), '75');
+  assert.ok(await page.isChecked('#fixed'));
   assert.ok(await page.locator('#reference').isVisible());
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(prefix + 'challenge-dialogue.html', { waitUntil: 'networkidle' });

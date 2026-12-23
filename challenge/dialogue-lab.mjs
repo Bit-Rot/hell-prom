@@ -1,27 +1,51 @@
-import { createRenderer } from './dialogue-shape.mjs';
+import { createRenderer } from './dialogue-shape.mjs?v=2';
 
 const byId = (id) => document.getElementById(id);
 const stage = document.querySelector('.stage');
 const preview = byId('prototype');
-const canvas = preview.querySelector('canvas');
-let draw;
-canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
-canvas.addEventListener('webglcontextrestored', () => {
-  draw = null;
-  paint();
+const polygon = byId('polygon');
+const renderers = [polygon, preview].map((box) => {
+  const canvas = box.querySelector('canvas');
+  const title = box.previousElementSibling;
+  let draw;
+  canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
+  canvas.addEventListener('webglcontextrestored', () => {
+    draw = null;
+    paint();
+  });
+  return (css, w, h, rim, border, options) => {
+    box.style.transform = css.transform;
+    box.style.filter = css.filter;
+    try {
+      draw ??= createRenderer(canvas, box === polygon);
+      draw(css.getPropertyValue('--cut'), w, h, rim, border, options);
+    } catch (error) {
+      title.textContent = error.message;
+    }
+  };
 });
 window.addEventListener('resize', paint);
 const original = [...document.querySelectorAll('.choices .box')];
-const boxes = [preview, ...original];
+const boxes = [polygon, preview, ...original];
 const samples = boxes.map((box) => {
   const caption = document.createElement('span');
   caption.className = 'caption';
   box.append(caption);
   return caption;
 });
-const fields = ['width', 'height', 'shape', 'rim', 'sample', 'content', 'compare', 'border', 'correct'].map(
-  byId,
-);
+const fields = [
+  'width',
+  'height',
+  'shape',
+  'rim',
+  'sample',
+  'content',
+  'compare',
+  'border',
+  'correct',
+  'fixed',
+  'variation',
+].map(byId);
 const presets = document.querySelectorAll('[data-size]');
 const status = document.querySelector('[role=status]');
 const dimensions = document.querySelectorAll('.dimension');
@@ -64,19 +88,16 @@ function paint() {
   }
   for (const caption of samples) caption.textContent = byId('content').checked ? byId('sample').value : '';
   const css = getComputedStyle(reference);
-  const cut = css.getPropertyValue('--cut');
-  preview.style.transform = css.transform;
-  preview.style.filter = css.filter;
-  byId('reference').hidden = !byId('compare').checked;
-  const correct = byId('correct').checked;
-  byId('technique').textContent = correct ? 'Option 2 · Corrected SDF' : 'Uncorrected SDF';
+  const options = {
+    correct: byId('correct').checked,
+    fixed: byId('fixed').checked,
+    variation: byId('variation').valueAsNumber / 100,
+  };
+  byId('technique').textContent = options.correct ? 'Option 2 · Corrected SDF' : 'Option 2 · Uncorrected SDF';
+  byId('polygon-title').textContent = 'Option 1 · Polygon';
   status.textContent = '';
-  try {
-    draw ??= createRenderer(canvas);
-    draw(cut, w, h, rim, byId('border').valueAsNumber, correct);
-  } catch (error) {
-    byId('technique').textContent = error.message;
-  }
+  for (const draw of renderers) draw(css, w, h, rim, byId('border').valueAsNumber, options);
+  byId('reference').hidden = !byId('compare').checked;
 }
 for (const el of fields) el.addEventListener('input', paint);
 for (const group of dimensions) {
