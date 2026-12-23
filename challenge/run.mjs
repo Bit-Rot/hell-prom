@@ -214,6 +214,11 @@ export function resumeSave(r) {
     r.version = saveVersion;
   }
   if (r.act === 0 && r.rooms) r.rooms[0].dummy = true;
+  // Older saves may have a second loaned die in the disabled practice slot.
+  if (r.pending?.source === 'dummy') {
+    r.pending.dice = r.pending.dice.filter((d) => d.id !== 'practice-demonic');
+    delete r.pending.slots['1/0'];
+  }
   return r;
 }
 function beginAct(r, act) {

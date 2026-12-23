@@ -7,7 +7,6 @@ import { props } from '../isometric/prop-data.mjs';
 import { ward } from '../isometric/ward.mjs';
 import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
 import { arc, composition, dialogueScale, entrance, scenery, smooth, squash } from './framing.mjs';
-import { practiceTarget } from './practice-target.mjs';
 import { tuning, ease, timing } from './tuning.mjs';
 import { directions } from './floor.mjs';
 import { names, cast, inWorld } from './dice.mjs';
@@ -17,6 +16,8 @@ const vec = (x = 0, z = 0, y = 0) => new T.Vector3(x, y, z);
 const toward = vec(1, 1).normalize(),
   right = vec(1, -1).normalize();
 const radial = Math.PI / 180;
+const dummyHeight = 2.55,
+  dummyWidth = dummyHeight * (497 / 600);
 const mannequin = 'isometric/riso/manikin';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Reuse the Still Ward's projected linen, frame, rails and contact shadow.
@@ -160,11 +161,15 @@ export async function createScene(canvas, overlay, handle, world) {
     });
     if (lost) model.userData.treasure = model.userData.lost;
     if (dummy) {
-      const mesh = practiceTarget();
+      const target = sprite('challenge/practice-dummy', dummyHeight, invalidate, true);
+      target.scale.set(dummyWidth, dummyHeight, 1);
+      target.position.y = 0.05;
+      const mesh = new T.Group();
+      mesh.add(shadow(0.57), target);
       mesh.name = features.dummy;
       mesh.position.set(-2.05, 0, 0.15);
       model.add(mesh);
-      model.userData.dummy = mesh.position.clone().setY(2.55);
+      model.userData.dummy = mesh.position.clone().setY(target.position.y);
     }
     if (pile) {
       const coins = sprite('challenge/silver-pile', 1.08, invalidate, true);
@@ -408,7 +413,9 @@ export async function createScene(canvas, overlay, handle, world) {
     arc(subject.position, objectStart, object, toward, -shot.tuning.objectArc * scale, mix);
     const width = spawned
       ? subject.scale.x
-      : { dummy: 2.25, rest: 3.95, treasure: 2.1, hallucination: 2.15, silverPile: 1.58, boss: 6.7 }[source];
+      : { dummy: dummyWidth, rest: 3.95, treasure: 2.1, hallucination: 2.15, silverPile: 1.58, boss: 6.7 }[
+          source
+        ];
     const size = Math.min(scale * ({ boss: 0.39, silverPile: 1.25 }[source] ?? 1), maxWidth / width);
     hero.scale.multiplyScalar(1 + (scale - 1) * mix);
     if (spawned) subject.scale.multiplyScalar(1 + (size - 1) * mix);
@@ -585,7 +592,10 @@ export async function createScene(canvas, overlay, handle, world) {
       disc.material.opacity = 0.34 + 0.38 * mix;
     }
     for (const { node, pos, outward } of markers) {
-      const ndc = pos.clone().project(camera);
+      // A billboard's top follows camera up as the lens pitches.
+      const ndc = pos.clone();
+      if (node.dataset.op === 'dummy') ndc.add(vec(0, 0, dummyHeight).applyQuaternion(camera.quaternion));
+      ndc.project(camera);
       node.style.left = ((ndc.x + 1) * w) / 2 + 'px';
       node.style.top = ((1 - ndc.y) * h) / 2 + 'px';
       node.hidden = ndc.z > 1 || ndc.z < 0;

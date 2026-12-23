@@ -37,11 +37,8 @@ export function owned(r) {
   if (r.status === 'lobby') return r.utility;
   return r.status === 'playing' ? [...r.utility, ...r.party.map(character), ...r.sanity] : [];
 }
-// Practice uses two guaranteed faces, independent of loadout and run RNG.
-export const practiceDice = [
-  die('character', 'Wendy', 'practice-dexterity'),
-  die('utility', 'Demonic', 'practice-demonic'),
-];
+// The dummy demonstrates a guaranteed match and an impossible Demonic slot.
+export const practiceDice = [die('character', 'Wendy', 'practice-dexterity')];
 export function pool(run) {
   if (run.pending.source === 'dummy') return practiceDice;
   if (run.pending.target != null) return run.sanity;
@@ -102,7 +99,7 @@ export function place(p, id, socket) {
   const previous = socketOf(p, id);
   if (previous) delete p.slots[previous];
   if (socket) {
-    if (singleRoll(p) && p.source !== 'dummy') p.slots = {};
+    if (singleRoll(p)) p.slots = {};
     p.slots[socket] = id;
   }
 }

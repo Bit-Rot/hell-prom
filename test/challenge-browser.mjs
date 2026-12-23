@@ -716,15 +716,18 @@ async function tuningChecks() {
       if (w.hasAttribute('data-rolling')) window.delay = performance.now() - window.t0;
     }).observe(w, { attributes: true, attributeFilter: ['data-framing', 'data-rolling'] });
   });
-  for (const id of [0, 1, 2]) {
+  for (const id of [0, 2]) {
     await dummy.click();
     const rolling = page.locator('#encounter[data-rolling]');
     await rolling.waitFor();
     if (!id) assert.ok(await page.evaluate(() => window.delay >= 1350));
     await rolling.waitFor({ state: 'detached' });
-    assert.equal(await page.locator('#encounter .finish:enabled').count(), 3);
-    assert.equal(await page.locator('.socket[data-roll]').count(), 2);
-    if (id < 2) await snap(id === 0 ? 'dummy' : 'dummy-mobile');
+    assert.equal(await page.locator('#encounter .finish:enabled').count(), 2);
+    assert.equal(await page.locator('.socket[data-roll]').count(), 1);
+    const blocked = page.locator('.outcome.impossible');
+    assert.ok(await blocked.locator('.socket[data-need="Demonic"]:disabled').isVisible());
+    assert.ok(await blocked.locator('.finish[data-value="1"]:disabled').isVisible());
+    await snap(id === 0 ? 'dummy' : 'dummy-mobile');
     await page.locator('.finish[data-value="' + id + '"]').click();
     await dummy.waitFor();
     assert.deepEqual(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), storage), fixture);

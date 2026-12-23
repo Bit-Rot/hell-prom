@@ -1077,7 +1077,7 @@ test('dialogue launches quickly, overshoots once and settles at full size', () =
   assert.equal(dialogueScale(1), 1);
 });
 
-test('practice offers independent matching slots and a fallback without changing the run', () => {
+test('practice guarantees Dexterity, blocks Demonic and leaves the run unchanged', () => {
   const r = start({ autoSlot: false });
   assert.ok(r.rooms[0].dummy);
   assert.equal(r.rooms.filter((room) => room.dummy).length, 1);
@@ -1091,14 +1091,24 @@ test('practice offers independent matching slots and a fallback without changing
     [['Dexterity'], ['Demonic'], []],
   );
   assert.throws(() => act(check, 'accept', 0));
-  assert.throws(() => act(check, 'slot', '0/0/practice-demonic'));
+  assert.deepEqual(
+    check.pending.dice.map((d) => d.value),
+    ['Dexterity'],
+  );
+  assert.equal(report(check).outcomes[1].blocked, 'Missing required faces');
+  assert.throws(() => act(check, 'slot', '1/0/practice-dexterity'));
+  assert.throws(() => act(check, 'accept', 1));
   assert.throws(() => act(check, 'reroll'));
   assert.deepEqual(act(check, 'accept', 2), r);
-  const placed = act(act(check, 'slot', '0/0/practice-dexterity'), 'slot', '1/0/practice-demonic');
+  const placed = act(check, 'slot', '0/0/practice-dexterity');
   assert.deepEqual(act(placed, 'accept', 0), r);
-  assert.deepEqual(act(placed, 'accept', 1), r);
-  const auto = act(start(), 'dummy');
+  const auto = act(start({ loadout: ['Demonic'] }), 'dummy');
   assert.deepEqual(auto.pending.slots, placed.pending.slots);
+  assert.throws(() => act(auto, 'accept', 1));
+  const legacy = structuredClone(auto);
+  legacy.pending.dice.push({ id: 'practice-demonic', label: 'Demonic', value: 'Demonic', face: 0 });
+  legacy.pending.slots['1/0'] = 'practice-demonic';
+  assert.deepEqual(resumeSave(legacy), auto);
   const next = act(act(r, 'enter', 'e'), 'fight');
   assert.equal(act(next, 'dummy', 0).current, 0);
 });

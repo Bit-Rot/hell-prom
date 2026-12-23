@@ -167,8 +167,8 @@ export async function diceLayer(canvas, panel, world) {
       if (!preview) {
         pos.z = 0;
         if (toss && die.id.startsWith('practice-')) {
-          // Loaned dice enter from below the HUD without replacing owned dice.
-          pos.set(die.family === 'character' ? 50 : 112, -innerHeight - 42, 44);
+          // The practice die enters from below the HUD without replacing owned dice.
+          pos.set(50, -innerHeight - 42, 44);
         } else animate(item, 'appear', 340);
       }
     } else if (item.slot !== name) {

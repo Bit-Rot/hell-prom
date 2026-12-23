@@ -22,7 +22,7 @@ Press **T** to open or dismiss **Tuning**. Expand **Environment Transition** and
 
 **Copy changes** puts only modified settings on the clipboard, with each default followed by the current value. **Reset defaults** clears the animation overrides without resetting the run.
 
-Select **Test dummy** in the Act I entrance to try the transition as often as you like. The dummy lends you two dice that always land on Dexterity and Demonic. Use **Dodge the swing**, **Hex the dummy** or **Finish practice** to return. Practice leaves resources, the seeded roll sequence and run statistics alone. Turn off auto-slotting to practice placing the dice yourself.
+Select **Test dummy** in the Act I entrance to try the transition as often as you like. The dummy lends one die that always lands on Dexterity. **Hex the dummy** stays disabled to demonstrate a missing Demonic face. Use **Dodge the swing** or **Finish practice** to return. Practice leaves resources, the seeded roll sequence and run statistics alone. Turn off auto-slotting to practice placing the die yourself.
 
 ## Reading a check
 
@@ -38,7 +38,7 @@ Drag a die onto a matching symbol, or select the die and then the slot by tap, c
 
 Muted purple outcomes are impossible with your current dice, roll or remaining Luck. The reason appears under the outcome both in the preview and after rolling. **Reroll** is disabled when rolling the loose dice cannot unlock another reward or pass a Sanity check. Check for matching faces you can move from another slot.
 
-Choose a mint bubble to accept its outcome. Fill either slot in a pair marked **OR**. For other symbol checks, fill every slot in the bubble. You keep every Utility Die, including those in the chosen outcome. Symbol checks always offer a fallback. A lost Sanity die rises, shakes for half a second and bursts into dust. Reduced motion skips this effect. Reloading preserves the roll and placements. Once a Mystery check starts, you must resolve it to move on.
+Choose a bubble with a mint edge to accept its outcome. Fill either slot in a pair marked **OR**. For other symbol checks, fill every slot in the bubble. You keep every Utility Die, including those in the chosen outcome. Symbol checks always offer a fallback. A lost Sanity die rises, shakes for half a second and bursts into dust. Reduced motion skips this effect. Reloading preserves the roll and placements. Once a Mystery check starts, you must resolve it to move on.
 
 - **Abandoned Campfire** offers a choice of rest with Fire and Heal, or both forms of rest if you add any arcane icon. The fallback is a Sanity check of 3.
 - **Infernal Forge** rolls any Hammer dice on arrival, before you decide to leave or try smithing. Your roll carries through card selection. Choosing to smith commits you to selecting one of ten sample cards. Slot a Hammer to upgrade the card or take the fallback to turn it into a curse. The sample deck shows the latest result for that card at later Forges in the run.
