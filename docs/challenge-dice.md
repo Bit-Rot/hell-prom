@@ -79,7 +79,7 @@ node --test test/challenge.test.mjs
 node test/challenge-browser.mjs
 ```
 
-The framing animation in `challenge/framing.mjs` gives each asset a shuffled start within a fixed 560 ms entrance. Choices bounce in over 240 ms, and the room returns over 440 ms. This shuffle does not use the seeded game streams. The hallway renderer only separates wall and door pivots when requested by the experiment.
+The 560 ms entrance in `challenge/framing.mjs` gives props, decorations and markers the first 280 ms. In the second 280 ms, each room moves as one piece, including the walls, floor and doors. Each phase shuffles its start times independently of the seeded game streams. Each object stretches up once and snaps to zero height. Its width only compensates for the stretch and squash. Choices bounce in over 240 ms. The room returns in reverse order over 440 ms.
 
 The HUD uses seven illustrations in `assets/challenge/hud.webp`. The 3D dice and matching slots share `assets/challenge/marks.png`. Each 128-pixel cell in the mask sheet corresponds to an entry in `challenge/atlas.mjs`. The atlas adds the numeric row at runtime, with a common pip radius and a clear zero face.
 

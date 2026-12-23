@@ -30,6 +30,10 @@ const features = {
   treasure: 'Treasure chest',
   rest: 'Rest site',
 };
+function featureModel(model, source) {
+  const name = { treasure: 'treasure', silverPile: 'silverPile', boss: 'portal' }[source] ?? features[source];
+  return name && model.getObjectByName(name);
+}
 const crate = {
   title: features.hallucination,
   folder: 'props',
@@ -96,7 +100,7 @@ export async function createScene(canvas, overlay, handle, world) {
     dispose(body);
     actors.delete(body);
   }
-  function mark(pos, kind, label, op, value = '', html = label, outward) {
+  function mark(pos, kind, label, op, value = '', html = label, outward, prop) {
     const node = document.createElement('button');
     node.className = kind;
     node.dataset.op = op;
@@ -104,7 +108,7 @@ export async function createScene(canvas, overlay, handle, world) {
     node.setAttribute('aria-label', label);
     node.innerHTML = '<span>' + html + '</span>';
     overlay.append(node);
-    markers.push({ pos, node, outward });
+    markers.push({ pos, node, outward, prop });
   }
   function lobby() {
     const hall = hallwayModel(lobbyRoom, unit, maps, { active: true, cleared: true, doors: [] });
@@ -208,7 +212,16 @@ export async function createScene(canvas, overlay, handle, world) {
         if (!r.rooms[id][feature]) continue;
         const model = models.get(id).model;
         const pos = model.userData[feature].clone().add(model.position);
-        mark(pos, 'feature ' + feature, label + ' in room ' + id, feature, id === r.current ? '' : id, '');
+        mark(
+          pos,
+          'feature ' + feature,
+          label + ' in room ' + id,
+          feature,
+          id === r.current ? '' : id,
+          '',
+          undefined,
+          featureModel(model, feature),
+        );
       }
     }
   }
@@ -280,9 +293,7 @@ export async function createScene(canvas, overlay, handle, world) {
           : p.type === 'treasure'
             ? 'treasure'
             : (p.source ?? r.rooms[r.current].event ?? 'boss');
-    const name =
-      { treasure: 'treasure', silverPile: 'silverPile', boss: 'portal' }[source] ?? features[source];
-    let subject = name && model.getObjectByName(name);
+    let subject = featureModel(model, source);
     const spawned = !subject;
     if (spawned) {
       const h = p.type === 'fight' ? (p.kind === 'boss' ? 3.9 : 2.85) : source === 'forge' ? 2.08 : 1.48;
@@ -292,8 +303,12 @@ export async function createScene(canvas, overlay, handle, world) {
         h,
       );
     } else if (fresh && features[source]) hero.position.copy(approach(model, source));
+    // The boss door belongs to the shell except when it is the subject.
+    const shell = subject.parent.name === 'shell' ? subject.parent : null;
+    if (shell) model.add(subject);
     tween = null;
     shot = {
+      shell,
       source,
       subject,
       spawned,
@@ -328,6 +343,7 @@ export async function createScene(canvas, overlay, handle, world) {
       const { subject, spawned, objectStart, playerStart, done } = shot;
       if (spawned) removeActor(subject);
       else {
+        shot.shell?.add(subject);
         subject.position.copy(objectStart);
         subject.scale.setScalar(1);
         subject.visible = !shot.consumed;
@@ -345,9 +361,8 @@ export async function createScene(canvas, overlay, handle, world) {
           .querySelector('.choices')
           ?.animate(
             [
-              { opacity: 0, scale: '0.72 0.35' },
-              { opacity: 1, scale: '0.98 1.12', offset: 0.57 },
-              { scale: '1.025 0.95', offset: 0.8 },
+              { opacity: 0, scale: '1.1 0' },
+              { opacity: 1, scale: '0.95 1.12', offset: 0.55 },
               { scale: '1' },
             ],
             { duration: 240, easing: 'ease-out' },
@@ -379,7 +394,8 @@ export async function createScene(canvas, overlay, handle, world) {
     if (consumed || spawned) {
       const [sy, sx] = squash(consumed ? (1 - progress) * 1.45 : 1 - progress);
       subject.scale.multiply(vec(sx, sx, sy));
-      if (spawned) actors.get(subject).disc.visible = sy > 0;
+      subject.visible = sy > 0;
+      if (spawned) actors.get(subject).disc.visible = subject.visible;
     }
   }
   function walkTo(points, events = []) {

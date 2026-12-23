@@ -909,13 +909,23 @@ test('a version 8 loot check with both rewards filled keeps the first and return
   assert.equal(act(act(restored, 'slot', '0/1/utility-0'), 'accept', 0).silver, 14);
 });
 
-test('room parts compress, stretch, strike and rebound within one fixed window', () => {
+test('a single stretch leads straight to zero height without a horizontal collapse', () => {
   assert.deepEqual(squash(0), [1, 1]);
-  const [low, wide] = squash(0.17);
-  const [tall, narrow] = squash(0.39);
-  assert.ok(low < 1 && wide > 1 && tall > 1 && narrow < 1);
-  assert.ok(squash(0.7)[0] < squash(0.82)[0]);
-  assert.deepEqual(squash(1), [0, 0]);
+  const [tall, narrow] = squash(0.6);
+  assert.ok(tall > 1 && narrow < 1);
+  assert.ok(Math.abs(tall * narrow ** 2 - 1) < 1e-8);
+  for (let i = 1; i <= 100; i++) {
+    const [previous] = squash((i - 1) / 100);
+    const [height, width] = squash(i / 100);
+    assert.ok(i <= 60 ? height > previous : height < previous);
+    assert.ok(width > 0.9 && width < 1.13);
+  }
+  assert.equal(squash(1)[0], 0);
+  assert.ok(squash(1)[1] >= 1);
+  assert.ok(squash(0.99)[0] > 0.05);
+});
+
+test('randomized staggering stays within the same fixed window at every asset count', () => {
   for (const count of [1, 2, 12, 400, 1200]) {
     const parts = Array.from({ length: count }, (_, i) => i);
     const order = stagger(parts, () => 0);
@@ -931,7 +941,7 @@ test('room parts compress, stretch, strike and rebound within one fixed window',
   }
 });
 
-test('framing excludes the selected prop and restores door hinges and scaled room parts', () => {
+test('props finish before each room moves as one piece and the selected prop stays visible', () => {
   const room = {
     id: '0',
     rect: [0, 0, 1, 1],
@@ -940,23 +950,53 @@ test('framing excludes the selected prop and restores door hinges and scaled roo
   const settings = { active: true, cleared: true, doors: [], open: ['n'], lost: true };
   const original = hallwayModel(room, 8, {}, settings);
   const model = hallwayModel(room, 8, {}, { ...settings, separate: true });
-  assert.equal(model.children.filter((c) => c.name === 'bay').length, 4);
+  const shell = model.getObjectByName('shell');
   const leaf = model.getObjectByName('0/n');
-  assert.equal(leaf.parent.name, 'doorway');
+  for (const name of ['wall', 'floor', 'door', '0/n', '0/w']) {
+    assert.equal(model.getObjectByName(name).parent, shell);
+  }
   const treasure = model.getObjectByName('treasure');
-  const parts = model.children.filter((c) => c !== treasure);
-  parts[0].scale.set(2, 1.2, 0.5);
-  const marker = { node: { style: {} } };
-  const pop = scenery(new Map([[0, { model }]]), treasure, [marker]);
-  pop(0.4);
-  assert.ok(new Set(parts.map((p) => p.scale.y)).size > 1);
+  const other = hallwayModel(
+    { ...room, id: '1', exits: { n: { offset: 0.5, to: 'bell' } } },
+    8,
+    {},
+    { ...settings, separate: true },
+  );
+  const second = other.getObjectByName('shell');
+  assert.equal(other.getObjectByName('portal').parent, second);
+  const prop = other.getObjectByName('treasure');
+  prop.scale.set(2, 1.2, 0.5);
+  const marker = { node: { style: {} }, prop };
+  const oldMarker = { node: { style: {} }, prop: original };
+  const pop = scenery(
+    new Map([
+      [0, { model }],
+      [1, { model: other }],
+    ]),
+    treasure,
+    [marker, oldMarker],
+  );
+  pop(0.24);
+  assert.ok(prop.scale.y > 1.2);
+  const [width, height] = marker.node.style.scale.split(' ').map(Number);
+  assert.ok(Math.abs(prop.scale.y / 1.2 - height) < 1e-8);
+  assert.equal(prop.scale.x, width * 2);
+  pop(0.5);
+  assert.ok(!prop.visible && prop.scale.y === 0);
+  assert.equal(marker.node.style.scale.split(' ')[1], '0');
+  assert.equal(oldMarker.node.style.scale.split(' ')[1], '0');
+  assert.deepEqual(shell.scale.toArray(), [1, 1, 1]);
+  assert.deepEqual(second.scale.toArray(), [1, 1, 1]);
+  pop(0.62);
+  assert.notEqual(shell.scale.y, second.scale.y);
+  assert.ok(!prop.visible);
   pop(1);
-  assert.ok(parts.every((p) => !p.visible && p.scale.y === 0));
-  assert.equal(marker.node.style.scale, '0 0');
+  for (const part of [shell, second, prop])
+    assert.ok(!part.visible && part.scale.y === 0 && part.scale.x > 0);
   assert.ok(treasure.visible && treasure.scale.y === 1);
   pop(0);
-  assert.ok(parts.every((p) => p.visible));
-  assert.deepEqual(parts[0].scale.toArray(), [2, 1.2, 0.5]);
+  assert.ok(shell.visible && second.visible && prop.visible);
+  assert.deepEqual(prop.scale.toArray(), [2, 1.2, 0.5]);
   assert.equal(leaf.rotation.y, leaf.userData.openAngle);
   assert.ok(
     leaf
