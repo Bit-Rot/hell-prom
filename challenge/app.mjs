@@ -111,13 +111,15 @@ function showPanel() {
   }
   if (state.pending) {
     const mode =
-      state.pending.type === 'fight'
-        ? 'fight'
-        : state.pending.type === 'check'
-          ? 'required check'
-          : state.pending.type === 'smith'
-            ? 'required wide smith'
-            : 'required';
+      state.pending.type === 'shop'
+        ? 'required wide shop'
+        : state.pending.type === 'fight'
+          ? 'fight'
+          : state.pending.type === 'check'
+            ? 'required check'
+            : state.pending.type === 'smith'
+              ? 'required wide smith'
+              : 'required';
     return dialog(ui.encounterPanel(state), mode);
   }
   if (!['lobby', 'playing'].includes(state.status)) return dialog(ui.summary(state), 'required');
@@ -153,11 +155,22 @@ async function handle(op, value = '', point) {
   }
   const action = { type: op };
   if (value !== '')
-    action.value = ['crate', 'rest', 'travel', 'accept', 'freeze'].includes(op) ? Number(value) : value;
+    action.value = ['crate', 'rest', 'treasure', 'travel', 'accept', 'freeze'].includes(op)
+      ? Number(value)
+      : value;
   const old = state;
   const next = step(state, action);
+  if (op === 'accept') {
+    const retained = new Set([...next.utility, ...next.sanity].map((d) => d.id));
+    const lost = [...old.utility, ...old.sanity].filter((d) => !retained.has(d.id));
+    if (lost.length) {
+      // Commit before the animation, so reloading cannot refund the dice.
+      save(next);
+      await layer.destroy(lost.map((d) => d.id));
+    }
+  }
   if (
-    ['enter', 'travel', 'crate', 'rest'].includes(op) ||
+    ['enter', 'travel', 'crate', 'rest', 'treasure'].includes(op) ||
     (op === 'accept' && next.current !== state.current)
   ) {
     if (op === 'accept') dialog('');
@@ -167,8 +180,12 @@ async function handle(op, value = '', point) {
   if (!['buy', 'select'].includes(op)) page = '';
   save();
   render(op === 'buy' ? state.utility.at(-1) : null, !!state.pending?.dice && old.rolls !== state.rolls);
+  const gained = state.gold - old.gold;
   if (state.status === 'playing' && old.act !== state.act)
-    notify('Act ' + (state.act + 1) + ' · Find the boss door');
+    notify(
+      (gained > 0 ? '+' + gained + ' Gold · ' : '') + 'Act ' + (state.act + 1) + ' · Find the boss door',
+    );
+  else if (op === 'fight' && state.status === 'playing') notify('+' + gained + ' Gold');
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-op]');

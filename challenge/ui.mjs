@@ -1,9 +1,19 @@
 import { icon } from '../isometric/sprites.mjs';
 import { gameData } from '../game-data.mjs';
-import { names, cast, outcomes, owned, hudDice, pool, character, die, locked, socketOf } from './dice.mjs';
+import { names, cast, checkOptions, owned, hudDice, pool, character, die, socketOf } from './dice.mjs';
 import { mundane, globalFields, actFields, rules, emptyCount } from './floor.mjs';
 import { marks } from './atlas.mjs';
-import { cards, canRestore, healing, canBuy, price, forgeCards } from './run.mjs';
+import {
+  cards,
+  canRestore,
+  healing,
+  canBuy,
+  price,
+  forgeCards,
+  curses,
+  cleanseCost,
+  dieCost,
+} from './run.mjs';
 
 export const esc = (v) =>
   String(v).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
@@ -24,6 +34,7 @@ export function definitions(r) {
 const slot = (d, area) =>
   `<span class="anchor" data-die="${esc(d.id)}" data-slot="${area}/${esc(d.id)}"></span>`;
 const symbols = {
+  gold: '<ellipse cx="9" cy="6" rx="7" ry="3"/><path d="M2 6v4c0 1.8 3 3 7 3m7-7v3M2 10v4c0 1.8 2.5 3 6 3"/><circle cx="15.5" cy="15.5" r="6.5" fill="#44263b"/><path d="m15.5 13 1.5 2.5-1.5 2.5-1.5-2.5Z"/>',
   luck: '<path d="M3 10a9 9 0 0 1 15-5l2 2m0-5v5h-5"/><rect x="4" y="9" width="13" height="13" rx="2.5" transform="rotate(-12 10 15)"/><path stroke-width="2.4" d="M7 13.3h.1m3.4 2.2h.1m3.4 2.2h.1"/>',
   Reagent: '<path d="M8 3h8m-6 0v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M7 14h10"/>',
   Greenery: '<path d="M4 20 15 9M6 18C2 7 14 5 21 3c-1 9-4 18-15 15Z"/>',
@@ -43,7 +54,7 @@ export function hud(r, checking) {
   const collected = Object.entries(r.resources)
     .map(([name, n]) => counter(name, name, n))
     .join('');
-  const resources = `<div class="resources" aria-label="Resources" aria-live="polite">${counter('supplies', 'Supplies', r.supplies)}${collected}</div>`;
+  const resources = `<div class="resources" aria-label="Resources" aria-live="polite">${r.status === 'lobby' ? '' : counter('gold', 'Gold', r.gold)}${counter('supplies', 'Supplies', r.supplies)}${collected}</div>`;
   const dice = hudDice(r, checking)
     .map((d) => {
       const title = d.family === 'character' ? d.label + ' · ' + d.faces[0] : d.label;
@@ -52,29 +63,61 @@ export function hud(r, checking) {
     .join('');
   return `<header>${stats}${resources}${menuButton()}</header><footer>${dice}</footer>`;
 }
-export function vendor(r) {
+function diceStock(r, labels, cost, currency) {
   return (
-    '<h2>Utility vendor</h2><div class="stock">' +
-    stock
-      .map(
-        (d) =>
+    '<div class="stock">' +
+    labels
+      .map((label) => {
+        const die = stock.find((d) => d.label === label);
+        const aria = 'aria-label="Buy ' + label + ' for ' + cost + ' ' + currency + '"';
+        return (
           '<div>' +
-          btn(
-            slot(d, 'vendor'),
-            'buy',
-            d.label,
-            'piece',
-            !canBuy(r),
-            'aria-label="Buy ' + d.label + ' for ' + price + ' supply"',
-          ) +
+          btn(slot(die, 'vendor'), 'buy', label, 'piece', !canBuy(r), aria) +
           '<span class="price"><b>' +
-          price +
-          '</b> supply</span><strong>' +
-          d.label +
-          '</strong></div>',
-      )
+          cost +
+          '</b> ' +
+          currency +
+          '</span><strong>' +
+          label +
+          '</strong></div>'
+        );
+      })
       .join('') +
     '</div>'
+  );
+}
+export function vendor(r) {
+  return head('Utility vendor') + diceStock(r, mundane, price, 'supply');
+}
+function shopView(r) {
+  const p = r.pending,
+    curse = curses(r)[0];
+  const offers = p.offers
+    .map(({ name, cost, sold }) =>
+      btn(
+        '<strong>' + name + '</strong><span>' + (sold ? 'Sold' : cost + ' Gold') + '</span>',
+        'buyCard',
+        name,
+        'offer',
+        sold || cost > r.gold,
+      ),
+    )
+    .join('');
+  const service = btn(
+    '<strong>Remove an Affliction</strong><span>' + cleanseCost + ' Gold</span>',
+    'cleanse',
+    '',
+    'offer',
+    !curse || r.gold < cleanseCost,
+  );
+  return (
+    head('Shop') +
+    `<div class="wares">
+    <section><h3>Cards</h3><div class="offers">${offers}</div></section>
+    <section><h3>Utility Dice</h3>${diceStock(r, p.diceStock, dieCost, 'Gold')}
+    <p>${r.utility.length === 3 ? 'Utility Dice full' : r.utility.length + ' / 3 dice carried'}</p>
+    ${service}<p>${curse ? 'Lift the curse on ' + esc(curse) : 'No afflictions'}</p></section></div>` +
+    group(btn('Leave shop', 'continue', '', 'primary'))
   );
 }
 export function depart(r) {
@@ -171,12 +214,12 @@ function trayDie(r, d, i) {
       : '';
   return '<div class="tray-cell">' + piece + pin + '</div>';
 }
-function choice(p, { name, needs, used }, i) {
+function choice(p, { name, needs, used, blocked }, i) {
   const sanity = p.target != null;
   const sockets = sanity ? '' : needs.map((face, j) => socket(p, face, i + '/' + j)).join('');
   const detail = sanity ? needs[0] : needs.length ? needs.join(' + ') : 'No dice needed';
-  const content = `<span><strong>${esc(name)}</strong><span class="requires">${esc(detail)}</span></span>`;
-  return `<div class="outcome" style="--slots:${sockets ? needs.length : 0}">${btn(content, 'accept', i, 'finish' + (used ? ' match' : ''), !used)}<div class="sockets">${sockets}</div></div>`;
+  const content = `<span><strong>${esc(name)}</strong><span class="requires">${esc(detail)}</span>${blocked ? '<span class="blocked">' + esc(blocked) + '</span>' : ''}</span>`;
+  return `<div class="outcome${blocked ? ' impossible' : ''}" style="--slots:${sockets ? needs.length : 0}">${btn(content, 'accept', i, 'finish' + (used ? ' match' : ''), !used)}<div class="sockets">${sockets}</div></div>`;
 }
 export function checkView(r) {
   const p = r.pending,
@@ -188,6 +231,7 @@ export function checkView(r) {
     forge: 'Infernal Forge',
   }[p.source];
   const preview = !p.dice;
+  const { choices: options, canReroll } = checkOptions(r);
   const sum = sanity && !preview ? p.dice.reduce((total, d) => total + d.value, 0) : 0;
   const hint = preview
     ? (sanity ? 'Reach ' + p.target + ' with your Sanity dice. ' : '') +
@@ -207,16 +251,8 @@ export function checkView(r) {
     .join('');
   const controls = preview
     ? group(btn('Walk away', 'leave') + btn(sanity ? 'Try the door' : 'Open crate', 'roll', '', 'primary'))
-    : btn(
-        'Reroll<span>(-1 Luck)</span>',
-        'reroll',
-        '',
-        'reroll',
-        !r.luck || p.dice.every((_, i) => locked(p, i)),
-      );
-  const choices = outcomes(p)
-    .map((o, i) => choice(p, o, i))
-    .join('');
+    : btn('Reroll<span>(-1 Luck)</span>', 'reroll', '', 'reroll', !canReroll);
+  const choices = options.map((o, i) => choice(p, o, i)).join('');
   return `<div class="check-body"><section class="tabletop">
     ${head(title)}<p>${hint}</p>
     <div class="tray ${sanity ? 'numeric' : ''}">${tray}</div>${controls}
@@ -239,6 +275,7 @@ export function encounterPanel(r) {
         ' → ' +
         Math.max(r.hp - p.damage, 0) +
         ' HP</p>' +
+        (r.hp > p.damage ? '<p class="reward">+' + p.gold + ' Gold</p>' : '') +
         btn('Resolve fight', 'fight', '', 'primary')
       );
     case 'campfire':
@@ -296,17 +333,13 @@ export function encounterPanel(r) {
       );
     case 'treasure':
       return (
-        '<h2>Treasure</h2><p>Pick a card or skip this reward permanently. This preview won’t change your deck.</p><div class="options">' +
+        '<h2>Treasure</h2><p>Choose a card or come back later. This preview won’t change your deck.</p><div class="options">' +
         cards.map((c) => btn('Take ' + c, 'card', c)).join('') +
         '</div>' +
-        group(btn('Skip', 'leave'))
+        group(btn('Walk away', 'leave'))
       );
     case 'shop':
-      return (
-        head('Shop') +
-        '<p>Stock and services are on display. Purchases are unavailable.</p><h3>Cards</h3><p>Strike (half price), Defend, Gambit, Focus</p><h3>Utility dice</h3><p>Hammer, Fire, Heal</p><h3>Services</h3><p>Remove a die effect</p>' +
-        group(btn('Leave shop', 'continue', '', 'primary'))
-      );
+      return shopView(r);
   }
 }
 export function summary(r) {
@@ -363,7 +396,7 @@ export function settingsView(s) {
     '"></label><h3>Starting resources</h3><div class="fields">' +
     fields(s, globalFields) +
     '</div>' +
-    '<h3>Shared floor settings</h3><p>Entrance and boss are extra. Rest sites and crates can share rooms with encounters. The remaining mysteries are Forges.</p><div class="fields">' +
+    '<h3>Shared floor settings</h3><p>Entrance and boss are extra. Beds, crates and treasure chests can share rooms with encounters. The remaining mysteries are Forges.</p><div class="fields">' +
     fields(s, actFields) +
     '</div><h3>Act overrides</h3><p>Leave blank to inherit the shared setting.</p>' +
     s.acts

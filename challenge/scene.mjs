@@ -3,6 +3,7 @@ import { loadHallway, hallwayModel, doorTarget } from '../isometric/hallway.mjs'
 import { point, doorPoint, unit } from '../isometric/rooms.mjs';
 import { Lens, framing } from '../isometric/camera.mjs';
 import { sprite, shadow, icon, Steps } from '../isometric/sprites.mjs';
+import { props } from '../isometric/prop-data.mjs';
 import { ward } from '../isometric/ward.mjs';
 import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
 import { directions } from './floor.mjs';
@@ -23,7 +24,14 @@ const bed = {
   parts: ward.parts.filter((part) => part.group === 'Bed'),
   placements: [{ id: 'Rest site', group: 'Bed', at: [0, 0.055, 0] }],
 };
-const features = { crate: 'Supply crate', rest: 'Rest site' };
+const features = { crate: 'Supply crate', treasure: 'Treasure chest', rest: 'Rest site' };
+const crate = {
+  title: features.crate,
+  folder: 'props',
+  parts: props['packing-crate'].map((part) => ({ ...part, group: 'crate' })),
+  shadows: { crate: [0.51, 0.49] },
+  placements: [{ id: 'crate', group: 'crate', at: [0, 0.035, 0], scale: 1.55 }],
+};
 const lobbyRoom = { id: 'lobby', rect: [-1, -1, 2, 2], exits: {} };
 
 function roomPlan(r, id) {
@@ -44,7 +52,11 @@ function dispose(model) {
   });
 }
 export async function createScene(canvas, overlay, handle) {
-  const [maps, bedMaps] = await Promise.all([loadHallway(), projectedTextures(bed)]);
+  const [maps, bedMaps, crateMaps] = await Promise.all([
+    loadHallway(),
+    projectedTextures(bed),
+    projectedTextures(crate),
+  ]);
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
   const camera = new T.PerspectiveCamera(34, 1, 0.1, 600),
     scene = new T.Scene();
@@ -117,14 +129,21 @@ export async function createScene(canvas, overlay, handle) {
     const exits = doors(r, id),
       open = exits.filter((d) => d.seen).map((d) => d.dir);
     const active = id === focusId,
-      lost = !!r.rooms[id].crate,
+      lost = !!r.rooms[id].treasure,
+      supplies = !!r.rooms[id].crate,
       rest = !!r.rooms[id].rest;
-    const key = [active, lost, rest, cut ? focusId : '', ...open].join('/');
+    const key = [active, lost, supplies, rest, cut ? focusId : '', ...open].join('/');
     const old = models.get(id);
     if (old?.key === key) return old.model;
     if (old) dispose(old.model);
     const model = hallwayModel(plan, unit, maps, { active, cleared: true, doors: exits, open, lost, focus });
-    if (lost) model.userData.crate = model.userData.lost;
+    if (lost) model.userData.treasure = model.userData.lost;
+    if (supplies) {
+      const mesh = projectedModel(crate, crateMaps);
+      mesh.position.set((-w * unit) / 2 + 1.25, 0, 2.08);
+      model.add(mesh);
+      model.userData.crate = mesh.position.clone().setY(0.97);
+    }
     if (rest) {
       const mesh = projectedModel(bed, bedMaps);
       // Opposite the crate, clear of the central path and east doorway.
@@ -315,7 +334,7 @@ export async function createScene(canvas, overlay, handle) {
     const center = point(room(next.current));
     if (Object.hasOwn(features, action.type)) {
       const model = models.get(next.current).model;
-      const offset = action.type === 'rest' ? vec(-0.45, 1.65) : vec(0.5, 1.1);
+      const offset = { rest: vec(-0.45, 1.65), crate: vec(1.46, 0.22), treasure: vec(0.5, 1.1) }[action.type];
       points.push(model.userData[action.type].clone().add(model.position).setY(0).add(offset));
     } else if (!exit || exit.to === next.current)
       points.push(at ?? center.add(next.pending?.type === 'fight' ? vec(1.1, -1) : vec(0.4, 0.4)));
@@ -401,19 +420,28 @@ export async function createScene(canvas, overlay, handle) {
     invalidate();
   }
   const ray = new T.Raycaster();
-  // The map pins remain keyboard targets. Also let a player click the bed
-  // itself, including its footboard or pillow beyond the pin at close zoom.
-  function bedAt(e) {
+  // Keep the keyboard pins and let pointer users click the model itself.
+  function featureAt(e) {
     ray.setFromCamera({ x: (2 * e.x) / innerWidth - 1, y: 1 - (2 * e.y) / innerHeight }, camera);
+    let nearest = Infinity,
+      hit;
     for (const id of state.visited ?? []) {
-      if (!state.rooms[id].rest) continue;
-      const mesh = models.get(id)?.model.getObjectByName(bed.title);
-      if (mesh && ray.intersectObject(mesh).length) return id;
+      const model = models.get(id)?.model;
+      for (const [type, label] of Object.entries(features)) {
+        if (!state.rooms[id][type]) continue;
+        const mesh = model?.getObjectByName(type === 'treasure' ? 'chest' : label);
+        const distance = mesh && ray.intersectObject(mesh)[0]?.distance;
+        if (distance < nearest) {
+          nearest = distance;
+          hit = { type, id };
+        }
+      }
     }
+    return hit;
   }
   function pick(e) {
-    const id = bedAt(e);
-    if (id != null) return handle('rest', id === state.current ? '' : id);
+    const hit = featureAt(e);
+    if (hit) return handle(hit.type, hit.id === state.current ? '' : hit.id);
     const p = ray.ray.intersectPlane(new T.Plane(vec(0, 0, 1), 0), vec());
     if (!p) return;
     for (const id of state.visited ?? [undefined]) {
@@ -448,7 +476,7 @@ export async function createScene(canvas, overlay, handle) {
   canvas.onpointermove = (e) => {
     if (!drag || !contacts.has(e.pointerId)) {
       if (e.pointerType === 'mouse' && !busy && state)
-        canvas.style.cursor = bedAt(e) != null ? 'pointer' : '';
+        canvas.style.cursor = featureAt(e) != null ? 'pointer' : '';
       return;
     }
     contacts.set(e.pointerId, e);

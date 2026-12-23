@@ -87,7 +87,11 @@ test('generated acts are reproducible, traversable and respect budgets', () => {
       assert.equal(rooms.filter((r) => r.crate).length, a.crates);
       assert.equal(rooms.filter((r) => r.rest).length, a.rest);
       assert.ok(!rooms.some((r) => r.kind === 'rest' || (r.rest && ['boss', 'entrance'].includes(r.kind))));
-      for (const k of ['combat', 'mystery', 'shop', 'treasure', 'empty', 'boss', 'entrance']) {
+      assert.equal(rooms.filter((r) => r.treasure).length, a.treasure);
+      assert.ok(
+        !rooms.some((r) => r.kind === 'treasure' || (r.treasure && ['boss', 'entrance'].includes(r.kind))),
+      );
+      for (const k of ['combat', 'mystery', 'shop', 'empty', 'boss', 'entrance']) {
         assert.equal(rooms.filter((r) => r.kind === k).length, k === 'empty' ? emptyCount(a) : (a[k] ?? 1));
       }
       for (const r of rooms) {
@@ -302,7 +306,9 @@ test('panels omit category labels and reserve card placeholders for the sample d
     vendor(r),
     depart(r),
   ];
-  for (const type of ['fight', 'shop', 'treasure', 'campfire', 'forge', 'rest', 'result']) {
+  r.rooms[1].kind = 'shop';
+  panels.push(encounterPanel(act(r, 'enter', 'e')));
+  for (const type of ['fight', 'treasure', 'campfire', 'forge', 'rest', 'result']) {
     const panel = encounterPanel({
       ...r,
       pending: { type, source: 'bed', title: 'Done', message: 'Done', damage: 4 },
@@ -336,10 +342,9 @@ test('rest migration preserves open and unseen sites without regranting used bed
   assert.equal(resumeSave(r).pending, null);
   assert.equal(r.rooms[2].rest, undefined);
 });
-test('forge, treasure and shop resolve only once', () => {
+test('forge and shop resolve only once', () => {
   for (const [kind, event, type, value] of [
     ['mystery', 'forge', 'card', 'Defend'],
-    ['treasure', null, 'leave'],
     ['shop', null, 'continue'],
   ]) {
     let r = start({ loadout: ['Hammer'] });
@@ -436,6 +441,10 @@ test('version one save retains legacy coordinates, frozen results and arcane fac
   let r = start({ ...short, loadout: ['Eye', 'Eye', 'Angelic'], freeze: 1 });
   r.rooms[0].crate = { faces: ['Eye', 'Heal'], rewards: ['Greenery', 'Reagent'] };
   r = act(act(act(r, 'crate'), 'roll'), 'freeze', 3);
+  // Keep a useful reroll for the second Eye, with one copy held.
+  r.pending.faces = ['Eye', 'Eye'];
+  r.pending.dice[3].value = 'Eye';
+  r.pending.dice[4].value = null;
   r.version = 1;
   r.sanity = r.sanity.length;
   r.utility = r.utility.map((d) => d.label);
@@ -455,7 +464,7 @@ test('version one save retains legacy coordinates, frozen results and arcane fac
     delete room.offsets;
   });
   const restored = resumeSave(structuredClone(r));
-  assert.equal(restored.version, 4);
+  assert.equal(restored.version, 5);
   assert.ok(validLayout(restored.rooms));
   assert.deepEqual(
     restored.rooms.map((d) => [d.x, d.y]),
@@ -490,18 +499,20 @@ test('socketed dice survive rerolls independently of freezing, move once and spe
   assert.equal(both.pending, null);
   assert.deepEqual(both.resources, { Reagent: 1, Greenery: 1 });
   assert.deepEqual(resumeSave(structuredClone(both)), both);
+  assert.throws(() => act(r, 'reroll')); // both rewards are already available
+  r = act(r, 'unslot', 'utility-1');
+  assert.throws(() => act(r, 'accept', 0));
+  r.pending.dice[4].value = null;
   const before = structuredClone(r.pending.dice);
   r = act(resumeSave(structuredClone(r)), 'reroll');
   assert.equal(r.luck, 5);
-  assert.deepEqual(r.pending.dice.slice(3, 5), before.slice(3, 5));
+  assert.deepEqual(r.pending.dice[3], before[3]);
   assert.notDeepEqual(r.pending.dice[5], before[5]);
-  r = act(r, 'unslot', 'utility-1');
-  assert.throws(() => act(r, 'accept', 0));
-  r = act(r, 'slot', '1/0/utility-1');
+  r = act(r, 'slot', '1/0/utility-0');
   r = act(r, 'accept', 1);
   assert.deepEqual(
     r.utility.map((d) => d.id),
-    ['utility-0', 'utility-2'],
+    ['utility-1', 'utility-2'],
   );
   assert.equal(r.metrics.utilitySpent, 1);
 });
@@ -517,4 +528,139 @@ test('version two saves retain purchases and pending rolls, and start unrolled m
   assert.equal(restored.rolls, 1);
   assert.throws(() => act(restored, 'leave'));
   assert.deepEqual(resumeSave(structuredClone(restored)), restored);
+});
+
+test('preview and active checks explain missing faces and never charge for a pointless reroll', () => {
+  let r = start({ loadout: ['Heal'] });
+  r.rooms[0].crate = { faces: ['Heal', 'Heal'], rewards: ['Greenery', 'Reagent'] };
+  r = act(r, 'crate');
+  assert.match(report(r).outcomes[0].blocked, /2 Heal/);
+  assert.equal(report(r).outcomes[1].blocked, '');
+  r = act(r, 'roll');
+  r.pending.dice[3].value = null;
+  assert.match(report(r).outcomes[0].blocked, /2 Heal/);
+  assert.ok(actions(r).some((a) => a.type === 'reroll'));
+  r.pending.dice[3].value = 'Heal';
+  assert.throws(() => act(r, 'slot', '0/1/utility-0'));
+  assert.throws(() => act(r, 'reroll'));
+  r = act(r, 'slot', '1/0/utility-0');
+  assert.equal(act(r, 'accept', 1).resources.Greenery, 1);
+  const forge = start();
+  forge.pending = { type: 'smith' };
+  const check = act(forge, 'card', 'Strike');
+  assert.match(report(check).outcomes[0].blocked, /Hammer/);
+  assert.throws(() => act(check, 'reroll'));
+  assert.equal(act(check, 'accept', 1).forged.Strike, 'Cursed');
+});
+
+test('sanity limits and frozen faces constrain reroll availability', () => {
+  let r = start({ sanity: 1, freeze: 1 });
+  r.pending = { type: 'check', source: 'boss', frozen: [], slots: {}, target: 3 };
+  assert.ok(report(r).outcomes[0].blocked);
+  r = act(r, 'roll');
+  assert.throws(() => act(r, 'reroll'));
+  r.pending.target = 2;
+  r.pending.dice[0].value = 0;
+  const frozen = act(r, 'freeze', 0);
+  assert.throws(() => act(frozen, 'reroll'));
+  assert.equal(act(act(frozen, 'freeze', 0), 'reroll').luck, r.luck - 1);
+  r.luck = 0;
+  assert.equal(report(r).outcomes[0].blocked, 'No Luck left');
+});
+
+test('treasure shares rooms, survives walking away and can be taken exactly once', () => {
+  let r = start({ ...short, treasure: 4, rest: 4, combat: 4, crates: 4 });
+  r = act(r, 'enter', 'e');
+  assert.throws(() => act(r, 'treasure'));
+  r = act(r, 'fight');
+  assert.equal(r.pending, null);
+  assert.ok(report(r).rooms[1].treasure);
+  assert.deepEqual(act(act(r, 'treasure'), 'leave'), r);
+  r = act(act(r, 'travel', 0), 'treasure', 1);
+  assert.equal(r.current, 1);
+  r = act(r, 'card', 'Strike');
+  assert.equal(r.pending, null);
+  assert.ok(r.rooms[1].crate && r.rooms[1].rest);
+  assert.throws(() => act(r, 'treasure'));
+});
+
+test('gold rewards and card prices use the full seeded ranges and survive reloads', () => {
+  const rewards = new Set(),
+    costs = new Set();
+  for (let i = 0; i < 180; i++) {
+    let r = start({ ...short, seed: 'test-gold-' + i });
+    const dir = Object.keys(r.rooms[0].exits)[0],
+      next = r.rooms[0].exits[dir];
+    r.rooms[next].kind = 'combat';
+    const fight = act(r, 'enter', dir);
+    const win = act(fight, 'fight');
+    assert.equal(win.gold, fight.pending.gold);
+    assert.ok(win.gold >= 12 && win.gold <= 18);
+    assert.deepEqual(act(resumeSave(structuredClone(fight)), 'fight'), win);
+    rewards.add(win.gold);
+    fight.hp = 1;
+    assert.equal(act(fight, 'fight').gold, 0);
+    r.rooms[next].kind = 'shop';
+    const store = act(r, 'enter', dir);
+    assert.deepEqual(resumeSave(structuredClone(store)), store);
+    for (const { cost } of store.pending.offers) {
+      assert.ok(cost >= 50 && cost <= 75);
+      costs.add(cost);
+    }
+    assert.throws(() => act(store, 'buy', 'Fire'));
+    assert.throws(() => act(store, 'buyCard', 'Defend'));
+  }
+  assert.equal(rewards.size, 7);
+  assert.equal(costs.size, 26);
+});
+
+test('shop purchases enforce funds, stock, capacity, and unique utility IDs after spending', () => {
+  let r = start({ loadout: ['Fire', 'Heal'] });
+  r.utility.shift();
+  r.rooms[1].kind = 'shop';
+  r.gold = 200;
+  r.forged = { Strike: 'Cursed', Defend: 'Upgraded' };
+  r = act(r, 'enter', 'e');
+  const cost = r.pending.offers[0].cost;
+  r = act(r, 'buyCard', 'Strike');
+  assert.equal(r.gold, 200 - cost);
+  assert.equal(r.deck, undefined);
+  assert.throws(() => act(r, 'buyCard', 'Strike'));
+  assert.throws(() => act(r, 'buy', 'Eye'));
+  const supplies = r.supplies;
+  r = act(act(r, 'buy', 'Fire'), 'buy', 'Fire');
+  assert.equal(r.supplies, supplies);
+  assert.equal(r.gold, 200 - cost - 30);
+  assert.deepEqual(
+    r.utility.map((d) => d.id),
+    ['utility-1', 'utility-2', 'utility-3'],
+  );
+  assert.throws(() => act(r, 'buy', 'Hammer'));
+  r = act(r, 'cleanse');
+  assert.equal(r.gold, 200 - cost - 45);
+  assert.deepEqual(r.forged, { Defend: 'Upgraded' });
+  assert.throws(() => act(r, 'cleanse'));
+  assert.equal(act(act(act(r, 'continue'), 'abandon'), 'lobby').gold, 0);
+});
+
+test('version four saves convert unclaimed treasures, in-progress fights and shops', () => {
+  const r = start({ ...short, loadout: ['Hammer', 'Fire'] });
+  r.version = 4;
+  r.utility.shift();
+  delete r.nextUtility;
+  delete r.gold;
+  r.rooms[1].kind = r.rooms[2].kind = 'treasure';
+  r.visited = [0, 1];
+  r.current = 1;
+  r.pending = { type: 'treasure' };
+  const open = resumeSave(structuredClone(r));
+  assert.ok(open.rooms[1].treasure && open.rooms[2].treasure);
+  assert.equal(open.nextUtility, 2);
+  assert.equal(open.gold, 0);
+  r.pending = { type: 'shop' };
+  const store = resumeSave(structuredClone(r));
+  assert.ok(!store.rooms[1].treasure);
+  assert.equal(store.pending.offers.length, 4);
+  r.pending = { type: 'fight', kind: 'combat', damage: 4 };
+  assert.ok(act(resumeSave(r), 'fight').gold >= 12);
 });

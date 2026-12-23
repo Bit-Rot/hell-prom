@@ -1,7 +1,8 @@
-import { configure, floor, arcane, mundane, rules, route } from './floor.mjs';
+import { configure, floor, arcane, mundane, rules, route, random } from './floor.mjs';
 import {
   names,
   outcomes,
+  checkOptions,
   roll,
   pool,
   die,
@@ -16,17 +17,28 @@ import {
 export const utility = [...mundane, ...arcane];
 export const cards = ['Strike', 'Defend', 'Gambit'];
 export const forgeCards = [...cards, 'Focus', 'Bash', 'Riposte', 'Dash', 'Fireworks', 'Backstep', 'Jab'];
-export const saveVersion = 4;
+export const saveVersion = 5;
 export const price = 1;
 const startingSupplies = 2;
-export const canBuy = (r) => r.status === 'lobby' && r.utility.length < 3 && r.supplies >= price;
+export const shopDice = ['Hammer', 'Fire', 'Heal'];
+export const dieCost = 15;
+export const cleanseCost = 15;
+export const canBuy = (r) =>
+  r.utility.length < 3 &&
+  (r.status === 'lobby' ? r.supplies >= price : r.pending?.type === 'shop' && r.gold >= dieCost);
+export const curses = (r) => Object.keys(r.forged ?? {}).filter((name) => r.forged[name] === 'Cursed');
+function shop(r) {
+  const priceRoll = random(r.settings.seed + '/shop/' + r.act + '/' + r.current);
+  const offers = [...cards, 'Focus'].map((name) => ({ name, cost: 50 + priceRoll(26) }));
+  return { type: 'shop', offers, diceStock: shopDice, dieCost, cleanseCost };
+}
+const fightGold = (r) => 12 + random(r.settings.seed + '/combat-gold/' + r.act + '/' + r.current)(7);
 export const labels = {
   entrance: 'Entrance',
   empty: 'Empty room',
   combat: 'Combat',
   boss: 'Boss',
   shop: 'Shop',
-  treasure: 'Treasure',
   mystery: 'Mystery',
 };
 export function lobby(input = {}) {
@@ -43,6 +55,8 @@ export function lobby(input = {}) {
   return {
     version: saveVersion,
     resources: {},
+    gold: 0,
+    nextUtility: loadout.length,
     supplies: startingSupplies,
     status: 'lobby',
     settings: configure(settings),
@@ -53,7 +67,7 @@ export function lobby(input = {}) {
 }
 export function resumeSave(r) {
   if (
-    ![1, 2, 3, saveVersion].includes(r.version) ||
+    ![1, 2, 3, 4, saveVersion].includes(r.version) ||
     !['lobby', 'playing', 'hp', 'sanity', 'abandoned', 'won'].includes(r.status)
   )
     throw Error('Unknown save format.');
@@ -97,6 +111,21 @@ export function resumeSave(r) {
     }
     if (r.pending?.type === 'result' && ['Supply crate', 'Rested'].includes(r.pending.title))
       r.pending = null;
+    r.version = 4;
+  }
+  if (r.version < 5) {
+    r.gold = 0;
+    // Old saves can have holes after consuming a particular utility copy.
+    r.nextUtility = Math.max(0, ...r.utility.map((d) => Number(d.id.split('-')[1]) + 1));
+    for (const room of r.rooms ?? []) {
+      if (room.kind !== 'treasure') continue;
+      room.kind = 'empty';
+      if (!r.visited.includes(room.id) || (r.current === room.id && r.pending?.type === 'treasure'))
+        room.treasure = true;
+    }
+    if (r.pending?.type === 'shop') r.pending = shop(r);
+    if (r.pending?.type === 'fight') r.pending.gold = fightGold(r);
+    if (r.pending?.type === 'result' && r.pending.title === 'Treasure') r.pending = null;
     r.version = saveVersion;
   }
   return r;
@@ -127,12 +156,14 @@ export function encounter(r, kind) {
   const s = rules(r.settings, r.act);
   return {
     kind,
+    gold: fightGold(r),
     damage: kind === 'boss' ? s.bossDamage : s.damage,
     foe: kind === 'boss' ? 'bell-ringer' : 'blinkfang',
   };
 }
 export function resolveCombat(run, fight) {
-  return { hp: Math.max(0, run.hp - fight.damage) };
+  const hp = Math.max(0, run.hp - fight.damage);
+  return { hp, gold: run.gold + (hp ? fight.gold : 0) };
 }
 export const healing = (r) => Math.ceil(r.settings.hp / 3);
 function end(r, status) {
@@ -149,6 +180,7 @@ function arrive(r, id) {
   r.visited.push(id);
   if (room.kind !== 'boss') r.metrics.rooms++;
   if (['boss', 'combat'].includes(room.kind)) r.pending = { type: 'fight', ...encounter(r, room.kind) };
+  else if (room.kind === 'shop') r.pending = shop(r);
   else if (room.kind !== 'empty') r.pending = { type: room.event ?? room.kind };
 }
 function check(r, source, details = {}) {
@@ -227,7 +259,8 @@ export function actions(r) {
       const here = id === r.current;
       if (!here) add('travel', id);
       for (const d of doors(r, id)) if (here || !d.seen) add('enter', here ? d.dir : id + '/' + d.dir);
-      for (const feature of ['crate', 'rest']) if (r.rooms[id][feature]) add(feature, here ? undefined : id);
+      for (const feature of ['crate', 'rest', 'treasure'])
+        if (r.rooms[id][feature]) add(feature, here ? undefined : id);
     }
   } else
     switch (p.type) {
@@ -236,16 +269,17 @@ export function actions(r) {
           add('roll');
           if (['boss', 'crate'].includes(p.source)) add('leave');
         } else {
+          const { choices, canReroll } = checkOptions(r);
+          if (canReroll) add('reroll');
           if (r.luck > 0) {
-            if (p.dice.some((_, i) => !locked(p, i))) add('reroll');
             p.dice.forEach((_, i) => {
               if (p.frozen.includes(i) || (p.frozen.length < r.settings.freeze && !locked(p, i)))
                 add('freeze', i);
             });
           }
           if (p.target == null) for (const d of p.dice) if (socketOf(p, d.id)) add('unslot', d.id);
-          outcomes(p).forEach(({ used, needs }, i) => {
-            if (p.target == null)
+          choices.forEach(({ used, needs, blocked }, i) => {
+            if (p.target == null && !blocked)
               needs.forEach((face, j) => {
                 const key = i + '/' + j;
                 if (!p.slots[key])
@@ -277,6 +311,11 @@ export function actions(r) {
         add('fight');
         break;
       case 'shop':
+        if (canBuy(r)) p.diceStock.forEach((label) => add('buy', label));
+        for (const { name, cost, sold } of p.offers) if (!sold && r.gold >= cost) add('buyCard', name);
+        if (r.gold >= cleanseCost && curses(r).length) add('cleanse');
+        add('continue');
+        break;
       case 'result':
         add('continue');
         break;
@@ -295,8 +334,19 @@ export function step(state, action) {
     p = r.pending;
   switch (type) {
     case 'buy':
-      r.supplies -= price;
-      r.utility.push(die('utility', value, 'utility-' + r.utility.length));
+      if (r.status === 'lobby') r.supplies -= price;
+      else r.gold -= dieCost;
+      r.utility.push(die('utility', value, 'utility-' + r.nextUtility++));
+      break;
+    case 'buyCard': {
+      const offer = p.offers.find((o) => o.name === value);
+      r.gold -= offer.cost;
+      offer.sold = true;
+      break;
+    }
+    case 'cleanse':
+      r.gold -= cleanseCost;
+      delete r.forged[curses(r)[0]];
       break;
     case 'select':
       toggle(r.party, value);
@@ -325,6 +375,10 @@ export function step(state, action) {
     case 'travel':
       arrive(r, value);
       break;
+    case 'treasure':
+      if (value != null) r.current = value;
+      r.pending = { type: 'treasure' };
+      break;
     case 'rest':
       if (value != null) r.current = value;
       r.pending = { type: 'rest', source: 'bed' };
@@ -341,7 +395,10 @@ export function step(state, action) {
       break;
     case 'card':
       if (p.type === 'smith') check(r, 'forge', { card: value });
-      else result(r, 'Treasure', '[PLACEHOLDER] ' + value + ' · Preview only');
+      else {
+        delete r.rooms[r.current].treasure;
+        r.pending = null;
+      }
       break;
     case 'restore':
       restore(r, value);
@@ -406,8 +463,20 @@ export function report(r) {
   visible.hud = hudDice(r).map((d) => d.id);
   if (!rooms) return { ...visible, rooms: [], doors: [], actions: list };
   const known = r.visited.map((id) => {
-    const { kind, x, y, w, h, offsets, exits, crate, rest } = rooms[id];
-    return { id, kind, x, y, w, h, offsets, exits: Object.keys(exits), crate: !!crate, rest: !!rest };
+    const { kind, x, y, w, h, offsets, exits, crate, rest, treasure } = rooms[id];
+    return {
+      id,
+      kind,
+      x,
+      y,
+      w,
+      h,
+      offsets,
+      exits: Object.keys(exits),
+      crate: !!crate,
+      rest: !!rest,
+      treasure: !!treasure,
+    };
   });
   const p = r.pending;
   const exits = r.visited
@@ -428,6 +497,6 @@ export function report(r) {
     doors: exits,
     threshold: threshold(r),
     actions: list,
-    ...(p?.type === 'check' ? { outcomes: outcomes(p) } : {}),
+    ...(p?.type === 'check' ? { outcomes: checkOptions(r).choices } : {}),
   };
 }

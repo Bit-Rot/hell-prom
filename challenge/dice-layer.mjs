@@ -1,4 +1,5 @@
 import * as T from '../isometric/three.mjs';
+import { puff } from './dust.mjs';
 import { locked } from './dice.mjs';
 import { dieFactory, faceRotation } from './die-material.mjs';
 
@@ -36,6 +37,24 @@ function tumble(item, a, t) {
   item.shadow.scale.setScalar(1 - 0.56 * bounce);
 }
 
+function shatter(item, a, t) {
+  const { pos, body, phase, shadow } = item;
+  const rise = smooth(Math.min(1, t * 4));
+  const shake = Math.max(0, (t - 0.2) / 0.8);
+  const wave = shake * (28 + shake * 30) + phase;
+  const amplitude = shake * shake;
+  const height = Math.min(68, a.from.z * 1.08) * rise;
+  pos.copy(a.from);
+  pos.z *= 1 + 0.18 * rise;
+  pos.x += Math.sin(wave) * amplitude * pos.z * 0.2;
+  pos.y += height + Math.sin(wave * 1.49) * amplitude * pos.z * 0.13;
+  body.quaternion
+    .copy(a.rotation)
+    .premultiply(rotation(0.25 * rise, 0.17 * rise, 0.42 * Math.sin(wave * 0.88) * amplitude));
+  shadow.position.y = -0.55 - height / Math.max(1, pos.z);
+  shadow.scale.setScalar(1 - 0.55 * rise);
+}
+
 // Slots are ephemeral DOM anchors. Only the layer owns meshes and motion.
 // One camera unit is one CSS pixel. Vector z stores scale during interpolation.
 export function diceLayer(canvas, panel) {
@@ -48,6 +67,7 @@ export function diceLayer(canvas, panel) {
     previews = new T.Scene();
   const create = dieFactory(),
     live = new Map(),
+    clouds = new Map(),
     slots = new Map();
   let frame,
     last = 0,
@@ -97,8 +117,21 @@ export function diceLayer(canvas, panel) {
     }
     invalidate();
   }
+  let destruction;
+  function destroy(ids) {
+    if (motion.matches) return;
+    const items = ids.map((id) => live.get(id)).filter(Boolean);
+    if (!items.length) return;
+    panel.inert = true;
+    panel.dataset.destroying = 'shake';
+    panel.setAttribute('aria-busy', 'true');
+    return new Promise((done) => {
+      destruction = { done };
+      for (const item of items) animate(item, 'destroy', 625);
+    });
+  }
   function rolling() {
-    return panel.hasAttribute('data-rolling');
+    return !!destruction || panel.hasAttribute('data-rolling');
   }
   function block(on) {
     panel.inert = on;
@@ -206,7 +239,20 @@ export function diceLayer(canvas, panel) {
         twist = 0;
       if (a) {
         const t = motion.matches ? 1 : Math.max(0, Math.min(1, (now - a.start) / a.duration));
-        if (a.kind === 'roll') {
+        if (a.kind === 'destroy') {
+          shatter(item, a, t);
+          if (t === 1) {
+            if (!motion.matches) {
+              const cloud = puff(pos, id.startsWith('sanity-'));
+              clouds.set(cloud, now);
+              foreground.add(cloud);
+            }
+            discard(id, item);
+            panel.dataset.destroying = 'dust';
+            destruction.burst = now;
+            continue;
+          }
+        } else if (a.kind === 'roll') {
           tumble(item, a, t);
           if (t < 1) spinning = true;
         } else {
@@ -239,18 +285,37 @@ export function diceLayer(canvas, panel) {
         0.095 + sway * Math.sin(t * 0.8) + twist,
       );
       if (item.inspect) orientation.premultiply(flip);
-      if (a?.kind !== 'roll') {
+      if (a?.kind !== 'roll' && a?.kind !== 'destroy') {
         if (item.landing) body.quaternion.copy(item.landing);
         else body.quaternion.slerp(orientation, motion.matches ? 1 : 1 - Math.exp(-dt * 0.014));
       }
-      const lifted = item.dragging || ['flight', 'roll', 'remove', 'shift'].includes(a?.kind);
+      const lifted = item.dragging || ['flight', 'roll', 'remove', 'shift', 'destroy'].includes(a?.kind);
       const scene = item.preview && !lifted ? previews : foreground;
       if (group.parent !== scene) scene.add(group);
       group.position.set(pos.x, pos.y + lift, item.dragging ? 260 : lifted ? 120 : 0);
       group.scale.setScalar(pos.z * (item.selected ? 1.055 : 1));
       if (!item.landing || item.dragging) again ||= !motion.matches;
     }
-    if (rolling() && !spinning) block(false);
+    for (const [cloud, start] of clouds) {
+      const age = (now - start) / 620;
+      if (age >= 1 || motion.matches) {
+        cloud.removeFromParent();
+        cloud.material.dispose();
+        cloud.geometry.dispose();
+        clouds.delete(cloud);
+      } else {
+        cloud.material.uniforms.age.value = age;
+        again = true;
+      }
+    }
+    if (destruction?.burst != null && (motion.matches || now - destruction.burst >= 180)) {
+      const { done } = destruction;
+      destruction = null;
+      delete panel.dataset.destroying;
+      block(false);
+      done();
+    }
+    if (panel.hasAttribute('data-rolling') && !spinning) block(false);
     dirty = false;
     renderer.clear();
     if (previews.children.length && panel.open) {
@@ -320,5 +385,5 @@ export function diceLayer(canvas, panel) {
   observer.observe(panel);
   observer.observe(document.querySelector('#hud'));
   resize();
-  return { register, move, sync, drag, rolling };
+  return { register, move, sync, drag, rolling, destroy };
 }

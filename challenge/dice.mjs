@@ -105,3 +105,51 @@ export function outcomes(p) {
     return { name, needs, used: ready ? used : null };
   });
 }
+
+// Find a different die for each socket. A wildcard can take a die that
+// another socket needs, so try the other candidates before ruling it out.
+function covers(needs, faces) {
+  if (!needs.length) return true;
+  const [need, ...rest] = needs;
+  return faces.some(
+    (options, i) =>
+      options.some((value) => matches(value, need)) &&
+      covers(
+        rest,
+        faces.filter((_, j) => i !== j),
+      ),
+  );
+}
+function missing(needs, faces) {
+  const face = needs.find((_, i) => !covers(needs.slice(0, i + 1), faces));
+  const count = needs.filter((n) => n === face).length;
+  return count > 1 ? 'Needs ' + count + ' ' + face + ' dice' : 'Missing ' + face + ' die';
+}
+
+export function checkOptions(r) {
+  const p = r.pending;
+  const available = pool(r).map((d) => d.faces);
+  const rolled = p.dice?.map((d) => [d.value]);
+  const next = available.map((faces, i) => (rolled && locked(p, i) ? rolled[i] : faces));
+  let improves = false;
+  const choices = outcomes(p).map((choice, i) => {
+    const { needs } = choice;
+    if (p.target == null && !needs.length) return choice;
+    const possible = (faces) => {
+      if (p.target == null) return covers(needs, faces);
+      const bound = faces.reduce(
+        (total, options) => total + (i ? Math.min(...options) : Math.max(...options)),
+        0,
+      );
+      return i ? bound < p.target : bound >= p.target;
+    };
+    let blocked = '';
+    if (!possible(available)) blocked = p.target == null ? missing(needs, available) : 'Out of reach';
+    else if (rolled && !possible(rolled)) {
+      if (!r.luck) blocked = 'No Luck left';
+      else if ((p.target == null || !i) && possible(next)) improves = true;
+    }
+    return { ...choice, blocked };
+  });
+  return { choices, canReroll: improves };
+}

@@ -126,8 +126,9 @@ try {
       assert.deepEqual((await saved()).pending.slots, {});
       await source.dragTo(target);
       await target.dragTo(page.locator('[data-socket="0/0"]'));
-      assert.deepEqual((await saved()).pending.slots, { '0/0': 'utility-0' });
-      await page.locator('[data-socket="0/0"]').press('Enter');
+      assert.deepEqual((await saved()).pending.slots, { '1/0': 'utility-0' });
+      assert.match(await dialog.locator('.impossible .blocked').innerText(), /Arcane/);
+      await target.press('Enter');
       await source.press('Enter');
       await target.press('Enter');
     } else {
@@ -196,7 +197,9 @@ try {
     await capture('floor');
     await click('crate', 4);
     assert.equal((await saved()).current, 4);
+    assert.equal(await dialog.locator('.impossible').count(), 1);
     await click('roll');
+    assert.equal(await dialog.locator('.impossible').count(), 1);
     await click('accept', 2);
     assert.equal(await dialog.isVisible(), false);
     assert.equal(await page.locator('[data-op=crate]').count(), 0);
@@ -222,12 +225,32 @@ try {
     await click('enter', '5/e');
     await click('fight');
     await click('enter', 'e');
+    const shop = await saved();
+    assert.ok(shop.gold >= 36 && shop.gold <= 54);
+    assert.equal(await page.locator('.resources .gold').innerText(), String(shop.gold));
+    assert.equal(await dialog.locator('.stock .price').count(), 3);
+    assert.equal(await dialog.locator('.offers button').count(), 4);
+    await capture('shop');
+    assert.ok(await fits());
+    await click('buy', 'Hammer');
+    assert.equal((await saved()).gold, shop.gold - 15);
+    assert.equal(await dialog.locator('.stock [data-op=buy]:disabled').count(), 3);
+    await click('cleanse');
+    assert.equal((await saved()).gold, shop.gold - 30);
+    assert.ok(await dialog.locator('[data-op=cleanse]').isDisabled());
     await click('continue');
     await click('enter', '6/n');
+    assert.equal(await dialog.isVisible(), false);
+    await capture('chest');
+    await click('treasure');
     await capture('treasure');
     assert.equal(await dialog.locator('.deck-card,img,small').count(), 0);
     assert.equal(await dialog.locator('[data-op=card]').count(), 3);
     await click('leave');
+    await click('treasure');
+    await click('card', 'Defend');
+    assert.equal(await dialog.isVisible(), false);
+    assert.equal(await page.locator('[data-op=treasure]').count(), 0);
     await capture('portal');
     await click('menu');
     await click('quit');
@@ -382,8 +405,21 @@ async function motionChecks() {
   await page.locator('dialog [data-op=roll]').waitFor();
   assert.equal(await page.locator('dialog .finish:disabled').count(), 2);
   assert.equal(await page.locator('dialog .unrolled').count(), 1);
+  async function destruction(name) {
+    await page.locator('[data-destroying=shake]').waitFor();
+    const burst = page.waitForFunction(() => document.querySelector('dialog')?.dataset.destroying === 'dust');
+    if (process.env.EXPERIMENTS_EVIDENCE) {
+      await page.waitForTimeout(290);
+      await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/' + name + '-shake.png' });
+    }
+    await burst;
+    if (process.env.EXPERIMENTS_EVIDENCE)
+      await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/' + name + '-dust.png' });
+    await page.locator('[data-destroying]').waitFor({ state: 'detached' });
+  }
   await click('roll');
   await click('accept', 1);
+  await destruction('sanity');
   assert.equal((await saved()).status, 'sanity');
   assert.equal(await page.locator('footer .piece').count(), 0);
 
@@ -393,15 +429,22 @@ async function motionChecks() {
   );
   loot.rooms[0].crate = { faces: ['Hammer', 'Fire'], rewards: ['Reagent', 'Greenery'] };
   loot.rooms[0].rest = true;
+  loot.rooms[0].treasure = true;
   loot.resources = { Greenery: 2, Indulgence: 1 };
   await page.evaluate(([key, r]) => localStorage.setItem(key, JSON.stringify(r)), [storage, loot]);
   await page.reload();
+  await page.locator('[data-op=crate]').waitFor();
+  if (process.env.EXPERIMENTS_EVIDENCE) {
+    await page.waitForTimeout(450);
+    await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/all-features.png' });
+  }
   await click('crate');
   assert.equal((await saved()).rolls, 0);
   await click('roll');
   await page.locator('dialog[data-rolling]').waitFor({ state: 'detached' });
   await page.locator('[data-roll=utility-0]').dragTo(page.locator('[data-socket="1/0"]'));
   await click('accept', 1);
+  await destruction('utility');
   assert.equal(await page.locator('dialog').isVisible(), false);
   assert.equal(await page.locator('.resources .Reagent').innerText(), '1');
   assert.equal(await page.locator('[data-op=rest]').count(), 1);
@@ -418,6 +461,25 @@ async function motionChecks() {
       await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/' + width + '-loot.png' });
   }
   await page.setViewportSize({ width: 960, height: 640 });
+  loot.gold = 150;
+  loot.rooms[1].kind = 'shop';
+  const shop = step(loot, { type: 'enter', value: 'e' });
+  await page.evaluate(([key, r]) => localStorage.setItem(key, JSON.stringify(r)), [storage, shop]);
+  await page.reload();
+  const buyCard = page.locator('[data-op=buyCard][data-value=Strike]');
+  await buyCard.click();
+  const spent = await saved();
+  assert.equal(spent.gold, 150 - shop.pending.offers[0].cost);
+  assert.ok(!spent.deck);
+  await page.reload();
+  await buyCard.waitFor();
+  assert.ok(await buyCard.isDisabled());
+  assert.deepEqual(await saved(), spent);
+  const stockId = await page.locator('[data-die=stock-Heal]').getAttribute('data-mesh');
+  await click('buy', 'Heal');
+  assert.equal((await saved()).gold, spent.gold - 15);
+  assert.equal(await page.locator('footer [data-die=utility-1]').getAttribute('data-mesh'), stockId);
+  await click('continue');
   const smith = step(
     lobby({ party: ['Holleigh', 'Hunter', 'Ryan'], loadout: ['Hammer'], seed: 'first-bell' }),
     { type: 'start' },
@@ -453,14 +515,16 @@ async function motionChecks() {
   const placed = (await saved()).pending;
   assert.equal(placed.slots['0/0'], 'utility-0');
   assert.ok(await upgrade.isEnabled());
-  await click('reroll');
-  await rolling.waitFor({ state: 'detached' });
+  assert.ok(await page.locator('[data-op=reroll]').isDisabled());
   const rerolled = (await saved()).pending;
   assert.deepEqual(rerolled.dice[3], placed.dice[3]);
   assert.deepEqual(rerolled.slots, placed.slots);
   if (process.env.EXPERIMENTS_EVIDENCE)
     await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/hammer.png' });
   await click('accept', 0);
+  await page.locator('[data-destroying=shake]').waitFor();
+  await page.reload();
+  await page.locator('[data-op=continue]').waitFor();
   assert.equal((await saved()).utility.length, 0);
   assert.equal((await saved()).forged.Strike, 'Upgraded');
   await page.close();
