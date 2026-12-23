@@ -1,4 +1,5 @@
 import { createScene } from './scene.mjs';
+import { inWorld } from './dice.mjs';
 import { placement } from './placement.mjs';
 import { diceLayer } from './dice-layer.mjs';
 import { lobby, step, resumeSave, saveVersion } from './run.mjs';
@@ -9,6 +10,7 @@ const key = 'hell-prom.experiments.challenge.v1';
 const find = (s) => document.querySelector(s);
 const panel = find('dialog'),
   hud = find('#hud'),
+  world = find('#encounter'),
   notice = find('output');
 let stage,
   layer,
@@ -49,6 +51,14 @@ function menu() {
     '</p>' +
     '<nav>' +
     btn('Resume', 'close', '', 'primary') +
+    btn(
+      'Auto-slot dice · ' + (state.settings.autoSlot ? 'On' : 'Off'),
+      'autoSlot',
+      '',
+      '',
+      false,
+      'aria-pressed="' + state.settings.autoSlot + '"',
+    ) +
     btn('Tune experiment', 'settings') +
     btn('Restart same seed', 'reset') +
     btn('New seed', 'new') +
@@ -89,14 +99,36 @@ function dialog(content, mode = '') {
 function layout() {
   document.documentElement.style.setProperty('--bottom', (find('footer')?.offsetHeight || 0) + 20 + 'px');
 }
-function render(purchase, toss = false) {
-  const check = !page && state.pending?.dice ? state.pending : null;
+function render(purchase, toss = false, previousSlots = {}) {
+  const active = inWorld(state.pending);
+  const check = active && state.pending.dice ? state.pending : null;
   stage.show(state);
-  hud.innerHTML = ui.hud(state, !page && state.pending?.type === 'check');
+  hud.innerHTML = ui.hud(state, !!page);
   layout();
   showPanel();
-  layer.sync(ui.definitions(state), purchase, check, toss);
-  slots.reset();
+  find('main').inert = active || panel.open;
+  world.hidden = !active || !!page;
+  world.className = active ? state.pending.type : '';
+  // Save the final placements immediately, but let the player see the faces
+  // land in the tray before moving any newly matched dice to their sockets.
+  const draw = (pending, rolling = false, settled) => {
+    world.innerHTML = world.hidden ? '' : ui.encounterPanel({ ...state, pending });
+    layer.sync(
+      ui.definitions(state),
+      purchase,
+      world.hidden || !pending?.dice ? null : pending,
+      rolling,
+      settled,
+    );
+    slots.reset();
+  };
+  if (
+    toss &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+    Object.keys(check.slots).length > Object.keys(previousSlots).length
+  ) {
+    draw({ ...check, slots: previousSlots }, true, () => draw(check));
+  } else draw(state.pending, toss);
 }
 function showPanel() {
   switch (page) {
@@ -109,17 +141,9 @@ function showPanel() {
     case 'menu':
       return dialog(menu());
   }
+  if (inWorld(state.pending)) return dialog('');
   if (state.pending) {
-    const mode =
-      state.pending.type === 'shop'
-        ? 'required wide shop'
-        : state.pending.type === 'fight'
-          ? 'fight'
-          : state.pending.type === 'check'
-            ? 'required check'
-            : state.pending.type === 'smith'
-              ? 'required wide smith'
-              : 'required';
+    const mode = state.pending.type === 'shop' ? 'required wide shop' : 'fight';
     return dialog(ui.encounterPanel(state), mode);
   }
   if (!['lobby', 'playing'].includes(state.status)) return dialog(ui.summary(state), 'required');
@@ -141,6 +165,11 @@ async function handle(op, value = '', point) {
     return;
   }
   switch (op) {
+    case 'autoSlot':
+      state.settings.autoSlot = !state.settings.autoSlot;
+      save();
+      render();
+      return;
     case 'talk':
       return dialog(ui.talk(value), 'talk');
     case 'defaults':
@@ -179,7 +208,11 @@ async function handle(op, value = '', point) {
   if (op === 'start' || op === 'lobby') notify('');
   if (!['buy', 'select'].includes(op)) page = '';
   save();
-  render(op === 'buy' ? state.utility.at(-1) : null, !!state.pending?.dice && old.rolls !== state.rolls);
+  render(
+    op === 'buy' ? state.utility.at(-1) : null,
+    !!state.pending?.dice && old.rolls !== state.rolls,
+    op === 'reroll' ? old.pending.slots : {},
+  );
   if (op === 'accept') {
     const silver = state.silver - old.silver;
     const fractals = state.fractals - old.fractals;
@@ -194,7 +227,7 @@ document.addEventListener('click', (e) => {
 panel.addEventListener('submit', (e) => {
   e.preventDefault();
   try {
-    reset(configure(ui.readSettings(e.target)));
+    reset(configure({ ...ui.readSettings(e.target), autoSlot: state.settings.autoSlot }));
   } catch (error) {
     find('.error').textContent = error.message;
   }
@@ -221,10 +254,10 @@ document.addEventListener('keydown', (e) => {
 });
 try {
   [layer, stage] = await Promise.all([
-    diceLayer(find('#dice-layer'), panel),
-    createScene(find('main canvas'), find('#markers'), handle),
+    diceLayer(find('#dice-layer'), panel, world),
+    createScene(find('main canvas'), find('#markers'), handle, world),
   ]);
-  slots = placement(panel, layer, () => state?.pending, handle);
+  slots = placement(world, layer, () => state?.pending, handle);
   window.addEventListener('resize', layout);
   notice.textContent = '';
   state = resume();

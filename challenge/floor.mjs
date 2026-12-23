@@ -11,6 +11,7 @@ export const defaults = {
   sanity: 4,
   luck: 3,
   freeze: 0,
+  autoSlot: true,
   rooms: 15,
   combat: 5,
   mystery: 3,
@@ -65,6 +66,7 @@ export function configure(input = {}) {
   const s = structuredClone({ ...defaults, ...input });
   if (typeof s.seed !== 'string' || !s.seed.trim() || s.seed.length > 80)
     throw Error('Enter a seed of 1–80 characters.');
+  if (typeof s.autoSlot !== 'boolean') throw Error('Auto-slot must be on or off.');
   validate(s, globalFields);
   validate(s, actFields);
   if (!Array.isArray(s.acts) || s.acts.length !== 3) throw Error('Expected three acts.');

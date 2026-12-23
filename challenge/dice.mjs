@@ -43,10 +43,15 @@ export function pool(run) {
   const all = [...run.party.map(character), ...run.utility.map((d, index) => ({ ...d, index }))];
   return all.filter((d) => d.faces.some((face) => needs.some((need) => matches(face, need))));
 }
-export function hudDice(r, checking = r.pending?.type === 'check') {
-  if (!checking) return owned(r);
-  const checkingIds = new Set(pool(r).map((d) => d.id));
-  return owned(r).filter((d) => !checkingIds.has(d.id));
+export function inWorld(p) {
+  return !!p && !['fight', 'shop'].includes(p.type);
+}
+export function singleRoll(p) {
+  return ['hallucination', 'silverPile'].includes(p.source);
+}
+export function hudDice(r) {
+  if (inWorld(r.pending)) return [];
+  return owned(r);
 }
 export function locked(p, index) {
   return p.frozen.includes(index) || Object.values(p.slots).includes(p.dice[index].id);
@@ -72,6 +77,7 @@ export function roll(run) {
       ];
     return { ...die, face, value: faces[face] };
   });
+  autoSlot(run);
 }
 export function matches(value, need) {
   return need === 'Arcane' ? arcane.includes(value) : value === need;
@@ -84,7 +90,10 @@ export function socketOf(p, id) {
 export function place(p, id, socket) {
   const previous = socketOf(p, id);
   if (previous) delete p.slots[previous];
-  if (socket) p.slots[socket] = id;
+  if (socket) {
+    if (singleRoll(p)) p.slots = {};
+    p.slots[socket] = id;
+  }
 }
 export function outcomes(p) {
   const dice = p.dice ?? [];
@@ -113,18 +122,23 @@ export function outcomes(p) {
             ['Turn ' + p.card + ' into a curse', []],
           ]
         : [
-            ...p.faces.map((face) => [
+            [
               'Gain ' +
                 p.amount +
                 (p.source === 'silverPile' ? ' Silver' : p.amount === 1 ? ' Fractal' : ' Fractals'),
-              [face],
-            ]),
+              p.faces,
+              true,
+            ],
             [p.source === 'silverPile' ? 'Forfeit the Silver' : 'Let it fade', []],
           ];
-  return list.map(([name, needs], i) => {
+  return list.map(([name, needs, either = false], i) => {
     const used = needs.map((face, j) =>
       dice.findIndex((d) => d.id === p.slots[i + '/' + j] && matches(d.value, face)),
     );
+    if (either) {
+      const index = used.find((i) => i >= 0);
+      return { name, needs, either, used: index == null ? null : [index] };
+    }
     const ready = p.dice && !used.includes(-1) && new Set(used).size === used.length;
     return { name, needs, used: ready ? used : null };
   });
@@ -154,6 +168,7 @@ export function checkOptions(r) {
     const { needs } = choice;
     if (p.target == null && !needs.length) return choice;
     const possible = (faces) => {
+      if (choice.either) return needs.some((face) => covers([face], faces));
       if (p.target == null) return covers(needs, faces);
       const bound = faces.reduce(
         (total, options) => total + (i ? Math.min(...options) : Math.max(...options)),
@@ -164,10 +179,43 @@ export function checkOptions(r) {
     let blocked = '';
     if (!possible(available)) blocked = p.target == null ? 'Missing required faces' : 'Out of reach';
     else if (rolled && !possible(rolled)) {
-      if (!r.luck) blocked = 'No Luck left';
+      if (singleRoll(p)) blocked = 'Missing required faces';
+      else if (!r.luck) blocked = 'No Luck left';
       else if ((p.target == null || !i) && possible(next)) improves = true;
     }
     return { ...choice, blocked };
   });
   return { choices, canReroll: improves };
+}
+
+// Fill the first available outcome in display order. Never move a player's
+// placement on reroll or commit a reward on their behalf.
+export function autoSlot(run) {
+  const p = run.pending;
+  if (!run.settings.autoSlot || p.type !== 'check' || p.target != null) return;
+  const rows = [...checkOptions(run).choices.entries()].filter(
+    ([, choice]) => !choice.blocked && !choice.used,
+  );
+  // A partial three-symbol reward shouldn't take dice from a complete two-symbol one.
+  const complete = ([row, choice]) => {
+    const loose = p.dice.filter((d) => !socketOf(p, d.id)).map((d) => [d.value]);
+    return (
+      choice.either ||
+      covers(
+        choice.needs.filter((_, col) => !p.slots[row + '/' + col]),
+        loose,
+      )
+    );
+  };
+  rows.sort((a, b) => Number(complete(b)) - Number(complete(a)));
+  for (const [row, choice] of rows) {
+    for (const [col, face] of choice.needs.entries()) {
+      const key = row + '/' + col;
+      if (p.slots[key]) continue;
+      const die = p.dice.find((d) => !socketOf(p, d.id) && matches(d.value, face));
+      if (!die) continue;
+      place(p, die.id, key);
+      if (choice.either) break;
+    }
+  }
 }

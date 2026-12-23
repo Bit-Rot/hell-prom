@@ -110,18 +110,31 @@ try {
     await click('fight');
     await click('enter', 'e');
     const fire = await page.locator('[data-die=utility-0]').getAttribute('data-mesh');
-    await click('attempt');
+
     await capture('check');
     const dialog = page.locator('dialog');
-    const fits = () =>
-      dialog.evaluate((el) => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth);
+    const world = page.locator('#encounter');
+    assert.ok(await world.isVisible());
+    assert.ok(!(await dialog.isVisible()));
+    const fits = async () =>
+      (await dialog.isVisible())
+        ? dialog.evaluate((el) => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth)
+        : world.locator('.choices:not(.deck) > *, .choices.deck, .tabletop').evaluateAll((els) =>
+            els.every((el) => {
+              const b = el.getBoundingClientRect();
+              return b.top >= 0 && b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight;
+            }),
+          );
     assert.ok(await fits());
-    assert.equal(await dialog.locator('.reroll span').innerText(), '(-1 Luck)');
+    assert.equal(await world.locator('.reroll span').innerText(), '(-1 Luck)');
     assert.doesNotMatch(
-      await dialog.innerText(),
+      await world.innerText(),
       /placeholder|card preview|utility dice|luck remaining|walk away/i,
     );
     assert.equal(await page.locator('footer .piece').count(), 7);
+    assert.equal(await page.locator('footer.parked').count(), 1);
+    assert.deepEqual((await saved()).pending.slots, { '1/0': 'utility-0' });
+    await page.locator('[data-socket="1/0"]').click();
     assert.equal(await page.locator('.tray .rolled').count(), 2);
     const source = page.locator('[data-roll=utility-0]'),
       target = page.locator('[data-socket="1/0"]');
@@ -141,7 +154,7 @@ try {
       await source.dragTo(target);
       await target.dragTo(page.locator('[data-socket="0/0"]'));
       assert.deepEqual((await saved()).pending.slots, { '1/0': 'utility-0' });
-      assert.equal(await dialog.locator('.impossible .blocked').innerText(), 'Missing required faces');
+      assert.equal(await world.locator('.impossible .blocked').innerText(), 'Missing required faces');
       await target.press('Enter');
       await source.press('Enter');
       await target.press('Enter');
@@ -160,15 +173,15 @@ try {
     assert.equal((await saved()).luck, 2);
     assert.deepEqual((await saved()).pending.dice[0], rolled.pending.dice[0]);
     await activate(page, target);
-    assert.deepEqual((await saved()).pending.slots, {});
+    assert.ok(!(await saved()).pending.slots['1/0']);
     await click('accept', 2);
     await capture('sanity');
-    await page.locator('dialog .finish.match').click();
+    await page.locator('#encounter .finish.match').click();
     await click('continue');
     await click('enter', 'n');
-    await click('attempt');
+
     await click('accept', 2);
-    await page.locator('dialog .finish.match').click();
+    await page.locator('#encounter .finish.match').click();
     await click('continue');
     const hallucination = page.locator('[data-op=hallucination][data-value=""]');
     await hallucination.hover();
@@ -185,8 +198,8 @@ try {
       await page.mouse.click(x + w / 2 - 40, y + h / 2 - 12);
     } else await click('rest');
     await capture('rest');
-    assert.equal(await dialog.locator('img,small,.deck-card').count(), 0);
-    assert.equal(await dialog.locator('button').count(), 3);
+    assert.equal(await world.locator('img,small,.deck-card').count(), 0);
+    assert.equal(await world.locator('button').count(), 3);
     await click('leave');
     assert.equal((await saved()).rooms[5].rest, true);
     await click('rest');
@@ -206,34 +219,34 @@ try {
     assert.equal(check.rolls, before.rolls + 1);
     assert.equal(check.luck, before.luck);
     assert.ok(await fits());
-    assert.equal(await dialog.locator('.rolled').count(), 1);
-    assert.equal(await dialog.locator('.finish:disabled').count(), 2);
-    assert.equal(await dialog.locator('.socket:disabled').count(), 2);
-    assert.equal(await dialog.locator('.finish .glyph-fractals').count(), 2);
-    assert.equal(await dialog.locator('.requires,[data-op=roll],[data-op=leave]').count(), 0);
-    assert.doesNotMatch(await dialog.innerText(), /No dice needed|first roll|Fractal|Missing .* die/i);
-    assert.equal(await dialog.locator('.impossible').count(), 1);
-    await click('accept', 2);
+    assert.equal(await world.locator('.socket[data-roll]').count(), 1);
+    assert.equal(await world.locator('.finish:disabled').count(), 0);
+    assert.equal(await world.locator('.socket:disabled').count(), 1);
+    assert.equal(await world.locator('.finish .glyph-fractals').count(), 1);
+    assert.equal(await world.locator('.requires,[data-op=roll],[data-op=leave]').count(), 0);
+    assert.doesNotMatch(await world.innerText(), /No dice needed|first roll|Fractal|Missing .* die/i);
+    assert.equal(await world.locator('.impossible').count(), 0);
+    await click('accept', 1);
     assert.equal(await dialog.isVisible(), false);
     assert.ok(!(await saved()).rooms[4].hallucination);
     await click('enter', 'w');
     await capture('forge');
     assert.ok(await fits());
     assert.equal(
-      await dialog.locator('.story').innerText(),
+      await world.locator('.story').innerText(),
       'You encounter a forge pulsating with impossibly vibrant purple flame. It looks almost alive. What do you do?',
     );
-    assert.equal(await page.locator('dialog button').count(), 2);
+    assert.equal(await page.locator('#encounter button').count(), 2);
     await click('smith');
     await capture('deck');
     assert.ok(await fits());
-    assert.equal(await dialog.locator('img,small').count(), 0);
-    assert.equal(await dialog.locator('.deck-card .card-slot').count(), 10);
+    assert.equal(await world.locator('img,small').count(), 0);
+    assert.equal(await world.locator('.deck-card .card-slot').count(), 10);
     assert.equal(await page.locator('[data-op=card]').count(), 10);
     await click('card', 'Strike');
     await capture('smith');
-    assert.match(await dialog.innerText(), /The task feels impossible/);
-    assert.equal(await dialog.locator('.tray').count(), 0);
+    assert.match(await world.innerText(), /The task feels impossible/);
+    assert.equal(await world.locator('.tray').count(), 0);
     assert.equal(await page.locator('[data-op=leave]').count(), 0);
     await click('accept', 1);
     await click('continue');
@@ -266,8 +279,8 @@ try {
     await capture('chest');
     await click('treasure');
     await capture('treasure');
-    assert.equal(await dialog.locator('.deck-card,img,small').count(), 0);
-    assert.equal(await dialog.locator('[data-op=card]').count(), 3);
+    assert.equal(await world.locator('.deck-card,img,small').count(), 0);
+    assert.equal(await world.locator('[data-op=card]').count(), 3);
     await click('leave');
     await click('treasure');
     await click('card', 'Defend');
@@ -447,12 +460,14 @@ async function motionChecks() {
   await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).current === 2, storage);
   assert.deepEqual((await saved()).visited, fixture.visited);
   await click('enter', '4/n');
-  await page.locator('dialog [data-op=roll]').waitFor();
-  assert.equal(await page.locator('dialog .finish:disabled').count(), 2);
-  assert.equal(await page.locator('dialog .unrolled').count(), 1);
+  await page.locator('#encounter [data-op=roll]').waitFor();
+  assert.equal(await page.locator('#encounter .finish:disabled').count(), 2);
+  assert.equal(await page.locator('#encounter .unrolled').count(), 1);
   async function destruction(name) {
     await page.locator('[data-destroying=shake]').waitFor();
-    const burst = page.waitForFunction(() => document.querySelector('dialog')?.dataset.destroying === 'dust');
+    const burst = page.waitForFunction(
+      () => document.querySelector('#encounter')?.dataset.destroying === 'dust',
+    );
     if (process.env.EXPERIMENTS_EVIDENCE) {
       await page.waitForTimeout(290);
       await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/' + name + '-shake.png' });
@@ -485,24 +500,36 @@ async function motionChecks() {
     await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/all-features.png' });
   }
   await click('hallucination');
-  await page.locator('dialog[data-rolling]').waitFor();
+  await page.locator('#encounter[data-rolling]').waitFor();
   assert.equal((await saved()).rolls, 1);
   assert.equal(await page.locator('[data-op=roll],[data-op=leave]').count(), 0);
-  await page.locator('dialog[data-rolling]').waitFor({ state: 'detached' });
+  await page.locator('#encounter[data-rolling]').waitFor({ state: 'detached' });
   const tool = page.locator('[data-roll=utility-0]');
   const toolMesh = await tool.locator('.anchor').getAttribute('data-mesh');
-  await tool.dragTo(page.locator('[data-socket="1/0"]'));
-  await click('accept', 1);
+  assert.deepEqual((await saved()).pending.slots, { '0/1': 'utility-0' });
+  assert.equal(await page.locator('.outcome').count(), 2);
+  assert.equal(await page.locator('.sockets b').innerText(), 'OR');
+  assert.equal(await page.locator('.reroll,.pin').count(), 0);
+  assert.ok(
+    await page.locator('footer.parked').evaluate((el) => el.getBoundingClientRect().top > innerHeight),
+  );
+  await tool.click();
+  await tool.dragTo(page.locator('[data-socket="0/1"]'));
+  await click('accept', 0);
   assert.equal(await page.locator('dialog').isVisible(), false);
   assert.equal(await page.locator('footer [data-die=utility-0]').getAttribute('data-mesh'), toolMesh);
   assert.equal(await page.locator('.resources .fractals').innerText(), '4');
   assert.equal(await page.locator('output .glyph-fractals').count(), 1);
+  await click('menu');
+  await click('autoSlot');
+  assert.equal((await saved()).settings.autoSlot, false);
+  await page.keyboard.press('Escape');
   await click('silverPile');
-  await page.locator('dialog[data-rolling]').waitFor();
+  await page.locator('#encounter[data-rolling]').waitFor();
   assert.equal((await saved()).rolls, 2);
   assert.equal(await page.locator('[data-op=roll],[data-op=leave]').count(), 0);
-  assert.equal(await page.locator('.finish .glyph-silver').count(), 3);
-  await page.locator('dialog[data-rolling]').waitFor({ state: 'detached' });
+  assert.equal(await page.locator('.finish .glyph-silver').count(), 2);
+  await page.locator('#encounter[data-rolling]').waitFor({ state: 'detached' });
   if (process.env.EXPERIMENTS_EVIDENCE)
     await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/silver.png' });
   await page.locator('[data-roll=character-Holleigh]').click();
@@ -548,18 +575,23 @@ async function motionChecks() {
     lobby({ party: ['Holleigh', 'Hunter', 'Ryan'], loadout: ['Hammer'], seed: 'first-bell' }),
     { type: 'start' },
   );
-  smith.pending = { type: 'forge' };
+  smith.settings.autoSlot = false;
+  Object.assign(smith.rooms[1], { kind: 'mystery', event: 'forge' });
   await page.evaluate(([key, r]) => localStorage.setItem(key, JSON.stringify(r)), [storage, smith]);
   await page.reload();
-  await click('smith');
-  await click('card', 'Strike');
-  const rolling = page.locator('dialog[data-rolling]');
+  await click('enter', 'e');
+  const rolling = page.locator('#encounter[data-rolling]');
   await rolling.waitFor();
   if (process.env.EXPERIMENTS_EVIDENCE) {
     await page.waitForTimeout(270);
     await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/toss.png' });
   }
   await rolling.waitFor({ state: 'detached' });
+  const beforeSmith = await saved();
+  await click('smith');
+  await click('card', 'Strike');
+  assert.equal((await saved()).rolls, beforeSmith.rolls);
+  assert.deepEqual((await saved()).pending.dice, beforeSmith.pending.dice);
   const upgrade = page.locator('[data-op="accept"][data-value="0"]');
   assert.ok(await upgrade.isDisabled());
   const input = await page.context().newCDPSession(page);

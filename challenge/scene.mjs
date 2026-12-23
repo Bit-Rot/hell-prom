@@ -7,7 +7,7 @@ import { props } from '../isometric/prop-data.mjs';
 import { ward } from '../isometric/ward.mjs';
 import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
 import { directions } from './floor.mjs';
-import { names, cast } from './dice.mjs';
+import { names, cast, inWorld } from './dice.mjs';
 import { doors, destination } from './run.mjs';
 
 const vec = (x = 0, z = 0, y = 0) => new T.Vector3(x, y, z);
@@ -56,7 +56,7 @@ function dispose(model) {
     o.material?.dispose();
   });
 }
-export async function createScene(canvas, overlay, handle) {
+export async function createScene(canvas, overlay, handle, world) {
   const [maps, bedMaps, crateMaps] = await Promise.all([
     loadHallway(),
     projectedTextures(bed),
@@ -67,6 +67,7 @@ export async function createScene(canvas, overlay, handle) {
     scene = new T.Scene();
   const lens = new Lens(),
     combat = new Lens(),
+    closeup = new Lens(),
     target = vec(),
     steps = new Steps();
   const models = new Map(),
@@ -75,6 +76,8 @@ export async function createScene(canvas, overlay, handle) {
   let state,
     hero,
     foe,
+    prop,
+    anchor,
     frame,
     walk,
     tween,
@@ -219,7 +222,7 @@ export async function createScene(canvas, overlay, handle) {
       for (const { model } of models.values()) dispose(model);
       models.clear();
       for (const body of actors.keys()) removeActor(body);
-      foe = null;
+      foe = prop = anchor = null;
       markers.length = 0;
       overlay.replaceChildren();
       if (!r.rooms) lobby();
@@ -261,9 +264,42 @@ export async function createScene(canvas, overlay, handle) {
         foe = actor(r.pending.foe, center.clone().add(vec(-1.15, 1)), r.pending.kind === 'boss' ? 3.9 : 2.85);
         focus(center, old ? 400 : 0);
       }
+    }
+    const active = inWorld(r.pending);
+    if (fresh || active !== !!anchor || fight !== (old?.pending?.type === 'fight')) {
       const now = performance.now();
-      lens.set(fight ? 1 : zoom, now, !!old && !reduced());
-      combat.set(fight ? 1 : 0, now, !!old && !reduced());
+      const animate = !!old && !reduced();
+      lens.set(fight || active ? 1 : zoom, now, animate);
+      combat.set(fight ? 1 : 0, now, animate);
+      closeup.set(active ? 1 : 0, now, animate);
+      // Open doors and walls in neighbouring rooms can occlude the subject at combat pitch.
+      for (const [id, { model }] of models) model.visible = !active || id === r.current;
+      if (active) {
+        const p = r.pending;
+        const source =
+          p.source === 'bed'
+            ? 'rest'
+            : (p.source ?? (p.type === 'treasure' ? 'treasure' : r.rooms[r.current].event));
+        const model = models.get(r.current).model;
+        if (Object.hasOwn(features, source) && model.userData[source]) {
+          const pos = model.userData[source].clone().add(model.position).setY(0);
+          if (fresh) hero.position.copy(approach(model, source));
+          anchor = pos.lerp(hero.position, 0.5);
+        } else if (['forge', 'campfire'].includes(source)) {
+          anchor = point(room(r.current));
+          hero.position.copy(anchor).addScaledVector(right, 1.12);
+          prop = actor(
+            'challenge/' + source,
+            anchor.clone().addScaledVector(right, -0.94),
+            source === 'forge' ? 2.08 : 1.48,
+          );
+        } else anchor = hero.position.clone();
+        focus(anchor, animate ? 380 : 0);
+      } else if (anchor) {
+        if (prop) removeActor(prop);
+        prop = anchor = null;
+        if (!fight) focus(point(room(r.current)), 390);
+      }
     }
     invalidate();
   }
@@ -294,6 +330,15 @@ export async function createScene(canvas, overlay, handle) {
       };
       invalidate();
     });
+  }
+  function approach(model, type) {
+    const offset = {
+      rest: vec(-0.7, 1.85),
+      hallucination: vec(1.46, -0.6),
+      silverPile: vec(-1.35, 0.65),
+      treasure: vec(-0.55, 1.65),
+    }[type];
+    return model.userData[type].clone().add(model.position).setY(0).add(offset);
   }
   async function travel(action, next, at) {
     busy = true;
@@ -349,16 +394,15 @@ export async function createScene(canvas, overlay, handle) {
     }
     const center = point(room(next.current));
     if (Object.hasOwn(features, action.type)) {
-      const model = models.get(next.current).model;
-      const offset = {
-        rest: vec(-0.45, 1.65),
-        hallucination: vec(1.46, 0.22),
-        silverPile: vec(-1.1, -0.6),
-        treasure: vec(0.5, 1.1),
-      }[action.type];
-      points.push(model.userData[action.type].clone().add(model.position).setY(0).add(offset));
-    } else if (!exit || exit.to === next.current)
-      points.push(at ?? center.add(next.pending?.type === 'fight' ? vec(1.1, -1) : vec(0.4, 0.4)));
+      points.push(approach(models.get(next.current).model, action.type));
+    } else if (!exit || exit.to === next.current) {
+      const offset = inWorld(next.pending)
+        ? right.clone().multiplyScalar(1.12)
+        : next.pending?.type === 'fight'
+          ? vec(1.1, -1)
+          : vec(0.4, 0.4);
+      points.push(at ?? center.add(offset));
+    }
     await walkTo(points, events);
     overlay.inert = false;
     busy = false;
@@ -399,15 +443,32 @@ export async function createScene(canvas, overlay, handle) {
     }
     if (lens.tick(now)) invalidate();
     if (combat.tick(now)) invalidate();
+    if (closeup.tick(now)) invalidate();
     camera.aspect = w / h;
     const { dist, pitch, height } = framing(lens.value, camera.aspect, 1);
     const look = target.clone().setY(height);
     camera.position.copy(look).addScaledVector(toward, dist * Math.cos(pitch * radial));
     camera.position.y += dist * Math.sin(pitch * radial);
     camera.lookAt(look);
-    camera.setViewOffset(w, h, 0, h * combat.value * (h < 540 ? 0.21 : 0.13), w, h);
+    // Leave space beside the subject for paper choices, or above it on phones.
+    const portrait = w < 680 && h > w;
+    const horizontal = portrait ? 0 : -w * 0.205;
+    const vertical = portrait ? -h * 0.115 : h * 0.055;
+    camera.setViewOffset(
+      w,
+      h,
+      horizontal * closeup.value,
+      vertical * closeup.value + h * combat.value * (h < 540 ? 0.21 : 0.13),
+      w,
+      h,
+    );
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    if (anchor) {
+      const ndc = anchor.clone().setY(1.05).project(camera);
+      world.style.setProperty('--x', ((ndc.x + 1) * w) / 2 + 'px');
+      world.style.setProperty('--y', ((1 - ndc.y) * h) / 2 + 'px');
+    }
     for (const [body, { disc, h }] of actors) {
       const image = body.material.map.image;
       body.scale.set(h * (image ? image.width / image.height : 0.75), h, 1);
@@ -435,7 +496,7 @@ export async function createScene(canvas, overlay, handle) {
   }
   new ResizeObserver(resize).observe(canvas);
   function magnify(delta) {
-    if (foe) return;
+    if (foe || anchor) return;
     zoom = Math.min(1, Math.max(-1, zoom + delta));
     lens.set(zoom, performance.now(), !reduced());
     invalidate();

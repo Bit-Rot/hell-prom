@@ -5,7 +5,8 @@ import {
   cast,
   checkOptions,
   owned,
-  hudDice,
+  inWorld,
+  singleRoll,
   pool,
   character,
   die,
@@ -71,7 +72,8 @@ function counter(id, label, value) {
   const glyph = `<i class="hud-icon glyph-${esc(id)}" aria-hidden="true"></i>`;
   return `<span role="img" class="${id}" title="${label}" aria-label="${label} ${value}">${glyph}${value}</span>`;
 }
-export function hud(r, checking) {
+export function hud(r, menu = false) {
+  const park = inWorld(r.pending);
   const stats =
     r.status === 'playing'
       ? `<div class="stats" aria-label="Run">${counter('heart', 'HP', r.hp + '/' + r.settings.hp)}${counter('luck', 'Luck', r.luck)}</div>`
@@ -80,13 +82,18 @@ export function hud(r, checking) {
     .map(([name, n]) => counter(name, name, n))
     .join('');
   const resources = `<div class="resources" aria-label="Resources" aria-live="polite">${r.status === 'lobby' ? '' : counter('silver', 'Silver', r.silver)}${counter('fractals', 'Fractals', r.fractals)}${collected}</div>`;
-  const dice = hudDice(r, checking)
+  // Leave gaps for dice in play so all other dice slide straight down and back.
+  const active = new Set(
+    !menu && park ? (r.pending.dice ?? (r.pending.type === 'check' ? pool(r) : [])).map((d) => d.id) : [],
+  );
+  const dice = owned(r)
     .map((d) => {
+      if (active.has(d.id)) return `<span class="gap ${d.family}"></span>`;
       const title = d.family === 'character' ? d.label + ' · ' + d.faces[0] : d.label;
-      return `<button class="piece ${d.family}" aria-label="${esc(title)}" title="${esc(title)}">${slot(d, 'hud')}</button>`;
+      return `<button class="piece ${d.family}" aria-label="${esc(title)}" title="${esc(title)}">${slot(d, park ? 'park' : 'hud')}</button>`;
     })
     .join('');
-  return `<header>${stats}${resources}${menuButton()}</header><footer>${dice}</footer>`;
+  return `<header>${stats}${resources}${menuButton()}</header><footer${park ? ' inert class="parked" aria-hidden="true"' : ''}>${dice}</footer>`;
 }
 function diceStock(r, labels, cost, currency) {
   return (
@@ -222,7 +229,7 @@ function trayDie(r, d, i) {
         ? `<button class="return" data-return="${d.id}" aria-label="Return ${label}">↩</button>`
         : `<button class="rolled" data-roll="${d.id}" title="${label}" aria-label="${label}" aria-pressed="false">${slot(d, 'tray')}</button>`;
   const pin =
-    r.settings.freeze && !placed && r.luck
+    r.settings.freeze && !singleRoll(p) && !placed && r.luck
       ? btn(
           held ? 'Held' : 'Hold',
           'freeze',
@@ -234,55 +241,58 @@ function trayDie(r, d, i) {
       : '';
   return '<div class="tray-cell">' + piece + pin + '</div>';
 }
-function choice(p, { name, needs, used, blocked }, i) {
+function choice(p, { name, needs, used, blocked, either }, i) {
   const sanity = p.target != null;
-  const sockets = sanity ? '' : needs.map((face, j) => socket(p, face, i + '/' + j)).join('');
+  const sockets = sanity
+    ? ''
+    : needs.map((face, j) => socket(p, face, i + '/' + j)).join(either ? '<b>OR</b>' : '');
   const detail = sanity ? '<span class="requires">' + esc(needs[0]) + '</span>' : '';
   const title = richText(name.replace(/\b(Fractals?|Silver)\b/g, '[$1]'));
   const content = `<span><strong>${title}</strong>${detail}${blocked ? '<span class="blocked">' + esc(blocked) + '</span>' : ''}</span>`;
-  return `<div class="outcome${blocked ? ' impossible' : ''}" style="--slots:${sockets ? needs.length : 0}">${btn(content, 'accept', i, 'finish' + (used ? ' match' : ''), !used)}<div class="sockets">${sockets}</div></div>`;
+  return `<div class="outcome${blocked ? ' impossible' : ''}">${btn(content, 'accept', i, 'finish' + (used ? ' match' : ''), !used)}${sockets ? '<div class="sockets">' + sockets + '</div>' : ''}</div>`;
 }
-export function checkView(r) {
-  const p = r.pending,
-    sanity = p.target != null;
-  const title = {
-    boss: 'Boss door',
-    hallucination: 'Hallucination',
-    silverPile: 'Silver Pile',
-    campfire: 'Abandoned Campfire',
-    forge: 'Infernal Forge',
-  }[p.source];
-  const preview = !p.dice;
-  const { choices: options, canReroll } = checkOptions(r);
-  const sum = sanity && !preview ? p.dice.reduce((total, d) => total + d.value, 0) : 0;
-  const empty = !pool(r).length;
-  const hint = empty
-    ? 'The task feels impossible'
-    : preview
-      ? 'Reach ' + p.target + ' with your Sanity dice.'
-      : sanity
-        ? `Target ${p.target} · <strong class="sum">Rolled ${sum}</strong>`
-        : 'Drag dice into matching slots to hold them. Tap to take them back.';
-  // The preview borrows the actual meshes but never samples a face.
-  const tray = (p.dice ?? pool(r))
+function tray(r, previewOnly = false) {
+  const p = r.pending;
+  const dice = p.dice ?? pool(r);
+  if (!dice.length) return '<p class="hint">The task feels impossible</p>';
+  const items = dice
     .map((d, i) => ({ d, i }))
     .sort((a, b) => Number(b.d.index != null) - Number(a.d.index != null))
     .map(({ d, i }) =>
-      preview
-        ? `<button class="unrolled" title="${esc(d.label)}" aria-label="${esc(d.label)}">${slot(d, 'tray')}</button>`
-        : trayDie(r, d, i),
+      previewOnly
+        ? '<span class="rolled">' + slot(d, 'tray') + '</span>'
+        : !p.dice
+          ? `<button class="unrolled" title="${esc(d.label)}" aria-label="${esc(d.label)}">${slot(d, 'tray')}</button>`
+          : trayDie(r, d, i),
     )
     .join('');
-  const controls = preview
-    ? group(btn('Walk away', 'leave') + btn('Try the door', 'roll', '', 'primary', empty))
-    : empty
+  return '<div class="tray" style="--count:' + dice.length + '">' + items + '</div>';
+}
+export function checkView(r) {
+  const p = r.pending;
+  const { choices, canReroll } = checkOptions(r);
+  const sum = p.target != null && p.dice?.reduce((total, d) => total + d.value, 0);
+  const hint =
+    p.target == null
+      ? ''
+      : '<p class="hint">Target ' +
+        p.target +
+        (p.dice ? ' · <strong class="sum">Rolled ' + sum + '</strong>' : '') +
+        '</p>';
+  const controls = !p.dice
+    ? group(btn('Walk away', 'leave') + btn('Try the door', 'roll', '', 'primary', !pool(r).length))
+    : !p.dice.length || singleRoll(p)
       ? ''
       : btn('Reroll<span>(-1 Luck)</span>', 'reroll', '', 'reroll', !canReroll);
-  const choices = options.map((o, i) => choice(p, o, i)).join('');
-  return `<div class="check-body"><section class="tabletop">
-    ${head(title)}<p>${hint}</p>
-    ${empty ? '' : `<div class="tray ${sanity ? 'numeric' : ''}">${tray}</div>`}${controls}
-    </section><div class="choices">${choices}</div></div>`;
+  return (
+    '<div class="choices">' +
+    choices.map((o, i) => choice(p, o, i)).join('') +
+    '</div><div class="tabletop">' +
+    hint +
+    tray(r) +
+    controls +
+    '</div>'
+  );
 }
 export function encounterPanel(r) {
   const p = r.pending;
@@ -290,7 +300,7 @@ export function encounterPanel(r) {
     case 'check':
       return checkView(r);
     case 'result':
-      return head(p.title) + '<p>' + p.message + '</p>' + group(btn('Continue', 'continue', '', 'primary'));
+      return '<div class="choices">' + btn(esc(p.message) + '<span>Continue</span>', 'continue') + '</div>';
     case 'fight':
       return (
         head(p.kind === 'boss' ? 'Bell Ringer' : 'Blinkfang') +
@@ -303,22 +313,11 @@ export function encounterPanel(r) {
         ' HP</p>' +
         btn('Resolve fight', 'fight', '', 'primary')
       );
-    case 'campfire':
-      return (
-        head('Abandoned Campfire') +
-        '<p>' +
-        richText(
-          'A few embers still glow. [Fire] and [Heal] let you rest. Add [Arcane] to recover both HP and Sanity. Otherwise, face a Sanity check of 3.',
-        ) +
-        '</p>' +
-        group(btn('Tend the fire', 'attempt', '', 'primary'))
-      );
     case 'rest': {
       const bed = p.source === 'bed';
       const gain = Math.min(healing(r), r.settings.hp - r.hp);
       return (
-        head(bed ? 'Rest site' : 'Abandoned Campfire') +
-        '<div class="options">' +
+        '<div class="choices">' +
         btn(
           (gain ? 'Recover ' + gain + ' HP' : 'HP full') + ' · ' + r.hp + ' / ' + r.settings.hp,
           'restore',
@@ -343,29 +342,25 @@ export function encounterPanel(r) {
     }
     case 'forge':
       return (
-        '<h2>Infernal Forge</h2><p class="story">You encounter a forge pulsating with impossibly vibrant purple flame. It looks almost alive. What do you do?</p>' +
-        '<div class="fork">' +
+        '<div class="choices"><p class="story">You encounter a forge pulsating with impossibly vibrant purple flame. It looks almost alive. What do you do?</p>' +
         btn('Leave Immediately', 'leave') +
-        btn(
-          'Try your hand as a smith<span>[Upgrade a card or transform it into a curse]</span>',
-          'smith',
-          '',
-          'primary',
-        ) +
-        '</div>'
+        btn('Try your hand as a smith<span>[Upgrade a card or transform it into a curse]</span>', 'smith') +
+        '</div>' +
+        (p.dice?.length ? '<div class="tabletop">' + tray(r, true) + '</div>' : '')
       );
     case 'smith':
       return (
-        '<h2>Choose a card to forge</h2><div class="forge-deck">' +
+        '<div class="choices deck"><h2>Choose a card to forge</h2><div class="forge-deck">' +
         forgeCards.map((name) => deckCard(name, r.forged?.[name])).join('') +
-        '</div>'
+        '</div></div>' +
+        (p.dice?.length ? '<div class="tabletop">' + tray(r, true) + '</div>' : '')
       );
     case 'treasure':
       return (
-        '<h2>Treasure</h2><p>Choose a card or come back later. This preview won’t change your deck.</p><div class="options">' +
+        '<div class="choices">' +
         cards.map((c) => btn('Take ' + c, 'card', c)).join('') +
-        '</div>' +
-        group(btn('Walk away', 'leave'))
+        btn('Walk away', 'leave') +
+        '</div>'
       );
     case 'shop':
       return shopView(r);

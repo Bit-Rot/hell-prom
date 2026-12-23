@@ -4,6 +4,8 @@ import {
   outcomes,
   checkOptions,
   roll,
+  autoSlot,
+  singleRoll,
   pool,
   die,
   shopDie,
@@ -18,7 +20,7 @@ import {
 export const utility = [...mundane, ...arcane];
 export const cards = ['Strike', 'Defend', 'Gambit'];
 export const forgeCards = [...cards, 'Focus', 'Bash', 'Riposte', 'Dash', 'Fireworks', 'Backstep', 'Jab'];
-export const saveVersion = 8;
+export const saveVersion = 9;
 export const price = 1;
 const startingFractals = 2;
 export const shopDice = ['Hammer', 'Fire', 'Heal'];
@@ -67,7 +69,7 @@ export function lobby(input = {}) {
 }
 export function resumeSave(r) {
   if (
-    ![1, 2, 3, 4, 5, 6, 7, saveVersion].includes(r.version) ||
+    ![1, 2, 3, 4, 5, 6, 7, 8, saveVersion].includes(r.version) ||
     !['lobby', 'playing', 'hp', 'sanity', 'abandoned', 'won'].includes(r.status)
   )
     throw Error('Unknown save format.');
@@ -195,8 +197,20 @@ export function resumeSave(r) {
       r.metrics.utilityUsed = r.metrics.utilitySpent ?? 0;
       delete r.metrics.utilitySpent;
     }
+  }
+  if (r.version < 9) {
+    r.settings.autoSlot ??= true;
     const p = r.pending;
-    if (p?.type === 'check' && !p.dice && ['hallucination', 'silverPile'].includes(p.source)) roll(r);
+    if (p?.type === 'check' && singleRoll(p)) {
+      // The two separate rewards now share a row. Keep the first occupied side.
+      const left = p.slots['0/0'],
+        right = p.slots['1/0'];
+      p.slots = left ? { '0/0': left } : right ? { '0/1': right } : {};
+      p.frozen = [];
+      if (!p.dice) roll(r);
+    }
+    if (p?.type === 'campfire') check(r, 'campfire');
+    if (['forge', 'smith'].includes(p?.type) && !p.dice) forge(r, p.type);
     r.version = saveVersion;
   }
   return r;
@@ -251,7 +265,14 @@ function arrive(r, id) {
   if (room.kind !== 'boss') r.metrics.rooms++;
   if (['boss', 'combat'].includes(room.kind)) r.pending = { type: 'fight', ...encounter(r, room.kind) };
   else if (room.kind === 'shop') r.pending = shop(r);
+  else if (room.event === 'campfire') check(r, 'campfire');
+  else if (room.event === 'forge') forge(r);
   else if (room.kind !== 'empty') r.pending = { type: room.event ?? room.kind };
+}
+// Reveal the Hammer roll on arrival. Choosing a card uses that exact roll.
+function forge(r, type = 'forge') {
+  r.pending = { type, source: 'forge', frozen: [], slots: {} };
+  roll(r);
 }
 function check(r, source, details = {}) {
   r.pending = { type: 'check', source, frozen: [], slots: {}, ...details };
@@ -335,7 +356,7 @@ export function actions(r) {
         } else {
           const { choices, canReroll } = checkOptions(r);
           if (canReroll) add('reroll');
-          if (r.luck > 0) {
+          if (r.luck > 0 && !singleRoll(p)) {
             p.dice.forEach((_, i) => {
               if (p.frozen.includes(i) || (p.frozen.length < r.settings.freeze && !locked(p, i)))
                 add('freeze', i);
@@ -352,9 +373,6 @@ export function actions(r) {
             if (used) add('accept', i);
           });
         }
-        break;
-      case 'campfire':
-        add('attempt');
         break;
       case 'forge':
         add('leave');
@@ -458,15 +476,14 @@ export function step(state, action) {
       if (value != null) r.current = value;
       check(r, type, r.rooms[r.current][type]);
       break;
-    case 'attempt':
-      check(r, 'campfire');
-      break;
     case 'smith':
-      r.pending = { type: 'smith' };
+      p.type = 'smith';
       break;
     case 'card':
-      if (p.type === 'smith') check(r, 'forge', { card: value });
-      else {
+      if (p.type === 'smith') {
+        Object.assign(p, { type: 'check', card: value });
+        autoSlot(r);
+      } else {
         delete r.rooms[r.current].treasure;
         r.pending = null;
       }

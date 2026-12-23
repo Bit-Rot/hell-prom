@@ -57,7 +57,7 @@ function shatter(item, a, t) {
 
 // Slots are ephemeral DOM anchors. Only the layer owns meshes and motion.
 // One camera unit is one CSS pixel. Vector z stores scale during interpolation.
-export async function diceLayer(canvas, panel) {
+export async function diceLayer(canvas, panel, world) {
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.autoClear = false;
   renderer.setClearColor(0, 0);
@@ -109,34 +109,34 @@ export async function diceLayer(canvas, panel) {
     if (!item?.landing) return;
     if (at) {
       item.animation = null;
-      item.dragging = true;
-      item.pos.set(at.x, -at.y, Math.max(44, item.target.z));
+      item.dragging ??= new T.Vector3();
+      item.dragging.set(at.x, -at.y, Math.max(44, item.target.z));
     } else {
-      item.dragging = false;
+      item.dragging = null;
       animate(item, 'shift', 175);
     }
     invalidate();
   }
-  let destruction;
+  let destruction, onLanded;
   function destroy(ids) {
     if (motion.matches) return;
     const items = ids.map((id) => live.get(id)).filter(Boolean);
     if (!items.length) return;
-    panel.inert = true;
-    panel.dataset.destroying = 'shake';
-    panel.setAttribute('aria-busy', 'true');
+    world.inert = true;
+    world.dataset.destroying = 'shake';
+    world.setAttribute('aria-busy', 'true');
     return new Promise((done) => {
       destruction = { done };
       for (const item of items) animate(item, 'destroy', 625);
     });
   }
   function rolling() {
-    return !!destruction || panel.hasAttribute('data-rolling');
+    return !!destruction || world.hasAttribute('data-rolling');
   }
   function block(on) {
-    panel.inert = on;
-    panel.toggleAttribute('data-rolling', on);
-    panel.setAttribute('aria-busy', String(on));
+    world.inert = on;
+    world.toggleAttribute('data-rolling', on);
+    world.setAttribute('aria-busy', String(on));
   }
   function transfer(from, to) {
     const item = live.get(from);
@@ -169,7 +169,8 @@ export async function diceLayer(canvas, panel) {
         animate(item, 'appear', 340);
       }
     } else if (item.slot !== name) {
-      if (item.landing && result) animate(item, 'shift', 180);
+      if (name.startsWith('park/') || item.slot?.startsWith('park/')) animate(item, 'shift', 330);
+      else if (item.landing && result) animate(item, 'shift', 285);
       else animate(item, 'flight', 490);
     } else if (item.selected !== selected) animate(item, 'pop', 270);
     else if (item.animation?.kind === 'remove') animate(item, 'appear', 260);
@@ -189,7 +190,8 @@ export async function diceLayer(canvas, panel) {
     refresh();
   }
   // Rebind a newly rendered interface without interrupting in-flight dice.
-  function sync(definitions, purchase, check, toss = false) {
+  function sync(definitions, purchase, check, toss = false, settled) {
+    onLanded = settled;
     slots.clear();
     if (purchase) transfer('stock-' + purchase.label, purchase.id);
     const wanted = new Set();
@@ -238,8 +240,9 @@ export async function diceLayer(canvas, panel) {
       item.shadow.scale.setScalar(1);
       let lift = 0,
         twist = 0;
+      const progress = !a || motion.matches ? 1 : Math.max(0, Math.min(1, (now - a.start) / a.duration));
       if (a) {
-        const t = motion.matches ? 1 : Math.max(0, Math.min(1, (now - a.start) / a.duration));
+        const t = progress;
         if (a.kind === 'destroy') {
           shatter(item, a, t);
           if (t === 1) {
@@ -249,7 +252,7 @@ export async function diceLayer(canvas, panel) {
               foreground.add(cloud);
             }
             discard(id, item);
-            panel.dataset.destroying = 'dust';
+            world.dataset.destroying = 'dust';
             destruction.burst = now;
             continue;
           }
@@ -277,7 +280,9 @@ export async function diceLayer(canvas, panel) {
         }
         if (t === 1) item.animation = null;
         else again = true;
-      } else if (!item.dragging) pos.copy(target);
+      } else if (item.dragging) {
+        pos.lerp(item.dragging, motion.matches ? 1 : 1 - Math.exp(-dt * 0.042));
+      } else pos.copy(target);
       const t = now * 0.001 * (0.85 + 0.12 * Math.sin(phase)) + phase;
       const sway = motion.matches ? 0 : 0.054;
       const orientation = rotation(
@@ -287,7 +292,8 @@ export async function diceLayer(canvas, panel) {
       );
       if (item.inspect) orientation.premultiply(flip);
       if (a?.kind !== 'roll' && a?.kind !== 'destroy') {
-        if (item.landing) body.quaternion.copy(item.landing);
+        if (item.landing && a) body.quaternion.copy(a.rotation).slerp(item.landing, smooth(progress));
+        else if (item.landing) body.quaternion.copy(item.landing);
         else body.quaternion.slerp(orientation, motion.matches ? 1 : 1 - Math.exp(-dt * 0.014));
       }
       group.userData.active =
@@ -299,7 +305,7 @@ export async function diceLayer(canvas, panel) {
       if (group.parent !== scene) scene.add(group);
       group.position.set(pos.x, pos.y + lift, item.dragging ? 260 : lifted ? 120 : 0);
       group.scale.setScalar(pos.z * (item.selected ? 1.055 : 1));
-      if (!item.landing || item.dragging) again ||= !motion.matches;
+      if ((!item.landing && !item.slot?.startsWith('park/')) || item.dragging) again ||= !motion.matches;
     }
     for (const [cloud, start] of clouds) {
       const age = (now - start) / 620;
@@ -316,11 +322,19 @@ export async function diceLayer(canvas, panel) {
     if (destruction?.burst != null && (motion.matches || now - destruction.burst >= 180)) {
       const { done } = destruction;
       destruction = null;
-      delete panel.dataset.destroying;
+      delete world.dataset.destroying;
       block(false);
       done();
     }
-    if (panel.hasAttribute('data-rolling') && !spinning) block(false);
+    if (!spinning) {
+      if (world.hasAttribute('data-rolling')) block(false);
+      if (onLanded) {
+        const callback = onLanded;
+        onLanded = null;
+        callback();
+        return;
+      }
+    }
     dirty = false;
     renderer.clear();
     if (previews.children.length && panel.open) {
@@ -391,6 +405,10 @@ export async function diceLayer(canvas, panel) {
   new ResizeObserver(resize).observe(canvas);
   const observer = new ResizeObserver(refresh);
   observer.observe(panel);
+  observer.observe(world);
+  new MutationObserver(refresh).observe(world, { attributes: true, attributeFilter: ['style'] });
+  world.addEventListener('scroll', refresh, true);
+  document.fonts.addEventListener('loadingdone', refresh);
   observer.observe(document.querySelector('#hud'));
   resize();
   let selection;
@@ -398,5 +416,5 @@ export async function diceLayer(canvas, panel) {
     selection = id;
     invalidate();
   }
-  return { register, move, sync, drag, rolling, destroy, select };
+  return { sync, drag, rolling, destroy, select, refresh };
 }
