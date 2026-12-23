@@ -28,10 +28,10 @@ Pick three classmates. Every deck starts with three Strikes, three Defends and o
 | Mirlande | Sixes | Bump | Charisma |
 | Talia | Countdown | Wind Up | Wisdom |
 
-1. Check the enemy’s next move under its name. Blinkfang inflicts Blind and deals no damage alone. Bell Ringer uses the same moves and HP range in every act.
-2. Start each turn with three combat dice and one reroll. Pick a die, then a glowing socket, or drag it into place. Select a die and use **↻** to reroll it. Your exploration dice and Luck stay separate.
-3. Press **Cast** when a card is ready. A clock shows the remaining Countdown. A pair takes matching numbers. A Stunned card needs a die to unlock it. Blind faces stay hidden and a bad guess spends the die and card. Use **End Turn** to resolve enemy intent and roll fresh dice.
-4. Tap a card or focus it and press Enter to inspect its rules at full size. Open **Draw** for the remaining cards in an unordered list, **Discard** for spent cards, or **Deck** for all copies. Outside combat, open the menu to see your deck.
+1. Read the intent icons above the enemy and the status icons below each HP bar. Hover over a fighter to see their name. Blinkfang inflicts Blind and deals no damage alone. Bell Ringer uses the same moves and HP range in every act.
+2. Start each turn with three combat dice and one reroll. Pick a die, then a glowing socket, or drag it into place. Drag a die to **↻** to reroll it, or select the die and then the button. Your exploration dice and Luck stay separate.
+3. Drag a ready card onto the enemy, or select the card and then the enemy. The arrow turns mint when it locks on. Right-click or press Escape to cancel. A clock shows the remaining Countdown. A pair takes matching numbers. A Stunned card needs a die to unlock it. Blind faces stay hidden and a bad guess spends the die and card. Use **End Turn** to resolve enemy intent and roll fresh dice.
+4. Open **Draw** for the remaining cards in an unordered list, **Discard** for spent cards, or **Deck** for all copies. The menu also has a **Card gallery** with all 93 cards and their upgrades. The [frame gallery](../challenge-frames.html) compares six alternative layouts for each card.
 5. After an ordinary victory, take one of three seeded offers or skip for free. Each selection uses the normal rarity weights of 60% common, 37% uncommon and 3% rare, adjusted for available cards. A boss victory advances the act or wins the run. Remaining HP carries over. Zero HP ends the run.
 
 **Auto Turn**, **Auto Battle** and **Win Fight** are human controls. Agent gameplay uses individual CLI actions only.

@@ -5,7 +5,7 @@ import { arcane, mundane, attributes } from './floor.mjs';
 // The first row is reserved for blank and numeric faces. The next three
 // rows come from the same 8-column alpha mask used by the socket buttons.
 const marks = [...mundane, ...arcane, 'Arcane', ...attributes];
-export const symbols = [null, 0, 1, 2, 3, 4, 5, 6, ...marks, ...names];
+export const symbols = [null, 0, 1, 2, 3, 4, 5, 6, ...marks, ...names, '?'];
 
 export function maskPosition(face) {
   const cell = marks.indexOf(face);
@@ -46,7 +46,7 @@ export async function atlas() {
   }
   c.font = '900 84px sans-serif';
   c.textAlign = 'center';
-  for (const name of names) {
+  for (const name of [...names, '?']) {
     const i = symbols.indexOf(name);
     c.fillText(name.slice(0, 2).toUpperCase(), (i % 8) * 128 + 64, Math.floor(i / 8) * 128 + 93, 84);
   }

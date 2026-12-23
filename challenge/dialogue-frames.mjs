@@ -56,7 +56,7 @@ export function dialogueFrames(world) {
   return () => {
     sizes.disconnect();
     states.disconnect();
-    frames = Array.from(world.querySelectorAll('.choices:not(.deck) > *'), (box) => {
+    frames = Array.from(world.querySelectorAll('.choices:not(.deck) > *, .witch'), (box) => {
       const canvas = document.createElement('canvas');
       canvas.className = 'dialogue-frame';
       canvas.setAttribute('aria-hidden', 'true');

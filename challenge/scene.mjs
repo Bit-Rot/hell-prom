@@ -430,6 +430,19 @@ export async function createScene(canvas, overlay, handle, world) {
       if (spawned) actors.get(subject).disc.visible = subject.visible;
     }
   }
+  // Anchor the hit areas, health bars and intent to the billboards' ground
+  // pivots. Their projected size changes with both camera and sprite scale.
+  function placeFighter(side, body, w, h) {
+    const node = world.querySelector('[data-fighter="' + side + '"]');
+    if (!node) return;
+    const foot = body.position.clone().applyMatrix4(camera.matrixWorldInverse);
+    const pixels = (h * camera.projectionMatrix.elements[5]) / (-2 * foot.z);
+    foot.applyMatrix4(camera.projectionMatrix);
+    node.style.left = ((1 + foot.x) * w) / 2 + 'px';
+    node.style.top = ((1 - foot.y) * h) / 2 + 'px';
+    node.style.setProperty('--body-width', body.scale.x * pixels + 'px');
+    node.style.setProperty('--body-height', body.scale.y * pixels + 'px');
+  }
   function walkTo(points, events = []) {
     steps.unlock();
     const path = [hero.position.clone(), ...points];
@@ -585,6 +598,10 @@ export async function createScene(canvas, overlay, handle, world) {
       body.scale.set(h * (image ? image.width / image.height : 0.75), h, 1);
     }
     if (shot) pose(layout);
+    if (shot?.combat) {
+      placeFighter('party', hero, w, h);
+      placeFighter('enemy', shot.subject, w, h);
+    }
     // The hero must clear both depth-writing props and transparent sprites.
     hero.material.depthTest = !shot;
     for (const [body, { disc, h: baseHeight }] of actors) {

@@ -77,13 +77,22 @@ try {
       await page.reload();
       await activate(page, page.locator('.pip').first());
       await activate(page, page.locator('.socket-hit').first());
-      await click('combat', 'play:100');
+      await activate(page, page.locator('[data-ready="100"] .aim-hit'));
+      await activate(page, page.locator('[data-enemy]'));
       if (run.pending.kind !== 'boss') await click('skip');
     };
     const choose = async () => {
       await click('depart');
       assert.equal(await page.locator('.roster .anchor').count(), 10);
       assert.equal(await page.locator('.roster img').count(), 10);
+      assert.equal(await page.locator('.selection h2').innerText(), 'Choose your party');
+      assert.ok(
+        await page
+          .locator('.roster button')
+          .evaluateAll((els) =>
+            els.every((el, i) => el.disabled === i >= 5 && (el.offsetTop === els[0].offsetTop) === i < 5),
+          ),
+      );
       await click('select', 'Hunter');
       await click('select', 'Hunter');
       assert.ok(await page.locator('[data-op=start]').isDisabled());

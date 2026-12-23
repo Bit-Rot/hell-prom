@@ -121,15 +121,14 @@ export function composition(w, h, combat = false) {
   const portrait = (combat || w < 680) && h >= w;
   const span = 2 * Math.tan((17 * Math.PI) / 180) * framing(1, w / h, 1).dist;
   const width = (span * w) / h;
-  // In combat, leave the belfry below the HUD or the stacked dialogue.
-  const baseline = combat
-    ? portrait
-      ? Math.min(0.49, Math.max(0.34, 1 - (w * 0.322 + 218) / h))
-      : 0.46
+  // In a fight, leave room for intent above the enemy and the two
+  // health/status rows below the feet, clear of the hand and dice.
+  const baseline = combat ? Math.min(0.412, 0.5 - 42 / h) : portrait ? 0.705 : 0.64;
+  const top = combat
+    ? Math.min(0.225, (96 + Math.min(54, h * 0.052)) / h)
     : portrait
-      ? 0.705
-      : 0.64;
-  const top = combat ? Math.min(0.28, 146 / h) : portrait ? 0.45 : Math.min(0.21, 96 / h);
+      ? 0.45
+      : Math.min(0.21, 96 / h);
   const maxHeight = combat ? (baseline - top) * span : Infinity;
   const scale = Math.min(span / 6.4, width / (portrait ? 5.7 : 9.2));
   return {

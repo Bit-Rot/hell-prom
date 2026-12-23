@@ -29,7 +29,7 @@ const portrait = (name) => './assets/isometric/riso/cast/' + cast[name][1] + '-n
 const titles = ['I', 'II', 'III'];
 const stock = mundane.map((label) => die('utility', label, 'stock-' + label));
 const shopStock = shopDice.map((label) => shopDie(label, 'stock-' + label));
-const roster = names.map(character);
+const roster = names.map(character).sort((a, b) => Number(eligible(b.label)) - Number(eligible(a.label)));
 export function definitions(r) {
   const offers = r.pending?.type === 'shop' ? shopStock : stock;
   return new Map([...offers, ...roster, ...owned(r)].map((d) => [d.id, d]));
@@ -60,7 +60,7 @@ function counter(id, label, value) {
   const glyph = `<i class="hud-icon glyph-${esc(id)}" aria-hidden="true"></i>`;
   return `<span role="img" class="${id}" title="${label}" aria-label="${label} ${value}">${glyph}${value}</span>`;
 }
-export function hud(r, menu = false) {
+export function hud(r) {
   const park = inWorld(r.pending);
   const stats =
     r.status === 'playing'
@@ -72,7 +72,7 @@ export function hud(r, menu = false) {
   const resources = `<div class="resources" aria-label="Resources" aria-live="polite">${r.status === 'lobby' ? '' : counter('silver', 'Silver', r.silver)}${counter('fractals', 'Fractals', r.fractals)}${collected}</div>`;
   // Leave gaps for dice in play so all other dice slide straight down and back.
   const active = new Set(
-    !menu && park ? (r.pending.dice ?? (r.pending.type === 'check' ? pool(r) : [])).map((d) => d.id) : [],
+    park ? (r.pending.dice ?? (r.pending.type === 'check' ? pool(r) : [])).map((d) => d.id) : [],
   );
   const dice = owned(r)
     .map((d) => {
@@ -137,7 +137,7 @@ function shopView(r) {
 }
 export function depart(r) {
   return (
-    head(r.pending?.type === 'replace' ? 'Choose replacements to continue' : 'Choose three dice') +
+    head(r.pending?.type === 'replace' ? 'Choose replacements to continue' : 'Choose your party') +
     '<div class="roster">' +
     roster
       .map((d) => {

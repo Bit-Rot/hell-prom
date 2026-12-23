@@ -8,6 +8,7 @@
   align-content: start;
 }
 .portrait {
+  pointer-events: auto;
   position: relative;
   aspect-ratio: 5/7;
   width: 100%;
@@ -29,16 +30,25 @@
   border: 0;
   border-radius: 12%;
 }
-.inspect-hit {
+.aim-hit {
   inset: 0;
-  cursor: zoom-in;
 }
+.seated,
 .socket-hit {
   top: 86.85%;
   width: 28%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   touch-action: none;
+}
+.seated {
+  position: absolute;
+  width: 24%;
+  pointer-events: none;
+}
+.seated.countdown {
+  top: 83.6%;
+  width: 17%;
 }
 .socket-hit:disabled {
   pointer-events: none;
@@ -58,7 +68,7 @@
   --card: min(17vw, 23dvh, 244px);
   --foot: min(6dvh, 54px);
   --spacing: min(1vw, 15px);
-  --base: calc(1.4 * var(--card) + var(--foot) + 22px);
+  --base: calc(1.4 * var(--card) + 27px);
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -67,9 +77,7 @@
 .combat-hand,
 .combat-dice,
 .combat-tools,
-.piles,
-.combat-log,
-.combatant {
+.piles {
   position: absolute;
   display: flex;
   align-items: center;
@@ -77,8 +85,7 @@
   text-align: center;
 }
 .combat-hand,
-.combat-dice,
-.combat-log {
+.combat-dice {
   left: 50%;
   transform: translateX(-50%);
 }
@@ -113,42 +120,12 @@
 .piles {
   left: 1%;
 }
-.combatant {
-  top: clamp(72px, 11%, 102px);
-  width: 40%;
-  flex-direction: column;
-  color: var(--mint);
-  font: bold clamp(14px, 2.4vh, 24px) / 1.1 Hand;
-  text-shadow:
-    1px 2px 3px #090519,
-    0 0 6px #090519;
-  padding: 0;
-}
-.combatant strong {
-  font: normal clamp(19px, 3.3vh, 35px) / 1.1 Bangers;
-  color: var(--cream);
-  letter-spacing: 0.7px;
-}
-.combatant span {
-  font-size: 0.85em;
-  color: var(--amber);
-  max-height: 3.3em;
-  overflow: auto;
-  pointer-events: auto;
-}
-.combatant:first-child {
-  left: 6%;
-}
-.combatant.opponent {
-  right: 6%;
-  color: #ff98a2;
-  background: none;
-}
-.combat-log {
-  top: 30%;
-  max-width: 30%;
-  font: 600 clamp(15px, 2.7vh, 26px) / 1.1 Hand;
-  color: var(--amber);
+.battle-status {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
 .witch {
   position: relative;
@@ -166,20 +143,18 @@
   color: #ffedd2;
   text-shadow: 0 2px 1px #1a0e29;
 }
-.witch::before {
-  content: '';
-  position: absolute;
-  inset: -16% 0 -5%;
-  z-index: -1;
-  filter: saturate(0.46) brightness(0.85);
-  border-image: url(../assets/challenge/options/C1.webp) 180 145 108 fill / calc(var(--foot) * 0.54)
-    min(2.5vw, calc(var(--foot) * 0.42)) calc(var(--foot) * 0.32);
+
+.witch {
+  border-radius: 0;
+  --paper: #39373f;
 }
 .witch:disabled {
-  opacity: 0.52;
+  opacity: 0.55;
 }
-.witch:enabled:is([data-value='end-turn'], [data-value^='play:'], [aria-pressed='true'])::before {
-  filter: brightness(1.65) saturate(1.7) drop-shadow(0 0 5px #bc67d6);
+.witch:enabled:is(:hover, :focus-visible, [aria-pressed='true']) {
+  --paper: #504b59;
+  --rim: var(--mint);
+  filter: drop-shadow(3px 4px 0 #190924);
 }
 .witch[data-value='end-turn'] {
   height: calc(var(--foot) * 1.3);
@@ -201,27 +176,35 @@
   user-select: none;
   width: clamp(36px, 7vh, 68px);
   aspect-ratio: 1;
-  border: 3px solid #331630;
-  border-radius: 22%;
-  color: #281327;
-  background: linear-gradient(140deg, #ffefae, #ffad45);
-  font: normal clamp(24px, 5vh, 46px) / 1 Bangers;
-  box-shadow:
-    inset 0 -4px #e57642,
-    0 4px 0 #170c23;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  cursor: grab;
+}
+.pip:active {
+  cursor: grabbing;
 }
 .pip small {
+  --badge: clamp(14px, 3dvh, 24px);
   position: absolute;
-  top: -9px;
-  font: bold 13px Hand;
-  background: #59204d;
-  color: white;
-  padding: 0 4px;
-  border-radius: 6px;
+  right: -10%;
+  bottom: 94%;
+  display: flex;
+  pointer-events: none;
+}
+.combat-hand .print > .witch {
+  position: absolute;
+  bottom: 100%;
+  margin-bottom: 5px;
+}
+.combat-hand .print {
+  position: relative;
+}
+.duel:has([data-value^='discard:']) .combat-dice {
+  bottom: calc(var(--base) + var(--foot));
 }
 .pip[aria-pressed='true'] {
-  outline: 3px solid var(--mint);
-  translate: 0 -7px;
+  translate: 0 -5px;
 }
 .flying-die {
   position: fixed;
@@ -230,8 +213,7 @@
   transform: translate(-50%, -50%);
 }
 .picker,
-.collection,
-.inspection {
+.collection {
   text-align: center;
 }
 .picker {
@@ -256,7 +238,6 @@
   justify-self: center;
 }
 .picker h2,
-.inspection h2,
 .collection h2 {
   margin: 4px auto;
   font: normal clamp(21px, 4.7vh, 42px) Bangers;
@@ -272,18 +253,11 @@
   font-size: 14px;
   justify-content: center;
 }
-.inspection .print {
-  width: min(74vw, 42dvh, 370px);
-  margin: 10px auto;
-}
-.inspection p {
-  margin: 8px 0;
-}
-.inspection .inspect-hit {
-  pointer-events: none;
-}
-dialog:is(.collection, .inspection) {
+dialog.collection {
   --bottom: 12px;
+}
+.collection .catalogue {
+  grid-template-columns: repeat(auto-fit, minmax(min(188px, 38vw), 1fr));
 }
 .offers {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -324,9 +298,9 @@ dialog:is(.collection, .inspection) {
 }
 @media (max-aspect-ratio: 1/1) {
   .duel {
-    --card: min(23vw, 22vh);
+    --card: min(23vw, max(64px, calc((50dvh - 176px) / 1.4)));
     --foot: 40px;
-    --base: calc(1.4 * var(--card) + 160px);
+    --base: calc(1.4 * var(--card) + 120px);
     --spacing: 1.3vw;
   }
   .combat-hand {
@@ -351,25 +325,6 @@ dialog:is(.collection, .inspection) {
     margin: 0;
     height: var(--foot);
   }
-  .combatant {
-    width: 49%;
-    top: 74px;
-    font-size: 16px;
-  }
-  .combatant:first-child {
-    left: 1%;
-  }
-  .combatant.opponent {
-    right: 1%;
-  }
-  .combatant strong {
-    font-size: clamp(16px, 5vw, 24px);
-  }
-  .combat-log {
-    top: calc(100% - var(--base) - 100px);
-    max-width: 90%;
-    width: max-content;
-  }
   .combat-dice .pip {
     width: clamp(34px, 11vw, 56px);
   }
@@ -385,23 +340,12 @@ dialog:is(.collection, .inspection) {
   .duel {
     --foot: 7.6dvh;
     --card: min(17vw, 24dvh);
-    --base: calc(1.4 * var(--card) + var(--foot) + 15px);
+    --base: calc(1.4 * var(--card) + 13px);
   }
   .combat-hand,
   .combat-tools,
   .piles {
     bottom: 5px;
-  }
-  .combatant {
-    top: 47px;
-    font-size: 13px;
-  }
-  .combatant strong {
-    font-size: 16px;
-  }
-  .combat-log {
-    top: 31%;
-    font-size: 14px;
   }
   .combat-dice .pip {
     width: 9.3dvh;
@@ -431,42 +375,11 @@ dialog:is(.collection, .inspection) {
     min-height: 32px;
     height: 32px;
   }
-  .combatant {
-    top: 39px;
-  }
-}
-@media (max-aspect-ratio: 1/1) {
-  .combat-log {
-    top: calc(100% - var(--base) - 89px);
-    background: #180f23d6;
-    border-radius: 9px;
-    padding: 2px 7px;
-    font-size: 16px;
-  }
 }
 @media (min-width: 701px) and (min-height: 531px) {
   .shop .offers .print {
     max-width: min(135px, 14vh);
   }
-}
-@media (max-width: 365px) and (orientation: portrait) {
-  .combatant {
-    top: 60px;
-    font-size: 14px;
-  }
-  .combat-log {
-    font-size: 13px;
-    top: calc(100% - var(--base) - 75px);
-  }
-}
-.witch[data-value='end-turn']:enabled::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 6% 5% 10%;
-  border-radius: 7px;
-  background: linear-gradient(#1da393, #08615c);
-  box-shadow: inset 0 0 7px #75e8c489;
 }
 .reward .picker {
   align-self: end;
@@ -502,4 +415,60 @@ dialog:is(.collection, .inspection) {
     padding-block: 4px;
     margin: 0;
   }
+}
+
+dialog.collection[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(1040px, 96vw);
+  overflow: hidden;
+}
+.collection .catalogue {
+  min-height: 0;
+  padding-block: 18px;
+}
+.collection h2 {
+  padding-inline: 42px;
+  font-size: clamp(21px, min(8vw, 4.7dvh), 42px);
+  max-width: 100%;
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  dialog.collection[open] {
+    padding: 8px 10px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .collection h2 {
+    grid-column: 2;
+    padding: 0 8px;
+  }
+  .collection > button {
+    justify-self: start;
+    padding: 6px 8px;
+    min-height: 30px;
+    font-size: 13px;
+  }
+  .collection .corner {
+    top: 5px;
+    right: 8px;
+  }
+  .collection .corner .square {
+    min-height: 32px;
+    height: 32px;
+    width: 32px;
+  }
+  .collection .catalogue {
+    align-self: stretch;
+    grid-column: 1/-1;
+    grid-template-columns: repeat(auto-fit, minmax(min(31dvh, 37vw), 1fr));
+    padding-block: 12px;
+  }
+  .collection .print {
+    max-width: min(100%, calc((100dvh - 155px) / 1.4));
+  }
+}
+.collection > button {
+  flex-shrink: 0;
 }

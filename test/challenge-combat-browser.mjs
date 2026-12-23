@@ -22,7 +22,7 @@ try {
     page.setDefaultTimeout(15000);
     page.on('pageerror', (e) => {
       errors.push(e.message);
-      console.error(e.message);
+      console.error(e.stack);
     });
     const saved = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), storage);
     const op = (name, value = '') =>
@@ -57,7 +57,7 @@ try {
     assert.equal(await portraits.count(), 4);
     assert.equal(
       await portraits.first().getAttribute('data-layers'),
-      'stock background subject frame lettering sockets dice',
+      'stock background subject frame lettering sockets',
     );
     assert.ok(
       await portraits.evaluateAll((els) =>
@@ -90,12 +90,61 @@ try {
     await capture('opening');
     await click('draw');
     assert.equal(await page.locator('dialog .portrait').count(), 5);
-    await activate(page, page.locator('dialog .inspect-hit').first());
-    assert.ok(await page.locator('.inspection p').first().isVisible());
-    await capture('inspection');
-    await page.keyboard.press('Escape');
-    await page.locator('.collection').waitFor();
+    assert.ok(await portraits.first().isVisible());
+    await page.locator('#underlay:not([hidden])').waitFor();
+    assert.ok(await page.locator('#encounter').evaluate((el) => el.inert));
+    await capture('draw');
     await click('close');
+    await click('menu');
+    await page.locator('#underlay:not([hidden])').waitFor();
+    await capture('menu');
+    assert.ok(
+      await page.locator('#underlay').evaluate((canvas) => {
+        const rect = document.querySelector('.portrait').getBoundingClientRect();
+        const [x, y] = [rect.left + rect.width / 2, rect.top + rect.height / 2];
+        return (
+          canvas
+            .getContext('2d')
+            .getImageData((x * canvas.width) / innerWidth, (y * canvas.height) / innerHeight, 1, 1).data[3] >
+          0
+        );
+      }),
+    );
+    assert.equal(await page.locator('a[href="./challenge-frames.html"]').count(), 1);
+    await click('gallery');
+    assert.equal(await page.locator('dialog .portrait').count(), 93);
+    await capture('gallery');
+    const scroll = () => page.locator('dialog .catalogue').evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await scroll();
+    await page.locator('dialog article:last-child [data-layers]').waitFor();
+    await click('versions');
+    assert.ok(await page.locator('dialog .catalogue').evaluate((el) => el.scrollTop > 0));
+    assert.ok(
+      await page
+        .locator('dialog .portrait')
+        .last()
+        .evaluate((el) => JSON.parse(el.dataset.print).up),
+    );
+    await click('close');
+    assert.ok(
+      await page.evaluate(
+        () =>
+          !document.body.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })),
+      ),
+    );
+    assert.equal(await page.locator('[data-value^="play:"], .combat-log').count(), 0);
+    await activate(page, portraits.first());
+    assert.ok(await page.locator('dialog').isHidden());
+    const enemy = page.locator('[data-enemy]');
+    const aim = (id) => page.locator('[data-ready="' + id + '"] .aim-hit');
+    const drag = async (source, target) => {
+      const a = await source.boundingBox(),
+        b = await target.boundingBox();
+      await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
+      await page.mouse.up();
+    };
     const mesh = await portraits.nth(1).getAttribute('data-mesh');
     const die = page.locator('[data-combat-die="11"]'),
       slot = page.locator('[data-place=":1:0"]');
@@ -115,8 +164,9 @@ try {
       assert.ok(await slot.isEnabled());
       await slot.tap();
     }
-    const cast = op('combat', 'play:1');
-    await page.waitForSelector('[data-value="play:1"]:enabled');
+    const cast = aim(1);
+    await cast.waitFor();
+    assert.equal(await page.locator('.seated[data-combat-die="11"]').count(), 1);
     assert.equal(await portraits.nth(1).getAttribute('data-mesh'), mesh);
     await capture('socket');
     const snapshot = await saved();
@@ -124,7 +174,17 @@ try {
     await cast.waitFor();
     assert.deepEqual(await saved(), snapshot);
     await activate(page, cast);
-    await page.locator('[data-value="play:4"]').waitFor();
+    await page.locator('.targeting-arrow').waitFor();
+    await capture('targeting');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.targeting-arrow').count(), 0);
+    assert.ok(await page.locator('dialog').isHidden());
+    if (width === 1280) await drag(cast, enemy);
+    else {
+      await activate(page, cast);
+      await activate(page, enemy);
+    }
+    await cast.waitFor({ state: 'detached' });
     assert.equal((await saved()).pending.combat.battle.enemies[0].hp, 13);
     await click('discardPile');
     assert.equal(await page.locator('dialog .portrait').count(), 1);
@@ -133,17 +193,17 @@ try {
     async function place(die, card) {
       await activate(page, page.locator('[data-combat-die="' + die + '"]'));
       await activate(page, page.locator('[data-place=":' + card + ':0"]'));
-      await click('combat', 'play:' + card);
+      await activate(page, aim(card));
+      await activate(page, enemy);
       await page.locator('#encounter:not([inert])').waitFor();
     }
     await place(12, 3);
     await place(10, 9);
     await click('combat', 'end-turn');
     await page.locator('[aria-label*="unknown"]').waitFor();
-    assert.ok(!(await page.locator('.pip small').evaluate((el) => /\d/.test(el.parentElement.textContent))));
+    assert.equal(await page.locator('.pip[aria-label*="unknown"]').first().getAttribute('data-face'), '?');
     await place(15, 2);
-    await activate(page, page.locator('[data-combat-die="13"]'));
-    await activate(page, page.locator('[data-roll-again]'));
+    await drag(page.locator('[data-combat-die="13"]'), page.locator('[data-roll-again]'));
     assert.equal((await saved()).luck, 3);
     assert.equal((await saved()).pending.combat.battle.rerolls, 0);
     await place(16, 8);

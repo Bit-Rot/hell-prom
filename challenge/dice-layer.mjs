@@ -61,6 +61,59 @@ function shatter(item, a, t) {
   shadow.scale.setScalar(1 - 0.55 * rise);
 }
 
+// Combat uses the travel die mesh and shader. Only the visible face from
+// the combat observation reaches this layer, even while dragging Blind dice.
+function combatDice(create, scene) {
+  const normal = { family: 'character', faces: [1, 6, 2, 5, 3, 4] };
+  const blind = { family: 'character', faces: Array(6).fill('?') };
+  const live = new Map();
+  return (now) => {
+    const anchors = new Map();
+    // A drag proxy follows the hand in DOM order and takes over its die.
+    for (const el of document.querySelectorAll('[data-combat-die]')) anchors.set(el.dataset.combatDie, el);
+    for (const [id, item] of live)
+      if (!anchors.has(id)) {
+        item.group.removeFromParent();
+        live.delete(id);
+      }
+    let moving = false;
+    for (const [id, el] of anchors) {
+      const face = el.dataset.face;
+      const def = face === '?' ? blind : normal;
+      let item = live.get(id);
+      if (item?.face !== face) {
+        item?.group.removeFromParent();
+        const landing = faceRotation(def, { value: def === blind ? '?' : Number(face) });
+        item = { ...create(def), face, landing, start: now };
+        scene.add(item.group);
+        live.set(id, item);
+      }
+      const { group, body, halo } = item;
+      const rect = el.getBoundingClientRect();
+      group.visible = !!rect.width && getComputedStyle(el).visibility === 'visible';
+      if (!group.visible) {
+        item.start = now;
+        continue;
+      }
+      const seated = el.classList.contains('seated');
+      const flying = el.classList.contains('flying-die');
+      const active = el.matches('[aria-pressed=true],:focus-visible');
+      group.userData.active = active;
+      halo.visible = active;
+      group.position.copy(position(rect, seated ? 0.85 : 0.8));
+      group.scale.setScalar(group.position.z);
+      group.position.z = flying ? 260 : seated ? 0 : 100;
+      const t = motion.matches || seated || active ? 1 : Math.min(1, (now - item.start) / 320);
+      moving ||= t < 1 || el.parentElement.getAnimations().some((a) => a.playState === 'running');
+      const tilt = seated ? 0.08 : 0.19;
+      body.quaternion
+        .copy(item.landing)
+        .premultiply(rotation(tilt + Math.PI * 2 * (1 - t) ** 2, -tilt, 0.045));
+    }
+    return moving;
+  };
+}
+
 // Slots are ephemeral DOM anchors. Only the layer owns meshes and motion.
 // One camera unit is one CSS pixel. Vector z stores scale during interpolation.
 export async function diceLayer(canvas, panel, world) {
@@ -82,7 +135,18 @@ export async function diceLayer(canvas, panel, world) {
   const invalidate = () => {
     frame ??= requestAnimationFrame(draw);
   };
-  const cards = cardLayer(invalidate);
+  const table = cardLayer(invalidate, world);
+  const collection = cardLayer(invalidate, panel);
+  const cards = {
+    sync() {
+      table.sync();
+      collection.sync();
+    },
+  };
+  const updateCombat = combatDice(create, foreground);
+  const underlay = document.querySelector('#underlay');
+  const backdrop = underlay.getContext('2d');
+  let tableMoving = false;
   const refresh = () => {
     dirty = true;
     invalidate();
@@ -341,9 +405,29 @@ export async function diceLayer(canvas, panel, world) {
       done();
     }
     if (!spinning && world.hasAttribute('data-rolling')) block(false);
-    dirty = false;
     renderer.clear();
-    if (cards.draw(renderer)) again = true;
+    // A dialog can have its own scrolling cards. Cache the background in
+    // DOM stacking order so moving over the gallery only redraws its cards.
+    const split = panel.open && !world.hidden;
+    if (!split || dirty || tableMoving || underlay.hidden) {
+      if (table.draw(renderer)) again = true;
+      if (updateCombat(now)) again = true;
+      renderer.clearDepth();
+      renderer.render(foreground, camera);
+      tableMoving = again;
+      if (split) {
+        if (underlay.width !== canvas.width || underlay.height !== canvas.height) {
+          underlay.width = canvas.width;
+          underlay.height = canvas.height;
+        }
+        backdrop.globalCompositeOperation = 'copy';
+        backdrop.drawImage(canvas, 0, 0);
+        renderer.clear();
+      }
+    }
+    underlay.hidden = !split;
+    dirty = false;
+    if (collection.draw(renderer)) again = true;
     if (previews.children.length && panel.open) {
       const box = panel.getBoundingClientRect();
       renderer.setScissor(box.left, innerHeight - box.bottom, box.width, box.height);
@@ -352,7 +436,6 @@ export async function diceLayer(canvas, panel, world) {
       renderer.setScissorTest(false);
       renderer.clearDepth();
     }
-    renderer.render(foreground, camera);
     if (again) invalidate();
   }
 
@@ -382,9 +465,6 @@ export async function diceLayer(canvas, panel, world) {
   document.addEventListener('focusout', (e) => inspect(e, false));
   // A long press inspects stock without spending a slot. Short taps still buy.
   let touch;
-  document.addEventListener('contextmenu', (e) => {
-    if (itemAt(e) && touch) e.preventDefault();
-  });
   document.addEventListener('pointerdown', (e) => {
     touch = null;
     if (e.pointerType !== 'touch' || !itemAt(e)) return;

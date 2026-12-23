@@ -1,6 +1,6 @@
 import { dialogueFrames } from './dialogue-frames.mjs';
 import { installTuning } from './tuning.mjs';
-import { createScene } from './scene.mjs?v=11';
+import { createScene } from './scene.mjs?v=12';
 import { inWorld } from './dice.mjs';
 import { placement } from './placement.mjs';
 import { diceLayer } from './dice-layer.mjs';
@@ -8,9 +8,9 @@ import { lobby, resolveCombat, step, resumeSave, saveVersion } from './run.mjs';
 import { configure, defaults, rules, emptyCount } from './floor.mjs';
 import * as ui from './ui.mjs';
 import { autoTurn, autoBattle } from '../combat-ai.mjs';
-import { gallery, inspectCard, combatInput } from './card-ui.mjs';
-let enlarged,
-  back = '',
+import { targeting } from './targeting.mjs';
+import { gallery, combatInput } from './card-ui.mjs';
+let upgraded = false,
   resetCombat,
   animating = false;
 const shortcuts = { autoTurn, autoBattle, winFight: (game) => game.winFight() };
@@ -61,6 +61,8 @@ function menu() {
     '</p>' +
     '<nav>' +
     btn('Resume', 'close', '', 'primary') +
+    btn('Card gallery', 'gallery') +
+    '<a href="./challenge-frames.html" target="_blank" rel="noopener">Frame gallery ↗</a>' +
     (state.deck ? btn('Deck · ' + state.deck.length, 'deck') : '') +
     btn(
       'Auto-slot dice · ' + (state.settings.autoSlot ? 'On' : 'Off'),
@@ -86,6 +88,7 @@ function dialog(content, mode = '') {
     return;
   }
   const scroll = panel.scrollTop;
+  const shelf = panel.querySelector('.catalogue')?.scrollTop;
   const keepScroll = panel.open && panel.className === mode;
   panel.className = mode;
   const focus = panel.contains(document.activeElement) ? document.activeElement.dataset : null;
@@ -105,6 +108,7 @@ function dialog(content, mode = '') {
       .find((el) => el.dataset.op === focus.op && el.dataset.value === focus.value)
       ?.focus({ preventScroll: true });
   panel.scrollTop = keepScroll ? scroll : 0;
+  if (keepScroll && shelf) panel.querySelector('.catalogue').scrollTop = shelf;
 }
 function layout() {
   document.documentElement.style.setProperty('--bottom', (find('footer')?.offsetHeight || 0) + 20 + 'px');
@@ -117,30 +121,27 @@ function render(purchase, toss = false, previousSlots = {}) {
   const entering = stage.show(state, startDice);
   showPanel();
   find('main').inert = active || panel.open;
-  world.hidden = !active || !!page;
+  world.hidden = !active;
   world.className = active ? state.pending.type : '';
   // Lay out the final sockets once. Newly assigned dice roll through the tray
   // on their way there, while previously placed dice stay locked on rerolls.
-  world.innerHTML = world.hidden ? '' : ui.encounterPanel(state);
+  const keepTable = active && !!page && world.hasChildNodes();
+  if (!keepTable) world.innerHTML = world.hidden ? '' : ui.encounterPanel(state);
   if (toss && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     for (const socket of world.querySelectorAll('.socket[data-roll]')) {
       if (!previousSlots[socket.dataset.socket]) socket.classList.add('incoming');
     }
   }
-  frameChoices();
+  if (!keepTable) frameChoices();
   resetCombat();
   if (restore?.[0])
     [...world.querySelectorAll('[data-op]')]
       .find((el) => el.dataset.op === restore[0] && el.dataset.value === restore[1])
       ?.focus({ preventScroll: true });
-  if (page === 'inspectCard') {
-    panel.querySelector('.inspect-hit').disabled = true;
-    panel.querySelector('.inspection > [data-op=close]')?.focus({ preventScroll: true });
-  }
   layer.cards.sync();
   function startDice() {
-    world.inert = !!world.dataset.framing;
-    hud.innerHTML = ui.hud(state, !!page);
+    world.inert = !!page || !!world.dataset.framing;
+    hud.innerHTML = ui.hud(state);
     layout();
     layer.sync(ui.definitions(state), purchase, world.hidden ? null : check, toss, previousSlots);
     slots.reset();
@@ -150,12 +151,11 @@ function render(purchase, toss = false, previousSlots = {}) {
 }
 function showPanel() {
   switch (page) {
-    case 'inspectCard':
-      return dialog(inspectCard(enlarged), 'inspection');
+    case 'gallery':
     case 'draw':
     case 'discardPile':
     case 'deck':
-      return dialog(gallery(state, page), 'wide collection');
+      return dialog(gallery(state, page, upgraded), 'wide collection');
     case 'depart':
       return dialog(ui.depart(state), 'wide selection');
     case 'vendor':
@@ -181,18 +181,16 @@ function reset(settings) {
 }
 async function handle(op, value = '', point) {
   if (animating || stage.busy() || layer.rolling()) return;
-  if (['inspectCard', 'deck', 'draw', 'discardPile'].includes(op)) {
-    if (op === 'inspectCard') {
-      if (page === 'inspectCard') return;
-      back = page;
-      enlarged = value;
-    }
-    page = op;
+  if (op === 'versions') {
+    upgraded = !upgraded;
     render();
     return;
   }
-  if (['menu', 'depart', 'vendor', 'settings', 'close'].includes(op)) {
-    page = op === 'close' ? (page === 'inspectCard' ? back : '') : op;
+  if (
+    ['gallery', 'deck', 'draw', 'discardPile', 'menu', 'depart', 'vendor', 'settings', 'close'].includes(op)
+  ) {
+    page = op === 'close' ? '' : op;
+    upgraded = false;
     render();
     return;
   }
@@ -302,10 +300,9 @@ async function handle(op, value = '', point) {
     if (fractals) notify('+' + fractals + (fractals === 1 ? ' [Fractal]' : ' [Fractals]'));
   }
 }
+document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-op]');
-  if (b?.dataset.op === 'inspectCard')
-    return handle('inspectCard', JSON.parse(b.closest('.portrait').dataset.print));
   if (b && !b.disabled && stage) handle(b.dataset.op, b.dataset.value ?? '');
 });
 panel.addEventListener('submit', (e) => {
@@ -341,7 +338,12 @@ try {
     diceLayer(find('#dice-layer'), panel, world),
     createScene(find('main canvas'), find('#markers'), handle, world),
   ]);
-  resetCombat = combatInput(world, handle);
+  const clearDice = combatInput(world, handle, layer.refresh);
+  const clearAim = targeting(world, handle, clearDice);
+  resetCombat = () => {
+    clearAim();
+    clearDice();
+  };
   slots = placement(world, layer, () => state?.pending, handle);
   window.addEventListener('resize', layout);
   notice.textContent = '';

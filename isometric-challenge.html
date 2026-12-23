@@ -6,8 +6,10 @@
     <meta name="theme-color" content="#160f20" />
     <title>Challenge Dice · Hell Prom</title>
     <link rel="icon" href="./assets/favicon.png" />
-    <link rel="stylesheet" href="./challenge/game.css?v=11" />
-    <link rel="stylesheet" href="./challenge/cards.css?v=10" />
+    <link rel="stylesheet" href="./challenge/game.css?v=12" />
+    <link rel="stylesheet" href="./challenge/cards.css?v=12" />
+    <link rel="stylesheet" href="./challenge/targeting.css" />
+    <link rel="stylesheet" href="./challenge/combatants.css" />
   </head>
   <body>
     <main>
@@ -17,6 +19,7 @@
     <div id="shade" hidden></div>
     <div id="hud"></div>
     <section id="encounter" hidden></section>
+    <canvas id="underlay" hidden aria-hidden="true"></canvas>
     <dialog aria-labelledby="panel-title"></dialog>
     <section id="utility-help" popover aria-labelledby="help-title" role="dialog">
       <h2 id="help-title">Utility Dice</h2>
@@ -25,6 +28,6 @@
     </section>
     <canvas id="dice-layer" aria-hidden="true"></canvas>
     <output role="status">Opening the lobby…</output>
-    <script type="module" src="./challenge/app.mjs?v=11"></script>
+    <script type="module" src="./challenge/app.mjs?v=12"></script>
   </body>
 </html>

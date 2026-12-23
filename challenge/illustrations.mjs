@@ -333,7 +333,7 @@ export function illustration(ctx, key, front) {
 }
 export const prints = {
   strike: [0, 'kiln', ['blade', 122, 70, 49, 1.14]],
-  defend: [1, 'hall', ['wings', 120, 72, -10, 1.04], ['book', 119, 70, 12, 1.03]],
+  defend: [1, 'hall', ['wings', 120, 72, -10, 1.04], ['shield', 119, 70, -8, 1.12]],
   'do-over': [4, 'gym', ['rewind', 120, 70, -20, 1.1], ['die', 120, 69, 9, 0.54]],
   'square-up': [2, 'gym', ['fist', 67, 90, -20, 0.8], ['fist', 175, 90, 20, 0.8], ['shield', 120, 69, 0, 1]],
   'warm-up': [3, 'kiln', ['fist', 117, 68, 31, 1.14]],

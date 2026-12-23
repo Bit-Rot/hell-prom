@@ -73,47 +73,28 @@ function lettering(c, { title, text }, copy) {
   c.fillStyle = cream;
   lines.forEach((line, i) => c.fillText(line, 125, 232 + (i - (lines.length - 1) / 2) * size * 1.1, 210));
 }
-function sockets(c, slots, copy, seated) {
-  if (!slots.length && !seated)
+// Match the dashed, rounded skill-check sockets. The separate dice pass
+// paints the actual cubes over these marks, including during card motion.
+function sockets(c, slots, copy) {
+  if (!slots.length)
     label(c, copy.obstruction ? 'Curse' : 'Free · ' + (copy.ratchetBlock ?? 0), 304, 27, 180, gold);
   slots.forEach(({ label: rule, dice = [], index }, i) => {
     c.save();
     c.translate((i - (slots.length - 1) / 2) * 72.5, 0);
-    if (!seated) {
-      path(
-        c,
-        'M96 282L104 275H146L154 283V326L146 333H104L96 325Z',
-        '#110c1e',
-        4,
-        index === -1 ? '#ff6479' : copy.ready ? mint : '#bd93ac',
-      );
-      label(c, rule, 305, 25, 51);
-    } else if (dice.length) {
-      const top = dice.at(-1);
-      const y = rule.startsWith('◷') ? 286 : 301;
-      c.translate(125, y);
-      c.rotate(-0.08);
-      c.fillStyle = '#b45543';
-      c.beginPath();
-      c.roundRect(-23, -19, 46, 46, 9);
-      c.fill();
-      c.fillStyle = gold;
-      c.beginPath();
-      c.roundRect(-23, -24, 46, 44, 9);
-      c.fill();
-      c.fillStyle = ink;
-      c.font = '34px Bangers';
-      c.fillText(top.face ?? '?', 0, 0);
-      if (dice.length > 1) {
-        c.fillStyle = cream;
-        c.font = '21px Bangers';
-        c.fillText('×' + dice.length, 32, -12);
-      }
-      if (y === 286) {
-        c.fillStyle = cream;
-        c.font = '20px Bangers';
-        c.fillText(rule, 0, 35);
-      }
+    c.beginPath();
+    c.roundRect(96, 275, 58, 58, 11);
+    c.fillStyle = dice.length ? '#1c4043' : '#150d22';
+    c.fill();
+    c.lineWidth = 3;
+    c.strokeStyle = index === -1 ? '#ff6479' : dice.length ? mint : '#a46283';
+    if (!dice.length) c.setLineDash([7, 4]);
+    c.stroke();
+    if (!dice.length) label(c, rule, 305, 25, 51);
+    else if (rule.startsWith('◷')) label(c, rule, 325, 18, 48);
+    if (dice.length > 1) {
+      c.font = '21px Bangers';
+      c.fillStyle = cream;
+      c.fillText('×' + dice.length, 164, 290, 25);
     }
     c.restore();
   });
@@ -121,7 +102,7 @@ function sockets(c, slots, copy, seated) {
 
 // Use the dice HUD's WebGL context, pixel coordinates and invalidation loop.
 // Planes are retained by instance ID across ephemeral DOM replacements.
-export function cardLayer(invalidate) {
+export function cardLayer(invalidate, root) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(30, 1, 1, 10000);
   const plane = new T.PlaneGeometry(250, 350);
@@ -155,16 +136,13 @@ export function cardLayer(invalidate) {
     let n = 0;
     function layer(name, variant, z, paint) {
       const map = texture(name + '-' + variant, paint);
-      let mesh = group.children[n];
-      if (!mesh) {
-        mesh = new T.Mesh(
-          plane,
-          new T.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false }),
-        );
-        mesh.name = name;
-        mesh.renderOrder = n;
-        group.add(mesh);
-      }
+      const mesh = new T.Mesh(
+        plane,
+        new T.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false }),
+      );
+      mesh.name = name;
+      mesh.renderOrder = n;
+      group.add(mesh);
       mesh.material.map = map;
       mesh.position.z = z;
       n++;
@@ -181,16 +159,16 @@ export function cardLayer(invalidate) {
       });
     layer('frame', [spec.type, spec.rarity, up, obstruction, ready], 8, (c) => frame(c, spec, copy));
     layer('lettering', [view.title, view.text], 9, (c) => lettering(c, view, copy));
-    for (const seated of [false, true])
-      layer(
-        seated ? 'dice' : 'sockets',
-        JSON.stringify([view.slots, ready, obstruction, copy.ratchetBlock]),
-        seated ? 14 : 10,
-        (c) => sockets(c, view.slots, copy, seated),
-      );
+    layer('sockets', JSON.stringify([view.slots, obstruction, copy.ratchetBlock]), 10, (c) =>
+      sockets(c, view.slots, copy),
+    );
+  }
+  function release(group) {
+    for (const mesh of group.children) mesh.material.dispose();
+    group.clear();
   }
   function sync() {
-    const anchors = Array.from(document.querySelectorAll('.portrait[data-print]'));
+    const anchors = Array.from(root.querySelectorAll('.portrait[data-print]'));
     const seen = new Set();
     for (const [i, el] of anchors.entries()) {
       const copy = JSON.parse(el.dataset.print);
@@ -215,27 +193,32 @@ export function cardLayer(invalidate) {
       item.picker = el.closest('.picker');
       if (item.source !== el.dataset.print) {
         item.source = el.dataset.print;
-        construct(item.group, copy);
+        release(item.group);
       }
-      el.dataset.layers = item.group.children.map((m) => m.name).join(' ');
     }
     for (const [id, { group }] of live)
       if (!seen.has(id)) {
         group.removeFromParent();
-        for (const m of group.children) m.material.dispose();
+        release(group);
         live.delete(id);
       }
-    if (cache.size > 90) {
+    if (!live.size) {
+      for (const t of cache.values()) t.dispose();
+      cache.clear();
+    }
+    invalidate();
+  }
+  function trim() {
+    if (cache.size > 72) {
       const used = new Set(
         [...live.values()].flatMap(({ group }) => group.children.map((m) => m.material.map)),
       );
       for (const [key, map] of cache)
-        if (cache.size > 90 && !used.has(map)) {
+        if (cache.size > 72 && !used.has(map)) {
           map.dispose();
           cache.delete(key);
         }
     }
-    invalidate();
   }
   function draw(renderer) {
     if (!live.size) return false;
@@ -247,7 +230,7 @@ export function cardLayer(invalidate) {
     camera.updateProjectionMatrix();
     let active = false,
       clip;
-    for (const { group, el, clip: box, picker } of live.values()) {
+    for (const { group, el, clip: box, picker, copy } of live.values()) {
       active ||= [el, el.parentElement, picker].some((node) =>
         node?.getAnimations().some((a) => a.playState === 'running'),
       );
@@ -267,7 +250,21 @@ export function cardLayer(invalidate) {
           top: Math.max(a.top, b.top),
         };
       }
-      const hover = !motion.matches && pointer && el.contains(pointer.target);
+      // A scrollable collection can contain the entire roster. Only upload
+      // textures for visible prints, plus the next row in either direction.
+      if (clip && (rect.bottom < clip.top - rect.height || rect.top > clip.bottom + rect.height)) {
+        group.visible = false;
+        if (group.children.length) {
+          release(group);
+          delete el.dataset.layers;
+        }
+        continue;
+      }
+      if (!group.children.length) {
+        construct(group, copy);
+        el.dataset.layers = group.children.map((m) => m.name).join(' ');
+      }
+      const hover = !motion.matches && pointer && el.matches(':hover') && !el.closest('[inert]');
       const dx = hover ? (pointer.clientX - x) / rect.width : 0,
         dy = hover ? (pointer.clientY - y) / rect.height : 0;
       const scale = rect.width / 250;
@@ -277,6 +274,7 @@ export function cardLayer(invalidate) {
       group.children[2].position.x = dx * 11;
       group.children[2].position.y = -dy * 9;
     }
+    trim();
     if (clip) {
       renderer.setScissor(
         clip.left,
@@ -299,11 +297,11 @@ export function cardLayer(invalidate) {
     document.addEventListener(event, invalidate, true);
   document.fonts.addEventListener('loadingdone', () => {
     for (const [k, t] of cache)
-      if (k.startsWith('lettering') || k.startsWith('sockets') || k.startsWith('dice')) {
+      if (k.startsWith('lettering') || k.startsWith('sockets')) {
         t.dispose();
         cache.delete(k);
       }
-    for (const item of live.values()) construct(item.group, item.copy);
+    for (const item of live.values()) release(item.group);
     invalidate();
   });
   return { draw, sync };

@@ -1,11 +1,11 @@
 import { cards } from '../content.mjs';
-import { foes } from '../encounters.mjs';
-import { statuses } from '../statuses.mjs';
-import { canUpgrade, slotRules, countdownCost, reuseCount } from '../game.mjs';
+import { prints } from './illustrations.mjs';
+import { combatants, mark as statusIcon } from './combatants.mjs';
+import { esc } from './escape.mjs';
+import { slotRules, countdownCost, reuseCount } from '../game.mjs';
 import { battleView, moves, preview } from './combat.mjs';
 
-export const esc = (v) =>
-  String(v).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
+export { esc };
 export const btn = (text, op, v = '', style = '', disabled = false, attr = '') =>
   `<button data-op="${op}" data-value="${esc(v)}" class="${style}" ${disabled ? 'disabled' : ''} ${attr}>${text}</button>`;
 
@@ -52,86 +52,56 @@ export function card(copy, action = '', handMoves = null) {
   const json = esc(JSON.stringify(copy));
   const sockets = handMoves
     ? slots
-        .map(({ index, label }, i) => {
+        .map(({ index, label, dice: seated }, i) => {
           const target = ':' + copy.id + ':' + index;
           const dice = handMoves
             .filter((m) => m.startsWith('place:') && m.endsWith(target))
             .map((m) => m.split(':')[1]);
-          return `<button class="socket-hit" data-accept="${dice.join(' ')}" data-place="${target}" disabled style="left:${50 + (i - (slots.length - 1) / 2) * 29}%" aria-label="${esc(title + ' · ' + label)}"></button>`;
+          const left = 50 + (i - (slots.length - 1) / 2) * 29;
+          const top = seated?.at(-1);
+          const piece = top
+            ? `<i class="seated ${label.startsWith('◷') ? 'countdown' : ''}" style="left:${left}%" ${dieAttrs(top)}></i>`
+            : '';
+          return `${piece}<button class="socket-hit" data-accept="${dice.join(' ')}" data-place="${target}" disabled style="left:${left}%" aria-label="${esc(title + ' · ' + label)}"></button>`;
         })
         .join('')
     : '';
-  return `<article class="print"><div class="portrait" data-print="${json}">
-    ${btn('', 'inspectCard', '', 'inspect-hit', false, 'aria-label="' + esc('Inspect ' + title + ' · ' + text + ' ' + detail) + '"')}
+  const ready = handMoves?.includes('play:' + copy.id);
+  const name = esc(title + ' · ' + text + ' ' + detail);
+  return `<article class="print"><div class="portrait" data-print="${json}" ${ready ? 'data-ready="' + copy.id + '"' : 'role="group" aria-label="' + name + '"'}>
+    ${ready ? `<button class="aim-hit" aria-label="Aim ${name}" aria-pressed="false"></button>` : ''}
     ${sockets}</div>${action}</article>`;
 }
-export function inspectCard(copy) {
-  const { title, text, detail } = describe(copy);
-  const upgrade =
-    !copy.obstruction && canUpgrade(copy)
-      ? '<p><b>Upgrade</b> · ' +
-        esc(cards[copy.key].upgraded) +
-        ' · ' +
-        esc(
-          slotRules({ ...copy, up: true })
-            .map(ruleName)
-            .join(' / '),
-        ) +
-        '</p>'
-      : '';
-  return (
-    '<h2>' +
-    esc(title) +
-    '</h2>' +
-    card(copy) +
-    '<p>' +
-    esc(text) +
-    '</p><p>' +
-    esc(detail) +
-    '</p>' +
-    upgrade +
-    btn('Back', 'close')
-  );
+function dieAttrs(d) {
+  return `data-combat-die="${d.id}" data-face="${d.face ?? '?'}"`;
 }
-export function gallery(r, kind) {
-  const list = kind === 'deck' ? r.deck : battleView(r)[kind];
+const collection = Object.keys(prints).sort((a, b) => cards[a].name.localeCompare(cards[b].name));
+export function gallery(r, kind, upgraded = false) {
+  const all = kind === 'gallery';
+  const list = all
+    ? collection.map((key) => ({ key, up: upgraded }))
+    : kind === 'deck'
+      ? r.deck
+      : battleView(r)[kind];
   return (
     '<h2>' +
-    { deck: 'Deck', draw: 'Draw pile · unordered', discardPile: 'Discard pile' }[kind] +
+    { gallery: 'Card gallery', deck: 'Deck', draw: 'Draw pile · unordered', discardPile: 'Discard pile' }[
+      kind
+    ] +
     ' · ' +
     list.length +
-    '</h2><div class="catalogue">' +
+    '</h2>' +
+    (all ? btn(upgraded ? 'Show base cards' : 'Show upgrades', 'versions') : '') +
+    '<div class="catalogue">' +
     list.map((c) => card(c)).join('') +
     '</div>'
   );
 }
 const command = (label, name, disabled = false, attr = '') =>
   btn(label, 'combat', name, 'witch', disabled, attr);
-function effects(values) {
-  return Object.entries(values)
-    .filter(([, n]) => n && typeof n !== 'object')
-    .map(([key, n]) =>
-      esc(
-        (statuses[key]?.name ?? key.replace(/[A-Z]/g, (m) => ' ' + m).replace(/^./, (v) => v.toUpperCase())) +
-          (n === true ? '' : ' ' + n),
-      ),
-    )
-    .join(' · ');
-}
 export function combatPanel(r) {
   const b = battleView(r),
-    legal = moves(r),
-    player = b.player,
-    e = b.enemies[0],
-    i = e.intent;
-  const intent = [
-    i.damage != null ? 'Attack ' + i.damage + (i.hits ? ' × ' + i.hits : '') : '',
-    i.block ? 'Block +' + i.block : '',
-    ...[i.status, ...(i.statuses ?? [])].filter(Boolean).map((s) => effects({ [s.id]: s.count })),
-    i.wait,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+    legal = moves(r);
   const hand = b.hand
     .map((c) => {
       if (!c) return card(null);
@@ -143,26 +113,19 @@ export function combatPanel(r) {
             !legal.includes('discard:' + c.id),
             'aria-pressed="' + selected + '"',
           )
-        : command(
-            c.ready ? 'Cast' : c.obstruction ? 'Curse' : c.statuses.includes('stunned') ? 'Stunned' : 'Cast',
-            'play:' + c.id,
-            !c.ready,
-          );
+        : '';
       return card(c, action, legal);
     })
     .join('');
   const dice = b.loose
     .map(
       (d) =>
-        `<button class="pip" data-combat-die="${d.id}" aria-pressed="false" ${b.discard ? 'disabled' : ''} aria-label="Die ${d.face ?? 'unknown'} ${esc(d.statuses.join(' '))}">${d.face ?? '?'}${d.statuses.length ? '<small>' + esc(d.statuses.join(' ')) + '</small>' : ''}</button>`,
+        `<button class="pip" ${dieAttrs(d)} aria-pressed="false" ${b.discard ? 'disabled' : ''} aria-label="Die ${d.face ?? 'unknown'} ${esc(d.statuses.join(' '))}">${d.statuses.length ? '<small>' + d.statuses.map((key) => statusIcon(key)).join('') + '</small>' : ''}</button>`,
     )
     .join('');
   return `<div class="duel">
-    <div class="combatant"><strong>Party · ${r.hp}/${r.settings.hp} HP</strong>Block ${b.block}
-      <span>${effects({ ...player, ...player.afflictions, ...player.cardEffects })}</span></div>
-    <div class="combatant opponent"><strong>${esc(foes[e.key].name)} · ${e.hp}/${e.maxHp} HP</strong>Block ${e.block} · ${esc(intent)}
-      <span>${effects({ strength: e.strength, weak: e.weak, vulnerable: e.vulnerable, poison: e.poison, ...e.effects })}</span></div>
-    <div class="combat-log" role="status">Turn ${b.turn} · ${esc(b.line || b.notice || 'Choose a die')}</div>
+    ${combatants(r, b)}
+    <span class="battle-status" role="status">${esc(b.line || b.notice || '')}</span>
     <div class="combat-dice">${
       b.discard
         ? 'Choose a discard ' +
@@ -182,11 +145,12 @@ export function combatPanel(r) {
     <div class="combat-tools">${btn('Auto Turn', 'autoTurn', '', 'witch')}${btn('Auto Battle', 'autoBattle', '', 'witch')}${btn('Win Fight', 'winFight', '', 'witch')}${command('End Turn', 'end-turn', !!b.discard)}</div></div>`;
 }
 
-export function combatInput(world, handle) {
+export function combatInput(world, handle, refresh) {
   let selected, drag;
   const slots = () => world.querySelectorAll('.socket-hit');
   function mark(id) {
     selected = id;
+    refresh();
     for (const slot of slots()) slot.disabled = !id || !slot.dataset.accept.split(' ').includes(id);
     for (const die of world.querySelectorAll('.pip'))
       die.setAttribute('aria-pressed', String(die.dataset.combatDie === id));
@@ -194,7 +158,7 @@ export function combatInput(world, handle) {
     if (reroll) reroll.disabled = !id || !Number(reroll.dataset.rollAgain);
   }
   world.addEventListener('click', (e) => {
-    const die = e.target.closest('[data-combat-die]')?.dataset.combatDie;
+    const die = e.target.closest('.pip:enabled')?.dataset.combatDie;
     if (die) mark(selected === die ? null : die);
     if (!selected) return;
     if (e.target.matches('[data-roll-again]:enabled')) handle('combat', 'reroll:' + selected);
@@ -220,6 +184,7 @@ export function combatInput(world, handle) {
     }
     drag.ghost.style.left = e.clientX + 'px';
     drag.ghost.style.top = e.clientY + 'px';
+    refresh();
   });
   function reset() {
     drag?.ghost?.remove();
@@ -232,16 +197,20 @@ export function combatInput(world, handle) {
       drag = null;
       return;
     }
-    const slot = document.elementFromPoint(e.clientX, e.clientY)?.closest('.socket-hit:enabled');
+    const slot = document
+      .elementFromPoint(e.clientX, e.clientY)
+      ?.closest('.socket-hit:enabled, [data-roll-again]:enabled');
     const id = selected;
     const stop = (event) => event.stopPropagation();
     const el = drag.el;
     el.addEventListener('click', stop, { once: true });
     setTimeout(() => el.removeEventListener('click', stop), 0);
     reset();
-    if (slot) handle('combat', 'place:' + id + slot.dataset.place);
+    if (slot?.matches('[data-roll-again]')) handle('combat', 'reroll:' + id);
+    else if (slot) handle('combat', 'place:' + id + slot.dataset.place);
   });
   world.addEventListener('pointercancel', reset);
+  document.addEventListener('contextmenu', reset);
   world.addEventListener('lostpointercapture', (e) => {
     if (drag?.id === e.pointerId) reset();
   });

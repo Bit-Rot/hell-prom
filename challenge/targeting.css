@@ -1,0 +1,40 @@
+.combat-hand .aim-hit {
+  cursor: grab;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.combat-hand .portrait.aiming {
+  translate: 0 -4%;
+  box-shadow: 0 0 24px #86ffce88;
+}
+#encounter.targeting,
+#encounter.targeting [data-enemy] {
+  cursor: crosshair;
+}
+/* Pointer capture suppresses native :hover while dragging. */
+#encounter.targeting.on-target [data-enemy] + strong {
+  visibility: visible;
+}
+.targeting-arrow {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 6;
+  pointer-events: none;
+  color: var(--berry);
+}
+.targeting-arrow.locked {
+  color: var(--mint);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .targeting-arrow .spark {
+    animation: arrow-flow 0.45s linear infinite;
+  }
+}
+@keyframes arrow-flow {
+  to {
+    stroke-dashoffset: -23;
+  }
+}

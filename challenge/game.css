@@ -93,10 +93,13 @@ button:disabled {
   opacity: 0.46;
 }
 button:enabled:hover:not(#markers button, .rolled, .unrolled, .piece, .socket[data-roll]),
-a:hover,
+a:hover {
+  filter: brightness(1.18);
+}
+a:focus-visible,
 button:focus-visible:not(.rolled, .unrolled, .piece, .socket[data-roll]),
 summary:focus-visible {
-  outline: 2px solid var(--amber);
+  outline: 2px solid var(--mint);
   outline-offset: 2px;
   filter: brightness(1.18);
 }
@@ -359,10 +362,18 @@ header span {
 .glyph-Indulgence {
   background-position: 66.667% 100%;
 }
+#underlay {
+  pointer-events: none;
+  z-index: 1;
+}
 #shade {
+  z-index: 2;
   position: fixed;
   inset: 0;
   background: #100819b8;
+}
+#shade:has(~ .fight) {
+  background: #10081994;
 }
 #dice-layer {
   pointer-events: none;
@@ -603,25 +614,7 @@ output:not(:empty) {
   .vendor svg {
     display: none;
   }
-  .roster {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .roster button {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    justify-items: center;
-    font-size: 14px;
-  }
-  .roster b {
-    grid-column: 1/-1;
-  }
-  .roster img {
-    height: clamp(48px, 8vh, 70px);
-  }
-  .roster .anchor {
-    width: min(15vw, 65px);
-    height: min(15vw, 65px);
-  }
+
   .fields {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -1111,7 +1104,7 @@ body:has(#encounter:not([hidden])) output {
   align-items: center;
   padding: var(--safe) 0 3.5vh;
 }
-#encounter[data-framing="enter"] .choices,
+#encounter[data-framing='enter'] .choices,
 #encounter[data-framing] .tabletop {
   visibility: hidden;
 }
@@ -1197,6 +1190,9 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   align-items: center;
   justify-content: center;
   gap: 9px;
+}
+.choices:not(.deck) > *,
+.witch {
   --cut: var(--panel-cut);
   --paper: #2c2b32;
   --rim: #e64166;
@@ -1249,6 +1245,7 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
     0% 37%
   );
 }
+.witch:nth-child(even),
 .choices:not(.deck) > :nth-child(even) {
   --panel-cut: polygon(
     4% 3%,
@@ -1298,6 +1295,7 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   );
   transform: rotate(1.45deg) translateX(-2%);
 }
+.witch:nth-child(3n),
 .choices:not(.deck) > :nth-child(3n) {
   --panel-cut: polygon(
     1% 12%,
@@ -1351,7 +1349,9 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   --cut: var(--speech-cut);
   padding-right: 19%;
 }
+.witch:not(.painted)::before,
 .choices:not(.deck) > :not(.painted)::before,
+.witch:not(.painted)::after,
 .choices:not(.deck) > :not(.painted)::after {
   content: '';
   z-index: -2;
@@ -1361,11 +1361,13 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   clip-path: var(--cut);
   pointer-events: none;
 }
+.witch:not(.painted)::after,
 .choices:not(.deck) > :not(.painted)::after {
   z-index: -1;
   inset: 5px 9px 5px 5px;
   background: repeating-linear-gradient(-60deg, #ffffff0d 0 6px, transparent 6px 16px), var(--paper);
 }
+.witch .dialogue-frame,
 .choices .dialogue-frame {
   position: absolute;
   inset: 0;
@@ -1778,5 +1780,24 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   .knob {
     grid-template-columns: minmax(92px, 1.5fr) minmax(42px, 1fr) 64px 18px;
     gap: 5px;
+  }
+}
+
+@media (max-width: 600px) {
+  .selection .roster {
+    gap: 4px;
+  }
+  .selection .roster button {
+    display: flex;
+    padding: 4px 0;
+    min-width: 0;
+    font-size: clamp(9px, 2.85vw, 15px);
+  }
+  .selection .roster img {
+    height: min(14vw, 10vh);
+  }
+  .selection .roster .anchor {
+    width: min(12vw, 9vh);
+    height: min(12vw, 9vh);
   }
 }

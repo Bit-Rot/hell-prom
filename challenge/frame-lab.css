@@ -1,0 +1,267 @@
+@font-face {
+  font-family: Bangers;
+  src: url('../assets/fonts/bangers.woff2');
+}
+@font-face {
+  font-family: Hand;
+  src: url('../assets/fonts/patrick-hand.woff2');
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  color-scheme: dark;
+  background:
+    radial-gradient(circle, #c590ac18 1px, transparent 1.2px) 0 0/6px 6px,
+    radial-gradient(ellipse at 40% 25%, #361e39, transparent 70%) fixed,
+    #141121;
+  color: #fff1d6;
+  font:
+    600 15px/1.4 system-ui,
+    sans-serif;
+  margin: 0;
+}
+main {
+  max-width: 1230px;
+  margin: auto;
+  padding: 24px clamp(16px, 4vw, 55px) 40px;
+}
+header,
+nav,
+label,
+.caption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+header {
+  margin-bottom: 20px;
+}
+header svg {
+  width: 80px;
+  filter: drop-shadow(0 3px 0 #571932);
+}
+h1,
+p {
+  margin: 0;
+}
+h1 {
+  font: clamp(32px, 4vw, 55px) / 1 Bangers;
+  letter-spacing: 0.03em;
+  text-shadow: 2px 3px #96264f;
+}
+.eyebrow {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #ffb980;
+  margin-bottom: 4px;
+}
+a {
+  white-space: nowrap;
+  color: #95f3d7;
+  text-decoration: none;
+  margin-left: auto;
+}
+a:hover {
+  text-decoration: underline;
+}
+nav {
+  border-block: 1px solid #77475f;
+  padding: 14px 0;
+  flex-wrap: wrap;
+  gap: 12px 30px;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  accent-color: #94f0d6;
+}
+button {
+  border: 0;
+  background: none;
+  padding: 0;
+}
+label {
+  gap: 8px;
+}
+input {
+  margin: 0;
+}
+input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+}
+select,
+#copy {
+  background: #1b1025;
+  padding: 8px 14px;
+  border: 1px solid #a3718b;
+  border-radius: 7px;
+}
+#copy {
+  background: #93efcf;
+  color: #131224;
+  border-color: transparent;
+  margin-left: auto;
+  min-width: 130px;
+}
+#copy:disabled {
+  background: #453248;
+  color: #c4aaba;
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid #9bf3d9;
+  outline-offset: 4px;
+}
+#note {
+  font-size: 14px;
+  margin-top: 15px;
+  color: #d4bcd1;
+  font-weight: 500;
+}
+section {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, var(--size)));
+  justify-content: space-evenly;
+  gap: 30px clamp(16px, 3vw, 54px);
+  margin-top: 24px;
+}
+section button {
+  perspective: 820px;
+  min-width: 0;
+  position: relative;
+  isolation: isolate;
+}
+section button:hover {
+  z-index: 1;
+}
+.plate {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5/7;
+  transform-style: preserve-3d;
+}
+.plate canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.plate canvas:first-child {
+  filter: drop-shadow(0 8px 6px #080211ab);
+}
+.plate canvas:last-child {
+  transform: translateZ(4px);
+}
+.caption {
+  margin-top: 14px;
+  justify-content: center;
+  gap: 9px;
+  line-height: 1;
+}
+.caption b {
+  font: normal 24px/1 Bangers;
+  letter-spacing: 0.06em;
+  color: #ffc572;
+}
+.caption::after {
+  content: '☆';
+  color: #c8a4bb;
+  font: 22px/1 system-ui;
+}
+[aria-pressed='true'] .caption::after {
+  content: '★';
+  color: #9bffdc;
+}
+[aria-pressed='true'] .caption {
+  color: #9bffdc;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .plate {
+    transition: transform 0.12s ease-out;
+  }
+  button:hover .plate {
+    transform: translateY(-5px) rotateX(var(--rx, 0)) rotateY(var(--ry, 0));
+  }
+}
+@media (max-width: 780px) {
+  main {
+    padding-top: 14px;
+  }
+  section {
+    grid-template-columns: repeat(2, minmax(0, var(--size)));
+    gap: 22px 14px;
+  }
+  nav {
+    gap: 12px 20px;
+  }
+  .caption {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .caption b {
+    font-size: 20px;
+  }
+  #copy {
+    min-width: 110px;
+  }
+}
+@media (max-width: 550px) {
+  section.large {
+    grid-template-columns: minmax(0, var(--size));
+  }
+  body {
+    font-size: 13px;
+  }
+  .eyebrow {
+    font-size: 9px;
+    letter-spacing: 0.04em;
+  }
+  header {
+    gap: 6px;
+  }
+  header svg {
+    width: 44px;
+  }
+  main {
+    padding-inline: 10px;
+  }
+  nav {
+    gap: 12px 8px;
+    justify-content: space-between;
+  }
+  select {
+    width: calc(100vw - 196px);
+    padding-inline: 5px;
+  }
+  #size {
+    width: 38vw;
+  }
+  #note {
+    font-size: 13px;
+  }
+  #copy {
+    min-width: 95px;
+  }
+  .caption {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .caption::after {
+    font-size: 17px;
+  }
+}
+@media (max-width: 374px) {
+  .eyebrow {
+    letter-spacing: 0;
+  }
+  header svg {
+    display: none;
+  }
+}
