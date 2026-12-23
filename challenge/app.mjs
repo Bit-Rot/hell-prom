@@ -102,43 +102,28 @@ function layout() {
 function render(purchase, toss = false, previousSlots = {}) {
   const active = inWorld(state.pending);
   const check = active && state.pending.dice ? state.pending : null;
-  const entering = stage.show(state);
+  const entering = stage.show(state, startDice);
   showPanel();
   find('main').inert = active || panel.open;
   world.hidden = !active || !!page;
   world.className = active ? state.pending.type : '';
-  // Keep the old HUD anchors live until the paper has settled. Show empty
-  // sockets during the entrance and the roll, even when auto-slotting.
-  const animateSlots =
-    toss &&
-    !matchMedia('(prefers-reduced-motion: reduce)').matches &&
-    Object.keys(check.slots).length > Object.keys(previousSlots).length;
-  const pending = animateSlots ? { ...check, slots: previousSlots } : state.pending;
-  world.innerHTML = world.hidden ? '' : ui.encounterPanel({ ...state, pending });
-  const startDice = () => {
-    world.inert = false;
+  // Lay out the final sockets once. Newly assigned dice roll through the tray
+  // on their way there, while previously placed dice stay locked on rerolls.
+  world.innerHTML = world.hidden ? '' : ui.encounterPanel(state);
+  if (toss && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const socket of world.querySelectorAll('.socket[data-roll]')) {
+      if (!previousSlots[socket.dataset.socket]) socket.classList.add('incoming');
+    }
+  }
+  function startDice() {
+    world.inert = !!world.dataset.framing;
     hud.innerHTML = ui.hud(state, !!page);
     layout();
-    const settled = animateSlots
-      ? () => {
-          world.innerHTML = ui.encounterPanel(state);
-          layer.sync(ui.definitions(state), null, check);
-          slots.reset();
-        }
-      : undefined;
-    layer.sync(
-      ui.definitions(state),
-      purchase,
-      world.hidden || !pending?.dice ? null : pending,
-      toss,
-      settled,
-    );
+    layer.sync(ui.definitions(state), purchase, world.hidden ? null : check, toss, previousSlots);
     slots.reset();
-  };
-  if (entering) {
-    world.inert = true;
-    entering.then(startDice);
-  } else startDice();
+  }
+  if (entering) world.inert = true;
+  else startDice();
 }
 function showPanel() {
   switch (page) {

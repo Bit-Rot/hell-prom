@@ -39,6 +39,8 @@ import {
   arc,
   composition,
   dialogueScale,
+  parkOffset,
+  rollPath,
   entrance,
   squash,
   stagger,
@@ -1031,20 +1033,40 @@ test('camera-relative placement keeps the player left and the subject right on r
   }
 });
 
-test('subjects wait for 80% of the room pop and finish before dialogue starts', () => {
-  const { popMs } = transition;
-  const enterMs = timing(transition).dice;
-  assert.deepEqual(entrance(0), { room: 0, subjects: 0, dialogue: 0 });
-  assert.deepEqual(entrance(popMs * 0.8), { room: 0.8, subjects: 0, dialogue: 0 });
-  const during = entrance(popMs);
-  assert.ok(during.room === 1 && during.subjects > 0 && during.subjects < 1);
-  for (let ms = 0; ms < enterMs; ms++) {
-    const { room, subjects, dialogue } = entrance(ms);
+test('room starts 15% into the camera and dice launch with the choices on a 50% longer timeline', () => {
+  const starts = timing(transition);
+  assert.equal(starts.room, transition.cameraMs * 0.15);
+  assert.equal(entrance(starts.room).camera, 0.15);
+  assert.equal(entrance(starts.room).room, 0);
+  assert.ok(entrance(starts.room + 1).room > 0);
+  assert.equal(entrance(starts.subjects).room, 0.8);
+  assert.equal(starts.dice, starts.dialogue);
+  const end = starts.dialogue + transition.dialogueMs;
+  assert.equal(end, 1108 * 1.5);
+  assert.equal(transition.returnMs, 440 * 1.5);
+  for (let ms = 0; ms < end; ms++) {
+    const { camera, room, subjects, dialogue } = entrance(ms);
     if (room < 0.8) assert.equal(subjects, 0);
-    if (dialogue > 0) assert.equal(subjects, 1);
+    if (dialogue > 0) assert.ok(camera === 1 && room === 1 && subjects === 1);
     assert.ok(dialogue < 1);
   }
-  assert.deepEqual(entrance(enterMs), { room: 1, subjects: 1, dialogue: 1 });
+  assert.deepEqual(entrance(end), { camera: 1, room: 1, subjects: 1, dialogue: 1 });
+});
+
+test('HUD dice rise once then accelerate away, auto-slotted dice overlap travel and landing', () => {
+  const y = (i) => parkOffset(i / 100, 190, 28);
+  assert.equal(y(0), 0);
+  assert.equal(y(42), 28);
+  assert.ok(Math.abs(y(100) + 190) < 1e-10);
+  for (let i = 1; i <= 100; i++) {
+    assert.ok(i <= 42 ? y(i) > y(i - 1) : y(i) < y(i - 1));
+    if (i > 43) assert.ok(y(i) - y(i - 1) < y(i - 1) - y(i - 2));
+    const a = rollPath((i - 1) / 100, true),
+      b = rollPath(i / 100, true);
+    assert.ok(b.travel > a.travel || b.slot > a.slot);
+    assert.equal(rollPath(i / 100, false).slot, 0);
+  }
+  assert.deepEqual(rollPath(1, true), { roll: 1, travel: 1, slot: 1 });
 });
 
 test('the player and object bend in opposite camera-relative directions on the ground', () => {
@@ -1140,7 +1162,7 @@ test('transition tuning ignores bad inputs and only exports deviations from defa
   const edited = settings({ propsPercent: 65, moveEase: 'Ease in', playerArc: 1.65, diceDelay: 100 });
   assert.equal(
     changes(edited),
-    'Environment Transition\nProps phase  50% → 65%\nTravel easing  Smooth → Ease in\nDelay after dialogue  0 ms → 100 ms',
+    'Environment Transition\nProps phase  50% → 65%\nTravel easing  Smooth → Ease in\nDelay from dialogue start  0 ms → 100 ms',
   );
   assert.equal(changes(settings({ ...edited, propsPercent: 50, moveEase: 'Smooth', diceDelay: 0 })), '');
 });
@@ -1148,6 +1170,8 @@ test('transition tuning ignores bad inputs and only exports deviations from defa
 test('tuned timing, easing, stagger and bounce drive the actual transition', () => {
   const p = settings({
     popMs: 1000,
+    popStart: 0,
+    cameraMs: 800,
     moveStart: 40,
     moveMs: 800,
     dialogueMs: 200,
@@ -1163,10 +1187,10 @@ test('tuned timing, easing, stagger and bounce drive the actual transition', () 
     fallEase: 'Linear',
     staggerPercent: 20,
   });
-  assert.deepEqual(entrance(800, p), { room: 0.8, subjects: 0.5, dialogue: 0 });
+  assert.deepEqual(entrance(800, p), { camera: 1, room: 0.8, subjects: 0.5, dialogue: 0 });
   assert.equal(entrance(1300, p).dialogue, 0.5);
-  assert.equal(timing(p).dice, 1500);
-  assert.equal(timing({ ...p, moveMs: 100 }).dice, 1300);
+  assert.equal(timing(p).dice, 1300);
+  assert.equal(timing({ ...p, moveMs: 100 }).dice, 1100);
   assert.equal(ease(p.cameraEase, 0.5), 0.75);
   assert.equal(ease(p.moveEase, 0.5), 0.5);
   assert.equal(dialogueScale(0.25, p), 0.6);

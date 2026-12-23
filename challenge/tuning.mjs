@@ -8,7 +8,9 @@ const curves = {
 };
 export const ease = (curve, t) => curves[curve](t);
 const fields = {
-  popMs: ['Pop-out duration', 560, 60, 2400, 'ms'],
+  cameraMs: ['Camera duration', 840, 60, 2400, 'ms'],
+  popStart: ['Pop-out during camera', 15, 0, 100, '%'],
+  popMs: ['Pop-out duration', 720, 60, 2400, 'ms'],
   propsPercent: ['Props phase', 50, 5, 95, '%'],
   staggerPercent: ['Stagger', 37, 0, 90, '%'],
   stretch: ['Stretch', 22, 0, 70, '%'],
@@ -17,20 +19,20 @@ const fields = {
   fallEase: ['Snap easing', 'Ease in'],
   cameraEase: ['Camera easing', 'Smooth'],
   moveStart: ['Start during pop-out', 80, 0, 100, '%'],
-  moveMs: ['Travel time', 400, 40, 2000, 'ms'],
+  moveMs: ['Travel time', 570, 40, 2000, 'ms'],
   moveEase: ['Travel easing', 'Smooth'],
   playerArc: ['Player arc', 1.65, 0, 3, '', 0.05],
   objectArc: ['Object arc', 1.55, 0, 3, '', 0.05],
-  dialogueMs: ['Dialogue duration', 260, 30, 1500, 'ms'],
+  dialogueMs: ['Dialogue duration', 390, 30, 1500, 'ms'],
   dialogueEase: ['Dialogue easing', 'Ease out'],
   overshoot: ['Overshoot', 12, 0, 35, '%'],
   apex: ['Bounce peak', 68, 10, 95, '%'],
-  diceDelay: ['Delay after dialogue', 0, 0, 1500, 'ms'],
-  returnMs: ['Return duration', 440, 60, 2000, 'ms'],
+  diceDelay: ['Delay from dialogue start', 0, 0, 1500, 'ms'],
+  returnMs: ['Return duration', 660, 60, 2000, 'ms'],
   returnEase: ['Return easing', 'Linear'],
 };
 const groups = {
-  'Room & camera': ['popMs', 'propsPercent', 'staggerPercent', 'cameraEase'],
+  'Room & camera': ['cameraMs', 'cameraEase', 'popStart', 'popMs', 'propsPercent', 'staggerPercent'],
   'Squash & stretch': ['stretch', 'peak', 'riseEase', 'fallEase'],
   'Character & object': ['moveStart', 'moveMs', 'moveEase', 'playerArc', 'objectArc'],
   'Dialogue & dice': ['dialogueMs', 'dialogueEase', 'overshoot', 'apex', 'diceDelay'],
@@ -41,9 +43,10 @@ const entries = Object.entries(fields);
 export const defaults = Object.freeze(Object.fromEntries(entries.map(([id, [, value]]) => [id, value])));
 export let tuning = defaults;
 export function timing(p) {
-  const subjects = (p.popMs * p.moveStart) / 100;
-  const dialogue = Math.max(p.popMs, subjects + p.moveMs);
-  return { subjects, dialogue, dice: dialogue + p.dialogueMs + p.diceDelay };
+  const room = (p.cameraMs * p.popStart) / 100;
+  const subjects = room + (p.popMs * p.moveStart) / 100;
+  const dialogue = Math.max(p.cameraMs, room + p.popMs, subjects + p.moveMs);
+  return { room, subjects, dialogue, dice: dialogue + p.diceDelay };
 }
 
 function overrides(values) {

@@ -7,9 +7,28 @@ export const smooth = (v) => v * v * (3 - 2 * v);
 export function entrance(elapsed, p = defaults) {
   const starts = timing(p);
   return {
-    room: clamp(elapsed / p.popMs),
+    camera: clamp(elapsed / p.cameraMs),
+    room: clamp((elapsed - starts.room) / p.popMs),
     subjects: clamp((elapsed - starts.subjects) / p.moveMs),
     dialogue: clamp((elapsed - starts.dialogue) / p.dialogueMs),
+  };
+}
+
+// Lift once, then accelerate below the HUD without braking at the screen edge.
+export function parkOffset(t, distance, rise) {
+  const peak = 0.42;
+  if (t <= peak) return rise * (1 - (1 - t / peak) ** 2);
+  return rise - (rise + distance) * ((t - peak) / (1 - peak)) ** 2;
+}
+
+// Overlap the end of the throw with the trip into the socket. Both blends
+// have zero slope at their endpoints, so the die never stops in the tray.
+export function rollPath(t, auto) {
+  const roll = auto ? Math.min(1, t / 0.78) : t;
+  return {
+    roll,
+    travel: smooth(Math.min(1, roll / 0.86)),
+    slot: auto ? smooth(clamp((t - 0.55) / 0.45)) : 0,
   };
 }
 

@@ -521,14 +521,15 @@ async function motionChecks() {
   await page.locator('#encounter[data-rolling]').waitFor();
   assert.deepEqual(await page.evaluate(() => window.framesSeen), [
     ['enter', false, 'hidden', true],
-    ['dialogue', false, 'visible', true],
+    ['dialogue', true, 'visible', false],
   ]);
-  assert.equal(await page.locator('#encounter[data-framing]').count(), 0);
-  assert.equal(await page.locator('.choices').evaluate((el) => el.style.scale), '');
   assert.equal(await page.locator('footer.parked').count(), 1);
   assert.equal((await saved()).rolls, 1);
   assert.equal(await page.locator('[data-op=roll],[data-op=leave]').count(), 0);
   await page.locator('#encounter[data-rolling]').waitFor({ state: 'detached' });
+  assert.equal(await page.locator('#encounter[data-framing]').count(), 0);
+  assert.equal(await page.locator('.choices').evaluate((el) => el.style.scale), '');
+  assert.equal(await page.locator('.incoming').count(), 0);
   assert.equal(await page.locator('#markers button').count(), 0);
   assert.ok(await page.locator('.choices').isVisible());
   const tool = page.locator('[data-roll=utility-0]');
@@ -693,14 +694,19 @@ async function tuningChecks() {
   await panel.locator('#t-popMs').fill('900');
   await panel.locator('#t-moveEase').selectOption('Linear');
   await panel.locator('#t-moveMs').fill('640');
-  await panel.locator('#t-moveMs').fill('400');
-  assert.deepEqual(await panel.locator('.tune-times b').allTextContents(), ['720 ms', '1120 ms', '1380 ms']);
+  await panel.locator('#t-moveMs').fill('570');
+  assert.deepEqual(await panel.locator('.tune-times b').allTextContents(), [
+    '126 ms',
+    '846 ms',
+    '1416 ms',
+    '1416 ms',
+  ]);
   await snap('tuning');
   await copy.click();
   await panel.getByText('Copied!', { exact: true }).waitFor();
   assert.equal(
     await page.evaluate(() => navigator.clipboard.readText()),
-    'Environment Transition\nPop-out duration  560 ms → 900 ms\nTravel easing  Smooth → Linear',
+    'Environment Transition\nPop-out duration  720 ms → 900 ms\nTravel easing  Smooth → Linear',
   );
   await toggle();
   await panel.waitFor({ state: 'detached' });

@@ -24,11 +24,13 @@ Press **T** to open or dismiss **Tuning**. Expand **Environment Transition** and
 
 Select **Test dummy** in the Act I entrance to try the transition as often as you like. Only dice in your Challenge Dice pool with a matching face roll. A missing face or a blank roll leaves that option disabled. **Finish practice** is always available. Practice uses a separate roll sequence and leaves resources and run statistics alone. Turn off auto-slotting to practice placing dice yourself.
 
+Compare the nine [room feature button designs](../challenge-options.html) at different sizes. Select designs and use **Copy picks** to share their IDs. The preview leaves the in-game style unchanged.
+
 ## Reading a check
 
-Combat, Mysteries, room features and the boss door frame your character on the left and the other subject on the right. As the room folds away, your character arcs toward the camera and the other subject arcs away. Paper choices bounce in between the two subjects, or above them on phones. The dice stay in the HUD until the choices settle. The room springs back when you finish. Reduced motion skips these transitions.
+Combat, Mysteries, room features and the boss door frame your character on the left and the other subject on the right. As the room folds away, your character arcs toward the camera and the other subject arcs away. Paper choices bounce in between the two subjects, or above them on phones. Dice start moving as the choices appear. The room springs back when you finish. Reduced motion skips these transitions.
 
-Dice that can help with a skill check roll automatically. The other dice slide below the screen until the interaction ends. If you have no relevant dice, the check says “The task feels impossible”. The boss door still lets you preview the check and walk away.
+Dice that can help with a skill check roll automatically. The other dice bounce up once and snap below the screen until the interaction ends. If you have no relevant dice, the check says “The task feels impossible”. The boss door still lets you preview the check and walk away.
 
 **☰ → Auto-slot dice** starts on. Change it during a run without resetting. On the next roll, matching dice slide into the first available choice. Complete choices take priority over partial ones. You can move the dice yourself before accepting a result. Turning auto-slot off lets you place every die by hand. The game never accepts a result for you.
 
@@ -87,7 +89,7 @@ node --test test/challenge.test.mjs
 node test/challenge-browser.mjs
 ```
 
-By default, the 560 ms scenery animation in `challenge/framing.mjs` gives props, decorations and markers the first 280 ms. In the second 280 ms, each room moves as one piece, including the walls, floor and doors. Each phase shuffles its start times independently of the seeded game streams. Each object stretches up once and snaps to zero height. Its width only compensates for the stretch and squash. The subjects start moving at 448 ms, 80% through the pop-out, and follow opposing quadratic Bézier curves for 400 ms. Your character draws in front during the crossing. The dialogue grows quickly, overshoots once and settles over 260 ms. Only then do the dice move and roll. The game saves the roll on interaction so reloading preserves it. Scenery returns in reverse order over 440 ms.
+The default entrance lasts 1,662 ms. The camera zooms for 840 ms. Scenery starts 15% into that zoom at 126 ms. Props, decorations and markers get 360 ms, then each room moves as one piece over the next 360 ms. Each phase shuffles start times independently of the seeded game streams. The subjects move along opposing arcs from 702 ms to 1,272 ms. Dialogue and dice start together at 1,272 ms. The choices settle over 390 ms while auto-slotted dice roll through the tray into their sockets in one motion. The game saves the roll on interaction so reloading preserves it. Scenery returns in reverse order over 660 ms.
 
 The HUD uses seven illustrations in `assets/challenge/hud.webp`. The 3D dice and matching slots share `assets/challenge/marks.png`. Each 128-pixel cell in the mask sheet corresponds to an entry in `challenge/atlas.mjs`. The atlas adds the numeric row at runtime, with a common pip radius and a clear zero face.
 

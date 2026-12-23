@@ -248,7 +248,7 @@ export async function createScene(canvas, overlay, handle, world) {
     } else tween = { from: target.clone(), to, start: performance.now(), ms };
     invalidate();
   }
-  function show(r) {
+  function show(r, startDice) {
     if (shot && !inWorld(r.pending) && state.act === r.act) {
       // Keep the old shell and its pivots alive until the return finishes.
       release(r).then(() => show(r));
@@ -297,10 +297,10 @@ export async function createScene(canvas, overlay, handle, world) {
       if (inWorld(r.pending) && !shot) {
         frameSubjects(r, fresh);
         invalidate();
-        if (shot.duration)
-          return new Promise((ready) => {
-            shot.ready = ready;
-          });
+        if (shot.duration) {
+          shot.startDice = startDice;
+          return true;
+        }
         return;
       }
     }
@@ -331,8 +331,10 @@ export async function createScene(canvas, overlay, handle, world) {
     const shell = subject.parent.name === 'shell' ? subject.parent : null;
     if (shell) model.add(subject);
     tween = null;
+    const starts = timing(tuning);
     shot = {
       tuning,
+      starts,
       shell,
       source,
       subject,
@@ -341,7 +343,7 @@ export async function createScene(canvas, overlay, handle, world) {
       objectStart: subject.position.clone(),
       scatter: scenery(models, subject, markers, tuning),
       start: performance.now(),
-      duration: fresh || reduced() ? 0 : timing(tuning).dice,
+      duration: fresh || reduced() ? 0 : Math.max(starts.dialogue + tuning.dialogueMs, starts.dice),
       progress: 0,
     };
     if (shot.duration) world.dataset.framing = 'enter';
@@ -363,18 +365,22 @@ export async function createScene(canvas, overlay, handle, world) {
     const t = shot.duration ? Math.min(1, Math.max(0, (now - shot.start) / shot.duration)) : 1;
     const back = 1 - ease(shot.tuning.returnEase, t);
     const phase = shot.done
-      ? { room: back, subjects: back, dialogue: 0 }
+      ? { camera: back, room: back, subjects: back, dialogue: 0 }
       : entrance(shot.duration ? t * shot.duration : Infinity, shot.tuning);
-    shot.progress = phase.room;
+    shot.progress = phase.camera;
     shot.motion = phase.subjects;
     if (phase.room !== shot.lastRoom) {
       shot.scatter(phase.room);
       shot.lastRoom = phase.room;
     }
-    if (phase.dialogue > 0 && t < 1) {
+    if (!shot.done && t * shot.duration >= shot.starts.dialogue && t < 1) {
       if (world.dataset.framing !== 'dialogue') world.dataset.framing = 'dialogue';
       const choices = world.querySelector('.choices');
       if (choices) choices.style.scale = String(dialogueScale(phase.dialogue, shot.tuning));
+    }
+    if (shot.startDice && (t === 1 || t * shot.duration >= shot.starts.dice)) {
+      shot.startDice();
+      shot.startDice = null;
     }
     if (t < 1) invalidate();
     else if (shot.done) {
@@ -397,8 +403,7 @@ export async function createScene(canvas, overlay, handle, world) {
       world.querySelector('.choices')?.style.removeProperty('scale');
       delete world.dataset.framing;
       shot.duration = 0;
-      shot.ready?.();
-      shot.ready = null;
+      world.inert = world.hasAttribute('data-rolling');
     }
   }
   function pose(layout) {

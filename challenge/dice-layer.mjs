@@ -1,10 +1,10 @@
 import * as T from '../isometric/three.mjs';
 import { puff } from './dust.mjs';
+import { parkOffset, rollPath, smooth } from './framing.mjs';
 import { locked } from './dice.mjs';
 import { dieFactory, faceRotation } from './die-material.mjs';
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const smooth = (t) => t * t * (3 - 2 * t);
 const rotation = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z));
 const flip = rotation(0, Math.PI, 0);
 const position = (box, scale = 0.65) =>
@@ -13,21 +13,26 @@ const position = (box, scale = 0.65) =>
 // A toss followed by two smaller ballistic bounces. Interpolate the base
 // orientation along the shortest arc, then layer complete turns on top.
 // Both the angular offset and the bounce height vanish exactly at landing.
-function tumble(item, a, t) {
+function tumble(item, a, progress) {
   const { pos, target, body, landing, phase } = item;
-  const travel = Math.min(t / 0.86, 1);
+  const { roll: t, travel, slot } = rollPath(progress, !!a.tray);
+  const table = a.tray ?? target;
   const spin = 1 - (1 - t) ** 2;
   const hop = (begin, end) => {
     const u = Math.max(0, Math.min(1, (t - begin) / (end - begin)));
     return 4 * u * (1 - u);
   };
   const bounce = hop(0, 0.59) + 0.27 * hop(0.59, 0.86) + 0.06 * hop(0.86, 1);
-  pos.lerpVectors(a.from, target, smooth(travel));
-  const height = bounce * Math.min(92, target.z * 1.12);
+  pos.lerpVectors(a.from, table, travel);
+  const height = bounce * Math.min(92, table.z * 1.12);
   pos.y += height;
-  pos.x += Math.sin(phase) * target.z * 0.36 * Math.sin(Math.PI * travel);
+  pos.x += Math.sin(phase) * table.z * 0.36 * Math.sin(Math.PI * travel);
+  if (a.tray) {
+    pos.lerp(target, slot);
+    pos.x += Math.sin(phase) * 22 * Math.sin(Math.PI * slot);
+  }
   const axis = new T.Vector3(0.85, Math.cos(phase), 0.45 * Math.sin(phase)).normalize();
-  body.quaternion.copy(a.rotation).slerp(landing, smooth(travel));
+  body.quaternion.copy(a.rotation).slerp(landing, travel);
   body.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(axis, 4 * Math.PI * spin));
   const rock = Math.sin(phase) * bounce * 0.4;
   body.quaternion.premultiply(rotation(rock, 0, rock * 0.7));
@@ -117,7 +122,7 @@ export async function diceLayer(canvas, panel, world) {
     }
     invalidate();
   }
-  let destruction, onLanded;
+  let destruction;
   function destroy(ids) {
     if (motion.matches) return;
     const items = ids.map((id) => live.get(id)).filter(Boolean);
@@ -134,7 +139,7 @@ export async function diceLayer(canvas, panel, world) {
     return !!destruction || world.hasAttribute('data-rolling');
   }
   function block(on) {
-    world.inert = on;
+    world.inert = on || !!world.dataset.framing;
     world.toggleAttribute('data-rolling', on);
     world.setAttribute('aria-busy', String(on));
   }
@@ -169,7 +174,8 @@ export async function diceLayer(canvas, panel, world) {
         animate(item, 'appear', 340);
       }
     } else if (item.slot !== name) {
-      if (name.startsWith('park/') || item.slot?.startsWith('park/')) animate(item, 'shift', 330);
+      if (name.startsWith('park/')) animate(item, 'park', 390);
+      else if (item.slot?.startsWith('park/')) animate(item, 'shift', 330);
       else if (item.landing && result) animate(item, 'shift', 285);
       else animate(item, 'flight', 490);
     } else if (item.selected !== selected) animate(item, 'pop', 270);
@@ -177,7 +183,9 @@ export async function diceLayer(canvas, panel, world) {
     item.relevant = !!result?.value;
     item.landing = result ? faceRotation(die, result) : null;
     if (toss && !motion.matches) {
-      animate(item, 'roll', 820 + 80 * Math.sin(item.phase));
+      const tray = el.closest('.incoming') && world.querySelector('[data-return="' + die.id + '"]');
+      animate(item, 'roll', (tray ? 1080 : 820) + 80 * Math.sin(item.phase));
+      if (tray) item.animation.tray = position(tray.getBoundingClientRect(), 0.8);
       block(true);
     }
     item.selected = selected;
@@ -190,8 +198,8 @@ export async function diceLayer(canvas, panel, world) {
     refresh();
   }
   // Rebind a newly rendered interface without interrupting in-flight dice.
-  function sync(definitions, purchase, check, toss = false, settled) {
-    onLanded = settled;
+  function sync(definitions, purchase, check, toss = false, previousSlots = {}) {
+    const before = toss && check ? { ...check, slots: previousSlots } : check;
     slots.clear();
     if (purchase) transfer('stock-' + purchase.label, purchase.id);
     const wanted = new Set();
@@ -207,7 +215,7 @@ export async function diceLayer(canvas, panel, world) {
         name,
         el.closest('.roster [aria-pressed=true]') !== null,
         check?.dice[index],
-        toss && index >= 0 && !locked(check, index),
+        toss && index >= 0 && !locked(before, index),
       );
     }
     for (const [id, item] of live)
@@ -229,7 +237,7 @@ export async function diceLayer(canvas, panel, world) {
       spinning = false;
     for (const [id, item] of live) {
       const { group, body, phase, pos, el } = item;
-      if (dirty && item.animation?.kind !== 'remove') {
+      if ((dirty || item.animation?.tray) && item.animation?.kind !== 'remove') {
         const target = position(el.getBoundingClientRect(), el.closest('.rolled') ? 0.8 : 0.65);
         if (!item.preview && !item.animation && item.target && target.distanceTo(item.target) > 1)
           animate(item, 'shift', 260);
@@ -259,6 +267,10 @@ export async function diceLayer(canvas, panel, world) {
         } else if (a.kind === 'roll') {
           tumble(item, a, t);
           if (t < 1) spinning = true;
+          else el.closest('.incoming')?.classList.remove('incoming');
+        } else if (a.kind === 'park') {
+          pos.lerpVectors(a.from, target, smooth(t));
+          pos.y = a.from.y + parkOffset(t, a.from.y - target.y, Math.min(32, a.from.z * 0.55));
         } else {
           const wave = Math.sin(Math.PI * t);
           const flying = a.kind === 'flight';
@@ -326,15 +338,7 @@ export async function diceLayer(canvas, panel, world) {
       block(false);
       done();
     }
-    if (!spinning) {
-      if (world.hasAttribute('data-rolling')) block(false);
-      if (onLanded) {
-        const callback = onLanded;
-        onLanded = null;
-        callback();
-        return;
-      }
-    }
+    if (!spinning && world.hasAttribute('data-rolling')) block(false);
     dirty = false;
     renderer.clear();
     if (previews.children.length && panel.open) {

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Room feature buttons • Hell-Prom</title>
+    <link rel="stylesheet" href="challenge/options.css" />
+    <script type="module" src="challenge/options.mjs"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="assets/challenge/practice-dummy.webp" alt="" />
+        <div>
+          <h1>Room feature buttons</h1>
+          <p>Pick your favorites and copy their IDs into chat.</p>
+        </div>
+        <button id="copy" disabled>Copy picks</button>
+      </header>
+      <div class="tools">
+        <div role="group" aria-label="Example">
+          <button data-example="single" aria-pressed="true">One slot</button>
+          <button data-example="either" aria-pressed="false">Either slot</button>
+          <button data-example="blocked" aria-pressed="false">Disabled</button>
+          <button data-example="art" aria-pressed="false">Art only</button>
+        </div>
+        <label>Width <input type="range" id="width" min="65" max="100" value="100" /></label>
+        <label>Height <input type="range" id="height" min="82" max="160" value="96" /></label>
+      </div>
+      <section aria-label="Dialogue box designs"></section>
+      <footer>
+        <span id="picks" role="status">No picks yet</span
+        ><a href="isometric-challenge.html">Play Challenge Dice ↗</a>
+      </footer>
+    </main>
+  </body>
+</html>

@@ -210,7 +210,7 @@ function deckCard(name, status) {
 function socket(p, face, key) {
   const id = p.slots[key];
   const symbol = `<i class="face-mark" aria-hidden="true" style="mask-position:${maskPosition(face)}"></i>`;
-  const content = id ? slot({ id }, 'socket/' + key) : symbol;
+  const content = id ? slot({ id }, 'socket/' + key) + symbol : symbol;
   const label = id
     ? 'Return ' + esc(p.dice.find((d) => d.id === id).label) + ' to the tray'
     : esc(face) + ' slot';
