@@ -76,44 +76,82 @@ try {
     assert.equal(await page.locator('.price').count(), 10);
     await capture('vendor');
     const original = await page.locator('[data-die=stock-Fire]').getAttribute('data-mesh');
-    for (const value of ['Fire', 'Heal', 'Fire']) await click('buy', value);
+    assert.match(await page.locator('.supplies').innerText(), /2/);
+    assert.equal(await page.locator('.price').filter({ hasText: '1 supply' }).count(), 10);
+    await activate(page, page.getByRole('button', { name: 'About Utility Dice' }));
+    await capture('help');
+    await activate(page, page.getByRole('button', { name: 'Got it' }));
+    for (const value of ['Fire', 'Heal']) await click('buy', value);
+    assert.equal((await saved()).supplies, 0);
     assert.equal(await page.locator('footer [data-die=utility-0]').getAttribute('data-mesh'), original);
     assert.equal(await page.locator('[data-op=buy]:disabled').count(), 10);
     assert.equal(await page.locator('[data-op=remove],[data-op=map],[data-op=kit]').count(), 0);
     await click('close');
     await click('talk', 'Hunter');
-    assert.equal(await page.locator('footer .piece').count(), 3);
+    assert.equal(await page.locator('footer .piece').count(), 2);
     await click('close');
     await choose();
     await click('enter', 'e');
     await capture('combat');
-    assert.equal(await page.locator('footer .piece').count(), 10);
-    assert.equal(await page.locator('.stats span').count(), 2);
+    assert.equal(await page.locator('footer .piece').count(), 9);
+    assert.equal(await page.locator('.stats > span').count(), 3);
     await click('fight');
     await click('enter', 'n');
     await click('fight');
     await click('enter', 'e');
+    const fire = await page.locator('[data-die=utility-0]').getAttribute('data-mesh');
     await click('attempt');
-    await click('roll');
     await capture('check');
-    assert.equal(await page.locator('footer .piece').count(), 10);
+    const dialog = page.locator('dialog');
+    const fits = () =>
+      dialog.evaluate((el) => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth);
+    assert.ok(await fits());
+    assert.equal(await dialog.locator('.reroll span').innerText(), '(-1 Luck)');
+    assert.doesNotMatch(
+      await dialog.innerText(),
+      /placeholder|card preview|utility dice|luck remaining|walk away/i,
+    );
+    assert.equal(await page.locator('footer .piece').count(), 4);
+    assert.equal(await page.locator('.tray .rolled').count(), 5);
+    const source = page.locator('[data-roll=utility-0]'),
+      target = page.locator('[data-socket="1/0"]');
+    assert.equal(await source.locator('.anchor').getAttribute('data-mesh'), fire);
+    assert.equal(await page.locator('[data-op=leave]').count(), 0);
+    assert.equal(await page.locator('[data-op=accept]:enabled').count(), 1);
+    // Drag onto the wrong socket, then a matching one. Tap works too.
+    if (width === 1280) {
+      await source.dragTo(page.locator('[data-socket="1/1"]'));
+      assert.deepEqual((await saved()).pending.slots, {});
+      await source.dragTo(target);
+      await target.dragTo(page.locator('[data-socket="0/0"]'));
+      assert.deepEqual((await saved()).pending.slots, { '0/0': 'utility-0' });
+      await page.locator('[data-socket="0/0"]').press('Enter');
+      await source.press('Enter');
+      await target.press('Enter');
+    } else {
+      await activate(page, source);
+      await activate(page, target);
+    }
+    assert.equal(await target.locator('.anchor').getAttribute('data-mesh'), fire);
+    await capture('placed');
+    assert.equal(await page.locator('[data-op=accept]:enabled').count(), 1);
     const rolled = await saved();
-    assert.equal(rolled.pending.dice.length, 6);
     await page.reload();
-    await page.locator('.dice').waitFor();
+    await target.locator('.anchor').waitFor();
     assert.deepEqual(await saved(), rolled);
     await click('reroll');
     assert.equal((await saved()).luck, 5);
+    assert.deepEqual((await saved()).pending.dice[3], rolled.pending.dice[3]);
+    await activate(page, target);
+    assert.deepEqual((await saved()).pending.slots, {});
     await click('accept', 2);
-    await click('roll');
-    await page.locator('dialog .card.match').click();
+    await capture('sanity');
+    await page.locator('dialog .finish.match').click();
     await click('continue');
     await click('enter', 'n');
     await click('attempt');
-    await click('roll');
     await click('accept', 2);
-    await click('roll');
-    await page.locator('dialog .card.match').click();
+    await page.locator('dialog .finish.match').click();
     await click('continue');
     await click('crate');
     await click('leave');
@@ -131,8 +169,19 @@ try {
     await click('continue');
     assert.equal(await page.locator('[data-op=crate]').count(), 0);
     await click('enter', 'w');
+    await capture('forge');
+    assert.ok(await fits());
+    assert.equal(
+      await dialog.locator('.story').innerText(),
+      'You encounter a forge pulsating with impossibly vibrant purple flame. It looks almost alive. What do you do?',
+    );
+    assert.equal(await page.locator('dialog button').count(), 2);
+    await click('smith');
+    await capture('deck');
+    assert.equal(await page.locator('[data-op=card]').count(), 10);
     await click('card', 'Strike');
-    await click('roll');
+    await capture('smith');
+    assert.equal(await page.locator('[data-op=leave]').count(), 0);
     await click('accept', 1);
     await click('continue');
     await click('enter', '5/e');
@@ -146,6 +195,7 @@ try {
     await click('quit');
     assert.equal((await saved()).status, 'abandoned');
     await click('lobby');
+    assert.equal((await saved()).supplies, 2);
     await click('menu');
     await click('settings');
     const fill = (name, v) => page.locator('[name="' + name + '"]').fill(String(v));
@@ -295,6 +345,54 @@ async function motionChecks() {
   await click('accept', 1);
   assert.equal((await saved()).status, 'sanity');
   assert.equal(await page.locator('footer .piece').count(), 0);
+
+  const smith = step(
+    lobby({ party: ['Holleigh', 'Hunter', 'Ryan'], loadout: ['Hammer'], seed: 'first-bell' }),
+    { type: 'start' },
+  );
+  smith.pending = { type: 'forge' };
+  await page.evaluate(([key, r]) => localStorage.setItem(key, JSON.stringify(r)), [storage, smith]);
+  await page.reload();
+  await click('smith');
+  await click('card', 'Strike');
+  const rolling = page.locator('dialog[data-rolling]');
+  await rolling.waitFor();
+  if (process.env.EXPERIMENTS_EVIDENCE) {
+    await page.waitForTimeout(270);
+    await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/toss.png' });
+  }
+  await rolling.waitFor({ state: 'detached' });
+  const upgrade = page.locator('[data-op="accept"][data-value="0"]');
+  assert.ok(await upgrade.isDisabled());
+  const input = await page.context().newCDPSession(page);
+  const center = async (locator) => {
+    const { x, y, width, height } = await locator.boundingBox();
+    return { x: x + width / 2, y: y + height / 2 };
+  };
+  const from = await center(page.locator('.tray [data-roll="utility-0"]')),
+    to = await center(page.locator('[data-socket="0/0"]'));
+  await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+  for (let i = 1; i <= 5; i++) {
+    const x = from.x + ((to.x - from.x) * i) / 5,
+      y = from.y + ((to.y - from.y) * i) / 5;
+    await input.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+  }
+  await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  const placed = (await saved()).pending;
+  assert.equal(placed.slots['0/0'], 'utility-0');
+  assert.ok(await upgrade.isEnabled());
+  await click('reroll');
+  await rolling.waitFor({ state: 'detached' });
+  const rerolled = (await saved()).pending;
+  assert.deepEqual(rerolled.dice[3], placed.dice[3]);
+  assert.deepEqual(rerolled.slots, placed.slots);
+  if (process.env.EXPERIMENTS_EVIDENCE)
+    await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/hammer.png' });
+  await click('accept', 0);
+  assert.equal((await saved()).utility.length, 0);
+  assert.equal((await saved()).forged.Strike, 'Upgraded');
   await page.close();
-  console.log('Animated purchase, zoom, pan, floor picking, remote gate and Sanity loss passed');
+  console.log(
+    'Animated purchase, zoom, pan, floor picking, remote gate, Sanity loss and touch smithing passed',
+  );
 }

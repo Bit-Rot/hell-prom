@@ -426,11 +426,6 @@ nav a {
   height: clamp(60px, 12vh, 120px);
   object-fit: contain;
 }
-.die span {
-  color: var(--muted);
-  font-weight: 500;
-  font-size: 13px;
-}
 .chosen,
 .match {
   background: #244042;
@@ -486,8 +481,7 @@ nav a {
 .roster .chosen {
   box-shadow: inset 0 0 0 2px var(--mint);
 }
-.cards,
-.dice {
+.cards {
   display: flex;
   gap: 9px;
   flex-wrap: wrap;
@@ -548,21 +542,6 @@ nav a {
 }
 .card:disabled {
   opacity: 0.78;
-}
-.die {
-  flex: 1 0 75px;
-  flex-direction: column;
-  padding: 8px 4px;
-  min-height: 76px;
-}
-.die b {
-  font-size: 14px;
-  display: flex;
-  gap: 3px;
-  align-items: center;
-}
-.die:disabled {
-  opacity: 1;
 }
 .fields {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -708,9 +687,6 @@ output:not(:empty) {
   .card-text {
     font-size: 12px;
   }
-  .die {
-    flex-basis: 27%;
-  }
 }
 @media (max-height: 530px) {
   header {
@@ -764,9 +740,6 @@ output:not(:empty) {
   footer {
     --size: clamp(32px, calc(10vw - 3.3px), 50px);
   }
-  .die b {
-    flex-direction: column;
-  }
 }
 @media (min-width: 601px) and (max-height: 530px) {
   .market,
@@ -803,5 +776,505 @@ output:not(:empty) {
   }
   .price {
     font-size: 13px;
+  }
+}
+.stats .supplies svg,
+.supplies {
+  color: var(--gold);
+}
+.corner {
+  display: flex;
+  gap: 6px;
+}
+.market h2 {
+  padding-right: 96px;
+}
+#utility-help {
+  width: min(380px, 88vw);
+  border: 1px solid var(--gold);
+  border-radius: 16px;
+  padding: 25px;
+  color: var(--cream);
+  background: linear-gradient(135deg, #462841, #1c1327);
+  box-shadow: 0 10px 50px #100819b8;
+}
+#utility-help::backdrop {
+  background: #100819bc;
+}
+#utility-help p,
+.story {
+  font: 22px/1.35 Hand;
+  color: var(--cream);
+  margin: 8px 0 22px;
+}
+.fork {
+  display: grid;
+  gap: 12px;
+}
+.fork .primary,
+.reroll {
+  flex-direction: column;
+  gap: 0;
+  font-size: 17px;
+}
+.fork .primary span,
+.reroll span {
+  font-size: 13px;
+  font-weight: 550;
+}
+.forge-deck {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.forge-deck .card-text {
+  flex: none;
+}
+
+dialog.check {
+  width: min(665px, 95vw);
+  background: radial-gradient(ellipse at top, #49233f 0%, #2c1935 47%, #1c1327 88%);
+  padding: 22px;
+  --socket: 54px;
+  --rolled: 85px;
+}
+.tabletop {
+  text-align: center;
+}
+.tabletop h2 {
+  padding: 0;
+  margin: 4px 0 8px;
+}
+.tabletop p {
+  font-size: 14px;
+  margin: 0 auto 15px;
+}
+.tray {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 8px;
+  gap: 6px;
+  border-radius: 16px;
+  border: 1px solid #643954;
+  box-shadow: inset 0 4px 14px #12091b88;
+  background: radial-gradient(ellipse, #37223b, #160f23);
+}
+.tray-cell {
+  width: var(--rolled);
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+.rolled,
+.return,
+.socket {
+  width: var(--rolled);
+  height: var(--rolled);
+  min-height: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  background: none;
+  box-shadow: none;
+}
+[data-roll] {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  -webkit-touch-callout: none;
+}
+[data-roll]:active {
+  cursor: grabbing;
+}
+.rolled[aria-pressed='true'],
+.pin[aria-pressed='true'] {
+  border-color: var(--mint);
+  background: #26555c88;
+}
+.return {
+  font-size: 22px;
+  color: var(--muted);
+  border: 1px dashed var(--edge);
+}
+.pin {
+  font-size: 12px;
+  padding: 2px 6px;
+  min-height: 26px;
+}
+.reroll {
+  margin: 12px 0 18px;
+  border-color: #ce8d65;
+  color: var(--gold);
+  padding: 6px 30px;
+  background: #45263b;
+  line-height: 1.2;
+}
+.reroll span {
+  color: var(--cream);
+}
+.choices {
+  display: grid;
+  gap: 10px;
+}
+.outcome {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.finish {
+  padding: 8px;
+  padding-right: calc(20px + var(--slots) * (var(--socket) + 6px));
+  justify-content: flex-start;
+  text-align: left;
+  background: #23162d;
+  min-height: calc(var(--socket) + 24px);
+  width: 100%;
+  gap: 14px;
+  border: 1px solid #764769;
+}
+.finish:disabled {
+  opacity: 1;
+  color: #ddc2cf;
+  border-color: #593451;
+}
+.finish img {
+  flex: none;
+  width: 76px;
+  height: 58px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.finish:disabled img {
+  opacity: 0.6;
+}
+.finish strong {
+  font-size: 17px;
+  line-height: 1.15;
+  display: block;
+}
+.requires {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  display: block;
+  margin-top: 4px;
+}
+.finish.match {
+  background: linear-gradient(125deg, #285049, #142c34);
+  color: #bcffe9;
+  border-color: var(--mint);
+  box-shadow: 0 3px 0 #123033;
+}
+.match .requires {
+  color: #abdbd5;
+}
+.sockets {
+  display: flex;
+  position: absolute;
+  right: 12px;
+  gap: 6px;
+}
+.socket {
+  width: var(--socket);
+  height: var(--socket);
+  border: 2px dashed #a46283;
+  color: #e4a7c3;
+  background: #150d22;
+}
+.socket svg {
+  width: 60%;
+  height: 60%;
+}
+.socket:disabled {
+  opacity: 1;
+}
+.socket.available {
+  color: var(--gold);
+  border-color: var(--gold);
+  box-shadow: 0 0 10px #ffb54750;
+}
+.socket.over,
+.socket[data-roll] {
+  color: var(--mint);
+  border: 2px solid var(--mint);
+  background: #1c4043;
+}
+.socket.over {
+  transform: scale(1.07);
+}
+.socket .anchor {
+  width: 126%;
+  height: 126%;
+  flex: none;
+}
+[data-rolling] .sum {
+  visibility: hidden;
+}
+[data-rolling] .choices,
+[data-rolling] .reroll {
+  opacity: 0.45;
+}
+@media (max-width: 690px) {
+  dialog.check {
+    --socket: clamp(37px, 11vw, 49px);
+    --rolled: min(13.2vw, 75px);
+    padding: 16px 12px;
+  }
+  .finish {
+    padding-left: 10px;
+    min-height: 76px;
+  }
+  .finish strong {
+    font-size: 15px;
+  }
+  .finish img {
+    display: none;
+  }
+  .requires {
+    font-size: 12px;
+  }
+  .tray {
+    gap: 2px;
+    padding: 7px 2px;
+  }
+  .sockets {
+    right: 8px;
+    gap: 4px;
+  }
+  .stats:has(span + span) .currency {
+    display: none;
+  }
+  .forge-deck {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .forge-deck .card {
+    display: grid;
+    grid-template-columns: 40% 1fr;
+    min-height: 80px;
+    gap: 2px 6px;
+  }
+  .forge-deck .card-art {
+    grid-column: 1;
+    grid-row: 1/3;
+    height: 100%;
+  }
+  .forge-deck .card-name {
+    font-size: 14px;
+  }
+}
+@media (max-width: 365px) {
+  .market h2 {
+    font-size: 26px;
+  }
+  .stats {
+    font-size: 12px;
+    gap: 7px;
+  }
+  .stats svg {
+    width: 15px;
+    margin-right: 2px;
+  }
+  .finish {
+    padding-right: calc(12px + var(--slots) * (var(--socket) + 4px));
+  }
+  .finish strong {
+    font-size: 14px;
+  }
+}
+@media (max-height: 770px) and (min-width: 560px) {
+  dialog.check {
+    width: min(960px, 96vw);
+    --socket: clamp(36px, 5.4vw, 50px);
+    --rolled: min(6.1vw, 58px);
+    padding: 10px 13px;
+  }
+  .check-body {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 43fr 57fr;
+    gap: 14px;
+  }
+  .tabletop h2 {
+    font-size: 28px;
+  }
+  .tabletop p {
+    font-size: 13px;
+    margin-bottom: 7px;
+  }
+  .tray {
+    gap: 1px;
+    padding: 4px 0;
+  }
+  .reroll {
+    margin: 8px 0 2px;
+    font-size: 15px;
+  }
+  .finish {
+    min-height: calc(var(--socket) + 16px);
+    padding-left: 9px;
+  }
+  .finish strong {
+    font-size: 15px;
+  }
+  .requires {
+    font-size: 12px;
+    margin-top: 2px;
+  }
+  .finish img {
+    display: none;
+  }
+  .choices {
+    gap: 6px;
+  }
+}
+@media (max-height: 590px) and (min-width: 560px) {
+  .smith h2 {
+    font-size: 26px;
+    margin: 0 0 6px;
+  }
+  .forge-deck {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .forge-deck .card {
+    display: flex;
+    min-height: 0;
+    gap: 3px;
+    padding: 4px;
+  }
+  .forge-deck .card-name {
+    font-size: 14px;
+    min-height: 20px;
+  }
+  .forge-deck .card-text {
+    font-size: 12px;
+  }
+  .forge-deck .card-art {
+    height: clamp(32px, 11vh, 59px);
+  }
+}
+@media (min-height: 531px) and (max-height: 770px) and (min-width: 800px) {
+  dialog.check {
+    padding: 20px;
+    --rolled: min(6vw, 61px);
+  }
+  .check-body {
+    gap: 20px;
+  }
+  .tabletop h2 {
+    font-size: 33px;
+  }
+  .tabletop p {
+    margin-bottom: 12px;
+  }
+  .tray {
+    padding: 9px 0;
+  }
+  .choices {
+    gap: 10px;
+  }
+  .finish {
+    min-height: 84px;
+    padding-left: 16px;
+  }
+  .finish strong {
+    font-size: 17px;
+  }
+  .requires {
+    font-size: 13px;
+  }
+}
+.smith h2 {
+  padding-right: 0;
+}
+.stock .piece:disabled + .price {
+  filter: saturate(0.45);
+  opacity: 0.72;
+}
+@media (max-height: 530px) {
+  dialog:has(.story) h2 {
+    font-size: 30px;
+    margin: 0 0 6px;
+  }
+  .story {
+    font-size: 19px;
+    margin: 4px 0 12px;
+  }
+  .fork {
+    grid-template-columns: 1fr 2fr;
+    gap: 8px;
+  }
+  .fork button {
+    padding: 8px;
+    font-size: 15px;
+  }
+  .fork .primary span {
+    font-size: 12px;
+  }
+}
+@media (max-height: 695px) and (max-width: 559px) {
+  dialog.check {
+    padding: 10px;
+  }
+  .tabletop h2 {
+    font-size: 26px;
+    margin: 2px 0 4px;
+  }
+  .tabletop p {
+    font-size: 13px;
+    margin-bottom: 6px;
+  }
+  .tabletop .reroll {
+    margin: 6px 0 9px;
+    font-size: 15px;
+    padding-block: 4px;
+  }
+  .choices {
+    gap: 5px;
+  }
+  .choices .finish {
+    min-height: 60px;
+    padding-block: 4px;
+  }
+  .requires {
+    margin-top: 2px;
+  }
+}
+@media (max-height: 355px) and (min-width: 560px) {
+  dialog.check {
+    padding: 6px 12px;
+  }
+  .tabletop small {
+    display: none;
+  }
+  .choices .finish {
+    padding-right: calc(12px + var(--slots) * (var(--socket) + 4px));
+  }
+  .sockets {
+    right: 8px;
+    gap: 4px;
+  }
+  .check-body .tabletop h2 {
+    font-size: 22px;
+    margin-bottom: 2px;
+  }
+  .tabletop p {
+    font-size: 12px;
+  }
+  .tabletop .reroll {
+    padding: 2px 14px;
+    min-height: 36px;
+  }
+  .choices .finish {
+    min-height: 48px;
+    padding-block: 4px;
+  }
+  .finish strong {
+    font-size: 13px;
+  }
+  .choices .requires {
+    font-size: 11px;
   }
 }

@@ -2,7 +2,7 @@ import * as T from '../isometric/three.mjs';
 import { names } from './dice.mjs';
 
 // Filled silhouettes on a 24-unit grid. Interior contours cut through the ink.
-const marks = {
+export const marks = {
   Rope: 'M11 2C-2 2 0 20 11 19C22 18 21 5 11 5C3 5 4 16 11 16C17 16 17 8 11 8C7 8 7 13 11 13V11C13 11 13 14 11 14C7 14 7 7 11 7C18 7 19 17 11 17C1 17 2 4 11 4C21 4 19 13 20 17L17 21L22 22V12Q22 2 11 2',
   Pick: 'M2 5Q15 -2 22 14L16 10L6 22L2 19L13 8Q10 6 2 5',
   Hammer: 'M2 8L9 1L17 8L19 7L23 11L17 17L13 13L14 11L12 10L5 22L1 19L9 8L7 6L5 10Z',

@@ -1,4 +1,5 @@
 import { createScene } from './scene.mjs';
+import { placement } from './placement.mjs';
 import { diceLayer } from './dice-layer.mjs';
 import { lobby, step, resumeSave } from './run.mjs';
 import { configure, defaults, rules, emptyCount } from './floor.mjs';
@@ -11,6 +12,7 @@ const panel = find('dialog'),
   notice = find('output');
 let stage,
   layer,
+  slots,
   state,
   page = '',
   timer;
@@ -30,7 +32,7 @@ function resume() {
   try {
     const r = JSON.parse(localStorage.getItem(key));
     if (!r) return lobby();
-    const migrate = r.version === 1;
+    const migrate = r.version < 3;
     const restored = resumeSave(r);
     if (migrate) save(restored);
     return restored;
@@ -61,30 +63,37 @@ function dialog(content, mode = '') {
     return;
   }
   const scroll = panel.scrollTop;
+  const keepScroll = panel.open && panel.className === mode;
   panel.className = mode;
   const focus = panel.contains(document.activeElement) ? document.activeElement.dataset : null;
   panel.innerHTML =
-    (mode === 'required' || mode === 'fight'
+    (mode.startsWith('required') || mode === 'fight'
       ? ''
-      : '<div class="corner">' + btn('×', 'close', '', 'square', false, 'aria-label="Close"') + '</div>') +
-    content;
+      : '<div class="corner">' +
+        (page === 'vendor'
+          ? '<button class="square" popovertarget="utility-help" aria-label="About Utility Dice">?</button>'
+          : '') +
+        btn('×', 'close', '', 'square', false, 'aria-label="Close"') +
+        '</div>') + content;
   panel.querySelector('h2').id = 'panel-title';
   if (!panel.open) panel.show();
-  if (focus)
+  if (focus?.op)
     Array.from(panel.querySelectorAll('button'))
       .find((el) => el.dataset.op === focus.op && el.dataset.value === focus.value)
       ?.focus({ preventScroll: true });
-  panel.scrollTop = page === 'vendor' || page === 'depart' ? scroll : 0;
+  panel.scrollTop = keepScroll ? scroll : 0;
 }
 function layout() {
   document.documentElement.style.setProperty('--bottom', (find('footer')?.offsetHeight || 0) + 20 + 'px');
 }
-function render(purchase) {
+function render(purchase, toss = false) {
+  const check = !page && state.pending?.dice ? state.pending : null;
   stage.show(state);
-  hud.innerHTML = ui.hud(state);
+  hud.innerHTML = ui.hud(state, check);
   layout();
   showPanel();
-  layer.sync(ui.definitions(state), purchase);
+  layer.sync(ui.definitions(state), purchase, check, toss);
+  slots.reset();
 }
 function showPanel() {
   switch (page) {
@@ -97,8 +106,17 @@ function showPanel() {
     case 'menu':
       return dialog(menu());
   }
-  if (state.pending)
-    return dialog(ui.encounterPanel(state), state.pending.type === 'fight' ? 'fight' : 'required');
+  if (state.pending) {
+    const mode =
+      state.pending.type === 'fight'
+        ? 'fight'
+        : state.pending.dice
+          ? 'required check'
+          : state.pending.type === 'smith'
+            ? 'required wide smith'
+            : 'required';
+    return dialog(ui.encounterPanel(state), mode);
+  }
   if (!['lobby', 'playing'].includes(state.status)) return dialog(ui.summary(state), 'required');
   dialog('');
 }
@@ -110,7 +128,7 @@ function reset(settings) {
   render();
 }
 async function handle(op, value = '', point) {
-  if (stage.busy()) return;
+  if (stage.busy() || layer.rolling()) return;
   if (['menu', 'depart', 'vendor', 'settings', 'close'].includes(op)) {
     page = op === 'close' ? '' : op;
     render();
@@ -142,18 +160,7 @@ async function handle(op, value = '', point) {
   state = next;
   if (!['buy', 'select'].includes(op)) page = '';
   save();
-  render(op === 'buy' ? state.utility.at(-1) : null);
-  if ((op === 'roll' || op === 'reroll') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    for (const die of panel.querySelectorAll('.die:not(.chosen)'))
-      die.animate(
-        [
-          { transform: 'translateY(-10px) rotate(-12deg)' },
-          { transform: 'rotate(6deg)' },
-          { transform: 'none' },
-        ],
-        { duration: 260 },
-      );
-  }
+  render(op === 'buy' ? state.utility.at(-1) : null, !!state.pending?.dice && old.rolls !== state.rolls);
   if (state.status === 'playing' && old.act !== state.act)
     notify('Act ' + (state.act + 1) + ' · Find the boss door');
 }
@@ -175,7 +182,13 @@ panel.addEventListener('input', (e) => {
   s.acts.forEach((_, i) => (find('#count' + i).textContent = emptyCount(rules(s, i)) + ' empty'));
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && stage && !stage.busy()) {
+  if (
+    e.key === 'Escape' &&
+    stage &&
+    !stage.busy() &&
+    !layer.rolling() &&
+    !find('#utility-help').matches(':popover-open')
+  ) {
     e.preventDefault();
     page = panel.open ? '' : 'menu';
     render();
@@ -183,6 +196,7 @@ document.addEventListener('keydown', (e) => {
 });
 try {
   layer = diceLayer(find('#dice-layer'), panel);
+  slots = placement(panel, layer, () => state?.pending, handle);
   window.addEventListener('resize', layout);
   stage = await createScene(find('main canvas'), find('#markers'), handle);
   notice.textContent = '';

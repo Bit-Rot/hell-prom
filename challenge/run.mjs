@@ -1,8 +1,24 @@
 import { configure, floor, arcane, mundane, rules, route } from './floor.mjs';
-import { names, outcomes, roll, pool, die, sanityDie, owned } from './dice.mjs';
+import {
+  names,
+  outcomes,
+  roll,
+  pool,
+  die,
+  sanityDie,
+  owned,
+  matches,
+  locked,
+  socketOf,
+  place,
+} from './dice.mjs';
 
 export const utility = [...mundane, ...arcane];
 export const cards = ['Strike', 'Defend', 'Gambit'];
+export const forgeCards = [...cards, 'Focus', 'Bash', 'Riposte', 'Dash', 'Fireworks', 'Backstep', 'Jab'];
+export const price = 1;
+const startingSupplies = 2;
+export const canBuy = (r) => r.status === 'lobby' && r.utility.length < 3 && r.supplies >= price;
 export const labels = {
   entrance: 'Entrance',
   empty: 'Empty room',
@@ -25,7 +41,8 @@ export function lobby(input = {}) {
   if (!Array.isArray(loadout) || loadout.length > 3 || loadout.some((x) => !utility.includes(x)))
     throw Error('Choose up to three utility dice.');
   return {
-    version: 2,
+    version: 3,
+    supplies: startingSupplies,
     status: 'lobby',
     settings: configure(settings),
     party: [...party],
@@ -35,7 +52,7 @@ export function lobby(input = {}) {
 }
 export function resumeSave(r) {
   if (
-    ![1, 2].includes(r.version) ||
+    ![1, 2, 3].includes(r.version) ||
     !['lobby', 'playing', 'hp', 'sanity', 'abandoned', 'won'].includes(r.status)
   )
     throw Error('Unknown save format.');
@@ -54,7 +71,16 @@ export function resumeSave(r) {
         r.pending.dice.forEach((roll, i) => (roll.id = dice[i].id));
       }
     }
-    r.version = 2;
+  }
+  if (r.version < 3) {
+    // Free purchases made before this version are grandfathered in.
+    r.supplies = startingSupplies;
+    r.version = 3;
+    const p = r.pending;
+    if (p?.type === 'check') {
+      p.slots = {};
+      if (!p.dice && ['forge', 'campfire'].includes(p.source)) roll(r);
+    }
   }
   return r;
 }
@@ -109,7 +135,8 @@ function arrive(r, id) {
   else if (room.kind !== 'empty') r.pending = { type: room.event ?? room.kind };
 }
 function check(r, source, details = {}) {
-  r.pending = { type: 'check', source, frozen: [], ...details };
+  r.pending = { type: 'check', source, frozen: [], slots: {}, ...details };
+  if (source === 'forge' || source === 'campfire') roll(r);
 }
 function accept(r, index) {
   const p = r.pending;
@@ -140,7 +167,11 @@ function accept(r, index) {
     else if (index === 1) r.pending = { type: 'rest' };
     else restore(r, 'both');
   } else if (p.source === 'forge') {
-    result(r, 'Infernal Forge', '[PLACEHOLDER] ' + name + ' · Preview only');
+    // The Forge's ten-card sample deck lasts for this run. Placeholder
+    // combat still has no deck or card effects.
+    r.forged ??= {};
+    r.forged[p.card] = index === 0 ? 'Upgraded' : 'Cursed';
+    result(r, 'Infernal Forge', index === 0 ? p.card + ' was upgraded.' : p.card + ' became a curse.');
   } else {
     delete r.rooms[r.current].crate;
     result(r, 'Supply crate', index === 2 ? name : '[PLACEHOLDER] ' + name + ' · Tier 1 preview');
@@ -162,7 +193,7 @@ export function actions(r) {
   const list = [];
   const add = (type, value) => list.push(value == null ? { type } : { type, value });
   if (r.status === 'lobby') {
-    if (r.utility.length < 3) mundane.forEach((v) => add('buy', v));
+    if (canBuy(r)) mundane.forEach((v) => add('buy', v));
     for (const n of names) if (r.party.length < 3 || r.party.includes(n)) add('select', n);
     if (r.party.length === 3) add('start');
     return list;
@@ -182,15 +213,23 @@ export function actions(r) {
       case 'check':
         if (!p.dice) {
           add('roll');
-          if (['boss', 'crate', 'forge'].includes(p.source)) add('leave');
+          if (['boss', 'crate'].includes(p.source)) add('leave');
         } else {
           if (r.luck > 0) {
-            if (p.frozen.length < p.dice.length) add('reroll');
+            if (p.dice.some((_, i) => !locked(p, i))) add('reroll');
             p.dice.forEach((_, i) => {
-              if (p.frozen.length < r.settings.freeze || p.frozen.includes(i)) add('freeze', i);
+              if (p.frozen.includes(i) || (p.frozen.length < r.settings.freeze && !locked(p, i)))
+                add('freeze', i);
             });
           }
-          outcomes(p).forEach(({ used }, i) => {
+          if (p.target == null) for (const d of p.dice) if (socketOf(p, d.id)) add('unslot', d.id);
+          outcomes(p).forEach(({ used, needs }, i) => {
+            if (p.target == null)
+              needs.forEach((face, j) => {
+                const key = i + '/' + j;
+                if (!p.slots[key])
+                  for (const d of p.dice) if (matches(d.value, face)) add('slot', key + '/' + d.id);
+              });
             if (used) add('accept', i);
           });
         }
@@ -198,8 +237,14 @@ export function actions(r) {
       case 'campfire':
         add('attempt');
         break;
-      case 'treasure':
       case 'forge':
+        add('leave');
+        add('smith');
+        break;
+      case 'smith':
+        forgeCards.forEach((card) => add('card', card));
+        break;
+      case 'treasure':
         cards.forEach((card) => add('card', card));
         add('leave');
         break;
@@ -229,6 +274,7 @@ export function step(state, action) {
     p = r.pending;
   switch (type) {
     case 'buy':
+      r.supplies -= price;
       r.utility.push(die('utility', value, 'utility-' + r.utility.length));
       break;
     case 'select':
@@ -265,8 +311,11 @@ export function step(state, action) {
     case 'attempt':
       check(r, 'campfire');
       break;
+    case 'smith':
+      r.pending = { type: 'smith' };
+      break;
     case 'card':
-      if (p.type === 'forge') check(r, 'forge', { card: value });
+      if (p.type === 'smith') check(r, 'forge', { card: value });
       else result(r, 'Treasure', '[PLACEHOLDER] ' + value + ' · Preview only');
       break;
     case 'restore':
@@ -275,6 +324,14 @@ export function step(state, action) {
     case 'roll':
       if (p.source === 'boss') r.metrics.bossAttempts++;
       roll(r);
+      break;
+    case 'slot': {
+      const [row, column, id] = value.split('/');
+      place(p, id, row + '/' + column);
+      break;
+    }
+    case 'unslot':
+      place(p, value);
       break;
     case 'reroll':
       r.luck--;
@@ -321,7 +378,10 @@ export function destination(r, { type, value }) {
 export function report(r) {
   const { rooms, rolls, ...visible } = r;
   const list = actions(r);
-  visible.hud = owned(r).map((d) => d.id);
+  const rolling = r.pending?.dice ?? [];
+  visible.hud = owned(r)
+    .filter((d) => !rolling.some((roll) => roll.id === d.id))
+    .map((d) => d.id);
   if (!rooms) return { ...visible, rooms: [], doors: [], actions: list };
   const known = r.visited.map((id) => {
     const { kind, x, y, w, h, offsets, exits, crate } = rooms[id];

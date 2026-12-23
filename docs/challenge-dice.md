@@ -7,7 +7,7 @@ The question for this build is whether one more room is worth the risk. Explorin
 ## First run
 
 1. Click the floor to walk, drag to pan, and scroll or pinch to zoom. Tap a resident for a placeholder line.
-2. Visit the mannequin marked **Vendor**. Pick up to three of the ten navy Utility Dice for 0 supplies each. Tap a die to buy it. Stock is unlimited and duplicates are allowed. Purchases are final. Unspent dice stay with you until the run ends or you reset the experiment.
+2. Visit the mannequin marked **Vendor**. A fresh lobby starts with 2 supplies. Each navy Utility Die costs 1 supply. Your balance is in the top left. Tap **?** for help or tap a die to buy it. Stock is unlimited, duplicates are allowed and you can carry up to three Utility Dice. Purchases are final. Unspent dice stay with you until the run ends or you reset the experiment.
 3. Choose **Depart** in the lobby. Select three different portraits. Tap a selected portrait again to deselect it. **Start run** adds the three yellow Character Dice and your lime Sanity Dice to the HUD. Each character has two matching attribute faces and four blanks. Hunter and Ryan use Constitution. Attribute matches are reserved for later encounters.
 4. Hover, focus with the keyboard or press and hold a die to inspect the other three faces. Release to return to the preview. Reduced motion follows your device setting.
 5. Follow arrows into unknown rooms. Zoom out to see the floor you have explored. Click any cleared floor, exit or marked crate to walk there through open doors. Revisits are free. Resolve mandatory encounters before moving on.
@@ -16,14 +16,16 @@ The question for this build is whether one more room is worth the risk. Explorin
 
 ## Reading a check
 
-Skill checks roll your three characters and all remaining utility dice. A Tier 1 utility die has one icon and five blanks. The first roll is free. Spend one Luck to reroll all unheld dice. The freeze allowance defaults to zero. Raise it in the menu to try holding dice.
+Your Character Dice and remaining Utility Dice move from the HUD to the tray and roll automatically when you begin a skill check. A Tier 1 Utility Die has one icon and five blanks. The first roll is free.
 
-Choose a highlighted card to commit. Only the utility dice matching that card are consumed. Choosing a lesser reward can save a die. A check already rolled must be resolved, even after reloading.
+Drag a die onto a matching symbol, or select the die and then the slot by tap, click or keyboard. Tap a slotted die to return it or drag it to another matching slot. Rerolling costs 1 Luck. Dice in slots keep their faces for free. If you raise the freeze allowance above zero in the menu, **Hold** also lets you keep loose dice.
+
+Choose a highlighted outcome to accept it. All of its slots must be filled. Only the Utility Dice in that outcome are spent, so you can save a die by taking a lesser reward. A choice with no requirements is always available. Reloading preserves the roll and placements. Once a Mystery check starts, you must resolve it to move on.
 
 - **Abandoned Campfire** offers a choice of rest with Fire and Heal, or both forms of rest if you add any arcane icon. The fallback is a Sanity check of 3.
-- **Infernal Forge** lets you leave or select a preview card. Hammer upgrades the card. The fallback curses it.
+- **Infernal Forge** lets you leave immediately or try smithing. Choosing to smith commits you to selecting one of ten sample cards. Slot a Hammer to upgrade the card or take the fallback to turn it into a curse. The sample deck shows the latest result for that card at later Forges in the run.
 - **Supply crates** show their seeded requirements and Tier 1 preview rewards before the roll. The first listed face earns the first reward. Both faces earn both rewards. Two identical requirements need separate dice. Walking away before rolling leaves the crate available.
-- **Sanity checks** total your remaining numeric dice. Each has faces 0, 0, 1, 1, 2, 2. A failed check costs one die. Failing at the boss leaves the door closed. Retry or keep exploring. A target of zero skips the roll.
+- **Sanity checks** total your remaining numeric dice. Each has two blank faces worth zero, two ones and two twos. A failed check costs one die. Failing at the boss leaves the door closed. Retry or keep exploring. A target of zero skips the roll.
 - **Rest** restores one missing Sanity die or one third of maximum HP, rounded up.
 
 ## Tuning and placeholders
@@ -33,6 +35,7 @@ Open **☰ → Tune experiment**. The initial seed is `first-bell`. Use **New se
 | Setting | Starting value |
 | --- | --- |
 | HP / Sanity dice / Luck | 48 / 4 / 6 |
+| Starting supplies / price per Utility Die | 2 / 1 |
 | Rooms per act | 15 plus entrance and boss |
 | Encounters | 5 combat, 3 mystery, 1 treasure, 2 rest, 1 shop, 3 empty |
 | Supply crates | 3 distributed across ordinary rooms |
@@ -43,11 +46,11 @@ Open **☰ → Tune experiment**. The initial seed is `first-bell`. Use **New se
 
 The room budget includes encounters and empty rooms. A crate can share a room with an encounter. The generator compares seeded layouts on an eight-unit grid, with square rooms, corridors and larger chambers. It checks footprint overlap, shared door positions, connectivity and shortest boss distance after adding loops. Settings must allow the boss target to reach 2 or less after full exploration, so a single remaining Sanity die can still succeed.
 
-Fights use fixed HP costs. Cards, shop services and crate resources are previews. Skipped treasure is gone for that run. There is no deck mutation, currency, character progression or permanent reward yet. Character selection is retained in the run for future card pools. Riso artwork is temporary.
+Fights use fixed HP costs. The Forge sample deck doesn’t affect combat. Treasure, shop services and crate resources are previews. Skipped treasure is gone for that run. There is no character progression or permanent reward yet. Character selection is retained in the run for future card pools. Riso artwork is temporary.
 
 ## Reproduction and tests
 
-Use Node 22. The browser and CLI share the same rules. The browser stores its own versioned save under `hell-prom.experiments.challenge.v1`. Version 2 saves keep this key and assign IDs to individual dice. Older saves retain the active floor, current roll and held dice. The next act or reset uses the new layout generator. Settings and the seed survive returning to the lobby. Record the revision, seed, settings and loadout when comparing runs.
+Use Node 22. The browser and CLI share the same rules. The browser stores its own versioned save under `hell-prom.experiments.challenge.v1`. Version 3 keeps this key and records supplies, individual roll faces and slot placements. Older saves keep purchases, the active floor, the current roll and held dice, and receive 2 supplies. Unrolled Mystery checks roll once when migrated. The next act or reset uses the new layout generator. Settings and the seed survive returning to the lobby. Record the revision, seed, settings and loadout when comparing runs.
 
 ```sh
 node tools/playtest.mjs play --experiment challenge --seed first-bell --trace out/playtest/challenge.json
@@ -59,6 +62,8 @@ node test/challenge-browser.mjs
 Use the [direct playtest protocol](playtest.md). Choose individual actions from each response. For example, send `{"op":"act","seq":0,"action":{"type":"buy","value":"Fire"}}` from a fresh lobby. The CLI accepts optional `--party Holleigh,Wendy,Hunter` and `--settings '{"loadout":["Hammer"],"freeze":1}'`. Browser tests use the existing Chromium harness with `CHROME_BIN` and `PLAYWRIGHT_CORE` as needed. Fixed test routes exercise functionality only.
 
 The CLI lists HUD IDs in display order. Send `{"op":"inspect","die":"utility-0"}` to read the definition for an owned die. Each roll references an ID. Utility copies have different IDs even when their labels match. Only the ten mundane faces appear as purchases. A fixture loadout with Fire, Heal and Angelic can still exercise the full Campfire result.
+
+The CLI lists legal placements as `slot` actions. For example, `{"type":"slot","value":"1/0/utility-0"}` puts that die in the first slot of the second outcome. Both indices start at zero. Use `{"type":"unslot","value":"utility-0"}` to return it. Only fulfilled outcomes expose an `accept` action.
 
 Room reports include the grid origin, width `w`, depth `h` and wall offsets. Use the exact actions from the current response. Local exits use a direction such as `e` or `w2`. A remote exit uses a room and direction such as `5/e`. A `travel` action takes a visited room ID. A remote `crate` action takes the room ID of its crate. Routes use only explored rooms until the final crossing.
 

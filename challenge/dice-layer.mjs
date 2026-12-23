@@ -1,12 +1,40 @@
 import * as T from '../isometric/three.mjs';
-import { dieFactory } from './die-material.mjs';
+import { locked } from './dice.mjs';
+import { dieFactory, faceRotation } from './die-material.mjs';
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const smooth = (t) => t * t * (3 - 2 * t);
 const rotation = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z));
 const flip = rotation(0, Math.PI, 0);
-const position = (box) =>
-  new T.Vector3(box.left + box.width / 2, -box.top - box.height / 2, Math.min(box.width, box.height) * 0.65);
+const position = (box, scale = 0.65) =>
+  new T.Vector3(box.left + box.width / 2, -box.top - box.height / 2, Math.min(box.width, box.height) * scale);
+
+// A toss followed by two smaller ballistic bounces. Interpolate the base
+// orientation along the shortest arc, then layer complete turns on top.
+// Both the angular offset and the bounce height vanish exactly at landing.
+function tumble(item, a, t) {
+  const { pos, target, body, landing, phase } = item;
+  const travel = Math.min(t / 0.86, 1);
+  const spin = 1 - (1 - t) ** 2;
+  const hop = (begin, end) => {
+    const u = Math.max(0, Math.min(1, (t - begin) / (end - begin)));
+    return 4 * u * (1 - u);
+  };
+  const bounce = hop(0, 0.59) + 0.27 * hop(0.59, 0.86) + 0.06 * hop(0.86, 1);
+  pos.lerpVectors(a.from, target, smooth(travel));
+  const height = bounce * Math.min(92, target.z * 1.12);
+  pos.y += height;
+  pos.x += Math.sin(phase) * target.z * 0.36 * Math.sin(Math.PI * travel);
+  const axis = new T.Vector3(0.85, Math.cos(phase), 0.45 * Math.sin(phase)).normalize();
+  body.quaternion.copy(a.rotation).slerp(landing, smooth(travel));
+  body.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(axis, 4 * Math.PI * spin));
+  const rock = Math.sin(phase) * bounce * 0.4;
+  body.quaternion.premultiply(rotation(rock, 0, rock * 0.7));
+  // Keep the contact shadow on the table, shrinking as the die rises.
+  pos.z *= 1 - 0.1 * bounce;
+  item.shadow.position.y = -0.55 - height / Math.max(1, pos.z);
+  item.shadow.scale.setScalar(1 - 0.56 * bounce);
+}
 
 // Slots are ephemeral DOM anchors. Only the layer owns meshes and motion.
 // One camera unit is one CSS pixel. Vector z stores scale during interpolation.
@@ -47,8 +75,35 @@ export function diceLayer(canvas, panel) {
     refresh();
   }
   function animate(item, kind, duration) {
-    item.animation = { kind, start: performance.now(), duration, from: item.pos.clone() };
+    item.animation = {
+      kind,
+      start: performance.now(),
+      duration,
+      from: item.pos.clone(),
+      rotation: item.body.quaternion.clone(),
+    };
     invalidate();
+  }
+  function drag(id, at) {
+    const item = live.get(id);
+    if (!item?.landing) return;
+    if (at) {
+      item.animation = null;
+      item.dragging = true;
+      item.pos.set(at.x, -at.y, Math.max(44, item.target.z));
+    } else {
+      item.dragging = false;
+      animate(item, 'shift', 175);
+    }
+    invalidate();
+  }
+  function rolling() {
+    return panel.hasAttribute('data-rolling');
+  }
+  function block(on) {
+    panel.inert = on;
+    panel.toggleAttribute('data-rolling', on);
+    panel.setAttribute('aria-busy', String(on));
   }
   function transfer(from, to) {
     const item = live.get(from);
@@ -59,7 +114,7 @@ export function diceLayer(canvas, panel) {
     item.inspect = false;
     item.slot = null;
   }
-  function move(die, name, selected = false) {
+  function move(die, name, selected = false, result, toss = false) {
     const el = slots.get(name);
     const preview = panel.contains(el);
     let item = live.get(die.id);
@@ -80,21 +135,27 @@ export function diceLayer(canvas, panel) {
         pos.z = 0;
         animate(item, 'appear', 340);
       }
-    } else if (item.slot !== name) animate(item, 'flight', 490);
-    else if (item.selected !== selected) animate(item, 'pop', 270);
+    } else if (item.slot !== name) {
+      if (item.landing && result) animate(item, 'shift', 180);
+      else animate(item, 'flight', 490);
+    } else if (item.selected !== selected) animate(item, 'pop', 270);
     else if (item.animation?.kind === 'remove') animate(item, 'appear', 260);
+    item.landing = result ? faceRotation(die, result) : null;
+    if (toss && !motion.matches) {
+      animate(item, 'roll', 820 + 80 * Math.sin(item.phase));
+      block(true);
+    }
     item.selected = selected;
     item.slot = name;
     item.el = el;
     item.preview = preview;
     item.inspect = el.closest('button')?.matches(':focus-visible') ?? false;
     el.dataset.mesh = String(item.body.id);
-    const scene = preview ? previews : foreground;
-    if (item.group.parent !== scene) scene.add(item.group);
+    if (result && !toss && !item.animation) item.body.quaternion.copy(item.landing);
     refresh();
   }
   // Rebind a newly rendered interface without interrupting in-flight dice.
-  function sync(definitions, purchase) {
+  function sync(definitions, purchase, check, toss = false) {
     slots.clear();
     if (purchase) transfer('stock-' + purchase.label, purchase.id);
     const wanted = new Set();
@@ -104,11 +165,18 @@ export function diceLayer(canvas, panel) {
         id = el.dataset.die;
       register(name, el);
       wanted.add(id);
-      move(definitions.get(id), name, el.closest('[aria-pressed=true]') !== null);
+      const index = check?.dice.findIndex((d) => d.id === id) ?? -1;
+      move(
+        definitions.get(id),
+        name,
+        el.closest('.roster [aria-pressed=true]') !== null,
+        check?.dice[index],
+        toss && index >= 0 && !locked(check, index),
+      );
     }
     for (const [id, item] of live)
       if (!wanted.has(id)) {
-        if (item.preview) discard(id, item);
+        if (item.preview && !item.landing) discard(id, item);
         else if (item.animation?.kind !== 'remove') animate(item, 'remove', 240);
       }
     refresh();
@@ -121,40 +189,48 @@ export function diceLayer(canvas, panel) {
     frame = null;
     const dt = Math.min(80, now - last);
     last = now;
-    let again = false;
+    let again = false,
+      spinning = false;
     for (const [id, item] of live) {
       const { group, body, phase, pos, el } = item;
       if (dirty && item.animation?.kind !== 'remove') {
-        const target = position(el.getBoundingClientRect());
+        const target = position(el.getBoundingClientRect(), el.closest('.rolled') ? 0.8 : 0.65);
         if (!item.preview && !item.animation && item.target && target.distanceTo(item.target) > 1)
           animate(item, 'shift', 260);
         item.target = target;
       }
       const { target, animation: a } = item;
+      item.shadow.position.y = item.landing ? -0.55 : -0.61;
+      item.shadow.scale.setScalar(1);
       let lift = 0,
         twist = 0;
       if (a) {
         const t = motion.matches ? 1 : Math.max(0, Math.min(1, (now - a.start) / a.duration));
-        const wave = Math.sin(Math.PI * t);
-        const flying = a.kind === 'flight';
-        pos.lerpVectors(a.from, target, smooth(flying ? Math.max(0, (t - 0.23) / 0.77) : t));
-        if (flying || a.kind === 'pop') {
-          lift = wave * (flying ? Math.min(85, innerHeight * 0.14) : 11);
-          pos.z *= 1 + wave * 0.17;
-          twist = wave * (flying ? 1.1 : 0.28);
-        }
-        if (a.kind === 'remove') {
-          pos.z = a.from.z * (1 - smooth(t));
-          twist = t * 1.5;
-          lift = wave * 10;
-          if (t === 1) {
-            discard(id, item);
-            continue;
+        if (a.kind === 'roll') {
+          tumble(item, a, t);
+          if (t < 1) spinning = true;
+        } else {
+          const wave = Math.sin(Math.PI * t);
+          const flying = a.kind === 'flight';
+          pos.lerpVectors(a.from, target, smooth(flying ? Math.max(0, (t - 0.23) / 0.77) : t));
+          if (flying || a.kind === 'pop') {
+            lift = wave * (flying ? Math.min(85, innerHeight * 0.14) : 11);
+            pos.z *= 1 + wave * 0.17;
+            twist = wave * (flying ? 1.1 : 0.28);
+          }
+          if (a.kind === 'remove') {
+            pos.z = a.from.z * (1 - smooth(t));
+            twist = t * 1.5;
+            lift = wave * 10;
+            if (t === 1) {
+              discard(id, item);
+              continue;
+            }
           }
         }
         if (t === 1) item.animation = null;
         else again = true;
-      } else pos.copy(target);
+      } else if (!item.dragging) pos.copy(target);
       const t = now * 0.001 * (0.85 + 0.12 * Math.sin(phase)) + phase;
       const sway = motion.matches ? 0 : 0.054;
       const orientation = rotation(
@@ -163,10 +239,18 @@ export function diceLayer(canvas, panel) {
         0.095 + sway * Math.sin(t * 0.8) + twist,
       );
       if (item.inspect) orientation.premultiply(flip);
-      body.quaternion.slerp(orientation, motion.matches ? 1 : 1 - Math.exp(-dt * 0.014));
-      group.position.set(pos.x, pos.y + lift, a?.kind === 'flight' ? 120 : 0);
+      if (a?.kind !== 'roll') {
+        if (item.landing) body.quaternion.copy(item.landing);
+        else body.quaternion.slerp(orientation, motion.matches ? 1 : 1 - Math.exp(-dt * 0.014));
+      }
+      const lifted = item.dragging || ['flight', 'roll', 'remove', 'shift'].includes(a?.kind);
+      const scene = item.preview && !lifted ? previews : foreground;
+      if (group.parent !== scene) scene.add(group);
+      group.position.set(pos.x, pos.y + lift, item.dragging ? 260 : lifted ? 120 : 0);
       group.scale.setScalar(pos.z * (item.selected ? 1.055 : 1));
+      if (!item.landing || item.dragging) again ||= !motion.matches;
     }
+    if (rolling() && !spinning) block(false);
     dirty = false;
     renderer.clear();
     if (previews.children.length && panel.open) {
@@ -178,12 +262,13 @@ export function diceLayer(canvas, panel) {
       renderer.clearDepth();
     }
     renderer.render(foreground, camera);
-    if (again || (!motion.matches && live.size)) invalidate();
+    if (again) invalidate();
   }
 
   const itemAt = (e) => {
     const el = e.target.closest('button')?.querySelector('[data-die]') ?? e.target.closest('[data-die]');
-    return el && live.get(el.dataset.die);
+    const item = el && live.get(el.dataset.die);
+    return item?.landing ? null : item;
   };
   function inspect(e, on) {
     const item = itemAt(e);
@@ -235,5 +320,5 @@ export function diceLayer(canvas, panel) {
   observer.observe(panel);
   observer.observe(document.querySelector('#hud'));
   resize();
-  return { register, move, sync };
+  return { register, move, sync, drag, rolling };
 }

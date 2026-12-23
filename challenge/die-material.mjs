@@ -11,10 +11,10 @@ function roundedBox() {
     const n = new T.Vector3().fromBufferAttribute(normal, i);
     sides.push(n.z > 0 ? 0 : n.z < 0 ? 1 : n.x > 0 ? 2 : n.x < 0 ? 3 : n.y > 0 ? 4 : 5);
     const p = new T.Vector3().fromBufferAttribute(position, i);
-    const core = p.clone().clampScalar(-0.245, 0.245);
+    const core = p.clone().clampScalar(-0.34, 0.34);
     const round = p.sub(core).normalize();
-    const v = core.addScaledVector(round, 0.255);
-    round.addScaledVector(v, 0.34).normalize();
+    const v = core.addScaledVector(round, 0.16);
+    round.addScaledVector(v, 0.21).normalize();
     position.setXYZ(i, v.x, v.y, v.z);
     normal.setXYZ(i, round.x, round.y, round.z);
   }
@@ -68,6 +68,25 @@ void main(){
 }`;
 
 const colors = { utility: 0x5078ad, character: 0xffb918, sanity: 0xbcf128 };
+// Mesh normals run +Z, -Z, +X, -X, +Y, -Y. Use this same order for
+// painting the faces and turning the rolled face toward the camera.
+const order = (die) => (die.family === 'sanity' ? [4, 0, 2, 5, 1, 3] : [0, 1, 2, 3, 4, 5]);
+export function faceTiles(die) {
+  return order(die).map((i) => symbols.indexOf(die.faces[i] === 0 ? null : die.faces[i]));
+}
+export function faceRotation(die, result) {
+  const index = result.face ?? die.faces.indexOf(result.value);
+  const q = Math.PI / 2;
+  const [x, y] = [
+    [0, 0],
+    [0, 2 * q],
+    [0, -q],
+    [0, q],
+    [q, 0],
+    [-q, 0],
+  ][order(die).indexOf(index)];
+  return new T.Quaternion().setFromEuler(new T.Euler(x, y, 0));
+}
 export function dieFactory() {
   const geometry = roundedBox(),
     markings = atlas(),
@@ -81,9 +100,9 @@ export function dieFactory() {
     fragmentShader:
       'varying vec2 v;void main(){float a=1.-smoothstep(.05,.5,length(v-.5)); gl_FragColor=vec4(.02,.005,.02,a*.68);}',
   });
-  return ({ family, faces }) => {
-    const order = family === 'sanity' ? [4, 0, 2, 5, 1, 3] : [0, 1, 2, 3, 4, 5];
-    const tiles = order.map((i) => symbols.indexOf(faces[i]));
+  return (die) => {
+    const { family } = die;
+    const tiles = faceTiles(die);
     const key = family + tiles.join(',');
     if (!materials.has(key))
       materials.set(
@@ -103,6 +122,6 @@ export function dieFactory() {
       shadow = new T.Mesh(plane, shade);
     shadow.position.set(0.04, -0.61, -1);
     group.add(body, shadow);
-    return { group, body };
+    return { group, body, shadow };
   };
 }

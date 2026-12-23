@@ -36,23 +36,30 @@ export function pool(run) {
     ? run.sanity
     : [...run.party.map(character), ...run.utility.map((d, index) => ({ ...d, index }))];
 }
+export function locked(p, index) {
+  return p.frozen.includes(index) || Object.values(p.slots).includes(p.dice[index].id);
+}
 export function roll(run) {
   const p = run.pending;
   const rand = random(run.settings.seed + '/roll/' + run.rolls++);
-  p.dice = pool(run).map(({ faces, family, ...die }, i) =>
-    p.frozen.includes(i) ? p.dice[i] : { ...die, value: faces[rand(6)] },
-  );
+  p.dice = pool(run).map(({ faces, family, ...die }, i) => {
+    if (p.dice && locked(p, i)) return p.dice[i];
+    const face = rand(6);
+    return { ...die, face, value: faces[face] };
+  });
 }
-function match(dice, needs) {
-  const used = [];
-  for (const face of needs) {
-    const i = dice.findIndex(
-      (d, i) => !used.includes(i) && (face === 'Arcane' ? arcane.includes(d.value) : d.value === face),
-    );
-    if (i === -1) return null;
-    used.push(i);
-  }
-  return used;
+export function matches(value, need) {
+  return need === 'Arcane' ? arcane.includes(value) : value === need;
+}
+export function socketOf(p, id) {
+  return Object.keys(p.slots).find((key) => p.slots[key] === id);
+}
+// Bind each slot to a physical die. Equal faces on separate dice are
+// interchangeable, but one die can only occupy one socket at a time.
+export function place(p, id, socket) {
+  const previous = socketOf(p, id);
+  if (previous) delete p.slots[previous];
+  if (socket) p.slots[socket] = id;
 }
 export function outcomes(p) {
   const dice = p.dice ?? [];
@@ -71,19 +78,25 @@ export function outcomes(p) {
   const list =
     p.source === 'campfire'
       ? [
-          ['Restore HP & Sanity', ['Fire', 'Heal', 'Arcane']],
-          ['Choose a rest', ['Fire', 'Heal']],
-          ['Sanity check · 3', []],
+          ['Restore HP and 1 Sanity die', ['Fire', 'Heal', 'Arcane']],
+          ['Restore HP or 1 Sanity die', ['Fire', 'Heal']],
+          ['Face a Sanity check (3)', []],
         ]
       : p.source === 'forge'
         ? [
             ['Upgrade ' + p.card, ['Hammer']],
-            ['Curse ' + p.card, []],
+            ['Turn ' + p.card + ' into a curse', []],
           ]
         : [
-            [p.rewards.join(' + '), p.faces],
-            [p.rewards[0], [p.faces[0]]],
-            ['Crate destroyed', []],
+            ['Take ' + p.rewards.join(' + '), p.faces],
+            ['Take ' + p.rewards[0], [p.faces[0]]],
+            ['Destroy the crate', []],
           ];
-  return list.map(([name, needs]) => ({ name, needs, used: p.dice ? match(dice, needs) : null }));
+  return list.map(([name, needs], i) => {
+    const used = needs.map((face, j) =>
+      dice.findIndex((d) => d.id === p.slots[i + '/' + j] && matches(d.value, face)),
+    );
+    const ready = p.dice && !used.includes(-1) && new Set(used).size === used.length;
+    return { name, needs, used: ready ? used : null };
+  });
 }

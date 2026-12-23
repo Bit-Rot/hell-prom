@@ -16,6 +16,11 @@
     <div id="shade" hidden></div>
     <div id="hud"></div>
     <dialog aria-labelledby="panel-title"></dialog>
+    <section id="utility-help" popover aria-labelledby="help-title" role="dialog">
+      <h2 id="help-title">Utility Dice</h2>
+      <p>Each Utility Die has one icon and five blank sides. Roll that icon in a skill check? Drag it into a matching slot. You only spend the die if you pick that result!</p>
+      <button class="primary" popovertarget="utility-help" popovertargetaction="hide" autofocus>Got it</button>
+    </section>
     <canvas id="dice-layer" aria-hidden="true"></canvas>
     <output role="status">Opening the lobby…</output>
     <script type="module" src="./challenge/app.mjs"></script>
