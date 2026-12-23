@@ -6,6 +6,7 @@ import {
   roll,
   pool,
   die,
+  shopDie,
   sanityDie,
   hudDice,
   matches,
@@ -17,7 +18,7 @@ import {
 export const utility = [...mundane, ...arcane];
 export const cards = ['Strike', 'Defend', 'Gambit'];
 export const forgeCards = [...cards, 'Focus', 'Bash', 'Riposte', 'Dash', 'Fireworks', 'Backstep', 'Jab'];
-export const saveVersion = 7;
+export const saveVersion = 8;
 export const price = 1;
 const startingFractals = 2;
 export const shopDice = ['Hammer', 'Fire', 'Heal'];
@@ -66,7 +67,7 @@ export function lobby(input = {}) {
 }
 export function resumeSave(r) {
   if (
-    ![1, 2, 3, 4, 5, 6, saveVersion].includes(r.version) ||
+    ![1, 2, 3, 4, 5, 6, 7, saveVersion].includes(r.version) ||
     !['lobby', 'playing', 'hp', 'sanity', 'abandoned', 'won'].includes(r.status)
   )
     throw Error('Unknown save format.');
@@ -184,6 +185,18 @@ export function resumeSave(r) {
         p.frozen = p.dice.flatMap((d, i) => (held.has(d.id) ? [i] : []));
       }
     }
+    r.version = 7;
+  }
+  if (r.version < 8) {
+    // Pre-v8 active runs didn't record which dice came from the shop.
+    // Keep their purchased dice and rolls intact. Lobby dice are all vendor stock.
+    if (r.status === 'lobby') r.utility = r.utility.map((d) => die('utility', d.label, d.id));
+    if (r.metrics) {
+      r.metrics.utilityUsed = r.metrics.utilitySpent ?? 0;
+      delete r.metrics.utilitySpent;
+    }
+    const p = r.pending;
+    if (p?.type === 'check' && !p.dice && ['hallucination', 'silverPile'].includes(p.source)) roll(r);
     r.version = saveVersion;
   }
   return r;
@@ -242,17 +255,12 @@ function arrive(r, id) {
 }
 function check(r, source, details = {}) {
   r.pending = { type: 'check', source, frozen: [], slots: {}, ...details };
-  if (source === 'forge' || source === 'campfire') roll(r);
+  if (source !== 'boss') roll(r);
 }
 function accept(r, index) {
   const p = r.pending;
   const { used } = outcomes(p)[index];
-  const spent = used
-    .map((i) => p.dice[i])
-    .filter((d) => d.index != null)
-    .map((d) => d.id);
-  r.utility = r.utility.filter((d) => !spent.includes(d.id));
-  r.metrics.utilitySpent += spent.length;
+  r.metrics.utilityUsed += used.filter((i) => p.dice[i].index != null).length;
   r.pending = null;
   if (p.target != null) {
     if (index === 1) {
@@ -323,7 +331,7 @@ export function actions(r) {
       case 'check':
         if (!p.dice) {
           if (pool(r).length) add('roll');
-          if (['boss', 'hallucination', 'silverPile'].includes(p.source)) add('leave');
+          if (p.source === 'boss') add('leave');
         } else {
           const { choices, canReroll } = checkOptions(r);
           if (canReroll) add('reroll');
@@ -389,11 +397,17 @@ export function step(state, action) {
   const r = structuredClone(state),
     p = r.pending;
   switch (type) {
-    case 'buy':
-      if (r.status === 'lobby') r.fractals -= price;
-      else r.silver -= dieCost;
-      r.utility.push(die('utility', value, 'utility-' + r.nextUtility++));
+    case 'buy': {
+      const id = 'utility-' + r.nextUtility++;
+      if (r.status === 'lobby') {
+        r.fractals -= price;
+        r.utility.push(die('utility', value, id));
+      } else {
+        r.silver -= dieCost;
+        r.utility.push(shopDie(value, id));
+      }
       break;
+    }
     case 'buyCard': {
       const offer = p.offers.find((o) => o.name === value);
       r.silver -= offer.cost;
@@ -414,7 +428,7 @@ export function step(state, action) {
         luck: r.settings.luck,
         sanity: Array.from({ length: r.settings.sanity }, (_, i) => sanityDie(i)),
         rolls: 0,
-        metrics: { rooms: 0, utilitySpent: 0, luckSpent: 0, sanityLost: 0, bossAttempts: 0 },
+        metrics: { rooms: 0, utilityUsed: 0, luckSpent: 0, sanityLost: 0, bossAttempts: 0 },
       });
       beginAct(r, 0);
       break;

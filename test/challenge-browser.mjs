@@ -81,11 +81,11 @@ try {
     await capture('vendor');
     const original = await page.locator('[data-die=stock-Fire]').getAttribute('data-mesh');
     assert.match(await page.locator('.fractals').innerText(), /2/);
-    assert.equal(await page.locator('.price').filter({ hasText: '1 Fractal' }).count(), 10);
+    assert.equal(await page.locator('.price:has(.glyph-fractals)').filter({ hasText: '1' }).count(), 10);
     await activate(page, page.getByRole('button', { name: 'About Utility Dice' }));
     assert.equal(
       await page.locator('#utility-help p').textContent(),
-      'Utility dice are one-time-use dice that help you overcome challenges on your journey.  Be sure to take a variety with you!',
+      'Utility Dice come back after every check. Each die here has two matching symbols and four blank sides. Bring a mix so you’re ready for more challenges!',
     );
     await capture('help');
     await activate(page, page.getByRole('button', { name: 'Got it' }));
@@ -141,7 +141,7 @@ try {
       await source.dragTo(target);
       await target.dragTo(page.locator('[data-socket="0/0"]'));
       assert.deepEqual((await saved()).pending.slots, { '1/0': 'utility-0' });
-      assert.match(await dialog.locator('.impossible .blocked').innerText(), /Arcane/);
+      assert.equal(await dialog.locator('.impossible .blocked').innerText(), 'Missing required faces');
       await target.press('Enter');
       await source.press('Enter');
       await target.press('Enter');
@@ -170,20 +170,9 @@ try {
     await click('accept', 2);
     await page.locator('dialog .finish.match').click();
     await click('continue');
-    const before = await saved();
     const hallucination = page.locator('[data-op=hallucination][data-value=""]');
     await hallucination.hover();
     assert.equal(await hallucination.evaluate((el) => getComputedStyle(el).outlineStyle), 'none');
-    await click('hallucination');
-    await capture('preview');
-    assert.ok(await fits());
-    assert.equal(await dialog.locator('.unrolled').count(), 1);
-    assert.equal(await dialog.locator('.finish:disabled').count(), 3);
-    assert.equal(await dialog.locator('.socket:disabled').count(), 2);
-    assert.equal(await dialog.locator('small,img').count(), 0);
-    assert.equal(await dialog.locator('[data-op=reroll]').count(), 0);
-    await click('leave');
-    assert.deepEqual(await saved(), before);
     await click('enter', 'e');
     assert.equal((await saved()).pending, null);
     assert.equal(await dialog.isVisible(), false);
@@ -209,10 +198,20 @@ try {
     await page.mouse.move(width / 2, height / 2);
     await page.mouse.wheel(0, 1200);
     await capture('floor');
+    const before = await saved();
     await click('hallucination', 4);
-    assert.equal((await saved()).current, 4);
-    assert.equal(await dialog.locator('.impossible').count(), 1);
-    await click('roll');
+    await capture('hallucination');
+    const check = await saved();
+    assert.equal(check.current, 4);
+    assert.equal(check.rolls, before.rolls + 1);
+    assert.equal(check.luck, before.luck);
+    assert.ok(await fits());
+    assert.equal(await dialog.locator('.rolled').count(), 1);
+    assert.equal(await dialog.locator('.finish:disabled').count(), 2);
+    assert.equal(await dialog.locator('.socket:disabled').count(), 2);
+    assert.equal(await dialog.locator('.finish .glyph-fractals').count(), 2);
+    assert.equal(await dialog.locator('.requires,[data-op=roll],[data-op=leave]').count(), 0);
+    assert.doesNotMatch(await dialog.innerText(), /No dice needed|first roll|Fractal|Missing .* die/i);
     assert.equal(await dialog.locator('.impossible').count(), 1);
     await click('accept', 2);
     assert.equal(await dialog.isVisible(), false);
@@ -486,26 +485,26 @@ async function motionChecks() {
     await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/all-features.png' });
   }
   await click('hallucination');
-  assert.equal((await saved()).rolls, 0);
-  await click('roll');
+  await page.locator('dialog[data-rolling]').waitFor();
+  assert.equal((await saved()).rolls, 1);
+  assert.equal(await page.locator('[data-op=roll],[data-op=leave]').count(), 0);
   await page.locator('dialog[data-rolling]').waitFor({ state: 'detached' });
-  await page.locator('[data-roll=utility-0]').dragTo(page.locator('[data-socket="1/0"]'));
+  const tool = page.locator('[data-roll=utility-0]');
+  const toolMesh = await tool.locator('.anchor').getAttribute('data-mesh');
+  await tool.dragTo(page.locator('[data-socket="1/0"]'));
   await click('accept', 1);
-  await destruction('utility');
   assert.equal(await page.locator('dialog').isVisible(), false);
+  assert.equal(await page.locator('footer [data-die=utility-0]').getAttribute('data-mesh'), toolMesh);
   assert.equal(await page.locator('.resources .fractals').innerText(), '4');
+  assert.equal(await page.locator('output .glyph-fractals').count(), 1);
   await click('silverPile');
-  await page.locator('[data-op=roll]').waitFor();
-  assert.equal(await page.locator('dialog .unrolled').count(), 1);
-  await click('leave');
-  await click('silverPile');
-  await page.locator('[data-op=roll]').waitFor();
-  if (process.env.EXPERIMENTS_EVIDENCE) {
-    await page.waitForTimeout(480);
-    await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/silver-preview.png' });
-  }
-  await click('roll');
+  await page.locator('dialog[data-rolling]').waitFor();
+  assert.equal((await saved()).rolls, 2);
+  assert.equal(await page.locator('[data-op=roll],[data-op=leave]').count(), 0);
+  assert.equal(await page.locator('.finish .glyph-silver').count(), 3);
   await page.locator('dialog[data-rolling]').waitFor({ state: 'detached' });
+  if (process.env.EXPERIMENTS_EVIDENCE)
+    await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/silver.png' });
   await page.locator('[data-roll=character-Holleigh]').click();
   await page.locator('[data-socket="0/0"]').click();
   await click('accept', 0);
@@ -587,10 +586,11 @@ async function motionChecks() {
   if (process.env.EXPERIMENTS_EVIDENCE)
     await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/hammer.png' });
   await click('accept', 0);
-  await page.locator('[data-destroying=shake]').waitFor();
+  await page.locator('[data-op=continue]').waitFor();
+  assert.equal(await page.locator('[data-destroying]').count(), 0);
   await page.reload();
   await page.locator('[data-op=continue]').waitFor();
-  assert.equal((await saved()).utility.length, 0);
+  assert.deepEqual((await saved()).utility, smith.utility);
   assert.equal((await saved()).forged.Strike, 'Upgraded');
   await page.close();
   console.log(

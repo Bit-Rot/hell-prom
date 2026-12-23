@@ -1,6 +1,17 @@
 import { icon } from '../isometric/sprites.mjs';
 import { gameData } from '../game-data.mjs';
-import { names, cast, checkOptions, owned, hudDice, pool, character, die, socketOf } from './dice.mjs';
+import {
+  names,
+  cast,
+  checkOptions,
+  owned,
+  hudDice,
+  pool,
+  character,
+  die,
+  shopDie,
+  socketOf,
+} from './dice.mjs';
 import { mundane, globalFields, actFields, rules, emptyCount } from './floor.mjs';
 import { maskPosition } from './atlas.mjs';
 import {
@@ -13,6 +24,7 @@ import {
   curses,
   cleanseCost,
   dieCost,
+  shopDice,
 } from './run.mjs';
 
 export const esc = (v) =>
@@ -27,14 +39,36 @@ export const head = (title) => '<h2>' + title + '</h2>';
 const portrait = (name) => './assets/isometric/riso/cast/' + cast[name][1] + '-neutral.webp';
 const titles = ['I', 'II', 'III'];
 const stock = mundane.map((label) => die('utility', label, 'stock-' + label));
+const shopStock = shopDice.map((label) => shopDie(label, 'stock-' + label));
 const roster = names.map(character);
 export function definitions(r) {
-  return new Map([...stock, ...roster, ...owned(r)].map((d) => [d.id, d]));
+  const offers = r.pending?.type === 'shop' ? shopStock : stock;
+  return new Map([...offers, ...roster, ...owned(r)].map((d) => [d.id, d]));
 }
 const slot = (d, area) =>
   `<span class="anchor" data-die="${esc(d.id)}" data-slot="${area}/${esc(d.id)}"></span>`;
+const hudIcons = {
+  HP: 'heart',
+  Luck: 'luck',
+  Silver: 'silver',
+  Fractal: 'fractals',
+  Fractals: 'fractals',
+  Reagent: 'Reagent',
+  Greenery: 'Greenery',
+  Indulgence: 'Indulgence',
+};
+// Only known sprite names expand. Text and unrecognized tokens remain literal.
+export function richText(text) {
+  return esc(text).replace(/\[([A-Za-z]+)\]/g, (token, label) => {
+    const attr = `role="img" aria-label="${label}" title="${label}"`;
+    if (Object.hasOwn(hudIcons, label))
+      return `<i class="inline-icon hud-icon glyph-${hudIcons[label]}" ${attr}></i>`;
+    const pos = maskPosition(label);
+    return pos ? `<i class="inline-icon face-mark" style="mask-position:${pos}" ${attr}></i>` : token;
+  });
+}
 function counter(id, label, value) {
-  const glyph = '<i class="hud-icon" aria-hidden="true"></i>';
+  const glyph = `<i class="hud-icon glyph-${esc(id)}" aria-hidden="true"></i>`;
   return `<span role="img" class="${id}" title="${label}" aria-label="${label} ${value}">${glyph}${value}</span>`;
 }
 export function hud(r, checking) {
@@ -67,7 +101,7 @@ function diceStock(r, labels, cost, currency) {
           '<span class="price"><b>' +
           cost +
           '</b> ' +
-          currency +
+          richText('[' + currency + ']') +
           '</span></div>'
         );
       })
@@ -84,7 +118,7 @@ function shopView(r) {
   const offers = p.offers
     .map(({ name, cost, sold }) =>
       btn(
-        '<strong>' + name + '</strong><span>' + (sold ? 'Sold' : cost + ' Silver') + '</span>',
+        '<strong>' + name + '</strong><span>' + (sold ? 'Sold' : richText(cost + ' [Silver]')) + '</span>',
         'buyCard',
         name,
         'offer',
@@ -93,7 +127,7 @@ function shopView(r) {
     )
     .join('');
   const service = btn(
-    '<strong>Remove an Affliction</strong><span>' + cleanseCost + ' Silver</span>',
+    '<strong>Remove an Affliction</strong><span>' + richText(cleanseCost + ' [Silver]') + '</span>',
     'cleanse',
     '',
     'offer',
@@ -203,8 +237,9 @@ function trayDie(r, d, i) {
 function choice(p, { name, needs, used, blocked }, i) {
   const sanity = p.target != null;
   const sockets = sanity ? '' : needs.map((face, j) => socket(p, face, i + '/' + j)).join('');
-  const detail = sanity ? needs[0] : needs.length ? needs.join(' + ') : 'No dice needed';
-  const content = `<span><strong>${esc(name)}</strong><span class="requires">${esc(detail)}</span>${blocked ? '<span class="blocked">' + esc(blocked) + '</span>' : ''}</span>`;
+  const detail = sanity ? '<span class="requires">' + esc(needs[0]) + '</span>' : '';
+  const title = richText(name.replace(/\b(Fractals?|Silver)\b/g, '[$1]'));
+  const content = `<span><strong>${title}</strong>${detail}${blocked ? '<span class="blocked">' + esc(blocked) + '</span>' : ''}</span>`;
   return `<div class="outcome${blocked ? ' impossible' : ''}" style="--slots:${sockets ? needs.length : 0}">${btn(content, 'accept', i, 'finish' + (used ? ' match' : ''), !used)}<div class="sockets">${sockets}</div></div>`;
 }
 export function checkView(r) {
@@ -224,8 +259,7 @@ export function checkView(r) {
   const hint = empty
     ? 'The task feels impossible'
     : preview
-      ? (sanity ? 'Reach ' + p.target + ' with your Sanity dice. ' : '') +
-        'The first roll is free. Rerolls cost 1 Luck.'
+      ? 'Reach ' + p.target + ' with your Sanity dice.'
       : sanity
         ? `Target ${p.target} · <strong class="sum">Rolled ${sum}</strong>`
         : 'Drag dice into matching slots to hold them. Tap to take them back.';
@@ -240,9 +274,7 @@ export function checkView(r) {
     )
     .join('');
   const controls = preview
-    ? group(
-        btn('Walk away', 'leave') + btn(sanity ? 'Try the door' : 'Roll dice', 'roll', '', 'primary', empty),
-      )
+    ? group(btn('Walk away', 'leave') + btn('Try the door', 'roll', '', 'primary', empty))
     : empty
       ? ''
       : btn('Reroll<span>(-1 Luck)</span>', 'reroll', '', 'reroll', !canReroll);
@@ -274,7 +306,11 @@ export function encounterPanel(r) {
     case 'campfire':
       return (
         head('Abandoned Campfire') +
-        '<p>A few embers still glow. Fire and Heal let you rest. Add an arcane face to recover both HP and Sanity. Otherwise, face a Sanity check of 3.</p>' +
+        '<p>' +
+        richText(
+          'A few embers still glow. [Fire] and [Heal] let you rest. Add [Arcane] to recover both HP and Sanity. Otherwise, face a Sanity check of 3.',
+        ) +
+        '</p>' +
         group(btn('Tend the fire', 'attempt', '', 'primary'))
       );
     case 'rest': {
@@ -350,7 +386,7 @@ export function summary(r) {
     Object.entries({
       'Rooms explored': m.rooms,
       'Luck spent': m.luckSpent,
-      'Utility dice spent': m.utilitySpent,
+      'Utility dice used': m.utilityUsed,
       'Sanity dice lost': m.sanityLost,
       'Boss attempts': m.bossAttempts,
     })

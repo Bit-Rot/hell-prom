@@ -7,7 +7,7 @@ The question for this build is whether one more room is worth the risk. Explorin
 ## First run
 
 1. Click the floor to walk, drag to pan, and scroll or pinch to zoom. Tap a resident for a placeholder line.
-2. Visit the mannequin marked **Vendor**. A fresh lobby starts with 2 Fractals. Each navy Utility Die costs 1 Fractal. The crystal in the top right shows your balance. Tap **?** for help or tap a die to buy it. Stock is unlimited, duplicates are allowed and you can carry up to three Utility Dice. Purchases are final. Unspent dice stay with you until the run ends or you reset the experiment.
+2. Visit the mannequin marked **Vendor**. A fresh lobby starts with 2 Fractals. Each navy Utility Die costs 1 Fractal. The crystal in the top right shows your balance. Tap **?** for help or tap a die to buy it. Stock is unlimited, duplicates are allowed and you can carry up to three Utility Dice. Purchases are final. Utility Dice return to the HUD after each check and stay with you until the run ends or you reset the experiment.
 3. Choose **Depart** in the lobby. Select three different portraits. Tap a selected portrait again to deselect it. **Start run** adds the three yellow Character Dice and your lime Sanity Dice to the HUD. Each character has two matching attribute faces and four blanks. Hunter and Ryan use Constitution. Attribute matches can earn Silver and Fractals.
 4. Hover, focus with the keyboard or press and hold a die to inspect the other three faces. Release to return to the preview. Reduced motion follows your device setting.
 5. Follow arrows into unknown rooms. Zoom out to see the floor you have explored. Click any cleared floor, exit, Hallucination, Silver Pile, treasure chest or bed to walk there through open doors. Revisits are free. Resolve mandatory encounters before moving on.
@@ -18,18 +18,20 @@ The top left shows HP beside the heart and Luck beside the rolling die. The top 
 
 ## Reading a check
 
-Only dice with a face that can help move to the tray. A useful roll glows amber. Selecting a die lights it up in mint. If you have no relevant dice, the check says “The task feels impossible”. Walk away from an optional feature or take the available fallback in a Mystery event. At a Hallucination, Silver Pile or boss door, inspect the unrolled dice and all outcomes before choosing to roll or walk away. Mystery checks roll automatically when you commit. Each die sold by the vendor or shop has three copies of its own symbol and three blank faces. Each loose die has a 50% chance of rolling its symbol. The five Arcane dice used in test loadouts still have one symbol each. The first roll is free.
+Only dice with a face that can help move to the tray. A useful roll glows amber. Selecting a die lights it up in mint. If you have no relevant dice, the check says “The task feels impossible”. Silver Piles and Hallucinations roll immediately when you interact with them, including when you walk over from another room. You must choose a result even when the only choice is to forfeit the reward. The boss door still lets you preview the check and walk away. Mystery checks roll automatically when you commit.
+
+Each die from the lobby vendor has two matching symbols and four blanks (one chance in three). The in-run shop sells dice with three matching symbols and three blanks (one chance in two). The five Arcane dice used in test loadouts still have one symbol each. The first roll is free.
 
 Drag a die onto a matching symbol, or select the die and then the slot by tap, click or keyboard. Tap a slotted die to return it or drag it to another matching slot. Rerolling costs 1 Luck. Dice in slots keep their faces for free. If you raise the freeze allowance above zero in the menu, **Hold** also lets you keep loose dice.
 
 Striped outcomes are impossible with your current dice or remaining Luck. The reason appears under the outcome both in the preview and after rolling. **Reroll** is disabled when rolling the loose dice cannot unlock another reward or pass a Sanity check. Check for matching faces you can move from another slot.
 
-Choose a highlighted outcome to accept it. All of its slots must be filled. Only the Utility Dice in that outcome are spent, so you can save a die by taking a lesser reward. A choice with no requirements is always available. Spent Utility Dice and lost Sanity Dice rise from their slots, shake for half a second and burst into dust. Reduced motion skips this effect. Reloading preserves the roll and placements and cannot refund spent dice. Once a Mystery check starts, you must resolve it to move on.
+Choose a highlighted outcome to accept it. All of its slots must be filled. You keep every Utility Die, including those in the chosen outcome. Symbol checks always offer a fallback. A lost Sanity die rises, shakes for half a second and bursts into dust. Reduced motion skips this effect. Reloading preserves the roll and placements. Once a Mystery check starts, you must resolve it to move on.
 
 - **Abandoned Campfire** offers a choice of rest with Fire and Heal, or both forms of rest if you add any arcane icon. The fallback is a Sanity check of 3.
 - **Infernal Forge** lets you leave immediately or try smithing. Choosing to smith commits you to selecting one of ten sample cards. Slot a Hammer to upgrade the card or take the fallback to turn it into a curse. The sample deck shows the latest result for that card at later Forges in the run.
 - **Hallucinations** are marked with a purple triangle over a wooden box. They award 1–3 Fractals.
-- **Silver Piles** award 12–18 Silver. Each pile and Hallucination offers two ways to claim the same reward. Roll one specified Attribute or one specified Mundane symbol. Using the Attribute keeps your Character Die. Using the Mundane symbol spends that Utility Die. Walking away before rolling preserves the feature. Accepting either reward or the fallback removes it.
+- **Silver Piles** award 12–18 Silver. Each pile and Hallucination offers two ways to claim the same reward. Roll one specified Attribute or one specified Mundane symbol. You keep the die either way. Accepting the reward or the fallback removes the feature.
 - **Sanity checks** total your remaining numeric dice. Each has two blank faces worth zero, two ones and two twos. A failed check costs one die. Failing at the boss leaves the door closed. Retry or keep exploring. A target of zero skips the roll.
 - **Rest sites** are optional. Click a bed to recover one missing Sanity die or one third of maximum HP, rounded up. Walk away to save the bed for later. Using it removes it and returns you to the floor.
 - **Treasure chests** are optional. Choose a sample card to use the chest or walk away and return later. A chest can share a room with a Hallucination, a Silver Pile and a bed.
@@ -64,7 +66,7 @@ Fights use fixed HP costs. The Forge sample deck doesn’t affect combat. There 
 
 ## Reproduction and tests
 
-Use Node 22. The browser and CLI share the same rules. The browser stores its own versioned save under `hell-prom.experiments.challenge.v1`. Version 7 migrates existing currency balances, purchased dice, pending rolls and shop prices. Existing floors retain their geometry, gain Silver Piles and convert remaining boxes into Hallucinations. When resuming a check, only relevant dice stay in the tray. A previously slotted tool can still earn the new reward. Settings and the seed survive returning to the lobby. Record the revision, seed, settings and loadout when comparing runs.
+Use Node 22. The browser and CLI share the same rules. The browser stores its own versioned save under `hell-prom.experiments.challenge.v1`. Version 8 updates lobby dice and rolls pending Silver Pile and Hallucination previews once. Active version 7 runs retain their existing dice and results. The version 7 migration preserves currency balances, purchased dice, pending rolls and shop prices. Existing floors retain their geometry, gain Silver Piles and convert remaining boxes into Hallucinations. When resuming a check, only relevant dice stay in the tray. A previously slotted tool can still earn the new reward. Settings and the seed survive returning to the lobby. Record the revision, seed, settings and loadout when comparing runs.
 
 ```sh
 node tools/playtest.mjs play --experiment challenge --seed first-bell --trace out/playtest/challenge.json
@@ -75,13 +77,15 @@ node test/challenge-browser.mjs
 
 The HUD uses seven illustrations in `assets/challenge/hud.webp`. The 3D dice and matching slots share `assets/challenge/marks.png`. Each 128-pixel cell in the mask sheet corresponds to an entry in `challenge/atlas.mjs`. The atlas adds the numeric row at runtime, with a common pip radius and a clear zero face.
 
+Use `richText('Gain 1 [Fractal]')` in the challenge UI to embed icons alongside text. The formatter accepts HUD icons such as `[Silver]`, `[HP]` and `[Luck]` and every named symbol in the die atlas, including `[Boot]`, `[Wisdom]` and `[Arcane]`. It escapes text, leaves unknown tokens intact and provides an accessible name for each icon.
+
 Use the [direct playtest protocol](playtest.md). Choose individual actions from each response. For example, send `{"op":"act","seq":0,"action":{"type":"buy","value":"Fire"}}` from a fresh lobby. The CLI accepts optional `--party Holleigh,Wendy,Hunter` and `--settings '{"loadout":["Hammer"],"freeze":1}'`. Browser tests use the existing Chromium harness with `CHROME_BIN` and `PLAYWRIGHT_CORE` as needed. Fixed test routes exercise functionality only.
 
 The CLI lists HUD IDs in display order. Send `{"op":"inspect","die":"utility-0"}` to read the definition for an owned die. Each roll references an ID. Utility copies have different IDs even when their labels match. Only the ten mundane faces appear as purchases. A fixture loadout with Fire, Heal and Angelic can still exercise the full Campfire result.
 
 The CLI lists legal placements as `slot` actions. For example, `{"type":"slot","value":"1/0/utility-0"}` puts that die in the first slot of the second outcome. Both indices start at zero. Use `{"type":"unslot","value":"utility-0"}` to return it. Only fulfilled outcomes expose an `accept` action.
 
-Room reports include the grid origin, width `w`, depth `h` and wall offsets. Use the exact actions from the current response. Local exits use a direction such as `e` or `w2`. A remote exit uses a room and direction such as `5/e`. A `travel` action takes a visited room ID. The `hallucination`, `silverPile`, `treasure` and `rest` actions accept a visited room ID for remote features. Omit the ID for local features. Choose `leave` to preserve a feature, `roll` to attempt a check, `card` with a card name to claim treasure, or `restore` with `hp` or `sanity` at a bed. Routes use only explored rooms until the final crossing.
+Room reports include the grid origin, width `w`, depth `h` and wall offsets. Use the exact actions from the current response. Local exits use a direction such as `e` or `w2`. A remote exit uses a room and direction such as `5/e`. A `travel` action takes a visited room ID. The `hallucination`, `silverPile`, `treasure` and `rest` actions accept a visited room ID for remote features. Omit the ID for local features. Silver Piles and Hallucinations go straight to the rolled check. Choose `leave` to preserve a bed or treasure chest, `roll` to attempt the boss door, `card` with a card name to claim treasure, or `restore` with `hp` or `sanity` at a bed. Routes use only explored rooms until the final crossing.
 
 In a shop, use `buy` with a die name, `buyCard` with a card name, `cleanse` to remove the displayed curse or `continue` to leave. The CLI lists only purchases you can make.
 

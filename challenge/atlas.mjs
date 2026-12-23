@@ -9,6 +9,7 @@ export const symbols = [null, 0, 1, 2, 3, 4, 5, 6, ...marks, ...names];
 
 export function maskPosition(face) {
   const cell = marks.indexOf(face);
+  if (cell < 0) return null;
   return ((cell % 8) * 100) / 7 + '% ' + Math.floor(cell / 8) * 50 + '%';
 }
 

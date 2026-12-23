@@ -18,7 +18,7 @@ let stage,
   timer;
 function notify(message) {
   clearTimeout(timer);
-  notice.textContent = message;
+  notice.innerHTML = ui.richText(message);
   if (message) timer = setTimeout(() => (notice.textContent = ''), 4000);
 }
 function save(data = state) {
@@ -163,14 +163,10 @@ async function handle(op, value = '', point) {
       : value;
   const old = state;
   const next = step(state, action);
-  if (op === 'accept') {
-    const retained = new Set([...next.utility, ...next.sanity].map((d) => d.id));
-    const lost = [...old.utility, ...old.sanity].filter((d) => !retained.has(d.id));
-    if (lost.length) {
-      // Commit before the animation, so reloading cannot refund the dice.
-      save(next);
-      await layer.destroy(lost.map((d) => d.id));
-    }
+  if (op === 'accept' && next.sanity.length < old.sanity.length) {
+    // Save the loss before the animation so reloading cannot refund the die.
+    save(next);
+    await layer.destroy([old.sanity.at(-1).id]);
   }
   if (
     ['enter', 'travel', 'hallucination', 'silverPile', 'rest', 'treasure'].includes(op) ||
@@ -187,8 +183,8 @@ async function handle(op, value = '', point) {
   if (op === 'accept') {
     const silver = state.silver - old.silver;
     const fractals = state.fractals - old.fractals;
-    if (silver) notify('+' + silver + ' Silver');
-    if (fractals) notify('+' + fractals + (fractals === 1 ? ' Fractal' : ' Fractals'));
+    if (silver) notify('+' + silver + ' [Silver]');
+    if (fractals) notify('+' + fractals + (fractals === 1 ? ' [Fractal]' : ' [Fractals]'));
   }
 }
 document.addEventListener('click', (e) => {

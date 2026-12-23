@@ -23,9 +23,13 @@ export function die(family, label, id) {
       : family === 'character'
         ? [cast[label][0], cast[label][0], null, null, null, null]
         : mundane.includes(label)
-          ? [label, null, label, null, null, label]
+          ? [label, null, label, null, null, null]
           : [label, null, null, null, null, null];
   return { id, family, label, faces };
+}
+// The in-run shop sells a three-symbol die. The lobby vendor sells the standard two.
+export function shopDie(label, id) {
+  return { id, family: 'utility', label, faces: [label, null, label, null, null, label] };
 }
 export const character = (name) => die('character', name, 'character-' + name);
 export const sanityDie = (i) => die('sanity', 'Sanity ' + (i + 1), 'sanity-' + i);
@@ -140,12 +144,6 @@ function covers(needs, faces) {
       ),
   );
 }
-function missing(needs, faces) {
-  const face = needs.find((_, i) => !covers(needs.slice(0, i + 1), faces));
-  const count = needs.filter((n) => n === face).length;
-  return count > 1 ? 'Needs ' + count + ' ' + face + ' dice' : 'Missing ' + face + ' die';
-}
-
 export function checkOptions(r) {
   const p = r.pending;
   const available = pool(r).map((d) => d.faces);
@@ -164,7 +162,7 @@ export function checkOptions(r) {
       return i ? bound < p.target : bound >= p.target;
     };
     let blocked = '';
-    if (!possible(available)) blocked = p.target == null ? missing(needs, available) : 'Out of reach';
+    if (!possible(available)) blocked = p.target == null ? 'Missing required faces' : 'Out of reach';
     else if (rolled && !possible(rolled)) {
       if (!r.luck) blocked = 'No Luck left';
       else if ((p.target == null || !i) && possible(next)) improves = true;

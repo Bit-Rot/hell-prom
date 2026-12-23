@@ -327,22 +327,22 @@ header span {
   flex: none;
   background: url('../assets/challenge/hud.webp') no-repeat 0 0 / 400% 200%;
 }
-.luck .hud-icon {
+.glyph-luck {
   background-position: 33.333% 0;
 }
-.silver .hud-icon {
+.glyph-silver {
   background-position: 66.667% 0;
 }
-.fractals .hud-icon {
+.glyph-fractals {
   background-position: 100% 0;
 }
-.Reagent .hud-icon {
+.glyph-Reagent {
   background-position: 0 100%;
 }
-.Greenery .hud-icon {
+.glyph-Greenery {
   background-position: 33.333% 100%;
 }
-.Indulgence .hud-icon {
+.glyph-Indulgence {
   background-position: 66.667% 100%;
 }
 #shade {
@@ -1360,8 +1360,22 @@ dialog.check {
   background: linear-gradient(-45deg, transparent 42%, currentColor 44% 56%, transparent 58%);
   flex: none;
 }
-.impossible:has(.socket) .requires {
-  display: none;
+.inline-icon {
+  display: inline-block;
+  width: 1.45em;
+  height: 1.45em;
+  margin: 0;
+  vertical-align: -0.37em;
+}
+.inline-icon.face-mark {
+  width: 1.65em;
+  height: 1.65em;
+  vertical-align: -0.46em;
+  color: var(--amber);
+}
+.price .inline-icon {
+  width: 1.12em;
+  height: 1.12em;
 }
 .shop h2 {
   margin: 0;
