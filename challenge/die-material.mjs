@@ -1,0 +1,108 @@
+import * as T from '../isometric/three.mjs';
+import { atlas, symbols } from './atlas.mjs';
+
+// Project a subdivided cube onto a rounded core. Keep the six face UVs
+// separate across the curved seams, with continuous normals at the joins.
+function roundedBox() {
+  const g = new T.BoxGeometry(1, 1, 1, 22, 22, 22);
+  const { position, normal } = g.attributes;
+  const sides = [];
+  for (let i = 0; i < position.count; i++) {
+    const n = new T.Vector3().fromBufferAttribute(normal, i);
+    sides.push(n.z > 0 ? 0 : n.z < 0 ? 1 : n.x > 0 ? 2 : n.x < 0 ? 3 : n.y > 0 ? 4 : 5);
+    const p = new T.Vector3().fromBufferAttribute(position, i);
+    const core = p.clone().clampScalar(-0.245, 0.245);
+    const round = p.sub(core).normalize();
+    const v = core.addScaledVector(round, 0.255);
+    round.addScaledVector(v, 0.34).normalize();
+    position.setXYZ(i, v.x, v.y, v.z);
+    normal.setXYZ(i, round.x, round.y, round.z);
+  }
+  g.setAttribute('sideId', new T.Float32BufferAttribute(sides, 1));
+  g.clearGroups();
+  return g;
+}
+
+const vertexShader = `
+attribute float sideId;
+uniform float tiles[6];
+varying vec2 tex;
+varying vec3 N, local;
+void main(){
+  float tile=tiles[int(sideId)];
+  tex=(vec2(mod(tile,8.),7.-floor(tile/8.))+uv)/8.;
+  local=position;
+  N=normalMatrix*normal;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+}`;
+const fragmentShader = `
+uniform sampler2D markings;
+uniform vec3 pigment;
+varying vec2 tex;
+varying vec3 N, local;
+float hash(vec3 p) {
+  p=fract(p*.1031);
+  p+=dot(p,p.yzx+33.33);
+  return fract((p.x+p.y)*p.z);
+}
+void main(){
+  vec3 n=normalize(N);
+  vec3 light=normalize(vec3(-.46,.83,.44));
+  float gloss=dot(n,normalize(light+vec3(.0,.0,1.)));
+  float shine=pow(max(gloss,0.),38.);
+  float edge=smoothstep(.54,.68,length(local));
+  float grain=hash(floor(local*92.));
+  float wear=step(.973,grain)*edge;
+  float diffuse=.32+.85*max(0.,dot(n,light))+.23*n.y;
+  vec3 body=pigment*(diffuse+.045*(grain-.5)+.14*wear)
+    +vec3(.98,.97,.8)*(.21*shine+.15*pow(shine,5.)+.018*wear)
+    +pigment*.22*pow(1.-max(n.z,0.),3.);
+  float ink=texture2D(markings,tex).a;
+  vec2 d=vec2(-1.15,1.9)/1024.;
+  float bevel=texture2D(markings,tex+d).a-texture2D(markings,tex-d).a;
+  vec3 color=mix(body,vec3(.002,.001,.004),smoothstep(.12,.77,ink));
+  color+=vec3(.36,.32,.25)*max(bevel,0.)*(1.-ink);
+  color*=1.-.67*max(-bevel,0.);
+  gl_FragColor=vec4(color,1.);
+  #include <colorspace_fragment>
+}`;
+
+const colors = { utility: 0x5078ad, character: 0xffb918, sanity: 0xbcf128 };
+export function dieFactory() {
+  const geometry = roundedBox(),
+    markings = atlas(),
+    materials = new Map();
+  const plane = new T.PlaneGeometry(1.55, 0.49);
+  const shade = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    vertexShader:
+      'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:
+      'varying vec2 v;void main(){float a=1.-smoothstep(.05,.5,length(v-.5)); gl_FragColor=vec4(.02,.005,.02,a*.68);}',
+  });
+  return ({ family, faces }) => {
+    const order = family === 'sanity' ? [4, 0, 2, 5, 1, 3] : [0, 1, 2, 3, 4, 5];
+    const tiles = order.map((i) => symbols.indexOf(faces[i]));
+    const key = family + tiles.join(',');
+    if (!materials.has(key))
+      materials.set(
+        key,
+        new T.ShaderMaterial({
+          uniforms: {
+            tiles: { value: tiles },
+            markings: { value: markings },
+            pigment: { value: new T.Color(colors[family]) },
+          },
+          vertexShader,
+          fragmentShader,
+        }),
+      );
+    const group = new T.Group(),
+      body = new T.Mesh(geometry, materials.get(key)),
+      shadow = new T.Mesh(plane, shade);
+    shadow.position.set(0.04, -0.61, -1);
+    group.add(body, shadow);
+    return { group, body };
+  };
+}

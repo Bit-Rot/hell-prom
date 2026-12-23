@@ -1,45 +1,76 @@
 import * as T from '../isometric/three.mjs';
-import { loadHallway, hallwayModel } from '../isometric/hallway.mjs';
+import { loadHallway, hallwayModel, doorTarget } from '../isometric/hallway.mjs';
+import { point, doorPoint, unit } from '../isometric/rooms.mjs';
+import { Lens, framing } from '../isometric/camera.mjs';
 import { sprite, shadow, icon, Steps } from '../isometric/sprites.mjs';
 import { directions } from './floor.mjs';
 import { names, cast } from './dice.mjs';
-import { doors, threshold } from './run.mjs';
+import { doors, destination } from './run.mjs';
 
-const point = (x, z, y = 0) => new T.Vector3(x, y, z);
-const clamp = (n, bound) => Math.max(-bound, Math.min(bound, n));
+const vec = (x = 0, z = 0, y = 0) => new T.Vector3(x, y, z);
+const toward = vec(1, 1).normalize(),
+  right = vec(1, -1).normalize();
+const radial = Math.PI / 180;
 const mannequin = 'isometric/riso/manikin';
-export async function createScene(canvas, overlay) {
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ease = (t) => t * t * (3 - 2 * t);
+const lobbyRoom = { id: 'lobby', rect: [-1, -1, 2, 2], exits: {} };
+
+function roomPlan(r, id) {
+  const a = r.rooms[id];
+  return {
+    id: String(id),
+    rect: [a.x, a.y, a.w, a.h],
+    exits: Object.fromEntries(
+      doors(r, id).map((d) => [d.dir, { to: d.boss ? 'bell' : d.to, offset: d.offset }]),
+    ),
+  };
+}
+function dispose(model) {
+  model.removeFromParent();
+  model.traverse((o) => {
+    if (o.isMesh) o.geometry.dispose();
+    o.material?.dispose();
+  });
+}
+export async function createScene(canvas, overlay, handle) {
   const maps = await loadHallway();
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
-  const camera = new T.PerspectiveCamera(34, 1, 0.1, 400),
+  const camera = new T.PerspectiveCamera(34, 1, 0.1, 600),
     scene = new T.Scene();
-  const steps = new Steps(),
-    ray = new T.Raycaster(),
-    ground = new T.Plane(point(0, 0, 1), 0);
-  let actors = [],
-    markers = [],
+  const lens = new Lens(),
+    combat = new Lens(),
+    target = vec(),
+    steps = new Steps();
+  const models = new Map(),
+    actors = new Map(),
+    markers = [];
+  let state,
     hero,
-    walking,
-    drag,
-    lobby,
-    fighting,
+    foe,
     frame,
-    sceneKey;
-  let zoom = 1,
-    panX = 0,
-    panY = 0;
+    walk,
+    tween,
+    zoom = 0,
+    busy = false;
   const invalidate = () => {
     frame ??= requestAnimationFrame(paint);
   };
+  const room = (id) => (state.rooms ? roomPlan(state, id) : lobbyRoom);
   function actor(file, pos, h) {
     const body = sprite(file, h, invalidate, true),
       disc = shadow(h * 0.24);
     body.position.copy(pos);
     scene.add(body, disc);
-    actors.push({ body, disc, h });
+    actors.set(body, { disc, h });
     return body;
   }
-  function mark(pos, kind, label, op, value = '', html = label) {
+  function removeActor(body) {
+    dispose(actors.get(body).disc);
+    dispose(body);
+    actors.delete(body);
+  }
+  function mark(pos, kind, label, op, value = '', html = label, outward) {
     const node = document.createElement('button');
     node.className = kind;
     node.dataset.op = op;
@@ -47,150 +78,288 @@ export async function createScene(canvas, overlay) {
     node.setAttribute('aria-label', label);
     node.innerHTML = '<span>' + html + '</span>';
     overlay.append(node);
-    markers.push({ pos, node });
+    markers.push({ pos, node, outward });
   }
-  function show(r, from) {
-    const key = [r.status, r.act, r.current, r.pending?.type, r.rooms?.[r.current].crate != null].join('/');
-    if (key === sceneKey) return;
-    sceneKey = key;
-    lobby = r.status === 'lobby';
-    fighting = r.pending?.type === 'fight';
-    walking = null;
-    reset();
-    scene.traverse((o) => {
-      if (o.isMesh) o.geometry.dispose();
-      o.material?.dispose();
+  function lobby() {
+    const hall = hallwayModel(lobbyRoom, unit, maps, { active: true, cleared: true, doors: [] });
+    scene.add(hall);
+    models.set('lobby', { model: hall });
+    names.forEach((name, i) => {
+      const u = ((i % 5) - 2) * 4.6,
+        v = (i < 5 ? -10.35 : -0.65) + Math.abs(u) * 0.58;
+      const pos = vec((u + v) / 2, (v - u) / 2);
+      actor('isometric/riso/cast/' + cast[name][1], pos, 2.85);
+      mark(pos, 'person', name, 'talk', name);
     });
-    scene.clear();
-    overlay.replaceChildren();
-    actors = [];
-    markers = [];
-    const exits = lobby ? [] : doors(r);
-    const size = lobby ? 2 : 1;
-    const room = {
-      id: 'challenge',
-      rect: [0, 0, size, size],
-      exits: Object.fromEntries(exits.map((d) => [d.dir, { offset: 0.5, to: d.boss ? 'bell' : d.to }])),
-    };
-    const crate = !lobby && r.rooms[r.current].crate;
-    const model = hallwayModel(room, 8, maps, {
-      active: true,
-      cleared: true,
-      doors: exits,
-      open: exits.filter((d) => d.seen).map((d) => d.dir),
-      lost: !!crate,
-    });
+    const vendor = vec(2.65, 6.9);
+    actor(mannequin, vendor, 2.6);
+    mark(vendor, 'person vendor', 'Utility vendor', 'vendor', '', icon('pack') + 'Vendor');
+    mark(vec(6.9, 2.65, 0.45), 'departure', 'Depart', 'depart', '', icon('door') + 'Depart');
+  }
+  // Only adjacent cutaways, active trim and changes to a room's contents
+  // invalidate a shell. Panels, rolls and combat never clear the scene.
+  function reveal(r, id, focusId) {
+    const plan = roomPlan(r, id),
+      [x, y, w, h] = plan.rect;
+    const focus = roomPlan(r, focusId).rect;
+    const [fx, fy, fw, fh] = focus;
+    const cut = (x === fx + fw && y < fy + fh && y + h > fy) || (y === fy + fh && x < fx + fw && x + w > fx);
+    const exits = doors(r, id),
+      open = exits.filter((d) => d.seen).map((d) => d.dir);
+    const active = id === focusId,
+      lost = !!r.rooms[id].crate;
+    const key = [active, lost, cut ? focusId : '', ...open].join('/');
+    const old = models.get(id);
+    if (old?.key === key) return old.model;
+    if (old) dispose(old.model);
+    const model = hallwayModel(plan, unit, maps, { active, cleared: true, doors: exits, open, lost, focus });
+    model.position.copy(point(plan));
     scene.add(model);
-    if (lobby) {
-      // Diagonal rows leave the center aisle and both front corners clear.
-      names.forEach((name, i) => {
-        const u = ((i % 5) - 2) * 4.6,
-          v = (i < 5 ? -10.35 : -0.65) + Math.abs(u) * 0.58;
-        const pos = point((u + v) / 2, (v - u) / 2);
-        actor('isometric/riso/cast/' + cast[name][1], pos, 2.85);
-        mark(pos, 'person', name, 'talk', name);
-      });
-      const vendor = point(2.65, 6.9);
-      actor(mannequin, vendor, 2.6);
-      mark(vendor, 'person vendor', 'Utility vendor', 'vendor', '', icon('pack') + 'Vendor');
-      mark(point(6.9, 2.65, 0.45), 'departure', 'Depart', 'depart', '', icon('door') + 'Depart');
-    } else if (!r.pending && r.status === 'playing') {
-      for (const d of exits) {
-        const [x, z] = directions[d.dir],
-          back = 'nw'.includes(d.dir);
-        const pos = point(x * (back ? 3.75 : 4.6), z * (back ? 3.75 : 4.6), back ? 1.2 : 0.1);
-        const badge = d.boss ? icon('crown') + ' ' + threshold(r) : d.seen ? icon('steps') : icon('question');
+    models.set(id, { model, key });
+    return model;
+  }
+  function pins(r) {
+    overlay.replaceChildren();
+    markers.length = 0;
+    if (r.pending || r.status !== 'playing') return;
+    for (const id of r.visited) {
+      const plan = room(id);
+      for (const d of doors(r, id)) {
+        if (d.seen) continue;
+        const pos = doorPoint(plan, d);
+        const { outward } = doorTarget(plan, d.dir, pos);
+        const [dx, dz] = directions[d.dir[0]];
+        const arrow = outward ?? pos.clone().add(vec(dx, dz));
         mark(
-          pos,
-          'exit ' + (d.boss ? 'boss' : d.seen ? 'seen' : ''),
-          d.dir.toUpperCase() + ' · ' + d.name,
+          outward ?? pos,
+          'exit' + (d.boss ? ' boss' : ''),
+          d.dir.toUpperCase() + ' · ' + d.name + ' from room ' + id,
           'enter',
-          d.dir,
-          badge,
+          id === r.current ? d.dir : id + '/' + d.dir,
+          d.boss ? icon('crown') : '',
+          { from: pos, to: arrow },
         );
       }
-      if (crate)
-        mark(
-          model.userData.lost.clone().add(point(0, 0, 0.85)),
-          'crate',
-          'Supply crate',
-          'crate',
-          '',
-          icon('supplies') + 'Crate',
-        );
+      if (r.rooms[id].crate) {
+        const model = models.get(id).model;
+        const pos = model.userData.lost.clone().add(model.position);
+        mark(pos, 'crate', 'Supply crate in room ' + id, 'crate', id === r.current ? '' : id, '');
+      }
     }
-    if (fighting) actor(r.pending.foe, point(-1.15, 1), r.pending.kind === 'boss' ? 3.9 : 2.85);
-    hero = actor(
-      mannequin,
-      lobby ? point(3.6, 3.6) : fighting ? point(1.1, -1) : point(0.4, 0.4),
-      lobby ? 2.65 : 2.15,
-    );
-    if (from && !lobby && !fighting && !r.pending) {
-      const [x, z] = directions[from];
-      hero.position.set(-x * 3.2, 0, -z * 3.2);
-      walk(point(0.4, 0.4));
+  }
+  function focus(to, ms) {
+    if (reduced() || !ms) {
+      target.copy(to);
+      tween = null;
+    } else tween = { from: target.clone(), to, start: performance.now(), ms };
+    invalidate();
+  }
+  function show(r) {
+    const old = state;
+    state = r;
+    const fresh = !old || old.act !== r.act;
+    if (fresh) {
+      walk = null;
+      for (const { model } of models.values()) dispose(model);
+      models.clear();
+      for (const body of actors.keys()) removeActor(body);
+      foe = null;
+      markers.length = 0;
+      overlay.replaceChildren();
+      if (!r.rooms) lobby();
+      if (!old || old.act == null || !r.rooms) zoom = r.rooms ? 0 : -0.23;
+      const center = point(room(r.current));
+      hero = actor(
+        mannequin,
+        r.rooms ? center.clone().add(vec(0.4, 0.4)) : vec(3.6, 3.6),
+        r.rooms ? 2.15 : 2.65,
+      );
+      focus(center, 0);
+    }
+    if (r.rooms) {
+      if (fresh || r.current !== old.current || !!r.rooms[r.current].crate !== !!old.rooms[r.current].crate)
+        for (const id of r.visited) reveal(r, id, r.current);
+      if (
+        fresh ||
+        old.current !== r.current ||
+        old.pending?.type !== r.pending?.type ||
+        r.status !== old.status
+      )
+        pins(r);
+    }
+    const fight = r.pending?.type === 'fight';
+    if (fresh || fight !== !!foe) {
+      hero.material.map.repeat.x = fight ? -1 : 1;
+      hero.material.map.offset.x = fight ? 1 : 0;
+      if (foe) {
+        removeActor(foe);
+        foe = null;
+      }
+      if (fight) {
+        const center = point(room(r.current));
+        hero.position.copy(center).add(vec(1.1, -1));
+        foe = actor(r.pending.foe, center.clone().add(vec(-1.15, 1)), r.pending.kind === 'boss' ? 3.9 : 2.85);
+        focus(center, old ? 400 : 0);
+      }
+      const now = performance.now();
+      lens.set(fight ? 1 : zoom, now, !!old && !reduced());
+      combat.set(fight ? 1 : 0, now, !!old && !reduced());
     }
     invalidate();
   }
-  function walk(to) {
-    walking = {
-      start: performance.now(),
-      beat: 0,
-      from: hero.position.clone(),
-      to,
-      duration: Math.min(660, Math.max(180, hero.position.distanceTo(to) * 105)),
-    };
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      hero.position.copy(to);
-      walking = null;
+  function walkTo(points, events = []) {
+    steps.unlock();
+    const path = [hero.position.clone(), ...points];
+    let total = 0;
+    const lengths = points.map((p, i) => {
+      total += p.distanceTo(path[i]);
+      return total;
+    });
+    focus(points.at(-1), Math.min(1150, 300 + total * 35));
+    if (reduced()) {
+      for (const event of events) event.update(1);
+      hero.position.copy(points.at(-1));
+      return Promise.resolve();
     }
-    invalidate();
+    return new Promise((resolve) => {
+      walk = {
+        path,
+        lengths,
+        total,
+        events,
+        start: performance.now(),
+        duration: Math.min(3600, Math.max(170, total * 71)),
+        beat: -1,
+        resolve,
+      };
+      invalidate();
+    });
+  }
+  async function travel(action, next, at) {
+    busy = true;
+    overlay.inert = true;
+    const { path, exit } =
+      action.type === 'accept'
+        ? { path: [], exit: doors(state).find((d) => d.to === next.current) }
+        : destination(state, action);
+    const points = [],
+      events = [];
+    if (exit) path.push(exit);
+    for (const { from, dir, to } of path) {
+      const plan = room(from),
+        p = doorPoint(plan, { dir, offset: plan.exits[dir].offset });
+      const normal = vec(...directions[dir[0]]);
+      points.push(p.clone().addScaledVector(normal, -1.25));
+      if (exit?.to === to && next.current !== to) break; // unopened boss portal
+      if (state.visited.includes(to)) {
+        let crossed = false;
+        events.push({
+          index: points.length,
+          update: (t) => {
+            if (t < 0.5 || crossed) return;
+            crossed = true;
+            for (const id of state.visited) reveal(state, id, to);
+          },
+        });
+      } else {
+        const index = points.length;
+        let leaf;
+        const departure = 'nw'.includes(dir[0]);
+        let crossed = false;
+        events.push({
+          index,
+          update: (t) => {
+            if (t <= 0) return;
+            if (departure) leaf ??= models.get(from).model.getObjectByName(from + '/' + dir);
+            if (t >= 0.5 && !crossed) {
+              crossed = true;
+              const arrival = reveal(next, to, to);
+              if (!leaf) {
+                const back = doors(next, to).find((d) => d.to === from);
+                leaf = arrival.getObjectByName(to + '/' + back.dir);
+              }
+            }
+            if (leaf)
+              leaf.rotation.y =
+                leaf.userData.openAngle * ease(Math.min(1, Math.max(0, (t - (departure ? 0 : 0.5)) * 2)));
+          },
+        });
+      }
+      points.push(p, p.clone().addScaledVector(normal, 1.25));
+    }
+    const center = point(room(next.current));
+    if (action.type === 'crate') {
+      const model = models.get(next.current).model;
+      points.push(model.userData.lost.clone().add(model.position).setY(0).add(vec(0.5, 1.1)));
+    } else if (!exit || exit.to === next.current)
+      points.push(at ?? center.add(next.pending?.type === 'fight' ? vec(1.1, -1) : vec(0.4, 0.4)));
+    await walkTo(points, events);
+    overlay.inert = false;
+    busy = false;
+  }
+  function advance(now) {
+    const { path, lengths, total, duration, events, start, resolve } = walk;
+    const t = Math.min(1, Math.max(0, (now - start) / duration));
+    const distance = total * t;
+    let i = 0;
+    while (i < lengths.length - 1 && lengths[i] < distance) i++;
+    const prev = lengths[i - 1] ?? 0;
+    hero.position.lerpVectors(path[i], path[i + 1], (distance - prev) / (lengths[i] - prev || 1));
+    hero.position.y = 0.105 * Math.abs(Math.sin((now - start) / 56));
+    for (const { index, update } of events)
+      update(Math.min(1, Math.max(0, 0.5 + (distance - lengths[index]) / 3.4)));
+    const beat = Math.floor((now - start) / 176);
+    if (beat > walk.beat) {
+      steps.tap(beat);
+      walk.beat = beat;
+    }
+    if (t === 1) {
+      hero.position.copy(path.at(-1));
+      walk = null;
+      resolve();
+    } else invalidate();
   }
   function paint(now) {
     frame = null;
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
-    if (!w || !h) return;
-    const aspect = w / h;
-    camera.aspect = aspect;
-    const pitch = ((fighting ? 23 : lobby ? (aspect < 0.8 ? 50 : 40) : 41) * Math.PI) / 180;
-    const distance = Math.max(lobby ? 41 : fighting ? 15 : 26, (lobby ? 39 : fighting ? 11 : 22) / aspect) / zoom;
-    const axis = distance * Math.cos(pitch) * Math.SQRT1_2;
-    const target = point(0, 0, fighting ? 0.5 : 1.05);
-    camera.position.set(axis, target.y + distance * Math.sin(pitch), axis);
-    camera.lookAt(target);
-    camera.setViewOffset(w, h, -panX * w, -panY * h + (fighting ? h * 0.13 : 0), w, h);
+    if (!w || !h || !state) return;
+    if (walk) advance(now);
+    if (tween) {
+      const t = Math.max(0, Math.min(1, (now - tween.start) / tween.ms));
+      target.lerpVectors(tween.from, tween.to, ease(t));
+      if (t === 1) tween = null;
+      else invalidate();
+    }
+    if (lens.tick(now)) invalidate();
+    if (combat.tick(now)) invalidate();
+    camera.aspect = w / h;
+    const { dist, pitch, height } = framing(lens.value, camera.aspect, 1);
+    const look = target.clone().setY(height);
+    camera.position.copy(look).addScaledVector(toward, dist * Math.cos(pitch * radial));
+    camera.position.y += dist * Math.sin(pitch * radial);
+    camera.lookAt(look);
+    camera.setViewOffset(w, h, 0, h * combat.value * (h < 540 ? 0.21 : 0.13), w, h);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    if (walking) {
-      const elapsed = now - walking.start,
-        t = Math.min(1, elapsed / walking.duration);
-      hero.position.lerpVectors(walking.from, walking.to, t);
-      hero.position.y = 0.105 * Math.abs(Math.sin(elapsed / 56));
-      if (elapsed > walking.beat * 176) {
-        steps.tap(walking.beat++);
-      }
-      if (t < 1) invalidate();
-      else {
-        walking = null;
-        hero.position.y = 0;
-      }
-    }
-    for (const { body, disc, h } of actors) {
+    for (const [body, { disc, h }] of actors) {
       const image = body.material.map.image;
       body.scale.set(h * (image ? image.width / image.height : 0.75), h, 1);
-      if (body === hero) {
-        body.material.map.repeat.x = fighting ? -1 : 1;
-        body.material.map.offset.x = fighting ? 1 : 0;
-      }
-      body.renderOrder = 60 - body.position.distanceTo(camera) * 0.1;
+      body.renderOrder = 60 - body.position.distanceTo(camera.position) * 0.1;
       disc.position.set(body.position.x, 0.06, body.position.z);
     }
-    for (const { node, pos } of markers) {
+    for (const { node, pos, outward } of markers) {
       const ndc = pos.clone().project(camera);
       node.style.left = ((ndc.x + 1) * w) / 2 + 'px';
       node.style.top = ((1 - ndc.y) * h) / 2 + 'px';
+      node.hidden = ndc.z > 1 || ndc.z < 0;
+      if (outward) {
+        const a = outward.from.clone().project(camera),
+          b = outward.to.clone().project(camera);
+        node.style.setProperty('--angle', Math.atan2((a.y - b.y) * h, (b.x - a.x) * w) + 'rad');
+      }
     }
+    overlay.style.setProperty('--scale', Math.min(1, Math.max(0.55, (h / dist) * 0.078)));
     renderer.render(scene, camera);
   }
   function resize() {
@@ -198,49 +367,76 @@ export async function createScene(canvas, overlay) {
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
     invalidate();
   }
-  function reset() {
-    zoom = 1;
-    panX = panY = 0;
+  new ResizeObserver(resize).observe(canvas);
+  function magnify(delta) {
+    if (foe) return;
+    zoom = Math.min(1, Math.max(-1, zoom + delta));
+    lens.set(zoom, performance.now(), !reduced());
     invalidate();
   }
-  function magnify(factor) {
-    zoom = Math.max(0.75, Math.min(2.3, zoom * factor));
-    invalidate();
+  function pick(e) {
+    const ray = new T.Raycaster();
+    ray.setFromCamera({ x: (2 * e.x) / innerWidth - 1, y: 1 - (2 * e.y) / innerHeight }, camera);
+    const p = ray.ray.intersectPlane(new T.Plane(vec(0, 0, 1), 0), vec());
+    if (!p) return;
+    for (const id of state.visited ?? [undefined]) {
+      const [x, y, w, h] = room(id).rect;
+      if (p.x < x * unit || p.x > (x + w) * unit || p.z < y * unit || p.z > (y + h) * unit) continue;
+      if (id !== state.current) handle('travel', id, p);
+      else walkTo([p]);
+      return;
+    }
   }
-  canvas.onwheel = (e) => {
-    e.preventDefault();
-    magnify(e.deltaY > 0 ? 0.92 : 1.08);
+  canvas.parentElement.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      magnify(-e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1) * 0.0012);
+    },
+    { passive: false },
+  );
+  const contacts = new Map();
+  let drag, span;
+  const distance = () => {
+    const [a, b] = contacts.values();
+    return Math.hypot(a.x - b.x, a.y - b.y);
   };
   canvas.onpointerdown = (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || busy) return;
     canvas.setPointerCapture(e.pointerId);
-    drag = { x: e.clientX, y: e.clientY, px: panX, py: panY };
+    contacts.set(e.pointerId, e);
+    drag = { x: e.x, y: e.y, at: target.clone(), moved: contacts.size > 1 };
+    if (contacts.size === 2) span = distance();
   };
   canvas.onpointermove = (e) => {
-    if (!drag) return;
-    const dx = e.clientX - drag.x,
-      dy = e.clientY - drag.y;
-    if (Math.hypot(dx, dy) > 5) drag.moved = true;
-    if (!drag.moved) return;
-    panX = clamp(drag.px + dx / canvas.clientWidth, 0.65);
-    panY = clamp(drag.py + dy / canvas.clientHeight, 0.65);
+    if (!drag || !contacts.has(e.pointerId)) return;
+    contacts.set(e.pointerId, e);
+    if (contacts.size === 2) {
+      const next = distance();
+      if (span && next) magnify(Math.log(next / span));
+      span = next;
+      return;
+    }
+    const dx = drag.x - e.x,
+      dy = drag.y - e.y;
+    if (Math.hypot(dx, dy) < 5) return;
+    drag.moved = true;
+    tween = null;
+    const { dist, pitch } = framing(lens.value, camera.aspect, 1);
+    const ratio = (2 * dist * Math.tan(17 * radial)) / innerHeight;
+    target
+      .copy(drag.at)
+      .addScaledVector(right, dx * ratio)
+      .addScaledVector(toward, (dy * ratio) / Math.sin(pitch * radial));
     invalidate();
   };
-  canvas.onpointercancel = () => (drag = null);
-  canvas.onpointerup = (e) => {
-    const click = drag && !drag.moved;
-    drag = null;
-    if (!click) return;
-    const box = canvas.getBoundingClientRect();
-    ray.setFromCamera(
-      { x: ((e.clientX - box.left) / box.width) * 2 - 1, y: 1 - ((e.clientY - box.top) / box.height) * 2 },
-      camera,
-    );
-    const to = ray.ray.intersectPlane(ground, point(0, 0));
-    if (!to || Math.max(Math.abs(to.x), Math.abs(to.z)) > (lobby ? 8 : 4)) return;
-    steps.unlock();
-    walk(to);
-  };
-  new ResizeObserver(resize).observe(canvas);
-  return { show, reset, magnify };
+  canvas.onpointerup =
+    canvas.onlostpointercapture =
+    canvas.onpointercancel =
+      (e) => {
+        if (!contacts.delete(e.pointerId)) return;
+        if (e.type === 'pointerup' && drag && !drag.moved && !busy) pick(e);
+        drag = null;
+      };
+  return { show, travel, busy: () => busy };
 }

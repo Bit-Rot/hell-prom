@@ -7,13 +7,15 @@ const base = process.env.EXPERIMENTS_URL ?? local;
 const errors = [];
 const storage = 'hell-prom.experiments.challenge.v1';
 try {
+  await motionChecks();
   for (const [width, height] of [
     [1280, 800],
     [390, 844],
+    [844, 390],
   ]) {
     const page = await browser.newPage({
       viewport: { width, height },
-      hasTouch: width < 600,
+      hasTouch: width < 900,
       reducedMotion: 'reduce',
     });
     page.setDefaultTimeout(10000);
@@ -22,6 +24,12 @@ try {
       if (r.status() >= 400 && r.url().startsWith(base)) errors.push(r.url());
     });
     page.on('dialog', (d) => d.accept());
+    const capture = async (name) => {
+      if (!process.env.EXPERIMENTS_EVIDENCE) return;
+      await page.mouse.move(2, 2);
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/' + width + '-' + name + '.png' });
+    };
     const saved = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), storage);
     const click = async (op, value = '') => {
       const b = page.locator('[data-op="' + op + '"][data-value="' + value + '"]:visible').last();
@@ -29,30 +37,66 @@ try {
     };
     const choose = async () => {
       await click('depart');
+      assert.equal(await page.locator('.roster .anchor').count(), 10);
+      assert.equal(await page.locator('.roster img').count(), 10);
+      await click('select', 'Hunter');
+      await click('select', 'Hunter');
+      assert.ok(await page.locator('[data-op=start]').isDisabled());
+      if (!(await saved()).utility.length) assert.equal(await page.locator('footer .piece').count(), 0);
+      const mesh = await page.locator('[data-die=character-Hunter]').getAttribute('data-mesh');
       for (const name of ['Holleigh', 'Hunter', 'Caleb']) await click('select', name);
+      if ((await saved()).utility.length) await capture('roster');
       await click('start');
+      assert.equal(await page.locator('footer [data-die=character-Hunter]').getAttribute('data-mesh'), mesh);
+      assert.equal(await page.locator('footer .character').count(), 3);
     };
     await page.goto(base + 'experiments.html');
     await activate(page, page.getByRole('button', { name: 'Play Challenge Dice', exact: true }));
     await page.waitForURL('**/isometric-challenge.html');
     await page.locator('#markers .vendor').waitFor();
-    await page.evaluate(() => localStorage.setItem('hell-prom.experiments.riso-1.expedition.v2', 'unrelated'));
+    await page.evaluate(() =>
+      localStorage.setItem('hell-prom.experiments.riso-1.expedition.v2', 'unrelated'),
+    );
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('#dice-layer')
+          .getContext('webgl2')
+          .getParameter(WebGL2RenderingContext.COLOR_CLEAR_VALUE)[3] === 0,
+    );
+    if (process.env.EXPERIMENTS_EVIDENCE) await page.waitForTimeout(800);
+    await capture('lobby');
     for (const name of names) {
       await click('talk', name);
       assert.ok((await page.locator('dialog p').innerText()).startsWith('[PLACEHOLDER]'));
       await click('close');
     }
     await click('vendor');
-    for (const value of ['Hammer', 'Heal', 'Fire']) await click('buy', value);
-    assert.equal(await page.locator('[data-op=buy]:disabled').count(), 15);
-    await click('remove', 0);
-    await click('buy', 'Fire');
+    assert.equal(await page.locator('[data-op=buy]').count(), 10);
+    assert.equal(await page.locator('.price').count(), 10);
+    await capture('vendor');
+    const original = await page.locator('[data-die=stock-Fire]').getAttribute('data-mesh');
+    for (const value of ['Fire', 'Heal', 'Fire']) await click('buy', value);
+    assert.equal(await page.locator('footer [data-die=utility-0]').getAttribute('data-mesh'), original);
+    assert.equal(await page.locator('[data-op=buy]:disabled').count(), 10);
+    assert.equal(await page.locator('[data-op=remove],[data-op=map],[data-op=kit]').count(), 0);
+    await click('close');
+    await click('talk', 'Hunter');
+    assert.equal(await page.locator('footer .piece').count(), 3);
+    await click('close');
     await choose();
-    await click('enter', 'w');
+    await click('enter', 'e');
+    await capture('combat');
+    assert.equal(await page.locator('footer .piece').count(), 10);
+    assert.equal(await page.locator('.stats span').count(), 2);
     await click('fight');
-    await click('enter', 'w');
+    await click('enter', 'n');
+    await click('fight');
+    await click('enter', 'e');
     await click('attempt');
     await click('roll');
+    await capture('check');
+    assert.equal(await page.locator('footer .piece').count(), 10);
     const rolled = await saved();
     assert.equal(rolled.pending.dice.length, 6);
     await page.reload();
@@ -64,26 +108,6 @@ try {
     await click('roll');
     await page.locator('dialog .card.match').click();
     await click('continue');
-    // Check all first-floor events on a fixed seed before testing the short run.
-    await click('enter', 's');
-    await click('continue');
-    await click('enter', 'n');
-    await click('enter', 'w');
-    await click('restore', 'hp');
-    await click('continue');
-    await click('enter', 'n');
-    await click('restore', 'sanity');
-    await click('continue');
-    await click('enter', 'w');
-    await click('fight');
-    await click('enter', 'w');
-    await click('card', 'Strike');
-    await click('roll');
-    await click('accept', 1);
-    await click('continue');
-    await click('enter', 'e');
-    await click('enter', 'n');
-    await click('leave');
     await click('enter', 'n');
     await click('attempt');
     await click('roll');
@@ -93,14 +117,31 @@ try {
     await click('continue');
     await click('crate');
     await click('leave');
-    await click('crate');
+    await click('enter', 'e');
+    await click('restore', 'sanity');
+    await click('continue');
+    // Zoom out and walk to a crate across a previously opened door.
+    await page.mouse.move(width / 2, height / 2);
+    await page.mouse.wheel(0, 1200);
+    await capture('floor');
+    await click('crate', 4);
+    assert.equal((await saved()).current, 4);
     await click('roll');
     await click('accept', 2);
     await click('continue');
     assert.equal(await page.locator('[data-op=crate]').count(), 0);
-    await click('map');
-    await click('travel', 0);
-    assert.equal((await saved()).current, 0);
+    await click('enter', 'w');
+    await click('card', 'Strike');
+    await click('roll');
+    await click('accept', 1);
+    await click('continue');
+    await click('enter', '5/e');
+    await click('fight');
+    await click('enter', 'e');
+    await click('continue');
+    await click('enter', '6/n');
+    await click('leave');
+    await capture('portal');
     await click('menu');
     await click('quit');
     assert.equal((await saved()).status, 'abandoned');
@@ -113,9 +154,19 @@ try {
     assert.match(await page.locator('.error').innerText(), /Too many/);
     for (const k of ['combat', 'shop', 'treasure', 'mystery', 'rest']) await fill(k, 0);
     await fill('threshold', 4);
+    await fill('sanity', 12);
     await fill('seed', 'short');
     await page.locator('[type=submit]').click();
     await choose();
+    assert.equal(await page.locator('footer .sanity').count(), 12);
+    assert.ok(
+      await page.locator('footer .piece').evaluateAll((els) =>
+        els.every((el) => {
+          const box = el.getBoundingClientRect();
+          return box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
+        }),
+      ),
+    );
     for (const route of ['eennn', 'nnwwn', 'nwwnn']) {
       for (const dir of route) await click('enter', dir);
       assert.equal((await saved()).pending.kind, 'boss');
@@ -138,4 +189,112 @@ try {
 } finally {
   await browser.close();
   server.close();
+}
+
+// Exercise a moving lens, a purchase interrupted by closing the vendor,
+// and a ground pick two rooms away with the normal animation clock.
+async function motionChecks() {
+  const page = await browser.newPage({
+    viewport: { width: 960, height: 640 },
+    reducedMotion: 'no-preference',
+    hasTouch: true,
+  });
+  page.setDefaultTimeout(12000);
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  const click = (op, value = '') =>
+    page.locator('[data-op="' + op + '"][data-value="' + value + '"]').click();
+  await page.goto(base + 'isometric-challenge.html');
+  const vendor = page.locator('.vendor');
+  await vendor.waitFor();
+  const x = () => vendor.evaluate((el) => parseFloat(el.style.left));
+  await page.waitForFunction(() => document.querySelector('.vendor')?.style.left);
+  const start = await x();
+  await page.mouse.move(620, 390);
+  await page.evaluate(() => {
+    window.samples = [];
+    new MutationObserver(() => window.samples.push(document.querySelector('.vendor').style.left)).observe(
+      document.querySelector('.vendor'),
+      { attributes: true },
+    );
+  });
+  await page.mouse.wheel(0, 1600);
+  await page.waitForTimeout(1200);
+  const far = await x();
+  assert.ok(far > start);
+  assert.ok(await page.evaluate(() => new Set(window.samples).size > 2));
+  await page.mouse.wheel(0, 800);
+  await page.waitForTimeout(250);
+  assert.ok(Math.abs(far - (await x())) < 0.1);
+  await click('vendor');
+  const hammer = page.locator('[data-die=stock-Hammer]');
+  const mesh = await hammer.getAttribute('data-mesh');
+  await page.locator('[data-value=Hammer]').focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  const held = page.locator('footer [data-die=utility-0]');
+  assert.equal(await held.getAttribute('data-mesh'), mesh);
+  assert.equal(await x(), far);
+  await page.setViewportSize({ width: 900, height: 600 });
+  await held.hover();
+  assert.equal(await held.getAttribute('data-mesh'), mesh);
+  await page.setViewportSize({ width: 960, height: 640 });
+  await page.mouse.move(800, 450);
+  await page.mouse.down();
+  await page.mouse.move(830, 465, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  assert.ok((await x()) > far + 20);
+  const { lobby, step } = await import('../challenge/run.mjs');
+  const fixture = step(
+    lobby({
+      party: ['Holleigh', 'Hunter', 'Ryan'],
+      seed: 'short',
+      rooms: 4,
+      threshold: 6,
+      combat: 0,
+      shop: 0,
+      mystery: 0,
+      treasure: 0,
+      rest: 0,
+      sanity: 1,
+    }),
+    { type: 'start' },
+  );
+  fixture.visited = [0, 1, 2, 3, 4];
+  fixture.metrics.rooms = 4;
+  await page.evaluate(([k, r]) => localStorage.setItem(k, JSON.stringify(r)), [storage, fixture]);
+  await page.reload();
+  await page.locator('.boss').waitFor();
+  await page.mouse.move(512, 330);
+  await page.mouse.wheel(0, 1400);
+  await page.waitForTimeout(1150);
+  // Project the center of room 2 from the entrance with the same far lens.
+  const [px, py] = await page.evaluate(async () => {
+    const T = await import('./isometric/three.mjs');
+    const { framing } = await import('./isometric/camera.mjs');
+    const { pitch, dist, height } = framing(-1, innerWidth / innerHeight, 1);
+    const angle = (pitch * Math.PI) / 180,
+      axis = dist * Math.cos(angle) * Math.SQRT1_2;
+    const camera = new T.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 600);
+    camera.position.set(4 + axis, height + dist * Math.sin(angle), 4 + axis);
+    camera.lookAt(4, height, 4);
+    camera.updateMatrixWorld();
+    const p = new T.Vector3(20, 0, 4).project(camera);
+    return [((1 + p.x) * innerWidth) / 2, ((1 - p.y) * innerHeight) / 2];
+  });
+  await page.mouse.click(px, py);
+  const saved = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), storage);
+  assert.equal((await saved()).current, 0);
+  await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).current === 2, storage);
+  assert.deepEqual((await saved()).visited, fixture.visited);
+  await click('enter', '4/n');
+  await click('roll');
+  await click('accept', 1);
+  assert.equal((await saved()).status, 'sanity');
+  assert.equal(await page.locator('footer .piece').count(), 0);
+  await page.close();
+  console.log('Animated purchase, zoom, pan, floor picking, remote gate and Sanity loss passed');
 }

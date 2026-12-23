@@ -29,7 +29,7 @@ Run `node --test test/isometric*.test.mjs` for fixed comparisons with the origin
 mkdir -p out/playtest/iso-renderer
 npm install --prefix out/playtest/iso-renderer --no-audit --no-fund three@0.180.0
 cat > out/playtest/iso-renderer/entry.mjs <<'EOF'
-export {WebGLRenderer,Scene,PerspectiveCamera,BoxGeometry,Mesh,MeshLambertMaterial,MeshBasicMaterial,BufferGeometry,Float32BufferAttribute,Vector3,Color,Group,HemisphereLight,DirectionalLight,Sprite,SpriteMaterial,SRGBColorSpace,TextureLoader,CanvasTexture,CircleGeometry,Raycaster,Plane} from 'three';
+export {WebGLRenderer,Scene,PerspectiveCamera,BoxGeometry,Mesh,MeshLambertMaterial,MeshBasicMaterial,BufferGeometry,Float32BufferAttribute,Vector3,Color,Group,HemisphereLight,DirectionalLight,Sprite,SpriteMaterial,SRGBColorSpace,TextureLoader,CanvasTexture,CircleGeometry,Raycaster,Plane,PlaneGeometry,OrthographicCamera,ShaderMaterial,Euler,Quaternion} from 'three';
 EOF
 node_modules/.bin/esbuild out/playtest/iso-renderer/entry.mjs --bundle --format=esm --minify --legal-comments=inline --outfile=isometric/three.mjs
 sed -i 's/[[:blank:]]*$//' isometric/three.mjs

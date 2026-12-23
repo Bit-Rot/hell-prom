@@ -14,20 +14,32 @@ export const cast = {
 };
 export const names = Object.keys(cast);
 export const tierOne = [0, 0, 1, 1, 2, 2];
+// The first two slots are opposite faces. Rolling samples the definition,
+// never the renderer's orientation or the result of a previous throw.
+export function die(family, label, id) {
+  const faces =
+    family === 'sanity'
+      ? [...tierOne]
+      : family === 'character'
+        ? [cast[label][0], cast[label][0], null, null, null, null]
+        : [label, null, null, null, null, null];
+  return { id, family, label, faces };
+}
+export const character = (name) => die('character', name, 'character-' + name);
+export const sanityDie = (i) => die('sanity', 'Sanity ' + (i + 1), 'sanity-' + i);
+export function owned(r) {
+  if (r.status === 'lobby') return r.utility;
+  return r.status === 'playing' ? [...r.utility, ...r.party.map(character), ...r.sanity] : [];
+}
+export function pool(run) {
+  return run.pending.target != null
+    ? run.sanity
+    : [...run.party.map(character), ...run.utility.map((d, index) => ({ ...d, index }))];
+}
 export function roll(run) {
   const p = run.pending;
   const rand = random(run.settings.seed + '/roll/' + run.rolls++);
-  const pool =
-    p.target != null
-      ? Array.from({ length: run.sanity }, (_, i) => ({ label: 'Sanity ' + (i + 1), faces: tierOne }))
-      : [
-          ...run.party.map((name) => ({
-            label: name,
-            faces: [cast[name][0], cast[name][0], null, null, null, null],
-          })),
-          ...run.utility.map((label, index) => ({ label, index, faces: [label, null, null, null, null, null] })),
-        ];
-  p.dice = pool.map(({ faces, ...die }, i) =>
+  p.dice = pool(run).map(({ faces, family, ...die }, i) =>
     p.frozen.includes(i) ? p.dice[i] : { ...die, value: faces[rand(6)] },
   );
 }

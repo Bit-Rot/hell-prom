@@ -1,5 +1,6 @@
 import { createScene } from './scene.mjs';
-import { lobby, step } from './run.mjs';
+import { diceLayer } from './dice-layer.mjs';
+import { lobby, step, resumeSave } from './run.mjs';
 import { configure, defaults, rules, emptyCount } from './floor.mjs';
 import * as ui from './ui.mjs';
 const { btn, head, esc } = ui;
@@ -9,6 +10,7 @@ const panel = find('dialog'),
   hud = find('#hud'),
   notice = find('output');
 let stage,
+  layer,
   state,
   page = '',
   timer;
@@ -17,9 +19,9 @@ function notify(message) {
   notice.textContent = message;
   timer = setTimeout(() => (notice.textContent = ''), 4000);
 }
-function save() {
+function save(data = state) {
   try {
-    localStorage.setItem(key, JSON.stringify(state));
+    localStorage.setItem(key, JSON.stringify(data));
   } catch {
     notify('Storage unavailable. This session is temporary.');
   }
@@ -28,11 +30,10 @@ function resume() {
   try {
     const r = JSON.parse(localStorage.getItem(key));
     if (!r) return lobby();
-    if (r.version !== 1 || !['lobby', 'playing', 'hp', 'sanity', 'abandoned', 'won'].includes(r.status))
-      throw Error();
-    configure(r.settings);
-    if (r.status !== 'lobby' && !r.rooms?.[r.current]) throw Error();
-    return r;
+    const migrate = r.version === 1;
+    const restored = resumeSave(r);
+    if (migrate) save(restored);
+    return restored;
   } catch {
     notify('Could not read the saved experiment. Opening a fresh lobby.');
     return lobby();
@@ -51,39 +52,50 @@ function menu() {
   );
 }
 function dialog(content, mode = '') {
+  find('main').inert = !!content;
+  find('#shade').hidden = !content;
+  find('#shade').classList.toggle('clear', mode === 'fight');
   if (!content) {
     if (panel.open) panel.close();
+    panel.replaceChildren();
     return;
   }
   const scroll = panel.scrollTop;
   panel.className = mode;
+  const focus = panel.contains(document.activeElement) ? document.activeElement.dataset : null;
   panel.innerHTML =
-    '<div class="corner">' +
     (mode === 'required' || mode === 'fight'
-      ? ui.menuButton()
-      : btn('×', 'close', '', 'square', false, 'aria-label="Close"')) +
-    '</div>' +
+      ? ''
+      : '<div class="corner">' + btn('×', 'close', '', 'square', false, 'aria-label="Close"') + '</div>') +
     content;
-  if (!panel.open) panel.showModal();
+  panel.querySelector('h2').id = 'panel-title';
+  if (!panel.open) panel.show();
+  if (focus)
+    Array.from(panel.querySelectorAll('button'))
+      .find((el) => el.dataset.op === focus.op && el.dataset.value === focus.value)
+      ?.focus({ preventScroll: true });
   panel.scrollTop = page === 'vendor' || page === 'depart' ? scroll : 0;
-  panel.querySelector('.here')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
-function render(from) {
-  stage.show(state, from);
+function layout() {
+  document.documentElement.style.setProperty('--bottom', (find('footer')?.offsetHeight || 0) + 20 + 'px');
+}
+function render(purchase) {
+  stage.show(state);
   hud.innerHTML = ui.hud(state);
+  layout();
+  showPanel();
+  layer.sync(ui.definitions(state), purchase);
+}
+function showPanel() {
   switch (page) {
     case 'depart':
-      return dialog(ui.depart(state), 'wide');
+      return dialog(ui.depart(state), 'wide selection');
     case 'vendor':
-      return dialog(ui.vendor(state), 'wide');
+      return dialog(ui.vendor(state), 'wide market');
     case 'settings':
       return dialog(ui.settingsView(state.settings), 'wide');
     case 'menu':
       return dialog(menu());
-    case 'kit':
-      return dialog(ui.kit(state));
-    case 'map':
-      return dialog(ui.mapView(state), 'wide');
   }
   if (state.pending)
     return dialog(ui.encounterPanel(state), state.pending.type === 'fight' ? 'fight' : 'required');
@@ -97,8 +109,9 @@ function reset(settings) {
   save();
   render();
 }
-function handle(op, value) {
-  if (['menu', 'depart', 'vendor', 'kit', 'map', 'settings', 'close'].includes(op)) {
+async function handle(op, value = '', point) {
+  if (stage.busy()) return;
+  if (['menu', 'depart', 'vendor', 'settings', 'close'].includes(op)) {
     page = op === 'close' ? '' : op;
     render();
     return;
@@ -106,12 +119,6 @@ function handle(op, value) {
   switch (op) {
     case 'talk':
       return dialog(ui.talk(value), 'talk');
-    case 'in':
-      return stage.magnify(1.15);
-    case 'out':
-      return stage.magnify(1 / 1.15);
-    case 'center':
-      return stage.reset();
     case 'defaults':
       return dialog(ui.settingsView(defaults), 'wide');
     case 'reset':
@@ -124,16 +131,26 @@ function handle(op, value) {
       break;
   }
   const action = { type: op };
-  if (value !== '') action.value = ['remove', 'travel', 'accept', 'freeze'].includes(op) ? Number(value) : value;
+  if (value !== '')
+    action.value = ['crate', 'travel', 'accept', 'freeze'].includes(op) ? Number(value) : value;
   const old = state;
-  state = step(state, action);
-  if (!['buy', 'remove', 'select'].includes(op)) page = '';
+  const next = step(state, action);
+  if (['enter', 'travel', 'crate'].includes(op) || (op === 'accept' && next.current !== state.current)) {
+    if (op === 'accept') dialog('');
+    await stage.travel(action, next, point);
+  }
+  state = next;
+  if (!['buy', 'select'].includes(op)) page = '';
   save();
-  render(op === 'enter' ? value : null);
+  render(op === 'buy' ? state.utility.at(-1) : null);
   if ((op === 'roll' || op === 'reroll') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     for (const die of panel.querySelectorAll('.die:not(.chosen)'))
       die.animate(
-        [{ transform: 'translateY(-10px) rotate(-12deg)' }, { transform: 'rotate(6deg)' }, { transform: 'none' }],
+        [
+          { transform: 'translateY(-10px) rotate(-12deg)' },
+          { transform: 'rotate(6deg)' },
+          { transform: 'none' },
+        ],
         { duration: 260 },
       );
   }
@@ -143,11 +160,6 @@ function handle(op, value) {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-op]');
   if (b && !b.disabled && stage) handle(b.dataset.op, b.dataset.value ?? '');
-});
-panel.addEventListener('cancel', (e) => {
-  e.preventDefault();
-  page = '';
-  render();
 });
 panel.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -163,14 +175,16 @@ panel.addEventListener('input', (e) => {
   s.acts.forEach((_, i) => (find('#count' + i).textContent = emptyCount(rules(s, i)) + ' empty'));
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !panel.open && stage) {
+  if (e.key === 'Escape' && stage && !stage.busy()) {
     e.preventDefault();
-    page = 'menu';
+    page = panel.open ? '' : 'menu';
     render();
   }
 });
 try {
-  stage = await createScene(find('canvas'), find('#markers'));
+  layer = diceLayer(find('#dice-layer'), panel);
+  window.addEventListener('resize', layout);
+  stage = await createScene(find('main canvas'), find('#markers'), handle);
   notice.textContent = '';
   state = resume();
   if (new URLSearchParams(location.search).has('setup')) {

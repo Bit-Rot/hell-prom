@@ -1,5 +1,5 @@
-import { configure, floor, arcane, mundane, rules } from './floor.mjs';
-import { names, outcomes, roll } from './dice.mjs';
+import { configure, floor, arcane, mundane, rules, route } from './floor.mjs';
+import { names, outcomes, roll, pool, die, sanityDie, owned } from './dice.mjs';
 
 export const utility = [...mundane, ...arcane];
 export const cards = ['Strike', 'Defend', 'Gambit'];
@@ -25,13 +25,38 @@ export function lobby(input = {}) {
   if (!Array.isArray(loadout) || loadout.length > 3 || loadout.some((x) => !utility.includes(x)))
     throw Error('Choose up to three utility dice.');
   return {
-    version: 1,
+    version: 2,
     status: 'lobby',
     settings: configure(settings),
     party: [...party],
-    utility: [...loadout],
+    utility: loadout.map((label, i) => die('utility', label, 'utility-' + i)),
     pending: null,
   };
+}
+export function resumeSave(r) {
+  if (
+    ![1, 2].includes(r.version) ||
+    !['lobby', 'playing', 'hp', 'sanity', 'abandoned', 'won'].includes(r.status)
+  )
+    throw Error('Unknown save format.');
+  configure(r.settings);
+  if (r.status !== 'lobby' && !r.rooms?.[r.current]) throw Error('Missing floor.');
+  if (r.version === 1) {
+    r.utility = r.utility.map((label, i) => die('utility', label, 'utility-' + i));
+    if (r.rooms) {
+      r.sanity = Array.from({ length: r.sanity }, (_, i) => sanityDie(i));
+      for (const room of r.rooms) {
+        room.w = room.h = 1;
+        room.offsets = Object.fromEntries(Object.keys(room.exits).map((d) => [d, 0.5]));
+      }
+      if (r.pending?.dice) {
+        const dice = pool(r);
+        r.pending.dice.forEach((roll, i) => (roll.id = dice[i].id));
+      }
+    }
+    r.version = 2;
+  }
+  return r;
 }
 function beginAct(r, act) {
   Object.assign(r, { act, rooms: floor(r.settings, act), current: 0, visited: [0], pending: null });
@@ -40,11 +65,19 @@ export function threshold(r) {
   const s = rules(r.settings, r.act);
   return Math.max(0, s.threshold - (r.visited.length - 1) * s.reduction);
 }
-export function doors(r) {
-  return Object.entries(r.rooms[r.current].exits).map(([dir, to]) => {
+export function doors(r, from = r.current) {
+  return Object.entries(r.rooms[from].exits).map(([dir, to]) => {
     const boss = r.rooms[to].kind === 'boss',
       seen = r.visited.includes(to);
-    return { dir, to, boss, seen, name: boss ? 'Boss door' : seen ? labels[r.rooms[to].kind] : 'Unknown room' };
+    return {
+      from,
+      dir,
+      offset: r.rooms[from].offsets[dir],
+      to,
+      boss,
+      seen,
+      name: boss ? 'Boss door' : seen ? labels[r.rooms[to].kind] : 'Unknown room',
+    };
   });
 }
 export function encounter(r, kind) {
@@ -81,18 +114,24 @@ function check(r, source, details = {}) {
 function accept(r, index) {
   const p = r.pending;
   const { used, name } = outcomes(p)[index];
-  const spent = used.map((i) => p.dice[i].index).filter((i) => i != null);
-  r.utility = r.utility.filter((_, i) => !spent.includes(i));
+  const spent = used
+    .map((i) => p.dice[i])
+    .filter((d) => d.index != null)
+    .map((d) => d.id);
+  r.utility = r.utility.filter((d) => !spent.includes(d.id));
   r.metrics.utilitySpent += spent.length;
   r.pending = null;
   if (p.target != null) {
     if (index === 1) {
       r.metrics.sanityLost++;
-      if (!--r.sanity) return end(r, 'sanity');
+      r.sanity.pop();
+      if (!r.sanity.length) return end(r, 'sanity');
       result(
         r,
         'Lost 1 Sanity die',
-        p.source === 'boss' ? 'The door stays closed. Try again or explore more rooms.' : 'The fire goes out.',
+        p.source === 'boss'
+          ? 'The door stays closed. Try again or explore more rooms.'
+          : 'The fire goes out.',
       );
     } else if (p.source === 'boss') arrive(r, p.to);
     else result(r, 'Kept your nerve', 'Your Sanity dice are safe.');
@@ -109,18 +148,21 @@ function accept(r, index) {
 }
 function restore(r, kind) {
   const before = r.hp,
-    count = r.sanity;
+    count = r.sanity.length;
   if (kind !== 'sanity') r.hp = Math.min(r.settings.hp, r.hp + healing(r));
-  if (kind !== 'hp') r.sanity = Math.min(r.settings.sanity, r.sanity + 1);
-  result(r, 'Rested', 'Recovered ' + (r.hp - before) + ' HP and ' + (r.sanity - count) + ' Sanity dice.');
+  if (kind !== 'hp' && count < r.settings.sanity) r.sanity.push(sanityDie(count));
+  result(
+    r,
+    'Rested',
+    'Recovered ' + (r.hp - before) + ' HP and ' + (r.sanity.length - count) + ' Sanity dice.',
+  );
 }
 
 export function actions(r) {
   const list = [];
   const add = (type, value) => list.push(value == null ? { type } : { type, value });
   if (r.status === 'lobby') {
-    if (r.utility.length < 3) utility.forEach((v) => add('buy', v));
-    r.utility.forEach((_, i) => add('remove', i));
+    if (r.utility.length < 3) mundane.forEach((v) => add('buy', v));
     for (const n of names) if (r.party.length < 3 || r.party.includes(n)) add('select', n);
     if (r.party.length === 3) add('start');
     return list;
@@ -129,9 +171,12 @@ export function actions(r) {
   add('abandon');
   const p = r.pending;
   if (!p) {
-    for (const d of doors(r)) add('enter', d.dir);
-    for (const id of r.visited) if (id !== r.current) add('travel', id);
-    if (r.rooms[r.current].crate) add('crate');
+    for (const id of r.visited) {
+      const here = id === r.current;
+      if (!here) add('travel', id);
+      for (const d of doors(r, id)) if (here || !d.seen) add('enter', here ? d.dir : id + '/' + d.dir);
+      if (r.rooms[id].crate) add('crate', here ? undefined : id);
+    }
   } else
     switch (p.type) {
       case 'check':
@@ -184,10 +229,7 @@ export function step(state, action) {
     p = r.pending;
   switch (type) {
     case 'buy':
-      r.utility.push(value);
-      break;
-    case 'remove':
-      r.utility.splice(value, 1);
+      r.utility.push(die('utility', value, 'utility-' + r.utility.length));
       break;
     case 'select':
       toggle(r.party, value);
@@ -197,14 +239,15 @@ export function step(state, action) {
         status: 'playing',
         hp: r.settings.hp,
         luck: r.settings.luck,
-        sanity: r.settings.sanity,
+        sanity: Array.from({ length: r.settings.sanity }, (_, i) => sanityDie(i)),
         rolls: 0,
         metrics: { rooms: 0, utilitySpent: 0, luckSpent: 0, sanityLost: 0, bossAttempts: 0 },
       });
       beginAct(r, 0);
       break;
     case 'enter': {
-      const d = doors(r).find((d) => d.dir === value);
+      const d = destination(r, action).exit;
+      r.current = d.from;
       if (d.boss && threshold(r) > 0) check(r, 'boss', { target: threshold(r), to: d.to });
       else {
         if (d.boss) r.metrics.bossAttempts++;
@@ -216,6 +259,7 @@ export function step(state, action) {
       arrive(r, value);
       break;
     case 'crate':
+      if (value != null) r.current = value;
       check(r, 'crate', r.rooms[r.current].crate);
       break;
     case 'attempt':
@@ -264,22 +308,38 @@ export function step(state, action) {
   }
   return r;
 }
+// The UI animates this route before committing the same legal CLI action.
+export function destination(r, { type, value }) {
+  if (type === 'enter') {
+    const [dir, source] = value.split('/').reverse();
+    const from = source == null ? r.current : Number(source);
+    const exit = doors(r, from).find((d) => d.dir === dir);
+    return { path: route(r, from), exit };
+  }
+  return { path: route(r, value ?? r.current) };
+}
 export function report(r) {
   const { rooms, rolls, ...visible } = r;
   const list = actions(r);
+  visible.hud = owned(r).map((d) => d.id);
   if (!rooms) return { ...visible, rooms: [], doors: [], actions: list };
   const known = r.visited.map((id) => {
-    const { kind, x, y, exits, crate } = rooms[id];
-    return { id, kind, x, y, exits: Object.keys(exits), crate: !!crate };
+    const { kind, x, y, w, h, offsets, exits, crate } = rooms[id];
+    return { id, kind, x, y, w, h, offsets, exits: Object.keys(exits), crate: !!crate };
   });
   const p = r.pending;
-  const exits = doors(r).map(({ dir, to, seen, boss, name }) => ({
-    id: dir,
-    seen,
-    boss,
-    name,
-    ...(seen ? { to } : {}),
-  }));
+  const exits = r.visited
+    .flatMap((from) => doors(r, from).filter((d) => from === r.current || !d.seen))
+    .map(({ from, dir, offset, to, seen, boss, name }) => ({
+      id: from === r.current ? dir : from + '/' + dir,
+      from,
+      dir,
+      offset,
+      seen,
+      boss,
+      name,
+      ...(seen ? { to } : {}),
+    }));
   return {
     ...visible,
     rooms: known,

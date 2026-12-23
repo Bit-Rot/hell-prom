@@ -95,9 +95,170 @@ export function distances(rooms, from = 0) {
     }
   return dist;
 }
+// Coordinates are in eight-unit bays. A door belongs to a particular bay, so
+// opposing walls can have different local offsets at the same world point.
+export function doorway(room, dir) {
+  const offset = room.offsets[dir];
+  const x = room.x + room.w * (dir[0] === 'e' ? 1 : dir[0] === 'w' ? 0 : offset);
+  const y = room.y + room.h * (dir[0] === 's' ? 1 : dir[0] === 'n' ? 0 : offset);
+  return [x, y];
+}
+export function validLayout(rooms) {
+  const cells = new Set();
+  for (const r of rooms) {
+    for (let x = r.x; x < r.x + r.w; x++)
+      for (let y = r.y; y < r.y + r.h; y++) {
+        const k = x + ',' + y;
+        if (cells.has(k)) return false;
+        cells.add(k);
+      }
+    for (const [dir, id] of Object.entries(r.exits)) {
+      const other = rooms[id],
+        back = Object.keys(other.exits).find((k) => other.exits[k] === r.id);
+      if (back?.[0] !== reverse[dir[0]] || !(r.offsets[dir] > 0 && r.offsets[dir] < 1)) return false;
+      const [x, y] = doorway(r, dir),
+        [u, v] = doorway(other, back);
+      if (x !== u || y !== v) return false;
+    }
+  }
+  const paths = distances(rooms),
+    boss = rooms.find((r) => r.kind === 'boss');
+  return (
+    Object.keys(paths).length === rooms.length && paths[boss.id] >= 5 && Object.keys(boss.exits).length === 1
+  );
+}
+
+// Breadth-first search through revealed rooms only. Each step identifies
+// the actual crossing, even on walls with two doors.
+export function route(r, to) {
+  const paths = new Map([[r.current, []]]);
+  for (const [from, path] of paths) {
+    if (from === to) return path;
+    for (const [dir, id] of Object.entries(r.rooms[from].exits))
+      if (r.visited.includes(id) && !paths.has(id)) paths.set(id, [...path, { from, dir, to: id }]);
+  }
+  throw Error('No explored route.');
+}
+
+function layout(s, act, attempt) {
+  const rand = random(s.seed + '/layout/' + act + (attempt ? '/' + attempt : ''));
+  const pick = (list) => list[rand(list.length)];
+  const rooms = [],
+    cells = new Map();
+  const key = (x, y) => x + ',' + y;
+  function add(x, y, w, h, kind = 'empty') {
+    const r = { id: rooms.length, x, y, w, h, kind, exits: {}, offsets: {} };
+    for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) cells.set(key(i, j), r);
+    rooms.push(r);
+    return r;
+  }
+  function connect(a, b, d, along) {
+    const dir = d in a.exits ? d + '2' : d;
+    a.exits[dir] = b.id;
+    a.offsets[dir] = 'ns'.includes(d) ? (along - a.x) / a.w : (along - a.y) / a.h;
+  }
+  function link(a, b, d, along) {
+    connect(a, b, d, along);
+    connect(b, a, reverse[d], along);
+  }
+  function edges(room, dir, visit) {
+    const [dx, dy] = directions[dir];
+    for (let i = 0; i < (dx ? room.h : room.w); i++) {
+      const x = room.x + (dx > 0 ? room.w : dx < 0 ? -1 : i);
+      const y = room.y + (dy > 0 ? room.h : dy < 0 ? -1 : i);
+      visit(x, y, (dx ? y : x) + 0.5);
+    }
+  }
+  const shapes = [
+    [1, 1],
+    [1, 1],
+    [1, 1],
+    [1, 2],
+    [2, 1],
+    [2, 2],
+  ];
+  function extend({ room, dir, x, y, along }, [w, h], spine = false, kind) {
+    const [dx, dy] = directions[dir];
+    const left = x - (dx < 0 ? w - 1 : dx > 0 || spine ? 0 : rand(w));
+    const top = y - (dy < 0 ? h - 1 : dy > 0 || spine ? 0 : rand(h));
+    for (let i = left; i < left + w; i++)
+      for (let j = top; j < top + h; j++) if (cells.has(key(i, j))) return null;
+    const next = add(left, top, w, h, kind);
+    link(room, next, dir, along);
+    return next;
+  }
+  // Reserve the north-facing portal before growing branches around the path.
+  let tip = add(0, 0, 1, 1, 'entrance');
+  const lateral = pick(['w', 'e']);
+  const length = 4 + rand(Math.min(s.rooms - 3, 1 + Math.floor(Math.min(24, s.rooms) / 3)));
+  const path = Array.from({ length }, () => pick(['n', lateral]));
+  for (const dir of [...path, 'n']) {
+    const end = tip.id === length;
+    const options = [];
+    edges(tip, dir, (x, y, along) => {
+      if (!cells.has(key(x, y))) options.push({ room: tip, dir, x, y, along });
+    });
+    if (!options.length) return null;
+    const edge = pick(options);
+    tip =
+      extend(edge, end ? [1, 2] : pick(shapes), true, end ? 'boss' : 'empty') ??
+      extend(edge, [1, 1], true, end ? 'boss' : 'empty');
+  }
+  const boss = tip;
+  while (rooms.length < s.rooms + 2) {
+    const options = [];
+    for (const room of rooms)
+      if (room !== boss)
+        for (const dir of Object.keys(directions))
+          edges(room, dir, (x, y, along) => {
+            if (!cells.has(key(x, y))) options.push({ room, dir, x, y, along });
+          });
+    // A bay touching several rooms occurs several times in the frontier.
+    const edge = pick(options);
+    extend(edge, pick(shapes)) ?? extend(edge, [1, 1]);
+  }
+  for (const a of rooms)
+    if (a !== boss)
+      for (const dir of ['e', 's'])
+        edges(a, dir, (x, y, along) => {
+          const b = cells.get(key(x, y));
+          if (b && b !== boss && !Object.values(a.exits).includes(b.id) && rand(3) === 0)
+            link(a, b, dir, along);
+        });
+  return rooms;
+}
+
 export function floor(settings, act) {
   const s = rules(settings, act);
-  const rand = random(s.seed + '/layout/' + act);
+  // Compare a small deterministic sample. Penalize long thin wings and
+  // especially the camera's depth axis, where space for the HUD is tight.
+  let rooms,
+    best = Infinity;
+  const samples = s.rooms < 10 ? 1 : 7;
+  for (let attempt = 0; attempt < samples || (!rooms && attempt < 100); attempt++) {
+    const candidate = layout(s, act, attempt);
+    if (!candidate || !validLayout(candidate)) continue;
+    const extent = (low, high) => Math.max(...candidate.map(high)) - Math.min(...candidate.map(low));
+    const width = extent(
+      (r) => r.x,
+      (r) => r.x + r.w,
+    );
+    const depth = extent(
+      (r) => r.y,
+      (r) => r.y + r.h,
+    );
+    const diagonal = extent(
+      (r) => r.x + r.y,
+      (r) => r.x + r.y + r.w + r.h,
+    );
+    const score = width + depth + diagonal;
+    if (score < best) {
+      rooms = candidate;
+      best = score;
+    }
+  }
+  if (!rooms) throw Error('Could not generate a connected floor.');
+  const rand = random(s.seed + '/encounters/' + act);
   const pick = (list) => list[rand(list.length)];
   function shuffle(list) {
     for (let i = list.length - 1; i > 0; i--) {
@@ -106,50 +267,7 @@ export function floor(settings, act) {
     }
     return list;
   }
-  const rooms = [],
-    cells = new Map();
-  const key = (x, y) => x + ',' + y;
-  function link(a, b, dir) {
-    a.exits[dir] = b.id;
-    b.exits[reverse[dir]] = a.id;
-  }
-  function add(x, y, parent, dir) {
-    const room = { id: rooms.length, x, y, exits: {}, kind: 'empty' };
-    cells.set(key(x, y), room);
-    rooms.push(room);
-    if (parent) link(parent, room, dir);
-    return room;
-  }
-  function extend(parent, dir) {
-    const [dx, dy] = directions[dir];
-    return add(parent.x + dx, parent.y + dy, parent, dir);
-  }
-  // A monotone path makes the Manhattan lower bound hold even after adding loops.
-  let tip = add(0, 0);
-  tip.kind = 'entrance';
-  const lateral = pick(['w', 'e']);
-  const length = 4 + rand(Math.min(s.rooms - 3, 1 + Math.floor(s.rooms / 3)));
-  for (let i = 0; i < length; i++) tip = extend(tip, pick(['n', lateral]));
-  const boss = extend(tip, 'n');
-  boss.kind = 'boss';
-  while (rooms.length < s.rooms + 2) {
-    const frontier = [];
-    for (const room of rooms)
-      if (room !== boss) {
-        for (const [d, [dx, dy]] of Object.entries(directions)) {
-          if (!cells.has(key(room.x + dx, room.y + dy))) frontier.push([room, d]);
-        }
-      }
-    extend(...pick(frontier));
-  }
-  for (const a of rooms)
-    for (const d of ['s', 'e']) {
-      const [dx, dy] = directions[d],
-        b = cells.get(key(a.x + dx, a.y + dy));
-      if (b && a !== boss && b !== boss && a.exits[d] == null && rand(3) === 0) link(a, b, d);
-    }
-  if (distances(rooms)[boss.id] < 5) throw Error('Boss path too short.');
-  const ordinary = rooms.filter((r) => r.id && r !== boss);
+  const ordinary = rooms.filter((r) => r.id && r.kind !== 'boss');
   const bag = shuffle(['combat', 'treasure', 'rest', 'shop', 'mystery'].flatMap((k) => repeat(s[k], k)));
   const camps = Math.floor((s.mystery * s.campfirePercent) / 100 + rand(100) / 100);
   const events = shuffle([...repeat(camps, 'campfire'), ...repeat(s.mystery - camps, 'forge')]);
