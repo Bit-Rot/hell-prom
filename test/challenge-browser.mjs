@@ -5,6 +5,27 @@ import { names } from '../challenge/dice.mjs';
 const { browser, server, base: local } = await openHarness();
 const base = process.env.EXPERIMENTS_URL ?? local;
 const errors = [];
+async function assertWitchfire(page) {
+  const panels = page.locator('#encounter .choices > *');
+  assert.ok(await panels.count());
+  assert.ok(
+    await panels.evaluateAll((els) =>
+      els.every((el, i) => {
+        const frame = getComputedStyle(el, '::before');
+        const top = el.getBoundingClientRect().top + parseFloat(frame.top);
+        const prev = els[i - 1];
+        const bottom = prev
+          ? prev.getBoundingClientRect().bottom - parseFloat(getComputedStyle(prev, '::before').bottom)
+          : 0;
+        return (
+          frame.borderImageSource.includes('/options/C1.webp') &&
+          frame.borderImageSlice === '180 145 108 fill' &&
+          top >= bottom
+        );
+      }),
+    ),
+  );
+}
 const storage = 'hell-prom.experiments.challenge.v1';
 try {
   await tuningChecks();
@@ -116,6 +137,7 @@ try {
     const fire = await page.locator('[data-die=utility-0]').getAttribute('data-mesh');
 
     await capture('check');
+    assert.equal(await page.locator('#encounter .witchfire').count(), 0);
     const dialog = page.locator('dialog');
     const world = page.locator('#encounter');
     assert.ok(await world.isVisible());
@@ -202,6 +224,7 @@ try {
       await page.mouse.click(x + w / 2 - 40, y + h / 2 - 12);
     } else await click('rest');
     await capture('rest');
+    await assertWitchfire(page);
     assert.equal(await world.locator('img,small,.deck-card').count(), 0);
     assert.equal(await world.locator('button').count(), 3);
     await click('leave');
@@ -218,6 +241,7 @@ try {
     const before = await saved();
     await click('hallucination', 4);
     await capture('hallucination');
+    await assertWitchfire(page);
     const check = await saved();
     assert.equal(check.current, 4);
     assert.equal(check.rolls, before.rolls + 1);
@@ -283,6 +307,7 @@ try {
     await capture('chest');
     await click('treasure');
     await capture('treasure');
+    await assertWitchfire(page);
     assert.equal(await world.locator('.deck-card,img,small').count(), 0);
     assert.equal(await world.locator('[data-op=card]').count(), 3);
     await click('leave');
@@ -560,6 +585,7 @@ async function motionChecks() {
   await page.locator('#encounter[data-rolling]').waitFor({ state: 'detached' });
   if (process.env.EXPERIMENTS_EVIDENCE)
     await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/silver.png' });
+  await assertWitchfire(page);
   await page.locator('[data-roll=character-Holleigh]').click();
   await page.locator('[data-socket="0/0"]').click();
   await click('accept', 0);
@@ -737,6 +763,7 @@ async function tuningChecks() {
     const blocked = page.locator('.outcome.impossible');
     assert.ok(await blocked.locator('.socket[data-need="Demonic"]:disabled').isVisible());
     assert.ok(await blocked.locator('.finish[data-value="1"]:disabled').isVisible());
+    await assertWitchfire(page);
     await snap(id === 0 ? 'dummy' : 'dummy-mobile');
     await page.locator('.finish[data-value="' + id + '"]').click();
     await dummy.waitFor();

@@ -24,11 +24,11 @@ Press **T** to open or dismiss **Tuning**. Expand **Environment Transition** and
 
 Select **Test dummy** in the Act I entrance to try the transition as often as you like. Only dice in your Challenge Dice pool with a matching face roll. A missing face or a blank roll leaves that option disabled. **Finish practice** is always available. Practice uses a separate roll sequence and leaves resources and run statistics alone. Turn off auto-slotting to practice placing dice yourself.
 
-Compare the nine [room feature button designs](../challenge-options.html) at different sizes. Select designs and use **Copy picks** to share their IDs. The preview leaves the in-game style unchanged.
+Compare the nine [room feature button designs](../challenge-options.html) at different sizes. Select designs and use **Copy picks** to share their IDs. Room features use **C1 Witchfire**. Its nine-slice frame preserves the corner flames when a button grows.
 
 ## Reading a check
 
-Combat, Mysteries, room features and the boss door frame your character on the left and the other subject on the right. As the room folds away, your character arcs toward the camera and the other subject arcs away. Paper choices bounce in between the two subjects, or above them on phones. Dice start moving as the choices appear. The room springs back when you finish. Reduced motion skips these transitions.
+Combat, Mysteries, room features and the boss door frame your character on the left and the other subject on the right. As the room folds away, your character arcs toward the camera and the other subject arcs away. Choices bounce in between the two subjects, or above them on phones. Dice start moving as the choices appear. The room springs back when you finish. Reduced motion skips these transitions.
 
 Dice that can help with a skill check roll automatically. The other dice bounce up once and snap below the screen until the interaction ends. If you have no relevant dice, the check says “The task feels impossible”. The boss door still lets you preview the check and walk away.
 
@@ -38,9 +38,9 @@ Each die from the lobby vendor has two matching symbols and four blanks (one cha
 
 Drag a die onto a matching symbol, or select the die and then the slot by tap, click or keyboard. Tap a slotted die to return it or drag it to another matching slot. Hallucinations, Silver Piles and the test dummy allow just one roll. At other checks, rerolling costs 1 Luck. Dice in slots keep their faces for free. If you raise the freeze allowance above zero in the menu, **Hold** also lets you keep loose dice.
 
-Muted purple outcomes are impossible with your current dice, roll or remaining Luck. The reason appears under the outcome both in the preview and after rolling. **Reroll** is disabled when rolling the loose dice cannot unlock another reward or pass a Sanity check. Check for matching faces you can move from another slot.
+Muted outcomes are impossible with your current dice, roll or remaining Luck. The reason appears under the outcome both in the preview and after rolling. **Reroll** is disabled when rolling the loose dice cannot unlock another reward or pass a Sanity check. Check for matching faces you can move from another slot.
 
-Choose a bubble with a mint edge to accept its outcome. Fill either slot in a pair marked **OR**. For other symbol checks, fill every slot in the bubble. You keep every Utility Die, including those in the chosen outcome. Symbol checks always offer a fallback. A lost Sanity die rises, shakes for half a second and bursts into dust. Reduced motion skips this effect. Reloading preserves the roll and placements. Once a Mystery check starts, you must resolve it to move on.
+Choose an enabled option to accept its outcome. Fill either slot in a pair marked **OR**. For other symbol checks, fill every slot in the option. You keep every Utility Die, including those in the chosen outcome. Symbol checks always offer a fallback. A lost Sanity die rises, shakes for half a second and bursts into dust. Reduced motion skips this effect. Reloading preserves the roll and placements. Once a Mystery check starts, you must resolve it to move on.
 
 - **Abandoned Campfire** offers a choice of rest with Fire and Heal, or both forms of rest if you add any arcane icon. The fallback is a Sanity check of 3.
 - **Infernal Forge** rolls any Hammer dice on arrival, before you decide to leave or try smithing. Your roll carries through card selection. Choosing to smith commits you to selecting one of ten sample cards. Slot a Hammer to upgrade the card or take the fallback to turn it into a curse. The sample deck shows the latest result for that card at later Forges in the run.

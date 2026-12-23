@@ -1272,8 +1272,29 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   opacity: 0.75;
   filter: grayscale(0.8);
 }
-/* Dark Riso battle coach cuts, diagonal stripes and offset inks. */
 .choices:not(.deck) > * {
+  position: relative;
+  flex-shrink: 0;
+  isolation: isolate;
+  color: #f9e3b5;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  margin: 0;
+  font:
+    800 clamp(16px, min(2.1vw, 2.7vh), 22px) / 1.18 'Trebuchet MS',
+    system-ui,
+    sans-serif;
+  padding: clamp(15px, 2.6vh, 26px) 19% clamp(15px, 2.6vh, 26px) 10%;
+  min-height: clamp(60px, 10vh, 94px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+/* Dark Riso battle coach cuts, diagonal stripes and offset inks. */
+.choices:not(.deck, .witchfire) > * {
   --cut: polygon(
     2% 7%,
     13% 1%,
@@ -1299,29 +1320,10 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   );
   --paper: #2c2b32;
   --rim: #e64166;
-  position: relative;
-  flex-shrink: 0;
-  isolation: isolate;
-  color: #f9e3b5;
   transform: rotate(-1.6deg);
   filter: drop-shadow(5px 6px 0 #190924) drop-shadow(-2px -2px 0 #190924);
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  background: none;
-  margin: 0;
-  font:
-    800 clamp(16px, min(2.1vw, 2.7vh), 22px) / 1.18 'Trebuchet MS',
-    system-ui,
-    sans-serif;
-  padding: clamp(15px, 2.6vh, 26px) 19% clamp(15px, 2.6vh, 26px) 10%;
-  min-height: clamp(60px, 10vh, 94px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
 }
-.choices:not(.deck) > :nth-child(even) {
+.choices:not(.deck, .witchfire) > :nth-child(even) {
   --cut: polygon(
     4% 3%,
     22% 7%,
@@ -1347,7 +1349,7 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   );
   transform: rotate(1.45deg) translateX(-2%);
 }
-.choices:not(.deck) > :nth-child(3n) {
+.choices:not(.deck, .witchfire) > :nth-child(3n) {
   --cut: polygon(
     1% 12%,
     9% 2%,
@@ -1372,8 +1374,8 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   );
   transform: rotate(-0.6deg);
 }
-.choices:not(.deck) > ::before,
-.choices:not(.deck) > ::after {
+.choices:not(.deck, .witchfire) > ::before,
+.choices:not(.deck, .witchfire) > ::after {
   content: '';
   z-index: -2;
   position: absolute;
@@ -1382,7 +1384,7 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   clip-path: var(--cut);
   pointer-events: none;
 }
-.choices:not(.deck) > ::after {
+.choices:not(.deck, .witchfire) > ::after {
   z-index: -1;
   inset: 5px 9px 5px 5px;
   background: repeating-linear-gradient(-60deg, #ffffff0d 0 6px, transparent 6px 16px), var(--paper);
@@ -1415,7 +1417,7 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   content: '';
   position: absolute;
   inset: 0;
-  clip-path: var(--cut);
+  clip-path: var(--cut, none);
 }
 .finish strong {
   display: block;
@@ -1444,7 +1446,7 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   outline: none;
 }
 #encounter
-  .choices:not(.deck)
+  .choices:not(.deck, .witchfire)
   > :is(
     button:enabled:hover,
     button:focus-visible,
@@ -1651,6 +1653,57 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
     background:
       radial-gradient(ellipse 36% 24% at 22% 63%, #c3456c50, transparent),
       radial-gradient(ellipse 36% 24% at 78% 63%, #9653a052, transparent);
+  }
+}
+
+/* Witchfire (C1). Only the straight runs and center stretch. Keep the
+   flame tips outside the button and reserve their height between rows. */
+.choices.witchfire {
+  --unit: clamp(0.18px, min(0.045vh, 0.04vw), 0.33px);
+  gap: calc(110 * var(--unit));
+}
+.choices.witchfire > * {
+  padding: calc(38 * var(--unit)) calc(130 * var(--unit));
+  min-height: calc(246 * var(--unit));
+}
+.choices.witchfire > ::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: calc(-82 * var(--unit)) 0 calc(-9 * var(--unit));
+  border-image: url('../assets/challenge/options/C1.webp') 180 145 108 fill / calc(180 * var(--unit))
+    calc(145 * var(--unit)) calc(108 * var(--unit));
+  filter: drop-shadow(0 4px 1px #09060e9e);
+}
+.choices.witchfire > :is(.impossible, button:disabled)::before {
+  filter: grayscale(1) brightness(0.72);
+}
+.choices.witchfire > .outcome:has(.finish:disabled):not(.impossible, :has(.available, .incoming))::before {
+  filter: saturate(0.4) brightness(0.83);
+}
+.choices.witchfire
+  > :is(
+    button:enabled:hover,
+    button:focus-visible,
+    .outcome:has(.finish:enabled:hover, .finish:focus-visible, .available)
+  )::before {
+  filter: brightness(1.2) drop-shadow(0 0 7px #3fffc885);
+}
+@media (max-width: 679px) and (orientation: portrait) {
+  .choices.witchfire {
+    --unit: clamp(0.16px, 0.03vh, 0.28px);
+  }
+  .treasure .choices.witchfire {
+    --unit: min(0.027vh, 0.28px);
+  }
+}
+@media (max-width: 680px) and (orientation: landscape) {
+  .choices.witchfire {
+    max-width: 45vw;
+  }
+  .treasure .choices.witchfire {
+    --unit: min(0.05vh, 0.20px);
   }
 }
 
