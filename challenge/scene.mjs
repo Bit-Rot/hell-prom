@@ -6,6 +6,7 @@ import { sprite, shadow, icon, Steps } from '../isometric/sprites.mjs';
 import { props } from '../isometric/prop-data.mjs';
 import { ward } from '../isometric/ward.mjs';
 import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
+import { composition, scenery, enterMs, returnMs, smooth, squash } from './framing.mjs';
 import { directions } from './floor.mjs';
 import { names, cast, inWorld } from './dice.mjs';
 import { doors, destination } from './run.mjs';
@@ -16,7 +17,6 @@ const toward = vec(1, 1).normalize(),
 const radial = Math.PI / 180;
 const mannequin = 'isometric/riso/manikin';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const ease = (t) => t * t * (3 - 2 * t);
 // Reuse the Still Ward's projected linen, frame, rails and contact shadow.
 const bed = {
   ...ward,
@@ -66,8 +66,6 @@ export async function createScene(canvas, overlay, handle, world) {
   const camera = new T.PerspectiveCamera(34, 1, 0.1, 600),
     scene = new T.Scene();
   const lens = new Lens(),
-    combat = new Lens(),
-    closeup = new Lens(),
     target = vec(),
     steps = new Steps();
   const models = new Map(),
@@ -75,9 +73,7 @@ export async function createScene(canvas, overlay, handle, world) {
     markers = [];
   let state,
     hero,
-    foe,
-    prop,
-    anchor,
+    shot,
     frame,
     walk,
     tween,
@@ -145,17 +141,27 @@ export async function createScene(canvas, overlay, handle, world) {
     const old = models.get(id);
     if (old?.key === key) return old.model;
     if (old) dispose(old.model);
-    const model = hallwayModel(plan, unit, maps, { active, cleared: true, doors: exits, open, lost, focus });
+    const model = hallwayModel(plan, unit, maps, {
+      active,
+      cleared: true,
+      doors: exits,
+      open,
+      lost,
+      focus,
+      separate: true,
+    });
     if (lost) model.userData.treasure = model.userData.lost;
     if (pile) {
       const coins = sprite('challenge/silver-pile', 1.08, invalidate, true);
       coins.name = features.silverPile;
       coins.scale.set(1.58, 1.08, 1);
-      coins.position.set((w * unit) / 2 - 1.85, 0.07, 2.16);
-      const disc = shadow(0.78);
-      disc.position.copy(coins.position);
-      model.add(disc, coins);
-      model.userData.silverPile = coins.position.clone().setY(1.15);
+      const pile = new T.Group();
+      pile.name = 'silverPile';
+      pile.position.set((w * unit) / 2 - 1.85, 0, 2.16);
+      coins.position.y = 0.07;
+      pile.add(shadow(0.78), coins);
+      model.add(pile);
+      model.userData.silverPile = pile.position.clone().setY(1.15);
     }
     if (hallucination) {
       const mesh = projectedModel(crate, crateMaps);
@@ -214,6 +220,11 @@ export async function createScene(canvas, overlay, handle, world) {
     invalidate();
   }
   function show(r) {
+    if (shot && !inWorld(r.pending) && state.act === r.act) {
+      // Keep the old shell and its pivots alive until the return finishes.
+      release(r).then(() => show(r));
+      return;
+    }
     const old = state;
     state = r;
     const fresh = !old || old.act !== r.act;
@@ -222,11 +233,15 @@ export async function createScene(canvas, overlay, handle, world) {
       for (const { model } of models.values()) dispose(model);
       models.clear();
       for (const body of actors.keys()) removeActor(body);
-      foe = prop = anchor = null;
+      shot = null;
+      overlay.inert = false;
+      delete world.dataset.framing;
+      canvas.parentElement.style.removeProperty('--isolate');
       markers.length = 0;
       overlay.replaceChildren();
       if (!r.rooms) lobby();
       if (!old || old.act == null || !r.rooms) zoom = r.rooms ? 0 : -0.23;
+      lens.set(zoom, performance.now(), !!old && !reduced());
       const center = point(room(r.current));
       hero = actor(
         mannequin,
@@ -243,65 +258,129 @@ export async function createScene(canvas, overlay, handle, world) {
       )
         for (const id of r.visited) reveal(r, id, r.current);
       if (
-        fresh ||
-        old.current !== r.current ||
-        old.pending?.type !== r.pending?.type ||
-        r.status !== old.status
+        !inWorld(r.pending) &&
+        (fresh ||
+          old.current !== r.current ||
+          old.pending?.type !== r.pending?.type ||
+          r.status !== old.status)
       )
         pins(r);
-    }
-    const fight = r.pending?.type === 'fight';
-    if (fresh || fight !== !!foe) {
-      hero.material.map.repeat.x = fight ? -1 : 1;
-      hero.material.map.offset.x = fight ? 1 : 0;
-      if (foe) {
-        removeActor(foe);
-        foe = null;
-      }
-      if (fight) {
-        const center = point(room(r.current));
-        hero.position.copy(center).add(vec(1.1, -1));
-        foe = actor(r.pending.foe, center.clone().add(vec(-1.15, 1)), r.pending.kind === 'boss' ? 3.9 : 2.85);
-        focus(center, old ? 400 : 0);
-      }
-    }
-    const active = inWorld(r.pending);
-    if (fresh || active !== !!anchor || fight !== (old?.pending?.type === 'fight')) {
-      const now = performance.now();
-      const animate = !!old && !reduced();
-      lens.set(fight || active ? 1 : zoom, now, animate);
-      combat.set(fight ? 1 : 0, now, animate);
-      closeup.set(active ? 1 : 0, now, animate);
-      // Open doors and walls in neighbouring rooms can occlude the subject at combat pitch.
-      for (const [id, { model }] of models) model.visible = !active || id === r.current;
-      if (active) {
-        const p = r.pending;
-        const source =
-          p.source === 'bed'
-            ? 'rest'
-            : (p.source ?? (p.type === 'treasure' ? 'treasure' : r.rooms[r.current].event));
-        const model = models.get(r.current).model;
-        if (Object.hasOwn(features, source) && model.userData[source]) {
-          const pos = model.userData[source].clone().add(model.position).setY(0);
-          if (fresh) hero.position.copy(approach(model, source));
-          anchor = pos.lerp(hero.position, 0.5);
-        } else if (['forge', 'campfire'].includes(source)) {
-          anchor = point(room(r.current));
-          hero.position.copy(anchor).addScaledVector(right, 1.12);
-          prop = actor(
-            'challenge/' + source,
-            anchor.clone().addScaledVector(right, -0.94),
-            source === 'forge' ? 2.08 : 1.48,
-          );
-        } else anchor = hero.position.clone();
-        focus(anchor, animate ? 380 : 0);
-      } else if (anchor) {
-        if (prop) removeActor(prop);
-        prop = anchor = null;
-        if (!fight) focus(point(room(r.current)), 390);
-      }
+      if (inWorld(r.pending) && !shot) frameSubjects(r, fresh);
     }
     invalidate();
+  }
+  function frameSubjects(r, fresh) {
+    const p = r.pending;
+    const model = models.get(r.current).model;
+    const source =
+      p.type === 'fight'
+        ? p.foe
+        : p.source === 'bed'
+          ? 'rest'
+          : p.type === 'treasure'
+            ? 'treasure'
+            : (p.source ?? r.rooms[r.current].event ?? 'boss');
+    const name =
+      { treasure: 'treasure', silverPile: 'silverPile', boss: 'portal' }[source] ?? features[source];
+    let subject = name && model.getObjectByName(name);
+    const spawned = !subject;
+    if (spawned) {
+      const h = p.type === 'fight' ? (p.kind === 'boss' ? 3.9 : 2.85) : source === 'forge' ? 2.08 : 1.48;
+      subject = actor(
+        p.type === 'fight' ? p.foe : 'challenge/' + source,
+        model.position.clone().addScaledVector(right, 0.96),
+        h,
+      );
+    } else if (fresh && features[source]) hero.position.copy(approach(model, source));
+    tween = null;
+    shot = {
+      source,
+      subject,
+      spawned,
+      playerStart: hero.position.clone(),
+      objectStart: subject.position.clone(),
+      scatter: scenery(models, subject, markers),
+      start: performance.now(),
+      duration: fresh || reduced() ? 0 : enterMs,
+      progress: 0,
+    };
+    if (shot.duration) world.dataset.framing = 'enter';
+    else animateFrame(shot.start);
+    overlay.inert = true;
+  }
+  function release(next) {
+    world.dataset.framing = 'return';
+    shot.consumed = shot.spawned || (features[shot.source] && !next.rooms[state.current][shot.source]);
+    shot.start = performance.now();
+    shot.duration = reduced() ? 0 : returnMs;
+    invalidate();
+    return new Promise((done) => {
+      shot.done = done;
+      if (!shot.duration) animateFrame(shot.start);
+    });
+  }
+  function animateFrame(now) {
+    const t = shot.duration ? Math.min(1, Math.max(0, (now - shot.start) / shot.duration)) : 1;
+    shot.progress = shot.done ? 1 - t : t;
+    shot.scatter(shot.progress);
+    if (t < 1) invalidate();
+    else if (shot.done) {
+      const { subject, spawned, objectStart, playerStart, done } = shot;
+      if (spawned) removeActor(subject);
+      else {
+        subject.position.copy(objectStart);
+        subject.scale.setScalar(1);
+        subject.visible = !shot.consumed;
+      }
+      hero.position.copy(playerStart);
+      shot = null;
+      overlay.inert = false;
+      delete world.dataset.framing;
+      done();
+    } else {
+      markers.length = 0;
+      overlay.replaceChildren();
+      if (world.dataset.framing === 'enter' && !reduced()) {
+        world
+          .querySelector('.choices')
+          ?.animate(
+            [
+              { opacity: 0, scale: '0.72 0.35' },
+              { opacity: 1, scale: '0.98 1.12', offset: 0.57 },
+              { scale: '1.025 0.95', offset: 0.8 },
+              { scale: '1' },
+            ],
+            { duration: 240, easing: 'ease-out' },
+          );
+      }
+      delete world.dataset.framing;
+      shot.duration = 0;
+    }
+  }
+  function pose(layout, mix) {
+    const { subject, source, spawned, playerStart, objectStart, progress, consumed } = shot;
+    const { scale, offset, maxWidth } = layout;
+    const player = target.clone().addScaledVector(right, -offset);
+    const object = target.clone().addScaledVector(right, offset);
+    if (!spawned) object.sub(subject.parent.position);
+    hero.position.lerpVectors(playerStart, player, mix);
+    subject.position.lerpVectors(objectStart, object, mix);
+    // Arc over the prop if the player started on its right.
+    const hop = Math.sin(progress * Math.PI);
+    hero.position.y += hop * 0.88;
+    subject.position.y += hop * 0.17;
+    const width = spawned
+      ? subject.scale.x
+      : { rest: 3.95, treasure: 2.1, hallucination: 2.15, silverPile: 1.58, boss: 6.7 }[source];
+    const size = Math.min(scale * ({ boss: 0.39, silverPile: 1.25 }[source] ?? 1), maxWidth / width);
+    hero.scale.multiplyScalar(1 + (scale - 1) * mix);
+    if (spawned) subject.scale.multiplyScalar(1 + (size - 1) * mix);
+    else subject.scale.setScalar(1 + (size - 1) * mix);
+    if (consumed || spawned) {
+      const [sy, sx] = squash(consumed ? (1 - progress) * 1.45 : 1 - progress);
+      subject.scale.multiply(vec(sx, sx, sy));
+      if (spawned) actors.get(subject).disc.visible = sy > 0;
+    }
   }
   function walkTo(points, events = []) {
     steps.unlock();
@@ -342,6 +421,7 @@ export async function createScene(canvas, overlay, handle, world) {
   }
   async function travel(action, next, at) {
     busy = true;
+    if (shot) await release(next);
     overlay.inert = true;
     const { path, exit } =
       action.type === 'accept'
@@ -386,7 +466,7 @@ export async function createScene(canvas, overlay, handle, world) {
             }
             if (leaf)
               leaf.rotation.y =
-                leaf.userData.openAngle * ease(Math.min(1, Math.max(0, (t - (departure ? 0 : 0.5)) * 2)));
+                leaf.userData.openAngle * smooth(Math.min(1, Math.max(0, (t - (departure ? 0 : 0.5)) * 2)));
           },
         });
       }
@@ -396,11 +476,7 @@ export async function createScene(canvas, overlay, handle, world) {
     if (Object.hasOwn(features, action.type)) {
       points.push(approach(models.get(next.current).model, action.type));
     } else if (!exit || exit.to === next.current) {
-      const offset = inWorld(next.pending)
-        ? right.clone().multiplyScalar(1.12)
-        : next.pending?.type === 'fight'
-          ? vec(1.1, -1)
-          : vec(0.4, 0.4);
+      const offset = inWorld(next.pending) ? right.clone().multiplyScalar(-0.96) : vec(0.4, 0.4);
       points.push(at ?? center.add(offset));
     }
     await walkTo(points, events);
@@ -437,43 +513,35 @@ export async function createScene(canvas, overlay, handle, world) {
     if (walk) advance(now);
     if (tween) {
       const t = Math.max(0, Math.min(1, (now - tween.start) / tween.ms));
-      target.lerpVectors(tween.from, tween.to, ease(t));
+      target.lerpVectors(tween.from, tween.to, smooth(t));
       if (t === 1) tween = null;
       else invalidate();
     }
     if (lens.tick(now)) invalidate();
-    if (combat.tick(now)) invalidate();
-    if (closeup.tick(now)) invalidate();
+    if (shot?.duration) animateFrame(now);
+    const mix = smooth(shot?.progress ?? 0);
+    const layout = shot && composition(w, h);
     camera.aspect = w / h;
-    const { dist, pitch, height } = framing(lens.value, camera.aspect, 1);
-    const look = target.clone().setY(height);
+    const { dist, pitch, height } = framing(lens.value + (1 - lens.value) * mix, camera.aspect, 1);
+    const look = target.clone().setY(height * (1 - mix));
     camera.position.copy(look).addScaledVector(toward, dist * Math.cos(pitch * radial));
     camera.position.y += dist * Math.sin(pitch * radial);
     camera.lookAt(look);
-    // Leave space beside the subject for paper choices, or above it on phones.
-    const portrait = w < 680 && h > w;
-    const horizontal = portrait ? 0 : -w * 0.205;
-    const vertical = portrait ? -h * 0.115 : h * 0.055;
-    camera.setViewOffset(
-      w,
-      h,
-      horizontal * closeup.value,
-      vertical * closeup.value + h * combat.value * (h < 540 ? 0.21 : 0.13),
-      w,
-      h,
-    );
+    camera.setViewOffset(w, h, 0, shot ? h * (0.5 - layout.baseline) * mix : 0, w, h);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    if (anchor) {
-      const ndc = anchor.clone().setY(1.05).project(camera);
-      world.style.setProperty('--x', ((ndc.x + 1) * w) / 2 + 'px');
-      world.style.setProperty('--y', ((1 - ndc.y) * h) / 2 + 'px');
-    }
-    for (const [body, { disc, h }] of actors) {
+    canvas.parentElement.style.setProperty('--isolate', mix);
+    for (const [body, { h }] of actors) {
       const image = body.material.map.image;
       body.scale.set(h * (image ? image.width / image.height : 0.75), h, 1);
+    }
+    if (shot) pose(layout, mix);
+    for (const [body, { disc, h: baseHeight }] of actors) {
       body.renderOrder = 60 - body.position.distanceTo(camera.position) * 0.1;
       disc.position.set(body.position.x, 0.06, body.position.z);
+      const size = body.scale.y / baseHeight;
+      disc.scale.set(size, size * 0.74, 1);
+      disc.material.opacity = 0.34 + 0.38 * mix;
     }
     for (const { node, pos, outward } of markers) {
       const ndc = pos.clone().project(camera);
@@ -496,7 +564,7 @@ export async function createScene(canvas, overlay, handle, world) {
   }
   new ResizeObserver(resize).observe(canvas);
   function magnify(delta) {
-    if (foe || anchor) return;
+    if (shot || busy) return;
     zoom = Math.min(1, Math.max(-1, zoom + delta));
     lens.set(zoom, performance.now(), !reduced());
     invalidate();
@@ -549,7 +617,7 @@ export async function createScene(canvas, overlay, handle, world) {
     return Math.hypot(a.x - b.x, a.y - b.y);
   };
   canvas.onpointerdown = (e) => {
-    if (e.button !== 0 || busy) return;
+    if (e.button !== 0 || busy || shot) return;
     canvas.setPointerCapture(e.pointerId);
     contacts.set(e.pointerId, e);
     drag = { x: e.x, y: e.y, at: target.clone(), moved: contacts.size > 1 };
@@ -557,7 +625,7 @@ export async function createScene(canvas, overlay, handle, world) {
   };
   canvas.onpointermove = (e) => {
     if (!drag || !contacts.has(e.pointerId)) {
-      if (e.pointerType === 'mouse' && !busy && state)
+      if (e.pointerType === 'mouse' && !busy && !shot && state)
         canvas.style.cursor = featureAt(e) != null ? 'pointer' : '';
       return;
     }
@@ -589,5 +657,5 @@ export async function createScene(canvas, overlay, handle, world) {
         if (e.type === 'pointerup' && drag && !drag.moved && !busy) pick(e);
         drag = null;
       };
-  return { show, travel, busy: () => busy };
+  return { show, travel, busy: () => busy || !!world.dataset.framing };
 }

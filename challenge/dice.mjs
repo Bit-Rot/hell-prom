@@ -44,7 +44,7 @@ export function pool(run) {
   return all.filter((d) => d.faces.some((face) => needs.some((need) => matches(face, need))));
 }
 export function inWorld(p) {
-  return !!p && !['fight', 'shop'].includes(p.type);
+  return !!p && p.type !== 'shop';
 }
 export function singleRoll(p) {
   return ['hallucination', 'silverPile'].includes(p.source);

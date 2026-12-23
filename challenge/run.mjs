@@ -254,8 +254,8 @@ function end(r, status) {
   r.pending = null;
   r.status = status;
 }
-function result(r, title, message) {
-  r.pending = { type: 'result', title, message };
+function result(r, source, title, message) {
+  r.pending = { type: 'result', source, title, message };
 }
 function arrive(r, id) {
   r.current = id;
@@ -290,13 +290,14 @@ function accept(r, index) {
       if (!r.sanity.length) return end(r, 'sanity');
       result(
         r,
+        p.source,
         'Lost 1 Sanity die',
         p.source === 'boss'
           ? 'The door stays closed. Try again or explore more rooms.'
           : 'The fire goes out.',
       );
     } else if (p.source === 'boss') arrive(r, p.to);
-    else result(r, 'Kept your nerve', 'Your Sanity dice are safe.');
+    else result(r, p.source, 'Kept your nerve', 'Your Sanity dice are safe.');
   } else if (p.source === 'campfire') {
     if (index === 2) check(r, 'campfire', { target: 3 });
     else if (index === 1) r.pending = { type: 'rest', source: 'campfire' };
@@ -306,7 +307,12 @@ function accept(r, index) {
     // combat still has no deck or card effects.
     r.forged ??= {};
     r.forged[p.card] = index === 0 ? 'Upgraded' : 'Cursed';
-    result(r, 'Infernal Forge', index === 0 ? p.card + ' was upgraded.' : p.card + ' became a curse.');
+    result(
+      r,
+      p.source,
+      'Infernal Forge',
+      index === 0 ? p.card + ' was upgraded.' : p.card + ' became a curse.',
+    );
   } else {
     delete r.rooms[r.current][p.source];
     if (used.length) r[p.source === 'silverPile' ? 'silver' : 'fractals'] += p.amount;

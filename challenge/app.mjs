@@ -69,7 +69,6 @@ function menu() {
 function dialog(content, mode = '') {
   find('main').inert = !!content;
   find('#shade').hidden = !content;
-  find('#shade').classList.toggle('clear', mode === 'fight');
   if (!content) {
     if (panel.open) panel.close();
     panel.replaceChildren();
@@ -80,7 +79,7 @@ function dialog(content, mode = '') {
   panel.className = mode;
   const focus = panel.contains(document.activeElement) ? document.activeElement.dataset : null;
   panel.innerHTML =
-    (mode.startsWith('required') || mode === 'fight'
+    (mode.startsWith('required')
       ? ''
       : '<div class="corner">' +
         (page === 'vendor'
@@ -142,10 +141,7 @@ function showPanel() {
       return dialog(menu());
   }
   if (inWorld(state.pending)) return dialog('');
-  if (state.pending) {
-    const mode = state.pending.type === 'shop' ? 'required wide shop' : 'fight';
-    return dialog(ui.encounterPanel(state), mode);
-  }
+  if (state.pending) return dialog(ui.encounterPanel(state), 'required wide shop');
   if (!['lobby', 'playing'].includes(state.status)) return dialog(ui.summary(state), 'required');
   dialog('');
 }
@@ -201,7 +197,13 @@ async function handle(op, value = '', point) {
     ['enter', 'travel', 'hallucination', 'silverPile', 'rest', 'treasure'].includes(op) ||
     (op === 'accept' && next.current !== state.current)
   ) {
-    if (op === 'accept') dialog('');
+    if (op === 'accept') {
+      // Put the Sanity dice away before crossing the opened boss threshold.
+      world.hidden = true;
+      world.replaceChildren();
+      hud.innerHTML = ui.hud(next);
+      layer.sync(ui.definitions(next));
+    }
     await stage.travel(action, next, point);
   }
   state = next;

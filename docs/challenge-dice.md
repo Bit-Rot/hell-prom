@@ -18,7 +18,9 @@ The top left shows HP beside the heart and Luck beside the rolling die. The top 
 
 ## Reading a check
 
-When you reach a room feature or Mystery, the camera moves in and choices appear on paper speech bubbles beside the scene. Dice that can help roll automatically. The other dice slide below the screen until the interaction ends. If you have no relevant dice, the check says “The task feels impossible”. The boss door still lets you preview the check and walk away.
+Combat, Mysteries, room features and the boss door frame your character on the left and the other subject on the right. Scenery folds away while the dice move. Paper choices bounce in between the two subjects, or above them on phones. The room springs back when you finish. Reduced motion skips these transitions.
+
+Dice that can help with a skill check roll automatically. The other dice slide below the screen until the interaction ends. If you have no relevant dice, the check says “The task feels impossible”. The boss door still lets you preview the check and walk away.
 
 **☰ → Auto-slot dice** starts on. Change it during a run without resetting. On the next roll, matching dice slide into the first available choice. Complete choices take priority over partial ones. You can move the dice yourself before accepting a result. Turning auto-slot off lets you place every die by hand. The game never accepts a result for you.
 
@@ -76,6 +78,8 @@ node tools/playtest.mjs replay out/playtest/challenge.json
 node --test test/challenge.test.mjs
 node test/challenge-browser.mjs
 ```
+
+The framing animation in `challenge/framing.mjs` gives each asset a shuffled start within a fixed 560 ms entrance. Choices bounce in over 240 ms, and the room returns over 440 ms. This shuffle does not use the seeded game streams. The hallway renderer only separates wall and door pivots when requested by the experiment.
 
 The HUD uses seven illustrations in `assets/challenge/hud.webp`. The 3D dice and matching slots share `assets/challenge/marks.png`. Each 128-pixel cell in the mask sheet corresponds to an entry in `challenge/atlas.mjs`. The atlas adds the numeric row at runtime, with a common pip radius and a clear zero face.
 

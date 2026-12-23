@@ -101,6 +101,9 @@ try {
     await choose();
     await click('enter', 'e');
     await capture('combat');
+    assert.equal(await page.locator('#encounter.fight .opponent').count(), 1);
+    assert.equal(await page.locator('dialog[open]').count(), 0);
+    assert.equal(await page.locator('footer.parked').count(), 1);
     assert.equal(await page.locator('footer .piece').count(), 9);
     assert.equal(await page.locator('.stats > span').count(), 2);
     assert.equal(await page.locator('.resources .fractals').innerText(), '0');
@@ -499,11 +502,26 @@ async function motionChecks() {
     await page.waitForTimeout(450);
     await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/all-features.png' });
   }
+  await page.evaluate(() => {
+    window.framesSeen = [];
+    const world = document.querySelector('#encounter');
+    new MutationObserver(() => {
+      if (world.dataset.framing === 'enter') {
+        window.framesSeen.push([
+          world.hasAttribute('data-rolling'),
+          getComputedStyle(world.querySelector('.choices')).visibility,
+        ]);
+      }
+    }).observe(world, { attributes: true, attributeFilter: ['data-framing'] });
+  });
   await click('hallucination');
   await page.locator('#encounter[data-rolling]').waitFor();
+  assert.deepEqual(await page.evaluate(() => window.framesSeen), [[true, 'hidden']]);
   assert.equal((await saved()).rolls, 1);
   assert.equal(await page.locator('[data-op=roll],[data-op=leave]').count(), 0);
   await page.locator('#encounter[data-rolling]').waitFor({ state: 'detached' });
+  assert.equal(await page.locator('#markers button').count(), 0);
+  assert.ok(await page.locator('.choices').isVisible());
   const tool = page.locator('[data-roll=utility-0]');
   const toolMesh = await tool.locator('.anchor').getAttribute('data-mesh');
   assert.deepEqual((await saved()).pending.slots, { '0/1': 'utility-0' });
@@ -536,6 +554,7 @@ async function motionChecks() {
   await page.locator('[data-socket="0/0"]').click();
   await click('accept', 0);
   assert.equal((await saved()).silver, 17);
+  await page.locator('#encounter[data-framing]').waitFor({ state: 'detached' });
   assert.equal(await page.locator('[data-op=silverPile]').count(), 0);
   assert.equal(await page.locator('[data-op=rest]').count(), 1);
   await page.reload();

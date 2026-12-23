@@ -34,15 +34,27 @@ canvas,
   inset: 0;
   overflow: hidden;
 }
-main {
-  background: radial-gradient(ellipse at center, #251727, #10121c 75%);
-}
-main:before {
+main::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(#ec9caa14 1px, transparent 1.4px) 0 0 / 6px 6px;
-  mask-image: linear-gradient(120deg, black, transparent 55%, black);
+  pointer-events: none;
+  opacity: var(--isolate, 0);
+  background: radial-gradient(ellipse at 50% 48%, transparent 48%, #0a041c85);
+}
+main::before {
+  opacity: var(--isolate, 0);
+  background:
+    radial-gradient(ellipse at 16% 52%, #c3456c50, transparent 37%),
+    radial-gradient(ellipse at 84% 52%, #9653a052, transparent 37%);
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+main {
+  background:
+    radial-gradient(#ec9caa14 1px, transparent 1.4px) 0 0 /6px 6px,
+    radial-gradient(ellipse at center, #251727, #10121c 75%);
 }
 canvas {
   width: 100%;
@@ -351,9 +363,6 @@ header span {
   inset: 0;
   background: #100819b8;
 }
-#shade.clear {
-  background: none;
-}
 #dice-layer {
   pointer-events: none;
   z-index: 4;
@@ -381,16 +390,6 @@ dialog {
 }
 dialog.wide {
   width: min(770px, 94vw);
-}
-dialog.fight {
-  margin: auto auto 0;
-  text-align: center;
-  width: min(480px, 94vw);
-  padding: 18px;
-}
-.fight h2 {
-  margin: 4px 0;
-  padding: 0;
 }
 .corner {
   position: absolute;
@@ -710,15 +709,6 @@ output:not(:empty) {
   .person span {
     font-size: 14px;
   }
-  dialog.fight {
-    padding: 10px;
-  }
-  .fight h2 {
-    font-size: 24px;
-  }
-  .fight p {
-    margin: 3px;
-  }
 }
 @media (max-width: 600px) {
   footer {
@@ -785,7 +775,7 @@ output:not(:empty) {
 }
 .forge-deck {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
   gap: 12px;
 }
 .tray {
@@ -940,10 +930,7 @@ output:not(:empty) {
     font-size: 26px;
     margin: 0 0 6px;
   }
-  .forge-deck {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 7px;
-  }
+
   .deck-card {
     min-height: 96px;
     gap: 3px;
@@ -1203,9 +1190,24 @@ footer.parked {
 body:has(#encounter:not([hidden])) output {
   display: none;
 }
+
+#encounter:not([hidden]) {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  align-items: center;
+  padding: var(--safe) 0 3.5vh;
+}
+#encounter[data-framing] .choices,
+#encounter[data-framing] .tabletop :is(.actions, .pin, .reroll, .hint),
+#encounter[data-framing] .tray-cell .return {
+  visibility: hidden;
+}
+body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
+  pointer-events: none;
+}
 .choices,
 .tabletop {
-  position: absolute;
   display: flex;
   flex-direction: column;
   gap: var(--space);
@@ -1214,17 +1216,27 @@ body:has(#encounter:not([hidden])) output {
 }
 .choices {
   width: var(--width);
-  left: clamp(18px, calc(var(--x) - var(--width) - 14vw), calc(100vw - var(--width) - 18px));
-  top: calc(var(--safe) + var(--y) - 44.5vh);
-  height: calc(100dvh - var(--safe) - 22px);
-  padding-bottom: 7vh;
+  max-height: 100%;
 }
 .tabletop {
-  width: 45vw;
-  left: clamp(24vw, calc(var(--x) - 22.5vw), 54vw);
-  bottom: 5vh;
+  width: 94vw;
   align-items: center;
   gap: 8px;
+  padding-top: 12px;
+}
+.opponent {
+  flex-direction: column;
+  text-align: center;
+}
+.opponent h2 {
+  font-size: clamp(22px, 3.6vw, 42px);
+  margin: 0;
+  padding: 0;
+}
+.opponent p {
+  margin: 0;
+  color: inherit;
+  font-size: 0.8em;
 }
 .tabletop .actions {
   margin: 0;
@@ -1447,9 +1459,10 @@ body:has(#encounter:not([hidden])) output {
 .choices .socket[data-roll] {
   border-color: #11605b;
 }
+
 .choices.deck {
-  width: min(72vw, 850px);
-  left: 3vw;
+  width: min(48vw, 780px);
+  margin-right: 4vw;
   padding: 10px;
   overflow-y: auto;
   gap: 12px;
@@ -1461,20 +1474,14 @@ body:has(#encounter:not([hidden])) output {
 .deck .forge-deck {
   gap: 8px;
 }
-.smith .tabletop {
-  left: auto;
-  right: 1vw;
-  width: 22vw;
-}
 @media (max-height: 540px) {
   #encounter {
     --space: 10px;
-    --safe: 60px;
+    --safe: 58px;
     --socket: 36px;
   }
-  .choices {
-    padding-bottom: 0;
-    height: calc(100dvh - 72px);
+  #encounter:not([hidden]) {
+    padding-bottom: 2vh;
   }
   .choices:not(.deck) > * {
     font-size: 14px;
@@ -1485,7 +1492,7 @@ body:has(#encounter:not([hidden])) output {
     font-size: 16px;
   }
   .tabletop {
-    bottom: 2vh;
+    padding-top: 5px;
     gap: 4px;
   }
   .tray {
@@ -1507,11 +1514,17 @@ body:has(#encounter:not([hidden])) output {
     --socket: clamp(34px, min(11vw, 6vh), 52px);
     --space: 14px;
   }
+
+  #encounter:not([hidden]) {
+    align-items: start;
+    padding-bottom: 2vh;
+  }
   .choices {
-    left: calc(var(--x) - var(--width) / 2);
-    top: var(--safe);
-    height: calc(var(--y) - var(--safe) - 10vh);
-    padding: 0;
+    height: calc(50vh - var(--safe));
+  }
+  .tabletop {
+    width: 96vw;
+    align-self: end;
   }
   .choices:not(.deck) > * {
     min-height: clamp(49px, 7vh, 76px);
@@ -1523,20 +1536,15 @@ body:has(#encounter:not([hidden])) output {
   }
   .choices.deck {
     width: 94vw;
-    left: 3vw;
-    height: 62vh;
+    margin-right: 0;
+    height: calc(48vh - var(--safe));
     background: #1b1023c9;
     border-radius: 12px;
   }
   .deck h2 {
     font-size: 26px;
   }
-  .tabletop,
-  .smith .tabletop {
-    width: 96vw;
-    left: 2vw;
-    bottom: 3.5vh;
-  }
+
   .tray {
     --rolled: clamp(39px, min(10vh, calc(94vw / var(--count) - 4px)), 76px);
   }
@@ -1555,26 +1563,7 @@ body:has(#encounter:not([hidden])) output {
   .sockets {
     gap: 3px;
   }
-  .tabletop {
-    left: auto;
-    right: 1vw;
-    width: 41vw;
-  }
 }
-@media (prefers-reduced-motion: no-preference) {
-  #encounter:not([hidden]) {
-    animation: reveal-paper 0.32s ease-out both;
-  }
-  @keyframes reveal-paper {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-}
-
 @media (max-width: 679px) and (orientation: portrait) and (max-height: 700px) {
   #encounter {
     --safe: 60px;
@@ -1596,7 +1585,58 @@ body:has(#encounter:not([hidden])) output {
     line-height: 1.1;
   }
   .tabletop {
-    bottom: 1.5vh;
+    padding-top: 5px;
     gap: 4px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  #encounter.check:not([hidden]) {
+    grid-template-rows: 1fr;
+  }
+  .check .tabletop {
+    position: absolute;
+    bottom: 2vh;
+    left: 1vw;
+    width: 24vw;
+    gap: 3px;
+  }
+  .tabletop .actions {
+    gap: 4px;
+  }
+  .tabletop .hint {
+    padding: 4px 8px;
+    font-size: 12px;
+    text-align: center;
+  }
+  .check .tray {
+    --rolled: clamp(30px, min(10vh, calc(23vw / var(--count) - 4px)), 52px);
+  }
+  .check:has(.sum, .actions, .sockets b) .tabletop {
+    width: 94vw;
+    left: 3vw;
+    flex-direction: row;
+    justify-content: center;
+    bottom: 2.5vh;
+  }
+  .check:has(.sum, .actions) .tray {
+    max-width: 52vw;
+  }
+  #encounter.check:has(.sum, .actions, .sockets b):not([hidden]) {
+    padding-bottom: 24vh;
+  }
+  .check .pin {
+    font-size: 11px;
+    min-height: 20px;
+  }
+}
+@media (max-width: 679px) and (orientation: portrait) {
+  .opponent h2 {
+    font-size: 28px;
+  }
+  main::before {
+    background:
+      radial-gradient(ellipse 36% 24% at 22% 63%, #c3456c50, transparent),
+      radial-gradient(ellipse 36% 24% at 78% 63%, #9653a052, transparent);
   }
 }

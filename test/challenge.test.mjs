@@ -35,6 +35,9 @@ import {
   depart,
 } from '../challenge/ui.mjs';
 import { symbols } from '../challenge/atlas.mjs';
+import { composition, squash, stagger, scenery } from '../challenge/framing.mjs';
+import { hallwayModel } from '../isometric/hallway.mjs';
+import { framing } from '../isometric/camera.mjs';
 import { Vector3 } from '../isometric/three.mjs';
 import { ExperimentSession, replayExperiment } from '../tools/playtest-experiments.mjs';
 
@@ -904,4 +907,77 @@ test('a version 8 loot check with both rewards filled keeps the first and return
   assert.equal(restored.rolls, 1);
   assert.equal(act(restored, 'accept', 0).silver, 14);
   assert.equal(act(act(restored, 'slot', '0/1/utility-0'), 'accept', 0).silver, 14);
+});
+
+test('room parts compress, stretch, strike and rebound within one fixed window', () => {
+  assert.deepEqual(squash(0), [1, 1]);
+  const [low, wide] = squash(0.17);
+  const [tall, narrow] = squash(0.39);
+  assert.ok(low < 1 && wide > 1 && tall > 1 && narrow < 1);
+  assert.ok(squash(0.7)[0] < squash(0.82)[0]);
+  assert.deepEqual(squash(1), [0, 0]);
+  for (const count of [1, 2, 12, 400, 1200]) {
+    const parts = Array.from({ length: count }, (_, i) => i);
+    const order = stagger(parts, () => 0);
+    assert.equal(order[0].delay, 0);
+    assert.equal(order.at(-1).delay + order.at(-1).duration, 1);
+    assert.equal(new Set(order.map((e) => e.delay)).size, count);
+    assert.deepEqual(new Set(order.map((e) => e.part)), new Set(parts));
+    if (count > 1)
+      assert.notDeepEqual(
+        order.map((e) => e.part),
+        parts,
+      );
+  }
+});
+
+test('framing excludes the selected prop and restores door hinges and scaled room parts', () => {
+  const room = {
+    id: '0',
+    rect: [0, 0, 1, 1],
+    exits: { n: { offset: 0.5, to: '1' }, w: { offset: 0.5, to: '2' } },
+  };
+  const settings = { active: true, cleared: true, doors: [], open: ['n'], lost: true };
+  const original = hallwayModel(room, 8, {}, settings);
+  const model = hallwayModel(room, 8, {}, { ...settings, separate: true });
+  assert.equal(model.children.filter((c) => c.name === 'bay').length, 4);
+  const leaf = model.getObjectByName('0/n');
+  assert.equal(leaf.parent.name, 'doorway');
+  const treasure = model.getObjectByName('treasure');
+  const parts = model.children.filter((c) => c !== treasure);
+  parts[0].scale.set(2, 1.2, 0.5);
+  const marker = { node: { style: {} } };
+  const pop = scenery(new Map([[0, { model }]]), treasure, [marker]);
+  pop(0.4);
+  assert.ok(new Set(parts.map((p) => p.scale.y)).size > 1);
+  pop(1);
+  assert.ok(parts.every((p) => !p.visible && p.scale.y === 0));
+  assert.equal(marker.node.style.scale, '0 0');
+  assert.ok(treasure.visible && treasure.scale.y === 1);
+  pop(0);
+  assert.ok(parts.every((p) => p.visible));
+  assert.deepEqual(parts[0].scale.toArray(), [2, 1.2, 0.5]);
+  assert.equal(leaf.rotation.y, leaf.userData.openAngle);
+  assert.ok(
+    leaf
+      .getWorldPosition(new Vector3())
+      .distanceTo(original.getObjectByName('0/n').getWorldPosition(new Vector3())) < 1e-6,
+  );
+});
+
+test('camera-relative placement keeps the player left and the subject right on resize', () => {
+  for (const [w, h] of [
+    [320, 568],
+    [390, 844],
+    [844, 390],
+    [1280, 800],
+    [2560, 1080],
+  ]) {
+    const { offset, maxWidth, baseline } = composition(w, h);
+    const visible = (2 * Math.tan((17 * Math.PI) / 180) * framing(1, w / h, 1).dist * w) / h;
+    const x = 0.5 - offset / visible;
+    assert.ok(x < 0.25 && x > 0.1);
+    assert.ok(1 - x + maxWidth / (2 * visible) < 1);
+    assert.ok(baseline > 0.5 && baseline < 0.75);
+  }
 });

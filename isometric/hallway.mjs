@@ -51,21 +51,37 @@ export function doorTarget(room, dir, p) {
 
 // Bake the orthographic drawing onto each patch. Combine surfaces with
 // the same texture so repeated wall bays and bells cost one draw each.
-export function hallwayModel(room, unit, maps, { active, cleared, doors, open = [], lost, lockers, focus }) {
+export function hallwayModel(room, unit, maps, { active, cleared, doors, open = [], lost, lockers, focus, separate = false }) {
   const hall = room.id === 'hall';
   const garden = room.id === 'courtyard';
   const W = room.rect[2] * unit,
     D = room.rect[3] * unit;
   const model = new T.Group();
   const batches = new Map();
+  // Optional ground pivots for animated rooms. Keep baked vertex coordinates
+  // intact so the wall shader can still cut openings in room space.
+  let part = model;
+  function pivot(name, x, z) {
+    if (!separate) return;
+    part = new T.Group();
+    part.name = name;
+    part.position.set(x, 0, z);
+    model.add(part);
+  }
+  function attach(parent, object) {
+    if (parent !== model) object.position.sub(parent.position);
+    parent.add(object);
+  }
+  pivot('boards', 0, 0);
   const ink = '#190f15',
     wine = '#321829';
   const quad = [0, 1, 2, 0, 2, 3];
   function face(key, points, uv, tint = 1, indices = quad) {
     const paint = sizes[key];
     const name = paint ? key : 'trim';
-    if (!batches.has(name)) batches.set(name, { position: [], color: [], uv: [], index: [] });
-    const batch = batches.get(name);
+    const id = separate ? part.id + '/' + name : name;
+    if (!batches.has(id)) batches.set(id, { name, part, position: [], color: [], uv: [], index: [] });
+    const batch = batches.get(id);
     const color = new T.Color(paint ? '#ffffff' : key).multiplyScalar(tint);
     const start = batch.position.length / 3;
     for (const i of indices) batch.index.push(start + i);
@@ -152,6 +168,7 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, open = 
       const z = south ? Z - 0.46 : D * (exit.offset - 0.5) - 0.94;
       const w = south ? 1.88 : 0.46,
         depth = south ? 0.46 : 1.88;
+      pivot('threshold', x + w / 2, z + depth / 2);
       flat(ink, x, z, w, depth, 0.007);
       flat(
         doors.some((door) => door.dir === dir) ? '#ebae96' : wine,
@@ -179,6 +196,7 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, open = 
   ];
   for (let i = 0; i < W / 4; i++) {
     const x = -X + 4 * i;
+    pivot('bay', x + 2, -Z);
     if (cutNorth(x + 2)) {
       flat(wine, x, -Z, 4, 0.12, 0.006);
       continue;
@@ -206,6 +224,7 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, open = 
     );
   }
   for (let i = 0; i < D / 4; i++) {
+    pivot('bay', -X, -Z + 4 * i + 2);
     if (cutWest(-Z + 4 * i + 2)) {
       flat(wine, -X, -Z + 4 * i, 0.12, 4, 0.006);
       continue;
@@ -224,6 +243,7 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, open = 
     const { inset, width, height } = doorFrame(room, dir);
     const at = (u, y) => west ? [-X + inset, y, x + u] : [x + u, y, -Z + inset];
     const uv = [[148, 1023], [918, 1468], [918, 172], [148, -273]];
+    pivot('doorway', west ? -X + inset : x, west ? x : -Z + inset);
     openings.push(new T.Vector3(...at(0, 0.96)));
     const r = width / 2;
     face('door', [at(-r, 0.004), at(r, 0.004), at(r, height), at(-r, height)], uv);
@@ -248,7 +268,7 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, open = 
     leaf.position[west ? 'x' : 'z'] += 0.012;
     leaf.userData.openAngle = (west ? 1 : -1) * Math.PI * 0.55;
     if (opened) leaf.rotation.y = leaf.userData.openAngle;
-    model.add(leaf);
+    attach(part, leaf);
   }
   for (const [dir, exit] of Object.entries(room.exits)) {
     if (!'nw'.includes(dir[0]) || exit.to === 'bell') continue;
@@ -261,6 +281,7 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, open = 
     const { inset } = doorFrame(room, 'n');
     const center = W * (boss.offset - 0.5);
     const tz = -Z + inset;
+    pivot('portal', center, tz);
     openings.push(new T.Vector3(center, 1.45, tz));
     const L = 60, fold = 292, R = 972;
     const base = (u) => 1351 - 0.303 * (u - fold);
@@ -305,6 +326,7 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, open = 
       high = 2.72 * scale;
     // Corner-pin the projection to three visible planes. The strides hang
     // from the cabinet on their own alpha-tested sheet.
+    pivot('locker-bank', lx, fz);
     openBox('lockers', lx, rx, fz, bz, low, high, [
       [200, 518], [1120, 874], [1120, 486], [195, 99],
       [1216, 802], [1222, 430], [302, 32],
@@ -325,6 +347,7 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, open = 
       c = -Z + 0.885,
       d = -Z + 0.115,
       h = 0.91;
+    pivot('treasure', (a + b) / 2, (c + d) / 2);
     openBox('chest', a, b, c, d, 0.013, h, [
       [190, 945], [705, 1223], [705, 811], [190, 615],
       [987, 991], [989, 631], [253, 454],
@@ -340,7 +363,7 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, open = 
 
     model.userData.lost = new T.Vector3((a + b) / 2, 0.94, (c + d) / 2);
   }
-  for (const [name, { position, color, uv, index }] of batches) {
+  for (const { name, part, position, color, uv, index } of batches.values()) {
     const geo = new T.BufferGeometry();
     geo.setIndex(index);
     geo.setAttribute('position', new T.Float32BufferAttribute(position, 3));
@@ -363,7 +386,7 @@ export function hallwayModel(room, unit, maps, { active, cleared, doors, open = 
     }
     const mesh = new T.Mesh(geo, material);
     mesh.name = name;
-    model.add(mesh);
+    attach(part, mesh);
   }
   return model;
 }

@@ -303,6 +303,7 @@ export function encounterPanel(r) {
       return '<div class="choices">' + btn(esc(p.message) + '<span>Continue</span>', 'continue') + '</div>';
     case 'fight':
       return (
+        '<div class="choices"><div class="opponent">' +
         head(p.kind === 'boss' ? 'Bell Ringer' : 'Blinkfang') +
         '<p>Take ' +
         p.damage +
@@ -310,8 +311,9 @@ export function encounterPanel(r) {
         r.hp +
         ' → ' +
         Math.max(r.hp - p.damage, 0) +
-        ' HP</p>' +
-        btn('Resolve fight', 'fight', '', 'primary')
+        ' HP</p></div>' +
+        btn('Resolve fight', 'fight') +
+        '</div>'
       );
     case 'rest': {
       const bed = p.source === 'bed';
