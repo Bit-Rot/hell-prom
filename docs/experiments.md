@@ -8,6 +8,7 @@ Isometric Rooms and Uniform Grid start in the West Wing with Max, Felix and Rile
 | --- | --- | --- |
 | Isometric Rooms | Untimed, with rooms spanning whole grid squares and an extra door per wing | Did the footprints or the second door along a long wall change your route? |
 | Interior 3D Asset Test | Painted interiors and three fighters with an independent expedition and stash | Are the characters and doors easy to recognize at each zoom level? |
+| [Challenge Dice](../isometric-challenge.html) | Three generated acts with skill checks, Sanity and consumable dice | Was it worth exploring another room to lower the boss threshold? |
 | Exterior 3D Asset Test | Nineteen illustrated dioramas with an independent expedition and stash | Can you follow the route across the gaps between rooms? |
 | Uniform Grid | Untimed, with equal square rooms | How far did you explore before taking the boss door? |
 | Descent | Three rotating wings with six turns per wing and a curse draft after each of the first two bosses | Which curse changed your next decision? When did the longer route become more engaging or tiring? |
@@ -27,6 +28,10 @@ In combat the camera moves closer, with enemies on the left and the party on the
 ## Interior 3D Asset Test
 
 [Play or resume the interior test](../isometric-art-1.html) or [tune its settings](../isometric-art-1.html?setup=1). The three wings share 40 props. Tap a scouted room’s floor to inspect it or a cleared floor to walk there. The expedition menu shows your current room. Green arrows mark objects you can use now. Peach arrows mark those with unmet requirements. In the West Wing, take the south door from the Main Lobby to salvage scrap in the Woodshop, or head east to search the lost property chest. The party is Max, Felix and Riley, just like in Isometric Rooms. The art pass saves separately. The catalogue’s general Resume expedition button still opens the standard experiments.
+
+## Challenge Dice
+
+[Play or resume](../isometric-challenge.html) or [tune the experiment](../isometric-challenge.html?setup=1). This experiment uses a separate lobby, rules and save. See the [v0.1 guide](challenge-dice.md) for loadouts, checks, placeholder encounters and the direct CLI.
 
 ## Exterior 3D Asset Test
 
@@ -70,7 +75,7 @@ node tools/playtest.mjs replay out/experiment-trace.json
 CHROME_BIN=/usr/bin/chromium PLAYWRIGHT_CORE=/path/to/playwright-core node test/experiments-browser.mjs
 ```
 
-The playable presets are `floor`, `untimed` and `descent`. Use `--settings` with a JSON object to override rules. The CLI emits redacted player-visible state and a sequence number. Some example requests are:
+The playable presets are `challenge`, `floor`, `untimed` and `descent`. Use `--settings` with a JSON object to override rules. The CLI emits redacted player-visible state and a sequence number. Some example requests are:
 
 ```jsonl
 {"op":"state"}

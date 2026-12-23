@@ -41,6 +41,8 @@ const cataloguePresets = {
   floor: presets.floor,
   'interior-art-1': ['Interior 3D Asset Test',
     'Explore painted rooms with Max, Felix and Riley. Look for small arrows over objects you can use. This version saves separately.'],
+  'challenge': ['Challenge Dice',
+    'Choose three character dice, pack your kit and explore three shifting floors. How far will you go before risking the boss door?'],
   'exterior-art-1': ['Exterior 3D Asset Test',
     'Explore all 15 West Wing rooms, the Art Classroom and Principal’s Office in the East Annex, and the Gym and Pool in the Field House. This version saves separately.'],
   'riso-1': ['Chris Aesthetic Experiment 1',
@@ -515,6 +517,10 @@ root.addEventListener('click', async event => {
         if (value === 'interior-art-1' || value === 'exterior-art-1') {
           const page = value === 'interior-art-1' ? './isometric-art-1.html' : './isometric-exterior-1.html';
           location.assign(page + (type === 'prepare' ? '?setup=1' : ''));
+          return;
+        }
+        if (value === 'challenge') {
+          location.assign('./isometric-challenge.html' + (type === 'prepare' ? '?setup=1' : ''));
           return;
         }
         if (value === 'riso-1') {

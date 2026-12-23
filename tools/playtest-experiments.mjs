@@ -1,4 +1,5 @@
 import {isDeepStrictEqual} from 'node:util';
+import {lobby, step, report as challengeReport} from '../challenge/run.mjs';
 import {begin} from '../isometric/expedition.mjs';
 import {report} from '../isometric/report.mjs';
 import {presets} from '../experiments/config.mjs';
@@ -8,12 +9,20 @@ export class ExperimentSession {
   serial = 0;
   attempt = null;
   constructor(preset, settings, revision) {
+    if (preset === 'challenge') {
+      this.challenge = true;
+      this.run = lobby(settings);
+      this.profile = {};
+      this.trace = {kind:'experiment', version:1, revision, preset, settings, steps:[]};
+      return;
+    }
     if (!Object.hasOwn(presets, preset)) throw new Error('Choose a playable experiment preset.');
     if (preset === 'floor') this.diorama = begin(settings);
     ({run:this.run, profile:this.profile} = this.diorama ?? createExpedition(preset, settings));
     this.trace = {kind:'experiment', version:1, revision, preset, settings:this.run.settings, steps:[]};
   }
   state() {
+    if (this.challenge) return {seq:this.serial, ...challengeReport(this.run)};
     const state = this.diorama ? report(this.diorama) : inspectExpedition(this.run);
     return {seq:this.serial, ...state, profile:{...this.profile}};
   }
@@ -31,8 +40,11 @@ export class ExperimentSession {
   act(action, seq) {
     if (seq !== undefined && seq !== this.serial) return {error:'stale-action', seq:this.serial};
     try {
-      if (this.diorama) this.diorama = this.diorama.step(action);
-      ({run:this.run, profile:this.profile} = this.diorama ?? applyAction(this.run, this.profile, action));
+      if (this.challenge) this.run = step(this.run, action);
+      else {
+        if (this.diorama) this.diorama = this.diorama.step(action);
+        ({run:this.run, profile:this.profile} = this.diorama ?? applyAction(this.run, this.profile, action));
+      }
     } catch (error) {
       return {error:'unavailable-action', message:error.message, seq:this.serial};
     }
