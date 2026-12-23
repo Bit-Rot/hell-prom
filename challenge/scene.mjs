@@ -6,7 +6,17 @@ import { sprite, shadow, icon, Steps } from '../isometric/sprites.mjs';
 import { props } from '../isometric/prop-data.mjs';
 import { ward } from '../isometric/ward.mjs';
 import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
-import { composition, scenery, enterMs, returnMs, smooth, squash } from './framing.mjs';
+import {
+  arc,
+  composition,
+  dialogueScale,
+  entrance,
+  scenery,
+  enterMs,
+  returnMs,
+  smooth,
+  squash,
+} from './framing.mjs';
 import { directions } from './floor.mjs';
 import { names, cast, inWorld } from './dice.mjs';
 import { doors, destination } from './run.mjs';
@@ -278,7 +288,15 @@ export async function createScene(canvas, overlay, handle, world) {
           r.status !== old.status)
       )
         pins(r);
-      if (inWorld(r.pending) && !shot) frameSubjects(r, fresh);
+      if (inWorld(r.pending) && !shot) {
+        frameSubjects(r, fresh);
+        invalidate();
+        if (shot.duration)
+          return new Promise((ready) => {
+            shot.ready = ready;
+          });
+        return;
+      }
     }
     invalidate();
   }
@@ -336,8 +354,18 @@ export async function createScene(canvas, overlay, handle, world) {
   }
   function animateFrame(now) {
     const t = shot.duration ? Math.min(1, Math.max(0, (now - shot.start) / shot.duration)) : 1;
-    shot.progress = shot.done ? 1 - t : t;
-    shot.scatter(shot.progress);
+    const phase = shot.done ? { room: 1 - t, subjects: 1 - t, dialogue: 0 } : entrance(t * enterMs);
+    shot.progress = phase.room;
+    shot.motion = phase.subjects;
+    if (phase.room !== shot.lastRoom) {
+      shot.scatter(phase.room);
+      shot.lastRoom = phase.room;
+    }
+    if (phase.dialogue > 0 && t < 1) {
+      if (world.dataset.framing !== 'dialogue') world.dataset.framing = 'dialogue';
+      const choices = world.querySelector('.choices');
+      if (choices) choices.style.scale = String(dialogueScale(phase.dialogue));
+    }
     if (t < 1) invalidate();
     else if (shot.done) {
       const { subject, spawned, objectStart, playerStart, done } = shot;
@@ -356,34 +384,23 @@ export async function createScene(canvas, overlay, handle, world) {
     } else {
       markers.length = 0;
       overlay.replaceChildren();
-      if (world.dataset.framing === 'enter' && !reduced()) {
-        world
-          .querySelector('.choices')
-          ?.animate(
-            [
-              { opacity: 0, scale: '1.1 0' },
-              { opacity: 1, scale: '0.95 1.12', offset: 0.55 },
-              { scale: '1' },
-            ],
-            { duration: 240, easing: 'ease-out' },
-          );
-      }
+      world.querySelector('.choices')?.style.removeProperty('scale');
       delete world.dataset.framing;
       shot.duration = 0;
+      shot.ready?.();
+      shot.ready = null;
     }
   }
-  function pose(layout, mix) {
-    const { subject, source, spawned, playerStart, objectStart, progress, consumed } = shot;
+  function pose(layout) {
+    const { subject, source, spawned, playerStart, objectStart, motion, consumed } = shot;
+    const mix = smooth(motion);
     const { scale, offset, maxWidth } = layout;
     const player = target.clone().addScaledVector(right, -offset);
     const object = target.clone().addScaledVector(right, offset);
     if (!spawned) object.sub(subject.parent.position);
-    hero.position.lerpVectors(playerStart, player, mix);
-    subject.position.lerpVectors(objectStart, object, mix);
-    // Arc over the prop if the player started on its right.
-    const hop = Math.sin(progress * Math.PI);
-    hero.position.y += hop * 0.88;
-    subject.position.y += hop * 0.17;
+    // Keep the two paths on opposite sides of the ground plane chord.
+    arc(hero.position, playerStart, player, toward, 1.65 * scale, mix);
+    arc(subject.position, objectStart, object, toward, -1.55 * scale, mix);
     const width = spawned
       ? subject.scale.x
       : { rest: 3.95, treasure: 2.1, hallucination: 2.15, silverPile: 1.58, boss: 6.7 }[source];
@@ -392,7 +409,7 @@ export async function createScene(canvas, overlay, handle, world) {
     if (spawned) subject.scale.multiplyScalar(1 + (size - 1) * mix);
     else subject.scale.setScalar(1 + (size - 1) * mix);
     if (consumed || spawned) {
-      const [sy, sx] = squash(consumed ? (1 - progress) * 1.45 : 1 - progress);
+      const [sy, sx] = squash(consumed ? (1 - motion) * 1.45 : 1 - motion);
       subject.scale.multiply(vec(sx, sx, sy));
       subject.visible = sy > 0;
       if (spawned) actors.get(subject).disc.visible = subject.visible;
@@ -551,9 +568,11 @@ export async function createScene(canvas, overlay, handle, world) {
       const image = body.material.map.image;
       body.scale.set(h * (image ? image.width / image.height : 0.75), h, 1);
     }
-    if (shot) pose(layout, mix);
+    if (shot) pose(layout);
+    // The hero must clear both depth-writing props and transparent sprites.
+    hero.material.depthTest = !shot;
     for (const [body, { disc, h: baseHeight }] of actors) {
-      body.renderOrder = 60 - body.position.distanceTo(camera.position) * 0.1;
+      body.renderOrder = shot && body === hero ? 1000 : 60 - body.position.distanceTo(camera.position) * 0.1;
       disc.position.set(body.position.x, 0.06, body.position.z);
       const size = body.scale.y / baseHeight;
       disc.scale.set(size, size * 0.74, 1);

@@ -1198,9 +1198,8 @@ body:has(#encounter:not([hidden])) output {
   align-items: center;
   padding: var(--safe) 0 3.5vh;
 }
-#encounter[data-framing] .choices,
-#encounter[data-framing] .tabletop :is(.actions, .pin, .reroll, .hint),
-#encounter[data-framing] .tray-cell .return {
+#encounter[data-framing="enter"] .choices,
+#encounter[data-framing] .tabletop {
   visibility: hidden;
 }
 body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {

@@ -35,7 +35,17 @@ import {
   depart,
 } from '../challenge/ui.mjs';
 import { symbols } from '../challenge/atlas.mjs';
-import { composition, squash, stagger, scenery } from '../challenge/framing.mjs';
+import {
+  arc,
+  composition,
+  dialogueScale,
+  entrance,
+  enterMs,
+  popMs,
+  squash,
+  stagger,
+  scenery,
+} from '../challenge/framing.mjs';
 import { hallwayModel } from '../isometric/hallway.mjs';
 import { framing } from '../isometric/camera.mjs';
 import { Vector3 } from '../isometric/three.mjs';
@@ -1020,4 +1030,48 @@ test('camera-relative placement keeps the player left and the subject right on r
     assert.ok(1 - x + maxWidth / (2 * visible) < 1);
     assert.ok(baseline > 0.5 && baseline < 0.75);
   }
+});
+
+test('subjects wait for 80% of the room pop and finish before dialogue starts', () => {
+  assert.deepEqual(entrance(0), { room: 0, subjects: 0, dialogue: 0 });
+  assert.deepEqual(entrance(popMs * 0.8), { room: 0.8, subjects: 0, dialogue: 0 });
+  const during = entrance(popMs);
+  assert.ok(during.room === 1 && during.subjects > 0 && during.subjects < 1);
+  for (let ms = 0; ms < enterMs; ms++) {
+    const { room, subjects, dialogue } = entrance(ms);
+    if (room < 0.8) assert.equal(subjects, 0);
+    if (dialogue > 0) assert.equal(subjects, 1);
+    assert.ok(dialogue < 1);
+  }
+  assert.deepEqual(entrance(enterMs), { room: 1, subjects: 1, dialogue: 1 });
+});
+
+test('the player and object bend in opposite camera-relative directions on the ground', () => {
+  const toward = new Vector3(1, 0, 1).normalize();
+  const left = new Vector3(-3, 0, 3);
+  const right = new Vector3(3, 0, -3);
+  const position = new Vector3();
+  for (const [from, to, bend] of [
+    [right, left, 1.65],
+    [left, right, -1.55],
+  ]) {
+    assert.deepEqual(arc(position, from, to, toward, bend, 0), from);
+    assert.deepEqual(arc(position, from, to, toward, bend, 1), to);
+    for (const t of [0.25, 0.5, 0.75]) {
+      arc(position, from, to, toward, bend, t);
+      assert.equal(position.y, 0);
+      assert.ok(Math.abs(position.dot(toward) - bend * (t === 0.5 ? 1 : 0.75)) < 1e-8);
+    }
+  }
+});
+
+test('dialogue launches quickly, overshoots once and settles at full size', () => {
+  assert.equal(dialogueScale(0), 0);
+  assert.ok(dialogueScale(0.1) > 0.29);
+  assert.equal(dialogueScale(0.68), 1.12);
+  for (let i = 1; i <= 100; i++) {
+    const delta = dialogueScale(i / 100) - dialogueScale((i - 1) / 100);
+    assert.ok(i <= 68 ? delta > 0 : delta < 0);
+  }
+  assert.equal(dialogueScale(1), 1);
 });

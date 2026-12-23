@@ -18,7 +18,7 @@ The top left shows HP beside the heart and Luck beside the rolling die. The top 
 
 ## Reading a check
 
-Combat, Mysteries, room features and the boss door frame your character on the left and the other subject on the right. Scenery folds away while the dice move. Paper choices bounce in between the two subjects, or above them on phones. The room springs back when you finish. Reduced motion skips these transitions.
+Combat, Mysteries, room features and the boss door frame your character on the left and the other subject on the right. As the room folds away, your character arcs toward the camera and the other subject arcs away. Paper choices bounce in between the two subjects, or above them on phones. The dice stay in the HUD until the choices settle. The room springs back when you finish. Reduced motion skips these transitions.
 
 Dice that can help with a skill check roll automatically. The other dice slide below the screen until the interaction ends. If you have no relevant dice, the check says “The task feels impossible”. The boss door still lets you preview the check and walk away.
 
@@ -79,7 +79,7 @@ node --test test/challenge.test.mjs
 node test/challenge-browser.mjs
 ```
 
-The 560 ms entrance in `challenge/framing.mjs` gives props, decorations and markers the first 280 ms. In the second 280 ms, each room moves as one piece, including the walls, floor and doors. Each phase shuffles its start times independently of the seeded game streams. Each object stretches up once and snaps to zero height. Its width only compensates for the stretch and squash. Choices bounce in over 240 ms. The room returns in reverse order over 440 ms.
+The 560 ms scenery animation in `challenge/framing.mjs` gives props, decorations and markers the first 280 ms. In the second 280 ms, each room moves as one piece, including the walls, floor and doors. Each phase shuffles its start times independently of the seeded game streams. Each object stretches up once and snaps to zero height. Its width only compensates for the stretch and squash. The subjects start moving at 448 ms, 80% through the pop-out, and follow opposing quadratic Bézier curves for 400 ms. Your character draws in front during the crossing. The dialogue grows quickly, overshoots once and settles over 260 ms. Only then do the dice move and roll. The game saves the roll on interaction so reloading preserves it. Scenery returns in reverse order over 440 ms.
 
 The HUD uses seven illustrations in `assets/challenge/hud.webp`. The 3D dice and matching slots share `assets/challenge/marks.png`. Each 128-pixel cell in the mask sheet corresponds to an entry in `challenge/atlas.mjs`. The atlas adds the numeric row at runtime, with a common pip radius and a clear zero face.
 

@@ -101,33 +101,43 @@ function layout() {
 function render(purchase, toss = false, previousSlots = {}) {
   const active = inWorld(state.pending);
   const check = active && state.pending.dice ? state.pending : null;
-  stage.show(state);
-  hud.innerHTML = ui.hud(state, !!page);
-  layout();
+  const entering = stage.show(state);
   showPanel();
   find('main').inert = active || panel.open;
   world.hidden = !active || !!page;
   world.className = active ? state.pending.type : '';
-  // Save the final placements immediately, but let the player see the faces
-  // land in the tray before moving any newly matched dice to their sockets.
-  const draw = (pending, rolling = false, settled) => {
-    world.innerHTML = world.hidden ? '' : ui.encounterPanel({ ...state, pending });
+  // Keep the old HUD anchors live until the paper has settled. Show empty
+  // sockets during the entrance and the roll, even when auto-slotting.
+  const animateSlots =
+    toss &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+    Object.keys(check.slots).length > Object.keys(previousSlots).length;
+  const pending = animateSlots ? { ...check, slots: previousSlots } : state.pending;
+  world.innerHTML = world.hidden ? '' : ui.encounterPanel({ ...state, pending });
+  const startDice = () => {
+    world.inert = false;
+    hud.innerHTML = ui.hud(state, !!page);
+    layout();
+    const settled = animateSlots
+      ? () => {
+          world.innerHTML = ui.encounterPanel(state);
+          layer.sync(ui.definitions(state), null, check);
+          slots.reset();
+        }
+      : undefined;
     layer.sync(
       ui.definitions(state),
       purchase,
       world.hidden || !pending?.dice ? null : pending,
-      rolling,
+      toss,
       settled,
     );
     slots.reset();
   };
-  if (
-    toss &&
-    !matchMedia('(prefers-reduced-motion: reduce)').matches &&
-    Object.keys(check.slots).length > Object.keys(previousSlots).length
-  ) {
-    draw({ ...check, slots: previousSlots }, true, () => draw(check));
-  } else draw(state.pending, toss);
+  if (entering) {
+    world.inert = true;
+    entering.then(startDice);
+  } else startDice();
 }
 function showPanel() {
   switch (page) {

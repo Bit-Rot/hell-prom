@@ -1,9 +1,32 @@
 import { framing } from '../isometric/camera.mjs';
 
-export const enterMs = 560;
+export const popMs = 560;
+const moveStart = popMs * 0.8;
+const moveMs = 400;
+const dialogueMs = 260;
+export const enterMs = moveStart + moveMs + dialogueMs;
 export const returnMs = 440;
 const clamp = (v) => Math.max(0, Math.min(1, v));
 export const smooth = (v) => v * v * (3 - 2 * v);
+
+export function entrance(elapsed) {
+  return {
+    room: clamp(elapsed / popMs),
+    subjects: clamp((elapsed - moveStart) / moveMs),
+    dialogue: clamp((elapsed - moveStart - moveMs) / dialogueMs),
+  };
+}
+
+// A quadratic Bezier with the control point displaced from the midpoint
+// along the camera's ground direction. Positive bends bring the actor closer.
+export function arc(out, start, end, toward, bend, t) {
+  return out.lerpVectors(start, end, t).addScaledVector(toward, 4 * t * (1 - t) * bend);
+}
+
+export function dialogueScale(t) {
+  const apex = 0.68;
+  return t < apex ? 1.12 * (1 - (1 - t / apex) ** 2) : 1 + 0.12 * (1 - smooth((t - apex) / (1 - apex)));
+}
 
 // One rise, then accelerate all the way into the floor. Compensate for
 // height on both horizontal axes, limiting the spread near zero height.

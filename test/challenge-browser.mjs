@@ -506,17 +506,25 @@ async function motionChecks() {
     window.framesSeen = [];
     const world = document.querySelector('#encounter');
     new MutationObserver(() => {
-      if (world.dataset.framing === 'enter') {
+      if (world.dataset.framing === 'enter' || world.dataset.framing === 'dialogue') {
         window.framesSeen.push([
+          world.dataset.framing,
           world.hasAttribute('data-rolling'),
           getComputedStyle(world.querySelector('.choices')).visibility,
+          !!document.querySelector('footer:not(.parked) [data-die=utility-0]'),
         ]);
       }
     }).observe(world, { attributes: true, attributeFilter: ['data-framing'] });
   });
   await click('hallucination');
   await page.locator('#encounter[data-rolling]').waitFor();
-  assert.deepEqual(await page.evaluate(() => window.framesSeen), [[true, 'hidden']]);
+  assert.deepEqual(await page.evaluate(() => window.framesSeen), [
+    ['enter', false, 'hidden', true],
+    ['dialogue', false, 'visible', true],
+  ]);
+  assert.equal(await page.locator('#encounter[data-framing]').count(), 0);
+  assert.equal(await page.locator('.choices').evaluate((el) => el.style.scale), '');
+  assert.equal(await page.locator('footer.parked').count(), 1);
   assert.equal((await saved()).rolls, 1);
   assert.equal(await page.locator('[data-op=roll],[data-op=leave]').count(), 0);
   await page.locator('#encounter[data-rolling]').waitFor({ state: 'detached' });
