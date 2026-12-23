@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Dialogue box lab · Hell Prom</title>
+    <link rel="icon" href="./assets/favicon.png" />
+    <link rel="stylesheet" href="./challenge/dialogue-lab.css" />
+    <script type="module" src="./challenge/dialogue-lab.mjs"></script>
+  </head>
+  <body>
+    <main>
+      <div class="mast">
+        <img src="./assets/challenge/blinkfang.webp" alt="" />
+        <div>
+          <h1>Dialogue box lab</h1>
+          <p>Resize both boxes to compare the border, corners and tail.</p>
+        </div>
+        <div class="actions"><button id="reset">Reset</button><button id="copy">Copy link</button></div>
+      </div>
+      <section class="controls" aria-label="Box size">
+        <div class="dimension">
+          <label for="width">Width</label>
+          <input type="range" id="width" min="160" max="1080" value="480" />
+          <span><input type="number" min="160" max="1080" value="480" aria-label="Width in pixels" />px</span>
+        </div>
+        <div class="dimension">
+          <label for="height">Height</label>
+          <input type="range" id="height" min="60" max="360" value="116" />
+          <span><input type="number" min="60" max="360" value="116" aria-label="Height in pixels" />px</span>
+        </div>
+      </section>
+      <div class="toolbar">
+        <div role="group" aria-label="Size presets">
+          <button data-size="252,84">Compact</button>
+          <button data-size="480,116">Standard</button>
+          <button data-size="820,94">Wide</button>
+          <button data-size="300,240">Tall</button>
+        </div>
+        <label><input type="checkbox" id="correct" checked /> Gradient correction</label>
+        <label><input type="checkbox" id="content" checked /> Text</label>
+        <label><input type="checkbox" id="compare" checked /> Show original</label>
+      </div>
+      <div class="stage">
+        <div class="sheet">
+          <section aria-labelledby="technique">
+            <h2 id="technique">Option 2 · Corrected SDF</h2>
+            <div id="prototype" class="box"><canvas aria-hidden="true"></canvas></div>
+          </section>
+          <section id="reference" aria-label="Original">
+            <h2>Original · CSS</h2>
+            <div class="choices">
+              <div class="box"></div>
+              <div class="box"></div>
+              <div class="box"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+      <div class="toolbar">
+        <label
+          >Shape
+          <select id="shape">
+            <option value="0">Cut 1</option>
+            <option value="1">Cut 2</option>
+            <option value="2">Cut 3</option>
+          </select></label
+        >
+        <label
+          >Border
+          <select id="rim">
+            <option value="#8de9c9">Mint</option>
+            <option value="#e64166">Berry</option>
+            <option value="#ffc574">Amber</option>
+            <option value="#716c79">Disabled</option>
+          </select></label
+        >
+        <label class="message"
+          >Sample text <input type="text" id="sample" value="Dodge the swing" maxlength="180"
+        /></label>
+      </div>
+      <div class="dimension">
+        <label for="border">Shader border</label>
+        <input type="range" id="border" min="1" max="12" value="5" />
+        <span><input type="number" min="1" max="12" value="5" aria-label="Shader border in pixels" />px</span>
+      </div>
+      <p class="note">
+        Option 2 measures distance in screen pixels to keep the border even. Try Wide or Tall and look for
+        distortion near sharp points.
+      </p>
+      <p role="status"></p>
+    </main>
+  </body>
+</html>

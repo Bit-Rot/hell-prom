@@ -26,6 +26,8 @@ Select **Test dummy** in the Act I entrance to try the transition as often as yo
 
 Compare the nine [room feature button designs](../challenge-options.html) at different sizes. Select designs and use **Copy picks** to share their IDs. Room features use **C1 Witchfire**. Its nine-slice frame preserves the corner flames when a button grows.
 
+The separate [dialogue box lab](../challenge-dialogue.html) compares the original striped CSS with a WebGL 2 signed distance field. Try **Wide** or **Tall** and toggle **Gradient correction** to inspect the rim. **Copy link** saves the dimensions, shape, color, sample text and display settings in the URL.
+
 ## Reading a check
 
 Combat, Mysteries, room features and the boss door frame your character on the left and the other subject on the right. As the room folds away, your character arcs toward the camera and the other subject arcs away. Choices bounce in between the two subjects, or above them on phones. Dice start moving as the choices appear. The room springs back when you finish. Reduced motion skips these transitions.
