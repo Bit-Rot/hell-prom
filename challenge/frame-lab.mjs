@@ -9,7 +9,7 @@ const chooser = document.querySelector('#cards');
 const upgrade = document.querySelector('#upgrade');
 const size = document.querySelector('#size');
 const copy = document.querySelector('#copy');
-const note = document.querySelector('#note');
+const note = document.querySelector('#note [role=status]');
 const instructions = note.textContent;
 const gallery = document.querySelector('section');
 
