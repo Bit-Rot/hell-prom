@@ -34,9 +34,10 @@ export function owned(r) {
   return r.status === 'playing' ? [...r.utility, ...r.party.map(character), ...r.sanity] : [];
 }
 export function pool(run) {
-  return run.pending.target != null
-    ? run.sanity
-    : [...run.party.map(character), ...run.utility.map((d, index) => ({ ...d, index }))];
+  if (run.pending.target != null) return run.sanity;
+  const needs = outcomes(run.pending).flatMap((o) => o.needs);
+  const all = [...run.party.map(character), ...run.utility.map((d, index) => ({ ...d, index }))];
+  return all.filter((d) => d.faces.some((face) => needs.some((need) => matches(face, need))));
 }
 export function hudDice(r, checking = r.pending?.type === 'check') {
   if (!checking) return owned(r);
@@ -48,10 +49,23 @@ export function locked(p, index) {
 }
 export function roll(run) {
   const p = run.pending;
+  const dice = pool(run);
+  if (!dice.length) {
+    p.dice = [];
+    return;
+  }
   const rand = random(run.settings.seed + '/roll/' + run.rolls++);
-  p.dice = pool(run).map(({ faces, family, ...die }, i) => {
+  // Keep seeded utility throws stable when only a subset comes to the tray.
+  const samples = Array.from(
+    { length: p.target != null ? dice.length : run.party.length + run.utility.length },
+    () => rand(6),
+  );
+  p.dice = dice.map(({ faces, family, ...die }, i) => {
     if (p.dice && locked(p, i)) return p.dice[i];
-    const face = rand(6);
+    const face =
+      samples[
+        p.target != null ? i : die.index != null ? run.party.length + die.index : run.party.indexOf(die.label)
+      ];
     return { ...die, face, value: faces[face] };
   });
 }
@@ -95,9 +109,13 @@ export function outcomes(p) {
             ['Turn ' + p.card + ' into a curse', []],
           ]
         : [
-            ['Take ' + p.rewards.join(' + '), p.faces],
-            ['Take ' + p.rewards[0], [p.faces[0]]],
-            ['Destroy the crate', []],
+            ...p.faces.map((face) => [
+              'Gain ' +
+                p.amount +
+                (p.source === 'silverPile' ? ' Silver' : p.amount === 1 ? ' Fractal' : ' Fractals'),
+              [face],
+            ]),
+            [p.source === 'silverPile' ? 'Forfeit the Silver' : 'Let it fade', []],
           ];
   return list.map(([name, needs], i) => {
     const used = needs.map((face, j) =>

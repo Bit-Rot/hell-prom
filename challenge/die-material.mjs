@@ -38,6 +38,7 @@ void main(){
 const fragmentShader = `
 uniform sampler2D markings;
 uniform vec3 pigment;
+uniform float activeDie;
 varying vec2 tex;
 varying vec3 N, local;
 float hash(vec3 p) {
@@ -63,6 +64,8 @@ void main(){
   vec3 color=mix(body,vec3(.002,.001,.004),smoothstep(.12,.77,ink));
   color+=vec3(.36,.32,.25)*max(bevel,0.)*(1.-ink);
   color*=1.-.67*max(-bevel,0.);
+  float rim=1.-smoothstep(.0,.97,n.z);
+  color+=activeDie*vec3(.18,.82,.65)*(.35+.75*rim)*(1.-ink);
   gl_FragColor=vec4(color,1.);
   #include <colorspace_fragment>
 }`;
@@ -100,6 +103,22 @@ export async function dieFactory() {
     fragmentShader:
       'varying vec2 v;void main(){float a=1.-smoothstep(.05,.5,length(v-.5)); gl_FragColor=vec4(.02,.005,.02,a*.68);}',
   });
+  const auraPlane = new T.PlaneGeometry(2, 2);
+  const aura = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: { activeDie: { value: 0 } },
+    vertexShader:
+      'varying vec2 v; void main(){v=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `varying vec2 v;uniform float activeDie;
+    void main(){
+      vec2 q=max(abs(v)-.32,0.);
+      float dist=max(0.,length(q)-.14);
+      float bloom=exp(-dist*dist*mix(32.,16.,activeDie));
+      vec3 tint=mix(vec3(1.,.77,.36),vec3(.36,1.,.83),activeDie);
+      gl_FragColor=vec4(tint,bloom*(.56+.19*activeDie));
+    }`,
+  });
   return (die) => {
     const { family } = die;
     const tiles = faceTiles(die);
@@ -109,6 +128,7 @@ export async function dieFactory() {
         key,
         new T.ShaderMaterial({
           uniforms: {
+            activeDie: { value: 0 },
             tiles: { value: tiles },
             markings: { value: markings },
             pigment: { value: new T.Color(colors[family]) },
@@ -121,7 +141,15 @@ export async function dieFactory() {
       body = new T.Mesh(geometry, materials.get(key)),
       shadow = new T.Mesh(plane, shade);
     shadow.position.set(0.04, -0.61, -1);
-    group.add(body, shadow);
-    return { group, body, shadow };
+    const halo = new T.Mesh(auraPlane, aura);
+    halo.position.z = -0.6;
+    halo.visible = false;
+    // Duplicate dice share a material. Set the uniform for this draw only.
+    body.onBeforeRender = halo.onBeforeRender = function () {
+      this.material.uniforms.activeDie.value = group.userData.active ? 1 : 0;
+      this.material.uniformsNeedUpdate = true;
+    };
+    group.add(body, shadow, halo);
+    return { group, body, shadow, halo };
   };
 }

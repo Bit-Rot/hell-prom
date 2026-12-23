@@ -45,7 +45,7 @@ export function hud(r, checking) {
   const collected = Object.entries(r.resources)
     .map(([name, n]) => counter(name, name, n))
     .join('');
-  const resources = `<div class="resources" aria-label="Resources" aria-live="polite">${r.status === 'lobby' ? '' : counter('gold', 'Gold', r.gold)}${counter('supplies', 'Supplies', r.supplies)}${collected}</div>`;
+  const resources = `<div class="resources" aria-label="Resources" aria-live="polite">${r.status === 'lobby' ? '' : counter('silver', 'Silver', r.silver)}${counter('fractals', 'Fractals', r.fractals)}${collected}</div>`;
   const dice = hudDice(r, checking)
     .map((d) => {
       const title = d.family === 'character' ? d.label + ' · ' + d.faces[0] : d.label;
@@ -68,9 +68,7 @@ function diceStock(r, labels, cost, currency) {
           cost +
           '</b> ' +
           currency +
-          '</span><strong>' +
-          label +
-          '</strong></div>'
+          '</span></div>'
         );
       })
       .join('') +
@@ -78,7 +76,7 @@ function diceStock(r, labels, cost, currency) {
   );
 }
 export function vendor(r) {
-  return head('Utility vendor') + diceStock(r, mundane, price, 'supply');
+  return head('Utility vendor') + diceStock(r, mundane, price, 'Fractal');
 }
 function shopView(r) {
   const p = r.pending,
@@ -86,26 +84,26 @@ function shopView(r) {
   const offers = p.offers
     .map(({ name, cost, sold }) =>
       btn(
-        '<strong>' + name + '</strong><span>' + (sold ? 'Sold' : cost + ' Gold') + '</span>',
+        '<strong>' + name + '</strong><span>' + (sold ? 'Sold' : cost + ' Silver') + '</span>',
         'buyCard',
         name,
         'offer',
-        sold || cost > r.gold,
+        sold || cost > r.silver,
       ),
     )
     .join('');
   const service = btn(
-    '<strong>Remove an Affliction</strong><span>' + cleanseCost + ' Gold</span>',
+    '<strong>Remove an Affliction</strong><span>' + cleanseCost + ' Silver</span>',
     'cleanse',
     '',
     'offer',
-    !curse || r.gold < cleanseCost,
+    !curse || r.silver < cleanseCost,
   );
   return (
     head('Shop') +
     `<div class="wares">
     <section><h3>Cards</h3><div class="offers">${offers}</div></section>
-    <section><h3>Utility Dice</h3>${diceStock(r, p.diceStock, dieCost, 'Gold')}
+    <section><h3>Utility Dice</h3>${diceStock(r, p.diceStock, dieCost, 'Silver')}
     <p>${r.utility.length === 3 ? 'Utility Dice full' : r.utility.length + ' / 3 dice carried'}</p>
     ${service}<p>${curse ? 'Lift the curse on ' + esc(curse) : 'No afflictions'}</p></section></div>` +
     group(btn('Leave shop', 'continue', '', 'primary'))
@@ -214,19 +212,23 @@ export function checkView(r) {
     sanity = p.target != null;
   const title = {
     boss: 'Boss door',
-    crate: 'Supply crate',
+    hallucination: 'Hallucination',
+    silverPile: 'Silver Pile',
     campfire: 'Abandoned Campfire',
     forge: 'Infernal Forge',
   }[p.source];
   const preview = !p.dice;
   const { choices: options, canReroll } = checkOptions(r);
   const sum = sanity && !preview ? p.dice.reduce((total, d) => total + d.value, 0) : 0;
-  const hint = preview
-    ? (sanity ? 'Reach ' + p.target + ' with your Sanity dice. ' : '') +
-      'The first roll is free. Rerolls cost 1 Luck.'
-    : sanity
-      ? `Target ${p.target} · <strong class="sum">Rolled ${sum}</strong>`
-      : 'Drag dice into matching slots to hold them. Tap to take them back.';
+  const empty = !pool(r).length;
+  const hint = empty
+    ? 'The task feels impossible'
+    : preview
+      ? (sanity ? 'Reach ' + p.target + ' with your Sanity dice. ' : '') +
+        'The first roll is free. Rerolls cost 1 Luck.'
+      : sanity
+        ? `Target ${p.target} · <strong class="sum">Rolled ${sum}</strong>`
+        : 'Drag dice into matching slots to hold them. Tap to take them back.';
   // The preview borrows the actual meshes but never samples a face.
   const tray = (p.dice ?? pool(r))
     .map((d, i) => ({ d, i }))
@@ -238,12 +240,16 @@ export function checkView(r) {
     )
     .join('');
   const controls = preview
-    ? group(btn('Walk away', 'leave') + btn(sanity ? 'Try the door' : 'Open crate', 'roll', '', 'primary'))
-    : btn('Reroll<span>(-1 Luck)</span>', 'reroll', '', 'reroll', !canReroll);
+    ? group(
+        btn('Walk away', 'leave') + btn(sanity ? 'Try the door' : 'Roll dice', 'roll', '', 'primary', empty),
+      )
+    : empty
+      ? ''
+      : btn('Reroll<span>(-1 Luck)</span>', 'reroll', '', 'reroll', !canReroll);
   const choices = options.map((o, i) => choice(p, o, i)).join('');
   return `<div class="check-body"><section class="tabletop">
     ${head(title)}<p>${hint}</p>
-    <div class="tray ${sanity ? 'numeric' : ''}">${tray}</div>${controls}
+    ${empty ? '' : `<div class="tray ${sanity ? 'numeric' : ''}">${tray}</div>`}${controls}
     </section><div class="choices">${choices}</div></div>`;
 }
 export function encounterPanel(r) {
@@ -263,7 +269,6 @@ export function encounterPanel(r) {
         ' → ' +
         Math.max(r.hp - p.damage, 0) +
         ' HP</p>' +
-        (r.hp > p.damage ? '<p class="reward">+' + p.gold + ' Gold</p>' : '') +
         btn('Resolve fight', 'fight', '', 'primary')
       );
     case 'campfire':
@@ -370,7 +375,9 @@ export function settingsView(s) {
           '" max="' +
           max +
           '" ' +
-          (prefix ? 'placeholder="' + s[key] + '"' : 'required') +
+          (prefix || key === 'silverPiles'
+            ? 'placeholder="' + (s[key] ?? 'Match combat') + '"'
+            : 'required') +
           ' value="' +
           (data[key] ?? '') +
           '"></label>',
@@ -384,7 +391,7 @@ export function settingsView(s) {
     '"></label><h3>Starting resources</h3><div class="fields">' +
     fields(s, globalFields) +
     '</div>' +
-    '<h3>Shared floor settings</h3><p>Entrance and boss are extra. Beds, crates and treasure chests can share rooms with encounters. The remaining mysteries are Forges.</p><div class="fields">' +
+    '<h3>Shared floor settings</h3><p>Entrance and boss are extra. Beds, Hallucinations, Silver Piles and treasure chests can share rooms. Leave Silver Piles blank to match the combat count. The remaining mysteries are Forges.</p><div class="fields">' +
     fields(s, actFields) +
     '</div><h3>Act overrides</h3><p>Leave blank to inherit the shared setting.</p>' +
     s.acts
@@ -411,7 +418,7 @@ export function readSettings(form) {
     else if (k.includes('.')) {
       const [i, field] = k.split('.');
       if (v !== '') data.acts[i][field] = Number(v);
-    } else data[k] = Number(v);
+    } else data[k] = v === '' ? null : Number(v);
   }
   return data;
 }

@@ -24,9 +24,14 @@ const bed = {
   parts: ward.parts.filter((part) => part.group === 'Bed'),
   placements: [{ id: 'Rest site', group: 'Bed', at: [0, 0.055, 0] }],
 };
-const features = { crate: 'Supply crate', treasure: 'Treasure chest', rest: 'Rest site' };
+const features = {
+  hallucination: 'Hallucination',
+  silverPile: 'Silver Pile',
+  treasure: 'Treasure chest',
+  rest: 'Rest site',
+};
 const crate = {
-  title: features.crate,
+  title: features.hallucination,
   folder: 'props',
   parts: props['packing-crate'].map((part) => ({ ...part, group: 'crate' })),
   shadows: { crate: [0.51, 0.49] },
@@ -130,19 +135,30 @@ export async function createScene(canvas, overlay, handle) {
       open = exits.filter((d) => d.seen).map((d) => d.dir);
     const active = id === focusId,
       lost = !!r.rooms[id].treasure,
-      supplies = !!r.rooms[id].crate,
+      hallucination = !!r.rooms[id].hallucination,
+      pile = !!r.rooms[id].silverPile,
       rest = !!r.rooms[id].rest;
-    const key = [active, lost, supplies, rest, cut ? focusId : '', ...open].join('/');
+    const key = [active, lost, hallucination, pile, rest, cut ? focusId : '', ...open].join('/');
     const old = models.get(id);
     if (old?.key === key) return old.model;
     if (old) dispose(old.model);
     const model = hallwayModel(plan, unit, maps, { active, cleared: true, doors: exits, open, lost, focus });
     if (lost) model.userData.treasure = model.userData.lost;
-    if (supplies) {
+    if (pile) {
+      const coins = sprite('challenge/silver-pile', 1.08, invalidate, true);
+      coins.name = features.silverPile;
+      coins.scale.set(1.58, 1.08, 1);
+      coins.position.set((w * unit) / 2 - 1.85, 0.07, 2.16);
+      const disc = shadow(0.78);
+      disc.position.copy(coins.position);
+      model.add(disc, coins);
+      model.userData.silverPile = coins.position.clone().setY(1.15);
+    }
+    if (hallucination) {
       const mesh = projectedModel(crate, crateMaps);
       mesh.position.set((-w * unit) / 2 + 1.25, 0, 2.08);
       model.add(mesh);
-      model.userData.crate = mesh.position.clone().setY(0.97);
+      model.userData.hallucination = mesh.position.clone().setY(0.97);
     }
     if (rest) {
       const mesh = projectedModel(bed, bedMaps);
@@ -334,7 +350,12 @@ export async function createScene(canvas, overlay, handle) {
     const center = point(room(next.current));
     if (Object.hasOwn(features, action.type)) {
       const model = models.get(next.current).model;
-      const offset = { rest: vec(-0.45, 1.65), crate: vec(1.46, 0.22), treasure: vec(0.5, 1.1) }[action.type];
+      const offset = {
+        rest: vec(-0.45, 1.65),
+        hallucination: vec(1.46, 0.22),
+        silverPile: vec(-1.1, -0.6),
+        treasure: vec(0.5, 1.1),
+      }[action.type];
       points.push(model.userData[action.type].clone().add(model.position).setY(0).add(offset));
     } else if (!exit || exit.to === next.current)
       points.push(at ?? center.add(next.pending?.type === 'fight' ? vec(1.1, -1) : vec(0.4, 0.4)));

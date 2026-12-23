@@ -1,20 +1,10 @@
 import * as T from '../isometric/three.mjs';
 import { names } from './dice.mjs';
-import { arcane, mundane } from './floor.mjs';
+import { arcane, mundane, attributes } from './floor.mjs';
 
 // The first row is reserved for blank and numeric faces. The next three
 // rows come from the same 8-column alpha mask used by the socket buttons.
-const marks = [
-  ...mundane,
-  ...arcane,
-  'Arcane',
-  'Strength',
-  'Dexterity',
-  'Charisma',
-  'Intelligence',
-  'Constitution',
-  'Wisdom',
-];
+const marks = [...mundane, ...arcane, 'Arcane', ...attributes];
 export const symbols = [null, 0, 1, 2, 3, 4, 5, 6, ...marks, ...names];
 
 export function maskPosition(face) {

@@ -1,5 +1,6 @@
 export const mundane = ['Rope', 'Pick', 'Hammer', 'Fire', 'Heal', 'Boot', 'Sneak', 'Ear', 'Eye', 'Mask'];
 export const arcane = ['Demonic', 'Angelic', 'Divination', 'Illusion', 'Enchantment'];
+export const attributes = ['Strength', 'Dexterity', 'Charisma', 'Intelligence', 'Constitution', 'Wisdom'];
 export const directions = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
 const reverse = { n: 's', w: 'e', s: 'n', e: 'w' };
 const repeat = (n, value) => Array(n).fill(value);
@@ -16,7 +17,8 @@ export const defaults = {
   treasure: 1,
   rest: 2,
   shop: 1,
-  crates: 3,
+  hallucinations: 10,
+  silverPiles: null,
   campfirePercent: 50,
   threshold: 8,
   reduction: 1,
@@ -37,17 +39,24 @@ export const actFields = {
   treasure: ['Treasure chests', 0, 60],
   rest: ['Rest sites', 0, 60],
   shop: ['Shop', 0, 60],
-  crates: ['Supply crates', 0, 60],
+  hallucinations: ['Hallucinations', 0, 60],
+  silverPiles: ['Silver Piles', 0, 60],
   campfirePercent: ['Campfires (%)', 0, 100],
   threshold: ['Boss threshold', 0, 100],
   reduction: ['Drop per room', 0, 10],
   damage: ['Fight damage', 0, 999],
   bossDamage: ['Boss damage', 0, 999],
 };
-export const rules = (s, i) => ({ ...s, ...s.acts[i] });
+export function rules(s, i) {
+  const a = { ...s, ...s.acts[i] };
+  a.silverPiles ??= a.combat;
+  a.hallucinations = Math.min(a.rooms, a.hallucinations);
+  return a;
+}
 export const emptyCount = (s) => s.rooms - s.combat - s.mystery - s.shop;
 function validate(s, fields, prefix = '') {
   for (const [k, [name, min, max]] of Object.entries(fields)) {
+    if (k === 'silverPiles' && s[k] == null) continue;
     if (!Number.isInteger(s[k]) || s[k] < min || s[k] > max)
       throw Error(prefix + name + ' must be a whole number from ' + min + ' to ' + max + '.');
   }
@@ -68,7 +77,10 @@ export function configure(input = {}) {
     if (emptyCount(a) < 0) throw Error(p + 'Too many encounters for the room count.');
     if (a.treasure > a.rooms) throw Error(p + 'Only one treasure chest fits in each room.');
     if (a.rest > a.rooms) throw Error(p + 'Only one rest site fits in each room.');
-    if (a.crates > a.rooms) throw Error(p + 'Only one crate fits in each room.');
+    if (a.silverPiles > a.rooms) throw Error(p + 'Only one Silver Pile fits in each room.');
+    const count = s.acts[i].hallucinations ?? s.hallucinations;
+    if (count !== defaults.hallucinations && count > a.rooms)
+      throw Error(p + 'Only one Hallucination fits in each room.');
     if (Math.max(0, a.threshold - a.rooms * a.reduction) > 2)
       throw Error(p + 'The boss must remain reachable with one Sanity die after exploring all rooms.');
   }
@@ -261,7 +273,6 @@ export function floor(settings, act) {
   }
   if (!rooms) throw Error('Could not generate a connected floor.');
   const rand = random(s.seed + '/encounters/' + act);
-  const pick = (list) => list[rand(list.length)];
   function shuffle(list) {
     for (let i = list.length - 1; i > 0; i--) {
       const j = rand(i + 1);
@@ -290,12 +301,10 @@ export function floor(settings, act) {
     else r.kind = kind ?? 'empty';
     if (r.kind === 'mystery') r.event = events.pop();
   }
-  for (const r of shuffle(ordinary).slice(0, s.crates)) {
-    r.crate = {
-      faces: [pick(mundane), pick(mundane)],
-      rewards: Array.from({ length: 2 }, () => pick(['Reagent', 'Greenery', 'Indulgence'])),
-    };
-  }
+  for (const r of shuffle([...ordinary]).slice(0, s.hallucinations))
+    r.hallucination = featureCheck(s, act, r.id, 'hallucination');
+  for (const r of shuffle([...ordinary]).slice(0, s.silverPiles))
+    r.silverPile = featureCheck(s, act, r.id, 'silverPile');
   for (const [key, count] of [
     ['rest', beds],
     ['treasure', chests],
@@ -304,4 +313,13 @@ export function floor(settings, act) {
       for (const room of shuffle(ordinary.filter((r) => !r[key])).slice(0, s[key] - count)) room[key] = true;
   }
   return rooms;
+}
+
+// The payout and requirements stay fixed if the player walks away or reloads.
+export function featureCheck(s, act, id, source) {
+  const rand = random([s.seed, act, id, source].join('/'));
+  return {
+    faces: [attributes[rand(attributes.length)], mundane[rand(mundane.length)]],
+    amount: source === 'silverPile' ? 12 + rand(7) : 1 + rand(3),
+  };
 }

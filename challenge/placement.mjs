@@ -16,6 +16,7 @@ export function placement(panel, layer, getCheck, handle) {
     for (const el of panel.querySelectorAll('.rolled[data-roll]'))
       el.setAttribute('aria-pressed', String(el.dataset.roll === id));
     selected = id;
+    layer.select(id);
   }
   function reset() {
     if (drag?.moving) layer.drag(drag.id, null);

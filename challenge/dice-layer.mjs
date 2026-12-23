@@ -173,6 +173,7 @@ export async function diceLayer(canvas, panel) {
       else animate(item, 'flight', 490);
     } else if (item.selected !== selected) animate(item, 'pop', 270);
     else if (item.animation?.kind === 'remove') animate(item, 'appear', 260);
+    item.relevant = !!result?.value;
     item.landing = result ? faceRotation(die, result) : null;
     if (toss && !motion.matches) {
       animate(item, 'roll', 820 + 80 * Math.sin(item.phase));
@@ -289,6 +290,10 @@ export async function diceLayer(canvas, panel) {
         if (item.landing) body.quaternion.copy(item.landing);
         else body.quaternion.slerp(orientation, motion.matches ? 1 : 1 - Math.exp(-dt * 0.014));
       }
+      group.userData.active =
+        !!item.landing &&
+        (item.dragging || id === selection || item.el.closest('button')?.matches(':focus-visible'));
+      item.halo.visible = !!(group.userData.active || item.relevant) && !item.animation;
       const lifted = item.dragging || ['flight', 'roll', 'remove', 'shift', 'destroy'].includes(a?.kind);
       const scene = item.preview && !lifted ? previews : foreground;
       if (group.parent !== scene) scene.add(group);
@@ -337,7 +342,10 @@ export async function diceLayer(canvas, panel) {
   };
   function inspect(e, on) {
     const item = itemAt(e);
-    if (!item) return;
+    if (!item) {
+      invalidate();
+      return;
+    }
     item.inspect = on;
     invalidate();
   }
@@ -385,5 +393,10 @@ export async function diceLayer(canvas, panel) {
   observer.observe(panel);
   observer.observe(document.querySelector('#hud'));
   resize();
-  return { register, move, sync, drag, rolling, destroy };
+  let selection;
+  function select(id) {
+    selection = id;
+    invalidate();
+  }
+  return { register, move, sync, drag, rolling, destroy, select };
 }

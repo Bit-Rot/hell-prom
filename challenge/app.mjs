@@ -156,7 +156,9 @@ async function handle(op, value = '', point) {
   }
   const action = { type: op };
   if (value !== '')
-    action.value = ['crate', 'rest', 'treasure', 'travel', 'accept', 'freeze'].includes(op)
+    action.value = ['hallucination', 'silverPile', 'rest', 'treasure', 'travel', 'accept', 'freeze'].includes(
+      op,
+    )
       ? Number(value)
       : value;
   const old = state;
@@ -171,7 +173,7 @@ async function handle(op, value = '', point) {
     }
   }
   if (
-    ['enter', 'travel', 'crate', 'rest', 'treasure'].includes(op) ||
+    ['enter', 'travel', 'hallucination', 'silverPile', 'rest', 'treasure'].includes(op) ||
     (op === 'accept' && next.current !== state.current)
   ) {
     if (op === 'accept') dialog('');
@@ -182,7 +184,12 @@ async function handle(op, value = '', point) {
   if (!['buy', 'select'].includes(op)) page = '';
   save();
   render(op === 'buy' ? state.utility.at(-1) : null, !!state.pending?.dice && old.rolls !== state.rolls);
-  if (op === 'fight' && state.status === 'playing') notify('+' + (state.gold - old.gold) + ' Gold');
+  if (op === 'accept') {
+    const silver = state.silver - old.silver;
+    const fractals = state.fractals - old.fractals;
+    if (silver) notify('+' + silver + ' Silver');
+    if (fractals) notify('+' + fractals + (fractals === 1 ? ' Fractal' : ' Fractals'));
+  }
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-op]');

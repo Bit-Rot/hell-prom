@@ -44,7 +44,7 @@ try {
       assert.ok(await page.locator('[data-op=start]').isDisabled());
       if (!(await saved()).utility.length) assert.equal(await page.locator('footer .piece').count(), 0);
       const mesh = await page.locator('[data-die=character-Hunter]').getAttribute('data-mesh');
-      for (const name of ['Holleigh', 'Hunter', 'Caleb']) await click('select', name);
+      for (const name of ['Holleigh', 'Hunter', 'Stasi']) await click('select', name);
       if ((await saved()).utility.length) await capture('roster');
       await click('start');
       assert.equal((await saved()).luck, 3);
@@ -77,10 +77,11 @@ try {
     await click('vendor');
     assert.equal(await page.locator('[data-op=buy]').count(), 10);
     assert.equal(await page.locator('.price').count(), 10);
+    assert.equal(await page.locator('.stock strong').count(), 0);
     await capture('vendor');
     const original = await page.locator('[data-die=stock-Fire]').getAttribute('data-mesh');
-    assert.match(await page.locator('.supplies').innerText(), /2/);
-    assert.equal(await page.locator('.price').filter({ hasText: '1 supply' }).count(), 10);
+    assert.match(await page.locator('.fractals').innerText(), /2/);
+    assert.equal(await page.locator('.price').filter({ hasText: '1 Fractal' }).count(), 10);
     await activate(page, page.getByRole('button', { name: 'About Utility Dice' }));
     assert.equal(
       await page.locator('#utility-help p').textContent(),
@@ -89,7 +90,7 @@ try {
     await capture('help');
     await activate(page, page.getByRole('button', { name: 'Got it' }));
     for (const value of ['Fire', 'Heal']) await click('buy', value);
-    assert.equal((await saved()).supplies, 0);
+    assert.equal((await saved()).fractals, 0);
     assert.equal(await page.locator('footer [data-die=utility-0]').getAttribute('data-mesh'), original);
     assert.equal(await page.locator('[data-op=buy]:disabled').count(), 10);
     assert.equal(await page.locator('[data-op=remove],[data-op=map],[data-op=kit]').count(), 0);
@@ -102,8 +103,8 @@ try {
     await capture('combat');
     assert.equal(await page.locator('footer .piece').count(), 9);
     assert.equal(await page.locator('.stats > span').count(), 2);
-    assert.equal(await page.locator('.resources .supplies').innerText(), '0');
-    assert.doesNotMatch(await page.locator('header').innerText(), /HP|Luck|Supplies/i);
+    assert.equal(await page.locator('.resources .fractals').innerText(), '0');
+    assert.doesNotMatch(await page.locator('header').innerText(), /HP|Luck|Fractals/i);
     await click('fight');
     await click('enter', 'n');
     await click('fight');
@@ -120,13 +121,19 @@ try {
       await dialog.innerText(),
       /placeholder|card preview|utility dice|luck remaining|walk away/i,
     );
-    assert.equal(await page.locator('footer .piece').count(), 4);
-    assert.equal(await page.locator('.tray .rolled').count(), 5);
+    assert.equal(await page.locator('footer .piece').count(), 7);
+    assert.equal(await page.locator('.tray .rolled').count(), 2);
     const source = page.locator('[data-roll=utility-0]'),
       target = page.locator('[data-socket="1/0"]');
     assert.equal(await source.locator('.anchor').getAttribute('data-mesh'), fire);
     assert.equal(await page.locator('[data-op=leave]').count(), 0);
     assert.equal(await page.locator('[data-op=accept]:enabled').count(), 1);
+    await source.hover();
+    assert.equal(await source.evaluate((el) => getComputedStyle(el).outlineStyle), 'none');
+    await activate(page, source);
+    assert.equal(await source.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
+    await capture('active');
+    await activate(page, source);
     // Drag onto the wrong socket, then a matching one. Tap works too.
     if (width === 1280) {
       await source.dragTo(page.locator('[data-socket="1/1"]'));
@@ -151,7 +158,7 @@ try {
     assert.deepEqual(await saved(), rolled);
     await click('reroll');
     assert.equal((await saved()).luck, 2);
-    assert.deepEqual((await saved()).pending.dice[3], rolled.pending.dice[3]);
+    assert.deepEqual((await saved()).pending.dice[0], rolled.pending.dice[0]);
     await activate(page, target);
     assert.deepEqual((await saved()).pending.slots, {});
     await click('accept', 2);
@@ -164,15 +171,15 @@ try {
     await page.locator('dialog .finish.match').click();
     await click('continue');
     const before = await saved();
-    const crate = page.locator('[data-op=crate]');
-    await crate.hover();
-    assert.equal(await crate.evaluate((el) => getComputedStyle(el).outlineStyle), 'none');
-    await click('crate');
+    const hallucination = page.locator('[data-op=hallucination][data-value=""]');
+    await hallucination.hover();
+    assert.equal(await hallucination.evaluate((el) => getComputedStyle(el).outlineStyle), 'none');
+    await click('hallucination');
     await capture('preview');
     assert.ok(await fits());
-    assert.equal(await dialog.locator('.unrolled').count(), 5);
+    assert.equal(await dialog.locator('.unrolled').count(), 1);
     assert.equal(await dialog.locator('.finish:disabled').count(), 3);
-    assert.equal(await dialog.locator('.socket:disabled').count(), 3);
+    assert.equal(await dialog.locator('.socket:disabled').count(), 2);
     assert.equal(await dialog.locator('small,img').count(), 0);
     assert.equal(await dialog.locator('[data-op=reroll]').count(), 0);
     await click('leave');
@@ -198,18 +205,18 @@ try {
     assert.equal((await saved()).hp, 48);
     assert.equal(await dialog.isVisible(), false);
     assert.equal(await bed.count(), 0);
-    // Zoom out and walk to a crate across a previously opened door.
+    // Zoom out and walk to a hallucination across a previously opened door.
     await page.mouse.move(width / 2, height / 2);
     await page.mouse.wheel(0, 1200);
     await capture('floor');
-    await click('crate', 4);
+    await click('hallucination', 4);
     assert.equal((await saved()).current, 4);
     assert.equal(await dialog.locator('.impossible').count(), 1);
     await click('roll');
     assert.equal(await dialog.locator('.impossible').count(), 1);
     await click('accept', 2);
     assert.equal(await dialog.isVisible(), false);
-    assert.equal(await page.locator('[data-op=crate]').count(), 0);
+    assert.ok(!(await saved()).rooms[4].hallucination);
     await click('enter', 'w');
     await capture('forge');
     assert.ok(await fits());
@@ -226,6 +233,8 @@ try {
     assert.equal(await page.locator('[data-op=card]').count(), 10);
     await click('card', 'Strike');
     await capture('smith');
+    assert.match(await dialog.innerText(), /The task feels impossible/);
+    assert.equal(await dialog.locator('.tray').count(), 0);
     assert.equal(await page.locator('[data-op=leave]').count(), 0);
     await click('accept', 1);
     await click('continue');
@@ -233,17 +242,24 @@ try {
     await click('fight');
     await click('enter', 'e');
     const shop = await saved();
-    assert.ok(shop.gold >= 36 && shop.gold <= 54);
-    assert.equal(await page.locator('.resources .gold').innerText(), String(shop.gold));
+    assert.equal(shop.silver, 0);
+    assert.equal(await dialog.locator('.stock .piece:enabled').count(), 0);
+    shop.silver = 44;
+    await page.evaluate(([key, r]) => localStorage.setItem(key, JSON.stringify(r)), [storage, shop]);
+    await page.reload();
+    await dialog.locator('.offers').waitFor();
+    assert.equal(await page.locator('.resources .silver').innerText(), String(shop.silver));
     assert.equal(await dialog.locator('.stock .price').count(), 3);
     assert.equal(await dialog.locator('.offers button').count(), 4);
+    assert.equal(await dialog.locator('.stock strong').count(), 0);
+    assert.doesNotMatch(await dialog.innerText(), /gold|suppl(y|ies)/i);
     await capture('shop');
     assert.ok(await fits());
     await click('buy', 'Hammer');
-    assert.equal((await saved()).gold, shop.gold - 15);
+    assert.equal((await saved()).silver, shop.silver - 15);
     assert.equal(await dialog.locator('.stock [data-op=buy]:disabled').count(), 3);
     await click('cleanse');
-    assert.equal((await saved()).gold, shop.gold - 30);
+    assert.equal((await saved()).silver, shop.silver - 30);
     assert.ok(await dialog.locator('[data-op=cleanse]').isDisabled());
     await click('continue');
     await click('enter', '6/n');
@@ -263,19 +279,25 @@ try {
     await click('quit');
     assert.equal((await saved()).status, 'abandoned');
     await click('lobby');
-    assert.equal((await saved()).supplies, 2);
+    assert.equal((await saved()).fractals, 2);
     await click('menu');
     await click('settings');
     const fill = (name, v) => page.locator('[name="' + name + '"]').fill(String(v));
+    assert.equal(await dialog.locator('[name=hallucinations]').inputValue(), '10');
+    assert.equal(await dialog.locator('[name=silverPiles]').inputValue(), '');
     await fill('rooms', 4);
     await page.locator('[type=submit]').click();
     assert.match(await page.locator('.error').innerText(), /Too many/);
     for (const k of ['combat', 'shop', 'treasure', 'mystery', 'rest']) await fill(k, 0);
+    await fill('silverPiles', 2);
+    await fill('hallucinations', 3);
     await fill('threshold', 4);
     await fill('sanity', 12);
     await fill('seed', 'short');
     await page.locator('[type=submit]').click();
     await choose();
+    assert.equal((await saved()).rooms.filter((r) => r.silverPile).length, 2);
+    assert.equal((await saved()).rooms.filter((r) => r.hallucination).length, 3);
     assert.equal(await page.locator('footer .sanity').count(), 12);
     assert.ok(
       await page.locator('footer .piece').evaluateAll((els) =>
@@ -451,18 +473,19 @@ async function motionChecks() {
     lobby({ party: ['Holleigh', 'Hunter', 'Ryan'], loadout: ['Hammer'], seed: 'first-bell' }),
     { type: 'start' },
   );
-  loot.rooms[0].crate = { faces: ['Hammer', 'Fire'], rewards: ['Reagent', 'Greenery'] };
+  loot.rooms[0].hallucination = { faces: ['Wisdom', 'Hammer'], amount: 2 };
+  loot.rooms[0].silverPile = { faces: ['Strength', 'Eye'], amount: 17 };
   loot.rooms[0].rest = true;
   loot.rooms[0].treasure = true;
   loot.resources = { Greenery: 2, Indulgence: 1 };
   await page.evaluate(([key, r]) => localStorage.setItem(key, JSON.stringify(r)), [storage, loot]);
   await page.reload();
-  await page.locator('[data-op=crate]').waitFor();
+  await page.locator('[data-op=hallucination]').waitFor();
   if (process.env.EXPERIMENTS_EVIDENCE) {
     await page.waitForTimeout(450);
     await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/all-features.png' });
   }
-  await click('crate');
+  await click('hallucination');
   assert.equal((await saved()).rolls, 0);
   await click('roll');
   await page.locator('dialog[data-rolling]').waitFor({ state: 'detached' });
@@ -470,10 +493,28 @@ async function motionChecks() {
   await click('accept', 1);
   await destruction('utility');
   assert.equal(await page.locator('dialog').isVisible(), false);
-  assert.equal(await page.locator('.resources .Reagent').innerText(), '1');
+  assert.equal(await page.locator('.resources .fractals').innerText(), '4');
+  await click('silverPile');
+  await page.locator('[data-op=roll]').waitFor();
+  assert.equal(await page.locator('dialog .unrolled').count(), 1);
+  await click('leave');
+  await click('silverPile');
+  await page.locator('[data-op=roll]').waitFor();
+  if (process.env.EXPERIMENTS_EVIDENCE) {
+    await page.waitForTimeout(480);
+    await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/silver-preview.png' });
+  }
+  await click('roll');
+  await page.locator('dialog[data-rolling]').waitFor({ state: 'detached' });
+  await page.locator('[data-roll=character-Holleigh]').click();
+  await page.locator('[data-socket="0/0"]').click();
+  await click('accept', 0);
+  assert.equal((await saved()).silver, 17);
+  assert.equal(await page.locator('[data-op=silverPile]').count(), 0);
   assert.equal(await page.locator('[data-op=rest]').count(), 1);
   await page.reload();
-  await page.locator('.resources .Reagent').waitFor();
+  await page.locator('.resources .silver').waitFor();
+  assert.equal((await saved()).silver, 17);
   for (const [width, height] of [
     [960, 640],
     [320, 568],
@@ -485,7 +526,7 @@ async function motionChecks() {
       await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/' + width + '-loot.png' });
   }
   await page.setViewportSize({ width: 960, height: 640 });
-  loot.gold = 150;
+  loot.silver = 150;
   loot.rooms[1].kind = 'shop';
   const shop = step(loot, { type: 'enter', value: 'e' });
   await page.evaluate(([key, r]) => localStorage.setItem(key, JSON.stringify(r)), [storage, shop]);
@@ -493,7 +534,7 @@ async function motionChecks() {
   const buyCard = page.locator('[data-op=buyCard][data-value=Strike]');
   await buyCard.click();
   const spent = await saved();
-  assert.equal(spent.gold, 150 - shop.pending.offers[0].cost);
+  assert.equal(spent.silver, 150 - shop.pending.offers[0].cost);
   assert.ok(!spent.deck);
   await page.reload();
   await buyCard.waitFor();
@@ -501,7 +542,7 @@ async function motionChecks() {
   assert.deepEqual(await saved(), spent);
   const stockId = await page.locator('[data-die=stock-Heal]').getAttribute('data-mesh');
   await click('buy', 'Heal');
-  assert.equal((await saved()).gold, spent.gold - 15);
+  assert.equal((await saved()).silver, spent.silver - 15);
   assert.equal(await page.locator('footer [data-die=utility-1]').getAttribute('data-mesh'), stockId);
   await click('continue');
   const smith = step(
@@ -541,7 +582,7 @@ async function motionChecks() {
   assert.ok(await upgrade.isEnabled());
   assert.ok(await page.locator('[data-op=reroll]').isDisabled());
   const rerolled = (await saved()).pending;
-  assert.deepEqual(rerolled.dice[3], placed.dice[3]);
+  assert.deepEqual(rerolled.dice[0], placed.dice[0]);
   assert.deepEqual(rerolled.slots, placed.slots);
   if (process.env.EXPERIMENTS_EVIDENCE)
     await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/hammer.png' });

@@ -1,4 +1,4 @@
-import { configure, defaults, floor, arcane, mundane, rules, route, random } from './floor.mjs';
+import { configure, defaults, featureCheck, floor, arcane, mundane, rules, route, random } from './floor.mjs';
 import {
   names,
   outcomes,
@@ -17,22 +17,21 @@ import {
 export const utility = [...mundane, ...arcane];
 export const cards = ['Strike', 'Defend', 'Gambit'];
 export const forgeCards = [...cards, 'Focus', 'Bash', 'Riposte', 'Dash', 'Fireworks', 'Backstep', 'Jab'];
-export const saveVersion = 6;
+export const saveVersion = 7;
 export const price = 1;
-const startingSupplies = 2;
+const startingFractals = 2;
 export const shopDice = ['Hammer', 'Fire', 'Heal'];
 export const dieCost = 15;
 export const cleanseCost = 15;
 export const canBuy = (r) =>
   r.utility.length < 3 &&
-  (r.status === 'lobby' ? r.supplies >= price : r.pending?.type === 'shop' && r.gold >= dieCost);
+  (r.status === 'lobby' ? r.fractals >= price : r.pending?.type === 'shop' && r.silver >= dieCost);
 export const curses = (r) => Object.keys(r.forged ?? {}).filter((name) => r.forged[name] === 'Cursed');
 function shop(r) {
   const priceRoll = random(r.settings.seed + '/shop/' + r.act + '/' + r.current);
   const offers = [...cards, 'Focus'].map((name) => ({ name, cost: 50 + priceRoll(26) }));
   return { type: 'shop', offers, diceStock: shopDice, dieCost, cleanseCost };
 }
-const fightGold = (r) => 12 + random(r.settings.seed + '/combat-gold/' + r.act + '/' + r.current)(7);
 export const labels = {
   entrance: 'Entrance',
   empty: 'Empty room',
@@ -55,9 +54,9 @@ export function lobby(input = {}) {
   return {
     version: saveVersion,
     resources: {},
-    gold: 0,
+    silver: 0,
     nextUtility: loadout.length,
-    supplies: startingSupplies,
+    fractals: startingFractals,
     status: 'lobby',
     settings: configure(settings),
     party: [...party],
@@ -67,11 +66,25 @@ export function lobby(input = {}) {
 }
 export function resumeSave(r) {
   if (
-    ![1, 2, 3, 4, 5, saveVersion].includes(r.version) ||
+    ![1, 2, 3, 4, 5, 6, saveVersion].includes(r.version) ||
     !['lobby', 'playing', 'hp', 'sanity', 'abandoned', 'won'].includes(r.status)
   )
     throw Error('Unknown save format.');
-  configure(r.settings);
+  if (r.version < 7) {
+    for (const layer of [r.settings, ...r.settings.acts]) {
+      if (layer.crates != null) {
+        layer.hallucinations =
+          layer === r.settings && layer.crates === 3 ? defaults.hallucinations : layer.crates;
+        delete layer.crates;
+      }
+    }
+    r.settings = configure(r.settings);
+    r.fractals = r.supplies ?? r.fractals ?? startingFractals;
+    r.silver = r.gold ?? r.silver ?? 0;
+    delete r.supplies;
+    delete r.gold;
+    if (r.pending) delete r.pending.gold;
+  } else configure(r.settings);
   if (r.status !== 'lobby' && !r.rooms?.[r.current]) throw Error('Missing floor.');
   if (r.version === 1) {
     r.utility = r.utility.map((label, i) => die('utility', label, 'utility-' + i));
@@ -82,14 +95,17 @@ export function resumeSave(r) {
         room.offsets = Object.fromEntries(Object.keys(room.exits).map((d) => [d, 0.5]));
       }
       if (r.pending?.dice) {
-        const dice = pool(r);
+        const dice =
+          r.pending.target != null
+            ? r.sanity
+            : [...r.party.map((name) => ({ id: 'character-' + name })), ...r.utility];
         r.pending.dice.forEach((roll, i) => (roll.id = dice[i].id));
       }
     }
   }
   if (r.version < 3) {
     // Free purchases made before this version are grandfathered in.
-    r.supplies = startingSupplies;
+    r.fractals = startingFractals;
     r.version = 3;
     const p = r.pending;
     if (p?.type === 'check') {
@@ -114,7 +130,7 @@ export function resumeSave(r) {
     r.version = 4;
   }
   if (r.version < 5) {
-    r.gold = 0;
+    r.silver = 0;
     // Old saves can have holes after consuming a particular utility copy.
     r.nextUtility = Math.max(0, ...r.utility.map((d) => Number(d.id.split('-')[1]) + 1));
     for (const room of r.rooms ?? []) {
@@ -124,7 +140,6 @@ export function resumeSave(r) {
         room.treasure = true;
     }
     if (r.pending?.type === 'shop') r.pending = shop(r);
-    if (r.pending?.type === 'fight') r.pending.gold = fightGold(r);
     if (r.pending?.type === 'result' && r.pending.title === 'Treasure') r.pending = null;
     r.version = 5;
   }
@@ -136,6 +151,38 @@ export function resumeSave(r) {
       d.faces = die('utility', d.label, d.id).faces;
       const rolled = r.pending?.dice?.find((item) => item.id === d.id);
       if (rolled && d.faces[rolled.face] !== rolled.value) rolled.face = d.faces.indexOf(rolled.value);
+    }
+    r.version = 6;
+  }
+  if (r.version < 7) {
+    const p = r.pending;
+    // Keep explored geometry, claimed features and the faces already rolled.
+    if (r.rooms) {
+      const generated = floor(r.settings, r.act);
+      for (const room of r.rooms) {
+        if (room.crate || (!r.visited.includes(room.id) && generated[room.id]?.hallucination))
+          room.hallucination = featureCheck(r.settings, r.act, room.id, 'hallucination');
+        delete room.crate;
+        if (generated[room.id]?.silverPile) room.silverPile = generated[room.id].silverPile;
+      }
+    }
+    if (p?.type === 'check' && p.target == null) {
+      if (p.source === 'crate') {
+        const held = Object.values(p.slots)[0];
+        const feature = featureCheck(r.settings, r.act, r.current, 'hallucination');
+        feature.faces[1] = p.dice?.find((d) => d.id === held)?.value ?? p.faces[0];
+        r.rooms[r.current].hallucination = feature;
+        p.source = 'hallucination';
+        Object.assign(p, feature);
+        delete p.rewards;
+        p.slots = held ? { '1/0': held } : {};
+      }
+      if (p.dice) {
+        const ids = new Set(pool(r).map((d) => d.id));
+        const held = new Set(p.frozen.map((i) => p.dice[i].id));
+        p.dice = p.dice.filter((d) => ids.has(d.id));
+        p.frozen = p.dice.flatMap((d, i) => (held.has(d.id) ? [i] : []));
+      }
     }
     r.version = saveVersion;
   }
@@ -167,14 +214,13 @@ export function encounter(r, kind) {
   const s = rules(r.settings, r.act);
   return {
     kind,
-    gold: fightGold(r),
     damage: kind === 'boss' ? s.bossDamage : s.damage,
     foe: kind === 'boss' ? 'bell-ringer' : 'blinkfang',
   };
 }
 export function resolveCombat(run, fight) {
   const hp = Math.max(0, run.hp - fight.damage);
-  return { hp, gold: run.gold + (hp ? fight.gold : 0) };
+  return { hp };
 }
 export const healing = (r) => Math.ceil(r.settings.hp / 3);
 function end(r, status) {
@@ -233,9 +279,8 @@ function accept(r, index) {
     r.forged[p.card] = index === 0 ? 'Upgraded' : 'Cursed';
     result(r, 'Infernal Forge', index === 0 ? p.card + ' was upgraded.' : p.card + ' became a curse.');
   } else {
-    delete r.rooms[r.current].crate;
-    for (const reward of p.rewards.slice(0, used.length))
-      r.resources[reward] = (r.resources[reward] ?? 0) + 1;
+    delete r.rooms[r.current][p.source];
+    if (used.length) r[p.source === 'silverPile' ? 'silver' : 'fractals'] += p.amount;
   }
 }
 function restore(r, kind) {
@@ -270,15 +315,15 @@ export function actions(r) {
       const here = id === r.current;
       if (!here) add('travel', id);
       for (const d of doors(r, id)) if (here || !d.seen) add('enter', here ? d.dir : id + '/' + d.dir);
-      for (const feature of ['crate', 'rest', 'treasure'])
+      for (const feature of ['hallucination', 'silverPile', 'rest', 'treasure'])
         if (r.rooms[id][feature]) add(feature, here ? undefined : id);
     }
   } else
     switch (p.type) {
       case 'check':
         if (!p.dice) {
-          add('roll');
-          if (['boss', 'crate'].includes(p.source)) add('leave');
+          if (pool(r).length) add('roll');
+          if (['boss', 'hallucination', 'silverPile'].includes(p.source)) add('leave');
         } else {
           const { choices, canReroll } = checkOptions(r);
           if (canReroll) add('reroll');
@@ -323,8 +368,8 @@ export function actions(r) {
         break;
       case 'shop':
         if (canBuy(r)) p.diceStock.forEach((label) => add('buy', label));
-        for (const { name, cost, sold } of p.offers) if (!sold && r.gold >= cost) add('buyCard', name);
-        if (r.gold >= cleanseCost && curses(r).length) add('cleanse');
+        for (const { name, cost, sold } of p.offers) if (!sold && r.silver >= cost) add('buyCard', name);
+        if (r.silver >= cleanseCost && curses(r).length) add('cleanse');
         add('continue');
         break;
       case 'result':
@@ -345,18 +390,18 @@ export function step(state, action) {
     p = r.pending;
   switch (type) {
     case 'buy':
-      if (r.status === 'lobby') r.supplies -= price;
-      else r.gold -= dieCost;
+      if (r.status === 'lobby') r.fractals -= price;
+      else r.silver -= dieCost;
       r.utility.push(die('utility', value, 'utility-' + r.nextUtility++));
       break;
     case 'buyCard': {
       const offer = p.offers.find((o) => o.name === value);
-      r.gold -= offer.cost;
+      r.silver -= offer.cost;
       offer.sold = true;
       break;
     }
     case 'cleanse':
-      r.gold -= cleanseCost;
+      r.silver -= cleanseCost;
       delete r.forged[curses(r)[0]];
       break;
     case 'select':
@@ -394,9 +439,10 @@ export function step(state, action) {
       if (value != null) r.current = value;
       r.pending = { type: 'rest', source: 'bed' };
       break;
-    case 'crate':
+    case 'hallucination':
+    case 'silverPile':
       if (value != null) r.current = value;
-      check(r, 'crate', r.rooms[r.current].crate);
+      check(r, type, r.rooms[r.current][type]);
       break;
     case 'attempt':
       check(r, 'campfire');
@@ -474,7 +520,7 @@ export function report(r) {
   visible.hud = hudDice(r).map((d) => d.id);
   if (!rooms) return { ...visible, rooms: [], doors: [], actions: list };
   const known = r.visited.map((id) => {
-    const { kind, x, y, w, h, offsets, exits, crate, rest, treasure } = rooms[id];
+    const { kind, x, y, w, h, offsets, exits, hallucination, silverPile, rest, treasure } = rooms[id];
     return {
       id,
       kind,
@@ -484,7 +530,8 @@ export function report(r) {
       h,
       offsets,
       exits: Object.keys(exits),
-      crate: !!crate,
+      hallucination: !!hallucination,
+      silverPile: !!silverPile,
       rest: !!rest,
       treasure: !!treasure,
     };

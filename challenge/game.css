@@ -10,7 +10,7 @@
   color-scheme: dark;
   --ink: #1b1023;
   --cream: #ffedce;
-  --gold: #ffc574;
+  --amber: #ffc574;
   --berry: #f2577e;
   --mint: #8de9c9;
   --muted: #d6b4c7;
@@ -73,15 +73,18 @@ a {
   box-shadow: 0 3px 0 #120c1c;
   min-height: 43px;
 }
+button:is(.piece, .rolled, .unrolled, .socket[data-roll]) {
+  outline: none;
+}
 button:disabled {
   cursor: default;
   opacity: 0.46;
 }
-button:enabled:hover:not(#markers button),
+button:enabled:hover:not(#markers button, .rolled, .unrolled, .piece, .socket[data-roll]),
 a:hover,
-button:focus-visible,
+button:focus-visible:not(.rolled, .unrolled, .piece, .socket[data-roll]),
 summary:focus-visible {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--amber);
   outline-offset: 2px;
   filter: brightness(1.18);
 }
@@ -93,7 +96,7 @@ svg {
 }
 .primary,
 .departure {
-  background: var(--gold);
+  background: var(--amber);
   border-color: #ffdead;
   color: var(--ink);
   box-shadow:
@@ -327,10 +330,10 @@ header span {
 .luck .hud-icon {
   background-position: 33.333% 0;
 }
-.gold .hud-icon {
+.silver .hud-icon {
   background-position: 66.667% 0;
 }
-.supplies .hud-icon {
+.fractals .hud-icon {
   background-position: 100% 0;
 }
 .Reagent .hud-icon {
@@ -495,10 +498,6 @@ nav a {
   padding: 0 4px;
   font-weight: 400;
 }
-.stock strong {
-  margin-top: 6px;
-  font: 23px Hand;
-}
 .roster .anchor {
   width: clamp(54px, 8vh, 78px);
   height: clamp(54px, 8vh, 78px);
@@ -600,7 +599,7 @@ dt {
   margin: 0;
 }
 dd {
-  color: var(--gold);
+  color: var(--amber);
 }
 body:has(dialog[open]) output {
   display: none;
@@ -615,7 +614,7 @@ output:not(:empty) {
   padding: 9px 18px;
   border-radius: 15px;
   text-align: center;
-  color: var(--gold);
+  color: var(--amber);
   pointer-events: none;
 }
 @media (max-width: 600px) {
@@ -637,9 +636,6 @@ output:not(:empty) {
   }
   .price {
     font-size: 15px;
-  }
-  .stock strong {
-    font-size: 19px;
   }
   .person span {
     font-size: 14px;
@@ -720,9 +716,6 @@ output:not(:empty) {
   .stock {
     row-gap: 8px;
   }
-  .stock strong {
-    font-size: 18px;
-  }
   .price {
     font-size: 15px;
   }
@@ -760,9 +753,6 @@ output:not(:empty) {
   .stock .piece {
     --size: clamp(52px, 15vh, 76px);
   }
-  .stock strong {
-    margin-top: 2px;
-  }
   .roster img,
   .roster .anchor {
     height: clamp(39px, 12vh, 56px);
@@ -790,7 +780,7 @@ output:not(:empty) {
 }
 #utility-help {
   width: min(380px, 88vw);
-  border: 1px solid var(--gold);
+  border: 1px solid var(--amber);
   border-radius: 16px;
   padding: 25px;
   color: var(--cream);
@@ -888,7 +878,6 @@ dialog.check {
 [data-roll]:active {
   cursor: grabbing;
 }
-.rolled[aria-pressed='true'],
 .pin[aria-pressed='true'] {
   border-color: var(--mint);
   background: #26555c88;
@@ -906,7 +895,7 @@ dialog.check {
 .reroll {
   margin: 12px 0 18px;
   border-color: #ce8d65;
-  color: var(--gold);
+  color: var(--amber);
   padding: 6px 30px;
   background: #45263b;
   line-height: 1.2;
@@ -983,8 +972,8 @@ dialog.check {
   opacity: 1;
 }
 .socket.available {
-  color: var(--gold);
-  border-color: var(--gold);
+  color: var(--amber);
+  border-color: var(--amber);
   box-shadow: 0 0 10px #ffb54750;
 }
 .socket.over,
@@ -1335,16 +1324,13 @@ dialog.check {
   }
 }
 
-.reward,
 .offer span {
-  color: var(--gold);
+  color: var(--amber);
 }
 #markers .treasure span {
-  border-top-color: var(--gold);
+  border-top-color: var(--amber);
 }
-#markers .crate span {
-  border-top-color: #95ceff;
-}
+
 .impossible .finish:disabled {
   background: repeating-linear-gradient(135deg, #191222, #191222 7px, #1e1526 7px, #1e1526 10px);
   color: #b69eae;
@@ -1421,9 +1407,6 @@ dialog.check {
   margin: 5px 0 12px;
   font-size: 13px;
 }
-.wares .stock strong {
-  font-size: 19px;
-}
 .shop .actions {
   margin-top: 5px;
 }
@@ -1474,10 +1457,6 @@ dialog.check {
   .wares .piece {
     --size: min(12vh, 70px);
   }
-  .wares .stock strong {
-    font-size: 15px;
-    margin: 1px 0 0;
-  }
   .wares .price {
     font-size: 13px;
   }
@@ -1500,7 +1479,7 @@ dialog.check {
     grid-template-columns: auto auto auto;
     column-gap: 5px;
   }
-  .resources:has(:nth-child(5)) .gold {
+  .resources:has(:nth-child(5)) .silver {
     grid-row: 1 / 3;
   }
   .offer {
@@ -1510,4 +1489,11 @@ dialog.check {
   .impossible .blocked {
     font-size: 12px;
   }
+}
+
+#markers .silverPile span {
+  border-top-color: #e3e8ff;
+}
+#markers .hallucination span {
+  border-top-color: #c695ff;
 }
