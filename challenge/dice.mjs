@@ -37,10 +37,7 @@ export function owned(r) {
   if (r.status === 'lobby') return r.utility;
   return r.status === 'playing' ? [...r.utility, ...r.party.map(character), ...r.sanity] : [];
 }
-// The dummy demonstrates a guaranteed match and an impossible Demonic slot.
-export const practiceDice = [die('character', 'Wendy', 'practice-dexterity')];
 export function pool(run) {
-  if (run.pending.source === 'dummy') return practiceDice;
   if (run.pending.target != null) return run.sanity;
   const needs = outcomes(run.pending).flatMap((o) => o.needs);
   const all = [...run.party.map(character), ...run.utility.map((d, index) => ({ ...d, index }))];
@@ -62,16 +59,15 @@ export function locked(p, index) {
 export function roll(run) {
   const p = run.pending;
   const dice = pool(run);
-  if (p.source === 'dummy') {
-    p.dice = dice.map(({ id, faces }) => ({ id, label: faces[0], face: 0, value: faces[0] }));
-    autoSlot(run);
-    return;
-  }
   if (!dice.length) {
     p.dice = [];
     return;
   }
-  const rand = random(run.settings.seed + '/roll/' + run.rolls++);
+  // Practice uses real dice without changing the next roll in the run.
+  const practice = p.source === 'dummy';
+  const stream = practice ? '/practice/' + (run.practiceRolls ?? 0) : '/roll/' + run.rolls++;
+  if (practice) run.practiceRolls = (run.practiceRolls ?? 0) + 1;
+  const rand = random(run.settings.seed + stream);
   // Keep seeded utility throws stable when only a subset comes to the tray.
   const samples = Array.from(
     { length: p.target != null ? dice.length : run.party.length + run.utility.length },
@@ -99,7 +95,7 @@ export function place(p, id, socket) {
   const previous = socketOf(p, id);
   if (previous) delete p.slots[previous];
   if (socket) {
-    if (singleRoll(p)) p.slots = {};
+    if (p.source === 'hallucination' || p.source === 'silverPile') p.slots = {};
     p.slots[socket] = id;
   }
 }

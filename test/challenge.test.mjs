@@ -1077,7 +1077,7 @@ test('dialogue launches quickly, overshoots once and settles at full size', () =
   assert.equal(dialogueScale(1), 1);
 });
 
-test('practice guarantees Dexterity, blocks Demonic and leaves the run unchanged', () => {
+test('practice without matching dice disables both skill options and leaves the run unchanged', () => {
   const r = start({ autoSlot: false });
   assert.ok(r.rooms[0].dummy);
   assert.equal(r.rooms.filter((room) => room.dummy).length, 1);
@@ -1090,27 +1090,48 @@ test('practice guarantees Dexterity, blocks Demonic and leaves the run unchanged
     outcomes(check.pending).map(({ needs }) => needs),
     [['Dexterity'], ['Demonic'], []],
   );
-  assert.throws(() => act(check, 'accept', 0));
+  assert.deepEqual(check.pending.dice, []);
   assert.deepEqual(
-    check.pending.dice.map((d) => d.value),
-    ['Dexterity'],
+    report(check)
+      .outcomes.slice(0, 2)
+      .map((o) => o.blocked),
+    ['Missing required faces', 'Missing required faces'],
   );
-  assert.equal(report(check).outcomes[1].blocked, 'Missing required faces');
-  assert.throws(() => act(check, 'slot', '1/0/practice-dexterity'));
+  assert.throws(() => act(check, 'accept', 0));
   assert.throws(() => act(check, 'accept', 1));
   assert.throws(() => act(check, 'reroll'));
   assert.deepEqual(act(check, 'accept', 2), r);
-  const placed = act(check, 'slot', '0/0/practice-dexterity');
-  assert.deepEqual(act(placed, 'accept', 0), r);
-  const auto = act(start({ loadout: ['Demonic'] }), 'dummy');
-  assert.deepEqual(auto.pending.slots, placed.pending.slots);
-  assert.throws(() => act(auto, 'accept', 1));
-  const legacy = structuredClone(auto);
-  legacy.pending.dice.push({ id: 'practice-demonic', label: 'Demonic', value: 'Demonic', face: 0 });
-  legacy.pending.slots['1/0'] = 'practice-demonic';
-  assert.deepEqual(resumeSave(legacy), auto);
+  const legacy = structuredClone(check);
+  for (const [i, label] of ['Dexterity', 'Demonic'].entries()) {
+    const id = 'practice-' + label.toLowerCase();
+    legacy.pending.dice.push({ id, label, value: label, face: 0 });
+    legacy.pending.slots[i + '/0'] = id;
+    assert.deepEqual(resumeSave(structuredClone(legacy)), check);
+  }
   const next = act(act(r, 'enter', 'e'), 'fight');
   assert.equal(act(next, 'dummy', 0).current, 0);
+});
+
+test('practice rolls the owned die, including blanks, independently of other encounters', () => {
+  const options = { party: ['Holleigh', 'Wendy', 'Ryan'], loadout: ['Fire'], seed: 'first-bell' };
+  const r = start(options);
+  const check = act(r, 'dummy');
+  assert.deepEqual(
+    check.pending.dice.map((d) => d.id),
+    ['character-Wendy'],
+  );
+  assert.deepEqual(check.pending.slots, { '0/0': 'character-Wendy' });
+  assert.throws(() => act(check, 'accept', 1));
+  const manual = act(start({ ...options, autoSlot: false }), 'dummy');
+  assert.deepEqual(manual.pending.slots, {});
+  assert.throws(() => act(manual, 'slot', '1/0/character-Wendy'));
+  assert.deepEqual(act(manual, 'slot', '0/0/character-Wendy').pending, check.pending);
+  const again = act(act(check, 'accept', 0), 'dummy');
+  assert.equal(again.pending.dice[0].value, null);
+  assert.equal(report(again).outcomes[0].blocked, 'Missing required faces');
+  assert.throws(() => act(again, 'accept', 0));
+  assert.deepEqual(resumeSave(structuredClone(again)), again);
+  assert.deepEqual(act(again, 'accept', 2), { ...r, practiceRolls: 2 });
 });
 
 test('transition tuning ignores bad inputs and only exports deviations from defaults', () => {

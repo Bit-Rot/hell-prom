@@ -667,7 +667,9 @@ async function tuningChecks() {
   page.setDefaultTimeout(10000);
   page.on('pageerror', (e) => errors.push(e.message));
   const { lobby, step } = await import('../challenge/run.mjs');
-  const fixture = step(lobby({ party: ['Holleigh', 'Hunter', 'Ryan'] }), { type: 'start' });
+  const fixture = step(lobby({ party: ['Holleigh', 'Wendy', 'Ryan'], seed: 'first-bell' }), {
+    type: 'start',
+  });
   await page.goto(base + 'isometric-challenge.html');
   await page.evaluate(([k, r]) => localStorage.setItem(k, JSON.stringify(r)), [storage, fixture]);
   await page.reload();
@@ -722,15 +724,20 @@ async function tuningChecks() {
     await rolling.waitFor();
     if (!id) assert.ok(await page.evaluate(() => window.delay >= 1350));
     await rolling.waitFor({ state: 'detached' });
-    assert.equal(await page.locator('#encounter .finish:enabled').count(), 2);
-    assert.equal(await page.locator('.socket[data-roll]').count(), 1);
+    assert.equal(await page.locator('#encounter .finish:enabled').count(), id === 0 ? 2 : 1);
+    if (!id)
+      assert.equal(await page.locator('.socket[data-roll]').getAttribute('data-roll'), 'character-Wendy');
+    else assert.ok(await page.locator('.impossible .socket[data-need="Dexterity"]:disabled').isVisible());
     const blocked = page.locator('.outcome.impossible');
     assert.ok(await blocked.locator('.socket[data-need="Demonic"]:disabled').isVisible());
     assert.ok(await blocked.locator('.finish[data-value="1"]:disabled').isVisible());
     await snap(id === 0 ? 'dummy' : 'dummy-mobile');
     await page.locator('.finish[data-value="' + id + '"]').click();
     await dummy.waitFor();
-    assert.deepEqual(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), storage), fixture);
+    assert.deepEqual(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), storage), {
+      ...fixture,
+      practiceRolls: id === 0 ? 1 : 2,
+    });
     if (!id) {
       await page.setViewportSize({ width: 390, height: 844 });
       await toggle();
@@ -741,6 +748,17 @@ async function tuningChecks() {
       await toggle();
     }
   }
+  const noMatch = step(lobby({ party: ['Holleigh', 'Hunter', 'Ryan'] }), { type: 'start' });
+  await page.evaluate(([k, r]) => localStorage.setItem(k, JSON.stringify(r)), [storage, noMatch]);
+  await page.reload();
+  await dummy.click();
+  await page.getByText('The task feels impossible', { exact: true }).waitFor();
+  assert.equal(await page.locator('.impossible .socket:disabled').count(), 2);
+  assert.equal(await page.locator('#encounter .finish:enabled').innerText(), 'Finish practice');
+  await snap('dummy-no-match');
+  await page.locator('.finish[data-value="2"]').click();
+  await dummy.waitFor();
+  assert.deepEqual(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), storage), noMatch);
   await page.close();
   console.log('Tuning toggle, changed values, clipboard, persistence and repeat practice passed');
 }

@@ -230,7 +230,7 @@ async function handle(op, value = '', point) {
   save();
   render(
     op === 'buy' ? state.utility.at(-1) : null,
-    op === 'dummy' || (!!state.pending?.dice && old.rolls !== state.rolls),
+    !!state.pending?.dice?.length && (old.rolls !== state.rolls || old.practiceRolls !== state.practiceRolls),
     op === 'reroll' ? old.pending.slots : {},
   );
   if (op === 'accept') {

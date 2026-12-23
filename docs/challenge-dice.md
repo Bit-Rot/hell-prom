@@ -22,7 +22,7 @@ Press **T** to open or dismiss **Tuning**. Expand **Environment Transition** and
 
 **Copy changes** puts only modified settings on the clipboard, with each default followed by the current value. **Reset defaults** clears the animation overrides without resetting the run.
 
-Select **Test dummy** in the Act I entrance to try the transition as often as you like. The dummy lends one die that always lands on Dexterity. **Hex the dummy** stays disabled to demonstrate a missing Demonic face. Use **Dodge the swing** or **Finish practice** to return. Practice leaves resources, the seeded roll sequence and run statistics alone. Turn off auto-slotting to practice placing the die yourself.
+Select **Test dummy** in the Act I entrance to try the transition as often as you like. Only dice in your Challenge Dice pool with a matching face roll. A missing face or a blank roll leaves that option disabled. **Finish practice** is always available. Practice uses a separate roll sequence and leaves resources and run statistics alone. Turn off auto-slotting to practice placing dice yourself.
 
 ## Reading a check
 
