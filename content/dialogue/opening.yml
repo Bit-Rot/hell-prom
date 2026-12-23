@@ -10,7 +10,7 @@ beats:
     speaker: candice
     segments:
       - text: The gym was here when I locked up.
-      - text: " Brock, do you see a door?"
+      - text: " Ryan, do you see a door?"
         focus: brock
         pause: 240
   - id: door

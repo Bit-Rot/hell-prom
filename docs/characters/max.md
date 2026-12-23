@@ -1,8 +1,8 @@
-# Max
+# Stasi
 
 **Helmsley High ’27 · Shop-class punk · He/him**
 
-Max will lose an afternoon making a stuck hinge close quietly. He can tell when people have been getting by with something broken for a long time. He’ll often try to fix it before explaining what he’s seen, which works best when the thing really is a hinge.
+Stasi will lose an afternoon making a stuck hinge close quietly. He can tell when people have been getting by with something broken for a long time. He’ll often try to fix it before explaining what he’s seen, which works best when the thing really is a hinge.
 
 ## School reputation
 
@@ -10,7 +10,7 @@ People know him for the plum vest, the taped hands, and the storage-room door th
 
 ## Interrupted future
 
-Max had a July trial shift at a machine shop across the county line. He’d been practicing on scrap so he could bring something he’d made to the interview. At Helmsley, he wants an inventory of equipment that can actually take weight, starting with the handles on the water jugs. He can live with an ugly repair. He takes it personally if someone tries to pass off an untested repair to a teammate.
+Stasi had a July trial shift at a machine shop across the county line. He’d been practicing on scrap so he could bring something he’d made to the interview. At Helmsley, he wants an inventory of equipment that can actually take weight, starting with the handles on the water jugs. He can live with an ugly repair. He takes it personally if someone tries to pass off an untested repair to a teammate.
 
 ## Habits under pressure
 
@@ -25,7 +25,7 @@ Max had a July trial shift at a machine shop across the county line. He’d been
 
 ## Shared history
 
-At the county showcase, Max freed a jam in the cart rig he and [Felix](felix.md) had built. Felix asked the judge to wait while they checked whether the repair had changed the results. Max heard doubt about his work. He still wants Felix beside him when a repair needs a second pair of eyes, provided Felix tells him the concern first.
+At the county showcase, Stasi freed a jam in the cart rig he and [Mirlande](felix.md) had built. Mirlande asked the judge to wait while they checked whether the repair had changed the results. Stasi heard doubt about his work. He still wants Mirlande beside him when a repair needs a second pair of eyes, provided Mirlande tells him the concern first.
 
 ## Voice and performance
 

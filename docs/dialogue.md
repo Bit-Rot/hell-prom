@@ -183,8 +183,8 @@ To let a specific alternative recall
 an earlier scene, give it `text`, `runTag`, and `taggedText` fields. The tagged
 text takes the place of that alternative when the run has the tag. The highest
 priority eligible battle scene plays first. The game rolls for banter only when
-no authored scene matches. Candlewater requires Brock and Felix. With both
-present, Felix's lines branch on the lantern tag. Otherwise the game rolls
+no authored scene matches. Candlewater requires Ryan and Mirlande. With both
+present, Mirlande's lines branch on the lantern tag. Otherwise the game rolls
 for ordinary banter.
 
 Install development dependencies with `npm ci`. Run

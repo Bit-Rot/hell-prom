@@ -249,7 +249,7 @@ export async function createScene(canvas, overlay, handle, world) {
     invalidate();
   }
   function show(r, startDice) {
-    if (shot && !inWorld(r.pending) && state.act === r.act) {
+    if (shot && !inWorld(r.pending) && (state.act === r.act || shot.combat)) {
       // Keep the old shell and its pivots alive until the return finishes.
       release(r).then(() => show(r));
       return;
@@ -309,18 +309,23 @@ export async function createScene(canvas, overlay, handle, world) {
   function frameSubjects(r, fresh) {
     const p = r.pending;
     const model = models.get(r.current).model;
-    const source =
-      p.type === 'fight'
-        ? p.foe
-        : p.source === 'bed'
-          ? 'rest'
-          : p.type === 'treasure'
-            ? 'treasure'
-            : (p.source ?? r.rooms[r.current].event ?? 'boss');
+    const source = ['fight', 'reward'].includes(p.type)
+      ? p.foe
+      : p.source === 'bed'
+        ? 'rest'
+        : p.type === 'treasure'
+          ? 'treasure'
+          : (p.source ?? r.rooms[r.current].event ?? 'boss');
     let subject = featureModel(model, source);
     const spawned = !subject;
     if (spawned) {
-      const h = p.type === 'fight' ? (p.kind === 'boss' ? 3.9 : 2.85) : source === 'forge' ? 2.08 : 1.48;
+      const h = ['fight', 'reward'].includes(p.type)
+        ? p.kind === 'boss'
+          ? 3.9
+          : 2.85
+        : source === 'forge'
+          ? 2.08
+          : 1.48;
       subject = actor('challenge/' + source, model.position.clone().addScaledVector(right, 0.96), h);
     } else if (fresh && features[source]) hero.position.copy(approach(model, source));
     // The boss door belongs to the shell except when it is the subject.
@@ -335,7 +340,7 @@ export async function createScene(canvas, overlay, handle, world) {
       source,
       subject,
       spawned,
-      combat: p.type === 'fight',
+      combat: ['fight', 'reward'].includes(p.type),
       playerStart: hero.position.clone(),
       objectStart: subject.position.clone(),
       scatter: scenery(models, subject, markers, tuning),

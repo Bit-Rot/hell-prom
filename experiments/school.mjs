@@ -51,7 +51,7 @@ export const rooms = {
   ]},
   security: {name: 'Security Office', entrance: 'fight', shape: 'small', features: [
     object('cameras', 'Security cameras', [3, 1], reward('Power the cameras', {adjacent: true}, resource('fuse')),
-      reward('Patch Felix’s camera feed', {adjacent: true}, check('felix', 'analytical'))),
+      reward('Patch Mirlande’s camera feed', {adjacent: true}, check('felix', 'analytical'))),
   ]},
   pool: {name: 'Swimming Pool', entrance: 'mystery', shape: 'large', mystery: [
     reward('Fish out a maintenance fuse', take('fuse')), reward('Search the bleachers', supplies(2)),
@@ -62,11 +62,11 @@ export const rooms = {
   math: {name: 'Math Classroom', entrance: ['safe', 'fight'], shape: 'wide', features: [drawer, locker]},
   science: {name: 'Science Lab', entrance: ['safe', 'mystery'], shape: 'wide', mystery: [
     reward('Take a spare fuse', take('fuse')), reward('Collect sealed materials', supplies(2)),
-    reward('Read Candice’s notes', {scout: 2}, check('candice', 'analytical')),
+    reward('Read Talia’s notes', {scout: 2}, check('candice', 'analytical')),
   ], features: [object('fuse', 'Parts tray', [1, 1], reward('Collect a fuse', take('fuse'))), battery]},
   english: {name: 'English Classroom', entrance: ['safe', 'fight'], shape: 'small', features: [
     drawer, object('journal', 'Abandoned journal', [3, 1], reward('Recover the spare key', take('brass')),
-      reward('Follow Riley’s lead', supplies(4), check('riley', 'resourceful'))),
+      reward('Follow Hunter’s lead', supplies(4), check('riley', 'resourceful'))),
   ]},
   art: {name: 'Art Classroom', entrance: ['safe', 'fight'], shape: 'wide', features: [drawer, battery]},
   music: {name: 'Music Room', entrance: 'mystery', shape: 'wide', mystery: [

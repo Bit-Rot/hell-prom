@@ -14,6 +14,8 @@ The game opens on the **Main Menu**. Select **New Game** to choose 2–5 charact
 
 ## Exploration experiments
 
+[Challenge Dice](isometric-challenge.html) combines isometric exploration, Sanity checks and card battles. See the [Challenge guide](docs/challenge-dice.md) for controls and save migration.
+
 Choose **Experiments** from the main menu to play a school wing with adjustable traversal, scouting, and boss rules. The [experiment guide](docs/experiments.md) describes the presets and the direct CLI workflow.
 
 ## Dialogue
@@ -30,7 +32,7 @@ to edit game data, preview dialogue, and publish to GitHub Pages. See the
 
 ## Campaign
 
-- Choose from Brock (Block), Candice (Countdown), Max (Strength), Felix (Sixes), and Riley (Rerolls) to start. They share one deck, health bar, and set of dice. The opening deck has three Strikes, three Defends, and one starter from each selected character.
+- Choose from Ryan (Block), Talia (Countdown), Stasi (Strength), Mirlande (Sixes), and Hunter (Rerolls) to start. They share one deck, health bar, and set of dice. The opening deck has three Strikes, three Defends, and one starter from each selected character.
 - Rewards and shops use the party's combined card pool.
 - Strike deals damage and Defend grants Block equal to the die spent. Each upgrade adds 2 to that effect.
 - The party has 48 base HP. Explore any unvisited passable hex bordering explored territory. One radius-six board holds 64 normal fights, 28 events, 12 elites, 10 campfires, six shops, and six impassable mountains. Fight and event types appear as you reach them. Services, elites, mountains, and treasure are visible from afar.

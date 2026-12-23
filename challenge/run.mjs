@@ -1,3 +1,19 @@
+import { cards } from '../content.mjs';
+import { combatSnapshot } from '../game.mjs';
+import {
+  eligible,
+  smithable,
+  curses,
+  buildDeck,
+  addCard,
+  offers,
+  combatGame,
+  beginFight,
+  moves,
+  takeMove,
+  battleView,
+  preview,
+} from './combat.mjs';
 import { configure, defaults, featureCheck, floor, arcane, mundane, rules, route, random } from './floor.mjs';
 import {
   names,
@@ -18,9 +34,7 @@ import {
 } from './dice.mjs';
 
 export const utility = [...mundane, ...arcane];
-export const cards = ['Strike', 'Defend', 'Gambit'];
-export const forgeCards = [...cards, 'Focus', 'Bash', 'Riposte', 'Dash', 'Fireworks', 'Backstep', 'Jab'];
-export const saveVersion = 9;
+export const saveVersion = 10;
 export const price = 1;
 const startingFractals = 2;
 export const shopDice = ['Hammer', 'Fire', 'Heal'];
@@ -29,11 +43,14 @@ export const cleanseCost = 15;
 export const canBuy = (r) =>
   r.utility.length < 3 &&
   (r.status === 'lobby' ? r.fractals >= price : r.pending?.type === 'shop' && r.silver >= dieCost);
-export const curses = (r) => Object.keys(r.forged ?? {}).filter((name) => r.forged[name] === 'Cursed');
-function shop(r) {
+function shop(r, old) {
   const priceRoll = random(r.settings.seed + '/shop/' + r.act + '/' + r.current);
-  const offers = [...cards, 'Focus'].map((name) => ({ name, cost: 50 + priceRoll(26) }));
-  return { type: 'shop', offers, diceStock: shopDice, dieCost, cleanseCost };
+  const stock = offers(r, 'shop-cards', 4).map((key, i) => {
+    const cost = 50 + priceRoll(26),
+      saved = old?.offers?.[i];
+    return { key, name: cards[key].name, cost: saved?.cost ?? cost, sold: !!saved?.sold };
+  });
+  return { type: 'shop', offers: stock, diceStock: shopDice, dieCost, cleanseCost };
 }
 export const labels = {
   entrance: 'Entrance',
@@ -49,7 +66,7 @@ export function lobby(input = {}) {
     !Array.isArray(party) ||
     new Set(party).size !== party.length ||
     party.length > 3 ||
-    party.some((x) => !names.includes(x))
+    party.some((x) => !eligible(x))
   )
     throw Error('Choose up to three different characters.');
   if (!Array.isArray(loadout) || loadout.length > 3 || loadout.some((x) => !utility.includes(x)))
@@ -69,7 +86,7 @@ export function lobby(input = {}) {
 }
 export function resumeSave(r) {
   if (
-    ![1, 2, 3, 4, 5, 6, 7, 8, saveVersion].includes(r.version) ||
+    ![1, 2, 3, 4, 5, 6, 7, 8, 9, saveVersion].includes(r.version) ||
     !['lobby', 'playing', 'hp', 'sanity', 'abandoned', 'won'].includes(r.status)
   )
     throw Error('Unknown save format.');
@@ -87,7 +104,7 @@ export function resumeSave(r) {
     delete r.supplies;
     delete r.gold;
     if (r.pending) delete r.pending.gold;
-  } else configure(r.settings);
+  } else r.settings = configure(r.settings);
   if (r.status !== 'lobby' && !r.rooms?.[r.current]) throw Error('Missing floor.');
   if (r.version === 1) {
     r.utility = r.utility.map((label, i) => die('utility', label, 'utility-' + i));
@@ -142,7 +159,7 @@ export function resumeSave(r) {
       if (!r.visited.includes(room.id) || (r.current === room.id && r.pending?.type === 'treasure'))
         room.treasure = true;
     }
-    if (r.pending?.type === 'shop') r.pending = shop(r);
+
     if (r.pending?.type === 'result' && r.pending.title === 'Treasure') r.pending = null;
     r.version = 5;
   }
@@ -211,7 +228,12 @@ export function resumeSave(r) {
     }
     if (p?.type === 'campfire') check(r, 'campfire');
     if (['forge', 'smith'].includes(p?.type) && !p.dice) forge(r, p.type);
-    r.version = saveVersion;
+    r.version = 9;
+  }
+  if (r.version < 10) {
+    r.version = 10;
+    if (r.status === 'lobby') r.party = r.party.filter(eligible);
+    if (r.status === 'playing') prepareDeck(r);
   }
   if (r.act === 0 && r.rooms) r.rooms[0].dummy = true;
   // Rebuild only legacy practice checks that borrowed dice outside the player's pool.
@@ -241,17 +263,28 @@ export function doors(r, from = r.current) {
     };
   });
 }
-export function encounter(r, kind) {
-  const s = rules(r.settings, r.act);
-  return {
-    kind,
-    damage: kind === 'boss' ? s.bossDamage : s.damage,
-    foe: kind === 'boss' ? 'bell-ringer' : 'blinkfang',
-  };
-}
-export function resolveCombat(run, fight) {
-  const hp = Math.max(0, run.hp - fight.damage);
-  return { hp };
+// Legacy checks keep their original dice until the next deck interaction.
+function prepareDeck(r) {
+  const p = r.pending;
+  if (!r.party.every(eligible)) {
+    if (
+      ['fight', 'shop', 'treasure', 'forge', 'smith'].includes(p?.type) ||
+      (p?.type === 'check' && p.source === 'forge')
+    ) {
+      r.party = r.party.filter(eligible);
+      r.pending = { type: 'replace', resume: p, kept: [...r.party] };
+    }
+    return;
+  }
+  if (!r.deck) buildDeck(r);
+  if (p?.type === 'fight' && !p.combat) beginFight(r, p.kind);
+  if (p?.type === 'shop' && !p.offers?.[0]?.key) r.pending = shop(r, p);
+  if (p?.type === 'treasure') p.cards = offers(r, 'treasure');
+  if (p?.type === 'check' && p.source === 'forge' && !p.copy) {
+    const copy = smithable(r).find((c) => cards[c.key].name === p.card);
+    if (copy) p.copy = copy.id;
+    else p.type = 'smith';
+  }
 }
 export const healing = (r) => Math.ceil(r.settings.hp / 3);
 function end(r, status) {
@@ -267,11 +300,12 @@ function arrive(r, id) {
   const room = r.rooms[id];
   r.visited.push(id);
   if (room.kind !== 'boss') r.metrics.rooms++;
-  if (['boss', 'combat'].includes(room.kind)) r.pending = { type: 'fight', ...encounter(r, room.kind) };
-  else if (room.kind === 'shop') r.pending = shop(r);
+  if (['boss', 'combat'].includes(room.kind)) r.pending = { type: 'fight', kind: room.kind };
+  else if (room.kind === 'shop') r.pending = { type: 'shop' };
   else if (room.event === 'campfire') check(r, 'campfire');
   else if (room.event === 'forge') forge(r);
   else if (room.kind !== 'empty') r.pending = { type: room.event ?? room.kind };
+  prepareDeck(r);
 }
 // Reveal the Hammer roll on arrival. Choosing a card uses that exact roll.
 function forge(r, type = 'forge') {
@@ -311,10 +345,9 @@ function accept(r, index) {
     else if (index === 1) r.pending = { type: 'rest', source: 'campfire' };
     else restore(r, 'both');
   } else if (p.source === 'forge') {
-    // The Forge's ten-card sample deck lasts for this run. Placeholder
-    // combat still has no deck or card effects.
-    r.forged ??= {};
-    r.forged[p.card] = index === 0 ? 'Upgraded' : 'Cursed';
+    const copy = r.deck.find((c) => c.id === p.copy);
+    if (index === 0) copy.up = true;
+    else copy.obstruction = 'curse';
     result(
       r,
       p.source,
@@ -346,7 +379,7 @@ export function actions(r) {
   const add = (type, value) => list.push(value == null ? { type } : { type, value });
   if (r.status === 'lobby') {
     if (canBuy(r)) mundane.forEach((v) => add('buy', v));
-    for (const n of names) if (r.party.length < 3 || r.party.includes(n)) add('select', n);
+    for (const n of names) if (eligible(n) && (r.party.length < 3 || r.party.includes(n))) add('select', n);
     if (r.party.length === 3) add('start');
     return list;
   }
@@ -390,25 +423,35 @@ export function actions(r) {
         break;
       case 'forge':
         add('leave');
-        add('smith');
+        if (smithable(r).length) add('smith');
         break;
-      case 'smith':
-        forgeCards.forEach((card) => add('card', card));
+      case 'smith': {
+        const available = smithable(r);
+        for (const copy of available) add('card', copy.id);
+        if (!available.length) add('leave');
         break;
+      }
+      case 'replace':
+        for (const n of names)
+          if (eligible(n) && !p.kept.includes(n) && (r.party.length < 3 || r.party.includes(n)))
+            add('select', n);
+        if (r.party.length === 3) add('resume');
+        break;
+      case 'reward':
       case 'treasure':
-        cards.forEach((card) => add('card', card));
-        add('leave');
+        p.cards.forEach((key) => add('card', key));
+        add(p.type === 'reward' ? 'skip' : 'leave');
         break;
       case 'rest':
         for (const kind of ['hp', 'sanity']) if (canRestore(r, kind)) add('restore', kind);
         if (p.source === 'bed') add('leave');
         break;
       case 'fight':
-        add('fight');
+        for (const value of moves(r)) add('combat', value);
         break;
       case 'shop':
         if (canBuy(r)) p.diceStock.forEach((label) => add('buy', label));
-        for (const { name, cost, sold } of p.offers) if (!sold && r.silver >= cost) add('buyCard', name);
+        for (const { key, cost, sold } of p.offers) if (!sold && r.silver >= cost) add('buyCard', key);
         if (r.silver >= cleanseCost && curses(r).length) add('cleanse');
         add('continue');
         break;
@@ -426,6 +469,7 @@ function toggle(items, value) {
 export function step(state, action) {
   const { type, value } = action;
   if (!actions(state).some((a) => a.type === type && a.value === value)) throw Error('Action unavailable.');
+  if (type === 'combat') return resolveCombat(state, (game) => takeMove(game, value));
   const r = structuredClone(state),
     p = r.pending;
   switch (type) {
@@ -441,17 +485,22 @@ export function step(state, action) {
       break;
     }
     case 'buyCard': {
-      const offer = p.offers.find((o) => o.name === value);
+      const offer = p.offers.find((o) => o.key === value);
       r.silver -= offer.cost;
       offer.sold = true;
+      addCard(r, value);
       break;
     }
     case 'cleanse':
       r.silver -= cleanseCost;
-      delete r.forged[curses(r)[0]];
+      delete curses(r)[0].obstruction;
       break;
     case 'select':
       toggle(r.party, value);
+      break;
+    case 'resume':
+      r.pending = p.resume;
+      prepareDeck(r);
       break;
     case 'start':
       Object.assign(r, {
@@ -462,6 +511,7 @@ export function step(state, action) {
         rolls: 0,
         metrics: { rooms: 0, utilityUsed: 0, luckSpent: 0, sanityLost: 0, bossAttempts: 0 },
       });
+      buildDeck(r);
       beginAct(r, 0);
       break;
     case 'enter': {
@@ -480,6 +530,7 @@ export function step(state, action) {
     case 'treasure':
       if (value != null) r.current = value;
       r.pending = { type: 'treasure' };
+      prepareDeck(r);
       break;
     case 'rest':
       if (value != null) r.current = value;
@@ -496,10 +547,15 @@ export function step(state, action) {
       break;
     case 'card':
       if (p.type === 'smith') {
-        Object.assign(p, { type: 'check', card: value });
+        Object.assign(p, {
+          type: 'check',
+          copy: value,
+          card: cards[r.deck.find((c) => c.id === value).key].name,
+        });
         autoSlot(r);
       } else {
-        delete r.rooms[r.current].treasure;
+        addCard(r, value);
+        if (p.type === 'treasure') delete r.rooms[r.current].treasure;
         r.pending = null;
       }
       break;
@@ -529,15 +585,7 @@ export function step(state, action) {
     case 'accept':
       accept(r, value);
       break;
-    case 'fight':
-      Object.assign(r, resolveCombat(r, p));
-      r.pending = null;
-      if (!r.hp) end(r, 'hp');
-      else if (p.kind === 'boss') {
-        if (r.act === 2) end(r, 'won');
-        else beginAct(r, r.act + 1);
-      }
-      break;
+    case 'skip':
     case 'leave':
     case 'continue':
       r.pending = null;
@@ -548,6 +596,23 @@ export function step(state, action) {
     case 'lobby':
       return lobby(r.settings);
   }
+  return r;
+}
+// The browser also passes human-only combat controls through this boundary.
+export function resolveCombat(state, perform) {
+  const r = structuredClone(state);
+  const game = combatGame(r);
+  const enemy = game.battle.enemies[0];
+  const before = enemy.hp;
+  perform(game);
+  if (enemy.hp < before) game.battle.line += ' · ' + (before - enemy.hp) + ' damage';
+  r.hp = game.hp;
+  if (game.phase === 'battle') r.pending.combat = combatSnapshot(game);
+  else if (!r.hp) end(r, 'hp');
+  else if (r.pending.kind === 'boss') {
+    if (r.act === 2) end(r, 'won');
+    else beginAct(r, r.act + 1);
+  } else r.pending = { type: 'reward', foe: r.pending.foe, cards: offers(r, 'reward') };
   return r;
 }
 // The UI animates this route before committing the same legal CLI action.
@@ -563,6 +628,12 @@ export function destination(r, { type, value }) {
 export function report(r) {
   const { rooms, rolls, practiceRolls, ...visible } = r;
   const list = actions(r);
+  if (r.pending?.type === 'fight')
+    visible.pending = { type: 'fight', kind: r.pending.kind, foe: r.pending.foe, battle: battleView(r) };
+  if (r.pending?.type === 'replace') visible.pending = { type: 'replace', kept: r.pending.kept };
+  if (r.pending?.type === 'shop') visible.pending = { ...r.pending, offers: r.pending.offers.map(preview) };
+  if (r.pending?.cards)
+    visible.pending = { ...r.pending, previews: r.pending.cards.map((key) => preview({ key })) };
   visible.hud = hudDice(r).map((d) => d.id);
   if (!rooms) return { ...visible, rooms: [], doors: [], actions: list };
   const known = r.visited.map((id) => {
@@ -596,12 +667,14 @@ export function report(r) {
       name,
       ...(seen ? { to } : {}),
     }));
-  return {
-    ...visible,
-    rooms: known,
-    doors: exits,
-    threshold: threshold(r),
-    actions: list,
-    ...(p?.type === 'check' ? { outcomes: checkOptions(r).choices } : {}),
-  };
+  return JSON.parse(
+    JSON.stringify({
+      ...visible,
+      rooms: known,
+      doors: exits,
+      threshold: threshold(r),
+      actions: list,
+      ...(p?.type === 'check' ? { outcomes: checkOptions(r).choices } : {}),
+    }),
+  );
 }

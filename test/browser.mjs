@@ -432,9 +432,9 @@ async function checkPartySetup(width,height) {
   const unlock = key => page.locator('[data-unlock-id="' + key + '"]');
   assert.equal(await page.locator('[data-unlock-id]').count(),49);
   assert.equal(await page.locator('[data-unlock-id]:checked').count(),0);
-  await activate(page,page.locator('.unlock-group summary').getByText('Brock',{exact:true}));
+  await activate(page,page.locator('.unlock-group summary').getByText('Ryan',{exact:true}));
   await activate(page,unlock('brace'));
-  await activate(page,page.getByText('Brock + Candice',{exact:true}));
+  await activate(page,page.getByText('Ryan + Talia',{exact:true}));
   await activate(page,unlock('sidewall'));
   assert.match(await unlock('sidewall').locator('xpath=ancestor::article').locator('.card-text').innerText(),/Gain 4 Block/);
   await noHorizontalOverflow(page);
@@ -458,7 +458,7 @@ async function checkPartySetup(width,height) {
   assert.equal(await count.innerText(),'0 of 5 selected');
   assert.equal(await choices.and(page.locator(':checked')).count(),0);
   assert.ok(await action(page,'start-run').isDisabled());
-  const riley = page.getByRole('checkbox',{name:'Riley'});
+  const riley = page.getByRole('checkbox',{name:'Hunter'});
   assert.equal(await riley.evaluate(input => getComputedStyle(input).clipPath),'inset(50%)');
   await activate(page,characterChoice(page,'riley'));
   assert.equal(await count.innerText(),'1 of 5 selected');

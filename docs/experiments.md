@@ -2,13 +2,13 @@
 
 Open **Experiments** from the main menu, even during a campaign. Pick **Play** to start with a preset’s defaults or **Tune** to adjust it.
 
-Isometric Rooms and Uniform Grid start in the West Wing with Max, Felix and Riley, free movement, multiple room features and two scouting charges. Uniform Grid marks the current room with the party leader’s portrait. Isometric Rooms shows the whole party walking through the school. Use the same seed (default `first-bell`) to compare layouts with matching encounters and rewards.
+Isometric Rooms and Uniform Grid start in the West Wing with Stasi, Mirlande and Hunter, free movement, multiple room features and two scouting charges. Uniform Grid marks the current room with the party leader’s portrait. Isometric Rooms shows the whole party walking through the school. Use the same seed (default `first-bell`) to compare layouts with matching encounters and rewards.
 
 | Preset | Default rules | What feedback helps |
 | --- | --- | --- |
 | Isometric Rooms | Untimed, with rooms spanning whole grid squares and an extra door per wing | Did the footprints or the second door along a long wall change your route? |
 | Interior 3D Asset Test | Painted interiors and three fighters with an independent expedition and stash | Are the characters and doors easy to recognize at each zoom level? |
-| [Challenge Dice](../isometric-challenge.html) | Three generated acts with skill checks, Sanity and consumable dice | Was it worth exploring another room to lower the boss threshold? |
+| [Challenge Dice](../isometric-challenge.html) | Three generated acts with card battles, skill checks and Sanity | Was it worth exploring another room to lower the boss threshold? |
 | Exterior 3D Asset Test | Nineteen illustrated dioramas with an independent expedition and stash | Can you follow the route across the gaps between rooms? |
 | Uniform Grid | Untimed, with equal square rooms | How far did you explore before taking the boss door? |
 | Descent | Three rotating wings with six turns per wing and a curse draft after each of the first two bosses | Which curse changed your next decision? When did the longer route become more engaging or tiring? |
@@ -17,7 +17,7 @@ Isometric Rooms and Uniform Grid start in the West Wing with Max, Felix and Rile
 
 [Play the standalone 3D demo](../isometric.html) or [choose a scenario](../isometric.html?setup=1). The demo needs WebGL 2. It uses the same experiment save slot and supply stash, so you can resume an existing expedition from the catalogue.
 
-Isometric Rooms uses a fixed party of Max, Felix and Riley, including when resuming an older save. The Nurse’s Office, Library, Music Room, Science Lab and Swimming Pool open with dialogue when there’s a reward choice. Tap anywhere to reveal the rest of a line, then tap again to continue. Choose a response to see how the party reacts. The reward applies after the last line. Reloading resumes the scene. For the Science Lab’s notes option, set **Traversal → Character interactions** to **Traits** so Felix can decipher them.
+Isometric Rooms uses a fixed party of Stasi, Mirlande and Hunter, including when resuming an older save. The Nurse’s Office, Library, Music Room, Science Lab and Swimming Pool open with dialogue when there’s a reward choice. Tap anywhere to reveal the rest of a line, then tap again to continue. Choose a response to see how the party reacts. The reward applies after the last line. Reloading resumes the scene. For the Science Lab’s notes option, set **Traversal → Character interactions** to **Traits** so Mirlande can decipher them.
 
 Safe rooms open straight into exploration. Tap a cleared floor to walk there. The party follows the route through connecting doors. Tap an object to inspect its options. Pick up scouting kits marked with an eye and a +1 or +2 badge to gain charges. You can leave a kit and come back for it. In the single-encounter setting, safe rooms have a supply cache to collect.
 
@@ -27,7 +27,7 @@ In combat the camera moves closer, with enemies on the left and the party on the
 
 ## Interior 3D Asset Test
 
-[Play or resume the interior test](../isometric-art-1.html) or [tune its settings](../isometric-art-1.html?setup=1). The three wings share 40 props. Tap a scouted room’s floor to inspect it or a cleared floor to walk there. The expedition menu shows your current room. Green arrows mark objects you can use now. Peach arrows mark those with unmet requirements. In the West Wing, take the south door from the Main Lobby to salvage scrap in the Woodshop, or head east to search the lost property chest. The party is Max, Felix and Riley, just like in Isometric Rooms. The art pass saves separately. The catalogue’s general Resume expedition button still opens the standard experiments.
+[Play or resume the interior test](../isometric-art-1.html) or [tune its settings](../isometric-art-1.html?setup=1). The three wings share 40 props. Tap a scouted room’s floor to inspect it or a cleared floor to walk there. The expedition menu shows your current room. Green arrows mark objects you can use now. Peach arrows mark those with unmet requirements. In the West Wing, take the south door from the Main Lobby to salvage scrap in the Woodshop, or head east to search the lost property chest. The party is Stasi, Mirlande and Hunter, just like in Isometric Rooms. The art pass saves separately. The catalogue’s general Resume expedition button still opens the standard experiments.
 
 ## Challenge Dice
 

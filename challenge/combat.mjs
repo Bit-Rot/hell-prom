@@ -1,0 +1,106 @@
+import { cards } from '../content.mjs';
+import { gameData } from '../game-data.mjs';
+import { buildRunContent, playableCharacters, unlockCardIds } from '../roster.mjs';
+import { cardRarityWeights } from '../progression.mjs';
+import { enemyIntent, standaloneCombat, combatSnapshot, seededRandom, canUpgrade } from '../game.mjs';
+import { applyCombatMove, combatMoves, battleObservation } from '../combat-actions.mjs';
+
+const roster = Object.fromEntries(Object.entries(playableCharacters).map(([id, c]) => [c.name, id]));
+export const eligible = (name) => Object.hasOwn(roster, name);
+const ids = (r) => r.party.map((name) => roster[name]);
+const content = (r) => buildRunContent(ids(r), unlockCardIds);
+export const curses = (r) => r.deck?.filter((c) => c.obstruction === 'curse') ?? [];
+export function smithable(r) {
+  // Shield Bash alone cannot hurt anything without a source of Block.
+  const reliable = (c) =>
+    !c.obstruction &&
+    cards[c.key].type === 'attack' &&
+    c.key !== 'shield-bash' &&
+    !cards[c.key].oncePerBattle;
+  const attacks = r.deck.filter(reliable);
+  return r.deck.filter((c) => !c.obstruction && canUpgrade(c) && (!reliable(c) || attacks.length > 1));
+}
+export function addCard(r, key) {
+  r.deck.push({ id: ++r.lastCard, key, up: false });
+}
+export function buildDeck(r) {
+  r.deck = [];
+  r.lastCard = 0;
+  for (const key of content(r).starters) addCard(r, key);
+  // Only carry over sample edits that correspond to actual starter copies.
+  for (const [name, state] of Object.entries(r.forged ?? {})) {
+    const copy = smithable(r).find((c) => cards[c.key].name === name);
+    if (copy && state === 'Cursed') copy.obstruction = 'curse';
+    if (copy && state === 'Upgraded') copy.up = true;
+  }
+  delete r.forged;
+}
+
+const stream = (r, kind) => [r.settings.seed, kind, r.act, r.current].join('/');
+export function offers(r, source, count = 3) {
+  const rng = seededRandom(stream(r, source));
+  const { pool } = content(r);
+  const weights = cardRarityWeights(...gameData.balance.rewards.cardOdds.normal, 0, 0);
+  return Array.from({ length: count }, () => {
+    const tiers = Object.keys(weights).filter((t) => pool[t].length);
+    let roll = rng() * tiers.reduce((n, t) => n + weights[t], 0);
+    const tier = tiers.find((t) => (roll -= weights[t]) < 0);
+    return pool[tier].splice(Math.floor(rng() * pool[tier].length), 1)[0];
+  });
+}
+export function combatGame(r) {
+  const { foe, kind, combat } = r.pending;
+  return standaloneCombat({
+    party: ids(r),
+    deck: r.deck,
+    hp: r.hp,
+    maxHp: r.settings.hp,
+    enemies: [foe],
+    kind: kind === 'boss' ? 'boss' : 'normal',
+    seed: stream(r, 'combat'),
+    saved: combat,
+  });
+}
+export function beginFight(r, kind) {
+  r.pending = { type: 'fight', kind, foe: kind === 'boss' ? 'bell-ringer' : 'blinkfang' };
+  r.pending.combat = combatSnapshot(combatGame(r));
+}
+export const moves = (r) => combatMoves(combatGame(r)).map((move) => move.join(':'));
+export function takeMove(game, value) {
+  const [action, ...args] = value.split(':');
+  if (!applyCombatMove(game, [action, ...args.map(Number)])) throw Error('Invalid combat move.');
+}
+export function preview(card) {
+  const spec = cards[card.key];
+  if (!spec) return card;
+  if (card.obstruction === 'curse')
+    return {
+      ...card,
+      name: 'Cursed · ' + spec.name,
+      text: 'Unplayable. Discard at the end of this turn.',
+      requirements: [],
+    };
+  const up = card.up && !card.dampened;
+  return {
+    ...card,
+    name: spec.name,
+    text: up ? spec.upgraded : spec.text,
+    requirements: up ? spec.upgradedSlots : spec.slots,
+  };
+}
+export function battleView(r) {
+  const game = combatGame(r);
+  const b = game.battle;
+  const view = battleObservation(game);
+  for (const [i, e] of view.enemies.entries()) {
+    const { block, status, statuses } = enemyIntent(b.enemies[i], b);
+    Object.assign(e.intent, { block, status, statuses });
+  }
+  return {
+    ...view,
+    line: b.line,
+    hand: view.hand.map((c, i) => c && preview({ ...c, key: b.hand[i].key, up: b.hand[i].up })),
+    draw: [...b.draw].sort((a, b) => a.id - b.id),
+    discardPile: b.discard,
+  };
+}

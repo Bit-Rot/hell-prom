@@ -505,43 +505,6 @@ nav a {
 .roster .chosen {
   box-shadow: inset 0 0 0 2px var(--mint);
 }
-.deck-card {
-  min-width: 0;
-  padding: 12px 8px;
-  border: 1px solid #a36978;
-  background: linear-gradient(155deg, #47243e, #201629);
-  box-shadow:
-    inset 0 0 0 3px #201326,
-    0 4px 0 #110b19;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 182px;
-}
-.deck-card strong {
-  font: 20px/1.1 Bangers;
-  font-weight: 400;
-  letter-spacing: 0.8px;
-  overflow-wrap: anywhere;
-}
-.card-text {
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.3;
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-.card-slot {
-  width: 46px;
-  height: 46px;
-  display: grid;
-  place-items: center;
-  border: 2px dashed #bf8299;
-  border-radius: 9px;
-  background: #180d20;
-  color: #ffc5da;
-  font-size: 13px;
-}
 .fields {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 10px 0;
@@ -773,11 +736,6 @@ output:not(:empty) {
   color: var(--cream);
   margin: 8px 0 22px;
 }
-.forge-deck {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
-  gap: 12px;
-}
 .tray {
   display: flex;
   align-items: start;
@@ -896,70 +854,10 @@ output:not(:empty) {
 [data-rolling] .sum {
   visibility: hidden;
 }
-@media (max-width: 690px) {
-  .forge-deck {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-}
 @media (max-width: 365px) {
   .market h2 {
     font-size: 26px;
   }
-}
-@media (max-width: 690px), (max-height: 770px) {
-  .deck-card {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto 1fr;
-    min-height: clamp(110px, 21vh, 166px);
-    padding: 7px;
-    gap: 5px;
-    text-align: left;
-    align-items: center;
-  }
-  .deck-card strong {
-    font-size: 18px;
-  }
-  .card-text {
-    grid-column: 1/-1;
-    line-height: 1.2;
-    font-size: 12px;
-  }
-  .card-slot {
-    grid-row: 1;
-    grid-column: 2;
-    width: 37px;
-    height: 35px;
-    font-size: 11px;
-  }
-}
-@media (max-width: 690px) {
-  .deck-card {
-    min-height: 111px;
-  }
-}
-@media (max-height: 590px) and (min-width: 560px) {
-  .smith h2 {
-    font-size: 26px;
-    margin: 0 0 6px;
-  }
-
-  .deck-card {
-    min-height: 96px;
-    gap: 3px;
-    padding: 5px 8px;
-  }
-  .deck-card strong {
-    font-size: 16px;
-  }
-  .card-slot {
-    height: 31px;
-    width: 34px;
-  }
-}
-.smith h2 {
-  padding-right: 0;
 }
 .stock .piece:disabled + .price {
   filter: saturate(0.45);
@@ -1561,20 +1459,6 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   border-color: #11605b;
 }
 
-.choices.deck {
-  width: min(48vw, 780px);
-  margin-right: 4vw;
-  padding: 10px;
-  overflow-y: auto;
-  gap: 12px;
-}
-.deck h2 {
-  margin: 0;
-  text-shadow: 2px 3px 0 var(--ink);
-}
-.deck .forge-deck {
-  gap: 8px;
-}
 @media (max-height: 540px) {
   #encounter {
     --space: 10px;
@@ -1635,17 +1519,6 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   .choices:not(.deck) > .story {
     font-size: clamp(16px, 4.6vw, 21px);
   }
-  .choices.deck {
-    width: 94vw;
-    margin-right: 0;
-    height: calc(48vh - var(--safe));
-    background: #1b1023c9;
-    border-radius: 12px;
-  }
-  .deck h2 {
-    font-size: 26px;
-  }
-
   .tray {
     --rolled: clamp(39px, min(10vh, calc(94vw / var(--count) - 4px)), 76px);
   }

@@ -14,7 +14,7 @@ const rooms = {
   nurse: {
     intro: [
       max('That’s my jacket on the cot. See where I sewed the patch on crooked?'),
-      riley('Max, you’re wearing your jacket.'),
+      riley('Stasi, you’re wearing your jacket.'),
       felix('There’s a little one of each of us under the blanket.', 'surprised', 'Mine just sat up.'),
       riley('They’re holding out their hands. Do we patch them up or take the bag?'),
     ],
@@ -56,7 +56,7 @@ const rooms = {
       felix('I can see the entire school under this microscope.'),
       max('Move over. I wanna see if my bike’s still there.'),
       felix('Wait. There’s a hand coming through the ceiling of the lab.', 'surprised'),
-      riley('Max, wiggle your fingers.', 'neutral', 'Okay. Pick one thing off the slide. Slowly.'),
+      riley('Stasi, wiggle your fingers.', 'neutral', 'Okay. Pick one thing off the slide. Slowly.'),
     ],
     branches: [
       [
@@ -70,7 +70,7 @@ const rooms = {
         max('Somebody down there’s shaking a fist at us. Fair enough.'),
       ],
       [
-        'Read Candice’s lab notes',
+        'Read Talia’s lab notes',
         felix('She marked two places where the walls are thin.'),
         riley('That last bit’s new. “Please put the roof back.”', 'surprised'),
       ],
@@ -95,7 +95,7 @@ const rooms = {
         riley('Your hand’s still in there. It’s waving goodbye.', 'surprised'),
       ],
       [
-        'Have Felix fit the torn edges together',
+        'Have Mirlande fit the torn edges together',
         felix('See how the bookshelves line up? Those are the walls of the rooms next door.', 'happy'),
         max('Fold it up. The kid in the picture just pulled out a map of us.'),
       ],

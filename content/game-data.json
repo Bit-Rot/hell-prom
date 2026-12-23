@@ -2324,7 +2324,7 @@
   },
   "characters": {
     "brock": {
-      "name": "Brock",
+      "name": "Ryan",
       "archetype": "Block",
       "traitTag": "hearty",
       "icon": "shield",
@@ -2351,7 +2351,7 @@
       ]
     },
     "candice": {
-      "name": "Candice",
+      "name": "Talia",
       "archetype": "Countdown",
       "traitTag": "composed",
       "icon": "split",
@@ -2374,7 +2374,7 @@
       ]
     },
     "max": {
-      "name": "Max",
+      "name": "Stasi",
       "archetype": "Strength",
       "traitTag": "resourceful",
       "icon": "fist",
@@ -2399,7 +2399,7 @@
       ]
     },
     "felix": {
-      "name": "Felix",
+      "name": "Mirlande",
       "archetype": "Sixes",
       "traitTag": "analytical",
       "icon": "die",
@@ -2420,7 +2420,7 @@
       ]
     },
     "riley": {
-      "name": "Riley",
+      "name": "Hunter",
       "archetype": "Rerolls",
       "traitTag": "empathetic",
       "icon": "reroll",

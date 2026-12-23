@@ -1,16 +1,16 @@
-# Candice
+# Talia
 
 **Helmsley High ’27 · Student body president · She/her**
 
-Candice can turn an argument into an assignment with a name and a deadline. She takes promises seriously and has a harder time hearing what people mean when they agreed mostly because she was at the front of the room.
+Talia can turn an argument into an assignment with a name and a deadline. She takes promises seriously and has a harder time hearing what people mean when they agreed mostly because she was at the front of the room.
 
 ## School reputation
 
-She ran on getting the late activity bus back and spent three months showing up at board meetings until the district restored one route. Her classmates now bring her everything from a missing gym key to a scheduling dispute. [Riley](riley.md) knows how badly she wants to spend one event in the audience.
+She ran on getting the late activity bus back and spent three months showing up at board meetings until the district restored one route. Her classmates now bring her everything from a missing gym key to a scheduling dispute. [Hunter](riley.md) knows how badly she wants to spend one event in the audience.
 
 ## Interrupted future
 
-Candice had a July slot shadowing a producer at the county radio station. She wanted to make a piece about a school-board vote told entirely through the kids who had to find new rides. She’d promised her little sister the first listen. At Helmsley, she wants a supply count people can check for themselves and a say for the students who are usually left out of the room. She’ll give up her own portion to keep a ration promise. She gets angry when someone trades away another person’s without asking.
+Talia had a July slot shadowing a producer at the county radio station. She wanted to make a piece about a school-board vote told entirely through the kids who had to find new rides. She’d promised her little sister the first listen. At Helmsley, she wants a supply count people can check for themselves and a say for the students who are usually left out of the room. She’ll give up her own portion to keep a ration promise. She gets angry when someone trades away another person’s without asking.
 
 ## Habits under pressure
 
@@ -25,7 +25,7 @@ Candice had a July slot shadowing a producer at the county radio station. She wa
 
 ## Shared history
 
-At the spring fundraiser, a performer missed their cue. Candice went to find them while Riley stretched thirty seconds into three minutes on the mic. Riley remembers covering for her. Candice remembers trying to signal that the act was ready while the room kept laughing. She trusts Riley to hold an audience and wants them to look her way before improvising.
+At the spring fundraiser, a performer missed their cue. Talia went to find them while Hunter stretched thirty seconds into three minutes on the mic. Hunter remembers covering for her. Talia remembers trying to signal that the act was ready while the room kept laughing. She trusts Hunter to hold an audience and wants them to look her way before improvising.
 
 ## Voice and performance
 

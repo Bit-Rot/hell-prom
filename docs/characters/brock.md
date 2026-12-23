@@ -1,16 +1,16 @@
-# Brock
+# Ryan
 
 **Helmsley High ’27 · Varsity lineman · He/him**
 
-Brock makes room for people. He clears a path, saves a seat, or takes the heavy end. When he feels out of his depth, he does more of the work himself, sometimes before anyone gets a say.
+Ryan makes room for people. He clears a path, saves a seat, or takes the heavy end. When he feels out of his depth, he does more of the work himself, sometimes before anyone gets a say.
 
 ## School reputation
 
-Most people know Brock as the lineman who’ll carry a speaker across the gym if you ask. He looks so sure of what he’s doing that people assume he likes giving orders. Candice has seen him linger after a meeting until everyone else leaves, then pull out a scrap of paper with the questions he meant to ask.
+Most people know Ryan as the lineman who’ll carry a speaker across the gym if you ask. He looks so sure of what he’s doing that people assume he likes giving orders. Talia has seen him linger after a meeting until everyone else leaves, then pull out a scrap of paper with the questions he meant to ask.
 
 ## Interrupted future
 
-In July, Brock was going to work mornings at his aunt’s bowling alley and learn to service the lane equipment. He’d drawn up a low-cost practice night for younger kids who get cut from school teams and was working up to asking her for a lane. At Helmsley, he wants a buddy system and a head count at every handoff. If someone can still make it back with help, he’ll argue for another attempt. Taking the risk himself feels fair to him, even when it leaves the others shorthanded.
+In July, Ryan was going to work mornings at his aunt’s bowling alley and learn to service the lane equipment. He’d drawn up a low-cost practice night for younger kids who get cut from school teams and was working up to asking her for a lane. At Helmsley, he wants a buddy system and a head count at every handoff. If someone can still make it back with help, he’ll argue for another attempt. Taking the risk himself feels fair to him, even when it leaves the others shorthanded.
 
 ## Habits under pressure
 
@@ -25,7 +25,7 @@ In July, Brock was going to work mornings at his aunt’s bowling alley and lear
 
 ## Shared history
 
-During the winter tournament blackout, [Candice](candice.md) put Brock in charge of the east exit. He left it to help two freshmen find their ride without telling her. He remembers the freshmen making it home. Candice remembers looking up and seeing an unattended door. He trusts her count, and her asking him to stay put can still get under his skin.
+During the winter tournament blackout, [Talia](candice.md) put Ryan in charge of the east exit. He left it to help two freshmen find their ride without telling her. He remembers the freshmen making it home. Talia remembers looking up and seeing an unattended door. He trusts her count, and her asking him to stay put can still get under his skin.
 
 ## Voice and performance
 

@@ -1,5 +1,8 @@
 import { icon } from '../isometric/sprites.mjs';
-import { gameData } from '../game-data.mjs';
+import { eligible, smithable, curses } from './combat.mjs';
+import { cards } from '../content.mjs';
+import { combatPanel, card, btn, esc } from './card-ui.mjs';
+export { btn, esc };
 import {
   names,
   cast,
@@ -15,23 +18,8 @@ import {
 } from './dice.mjs';
 import { mundane, globalFields, actFields, rules, emptyCount } from './floor.mjs';
 import { maskPosition } from './atlas.mjs';
-import {
-  cards,
-  canRestore,
-  healing,
-  canBuy,
-  price,
-  forgeCards,
-  curses,
-  cleanseCost,
-  dieCost,
-  shopDice,
-} from './run.mjs';
+import { canRestore, healing, canBuy, price, cleanseCost, dieCost, shopDice } from './run.mjs';
 
-export const esc = (v) =>
-  String(v).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
-export const btn = (text, op, v = '', style = '', disabled = false, attr = '') =>
-  `<button data-op="${op}" data-value="${esc(v)}" class="${style}" ${disabled ? 'disabled' : ''} ${attr}>${text}</button>`;
 const symbol = (op, id, label) =>
   btn(icon(id), op, '', 'square', false, 'aria-label="' + label + '" title="' + label + '"');
 export const menuButton = () => symbol('menu', 'menu', 'Menu');
@@ -123,13 +111,10 @@ function shopView(r) {
   const p = r.pending,
     curse = curses(r)[0];
   const offers = p.offers
-    .map(({ name, cost, sold }) =>
-      btn(
-        '<strong>' + name + '</strong><span>' + (sold ? 'Sold' : richText(cost + ' [Silver]')) + '</span>',
-        'buyCard',
-        name,
-        'offer',
-        sold || cost > r.silver,
+    .map(({ key, cost, sold }) =>
+      card(
+        { key },
+        btn(sold ? 'Sold' : richText(cost + ' [Silver]'), 'buyCard', key, 'offer', sold || cost > r.silver),
       ),
     )
     .join('');
@@ -146,13 +131,14 @@ function shopView(r) {
     <section><h3>Cards</h3><div class="offers">${offers}</div></section>
     <section><h3>Utility Dice</h3>${diceStock(r, p.diceStock, dieCost, 'Silver')}
     <p>${r.utility.length === 3 ? 'Utility Dice full' : r.utility.length + ' / 3 dice carried'}</p>
-    ${service}<p>${curse ? 'Lift the curse on ' + esc(curse) : 'No afflictions'}</p></section></div>` +
+    ${service}<p>${curse ? 'Lift the curse on ' + esc(cards[curse.key].name + ' #' + curse.id) : 'No afflictions'}</p></section></div>` +
     group(btn('Leave shop', 'continue', '', 'primary'))
   );
 }
 export function depart(r) {
   return (
-    '<h2>Choose three dice</h2><div class="roster">' +
+    head(r.pending?.type === 'replace' ? 'Choose replacements to continue' : 'Choose three dice') +
+    '<div class="roster">' +
     roster
       .map((d) => {
         const n = d.label,
@@ -162,13 +148,21 @@ export function depart(r) {
           'select',
           n,
           selected ? 'chosen' : '',
-          !selected && r.party.length === 3,
+          !eligible(n) || r.pending?.kept?.includes(n) || (!selected && r.party.length === 3),
           'aria-pressed="' + selected + '"',
         );
       })
       .join('') +
     '</div>' +
-    group(btn('Start run', 'start', '', 'primary', r.party.length !== 3))
+    group(
+      btn(
+        r.pending ? 'Continue' : 'Start run',
+        r.pending ? 'resume' : 'start',
+        '',
+        'primary',
+        r.party.length !== 3,
+      ),
+    )
   );
 }
 export function talk(name) {
@@ -182,29 +176,6 @@ export function talk(name) {
     '</p>' +
     btn('Continue', 'close', '', 'primary') +
     '</div></div>'
-  );
-}
-// Only the Forge shows the sample deck. Use the base cards' text and
-// die requirements without importing their combat mechanics.
-function deckCard(name, status) {
-  const id = { Gambit: 'lucky', Focus: 'balanced' }[name] ?? name.toLowerCase();
-  const card = gameData.cards[id];
-  const upgraded = status === 'Upgraded',
-    cursed = status === 'Cursed';
-  const description = upgraded ? card.upgraded : card.text;
-  const text = cursed
-    ? 'A curse. Cannot be played.'
-    : name === 'Riposte'
-      ? 'First full block each round deals ' + (upgraded ? 8 : 6) + ' damage back. Exhaust.'
-      : description;
-  const requirement = cursed ? '×' : (upgraded ? card.upgradedSlots : card.slots)[0];
-  const face = { '*': 'Any', E: 'Even', O: 'Odd' }[requirement] ?? requirement;
-  const title = cursed ? name + ' (Curse)' : name + (upgraded ? ' +' : '');
-  return btn(
-    `<strong>${esc(title)}</strong><span class="card-text">${esc(text)}</span><span class="card-slot" aria-label="Die slot ${face}">${face}</span>`,
-    'card',
-    name,
-    'deck-card',
   );
 }
 function socket(p, face, key) {
@@ -303,19 +274,7 @@ export function encounterPanel(r) {
     case 'result':
       return '<div class="choices">' + btn(esc(p.message) + '<span>Continue</span>', 'continue') + '</div>';
     case 'fight':
-      return (
-        '<div class="choices"><div class="opponent">' +
-        head(p.kind === 'boss' ? 'Bell Ringer' : 'Blinkfang') +
-        '<p>Take ' +
-        p.damage +
-        ' damage · ' +
-        r.hp +
-        ' → ' +
-        Math.max(r.hp - p.damage, 0) +
-        ' HP</p></div>' +
-        btn('Resolve fight', 'fight') +
-        '</div>'
-      );
+      return combatPanel(r);
     case 'rest': {
       const bed = p.source === 'bed';
       const gain = Math.min(healing(r), r.settings.hp - r.hp);
@@ -347,22 +306,38 @@ export function encounterPanel(r) {
       return (
         '<div class="choices"><p class="story">You encounter a forge pulsating with impossibly vibrant purple flame. It looks almost alive. What do you do?</p>' +
         btn('Leave Immediately', 'leave') +
-        btn('Try your hand as a smith<span>[Upgrade a card or transform it into a curse]</span>', 'smith') +
+        btn(
+          'Try your hand as a smith<span>[Upgrade a card or transform it into a curse]</span>',
+          'smith',
+          '',
+          '',
+          !smithable(r).length,
+        ) +
         '</div>' +
         (p.dice?.length ? '<div class="tabletop">' + tray(r, true) + '</div>' : '')
       );
-    case 'smith':
+    case 'smith': {
+      const choices = smithable(r);
       return (
-        '<div class="choices deck"><h2>Choose a card to forge</h2><div class="forge-deck">' +
-        forgeCards.map((name) => deckCard(name, r.forged?.[name])).join('') +
-        '</div></div>' +
+        '<div class="picker">' +
+        head('Choose a card to forge') +
+        '<div class="catalogue">' +
+        choices.map((c) => card(c, btn('Forge #' + c.id, 'card', c.id))).join('') +
+        '</div>' +
+        (choices.length ? '' : btn('Leave', 'leave')) +
+        '</div>' +
         (p.dice?.length ? '<div class="tabletop">' + tray(r, true) + '</div>' : '')
       );
+    }
+    case 'reward':
     case 'treasure':
       return (
-        choicesOpen +
-        cards.map((c) => btn('Take ' + c, 'card', c)).join('') +
-        btn('Walk away', 'leave') +
+        '<div class="picker">' +
+        head(p.type === 'reward' ? 'Victory · Choose a card' : 'Treasure') +
+        '<div class="catalogue">' +
+        p.cards.map((key) => card({ key }, btn('Take', 'card', key, 'primary'))).join('') +
+        '</div>' +
+        (p.type === 'reward' ? btn('Skip', 'skip') : btn('Walk away', 'leave')) +
         '</div>'
       );
     case 'shop':

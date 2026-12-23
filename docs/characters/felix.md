@@ -1,16 +1,16 @@
-# Felix
+# Mirlande
 
 **Helmsley High ’27 · Math-club regular · He/him**
 
-Felix likes a question he can make smaller. He can make an impossible thing feel worth investigating. He has to remind himself that a person telling him what happened may need a minute before they need a follow-up.
+Mirlande likes a question he can make smaller. He can make an impossible thing feel worth investigating. He has to remind himself that a person telling him what happened may need a minute before they need a follow-up.
 
 ## School reputation
 
-Classmates bring Felix their answers to check. He’s better at explaining the step that went wrong than giving them the right number. A few assume he enjoys catching mistakes. [Max](max.md) has seen him restart an entire count over an error nobody else would have noticed because it was his own.
+Classmates bring Mirlande their answers to check. He’s better at explaining the step that went wrong than giving them the right number. A few assume he enjoys catching mistakes. [Stasi](max.md) has seen him restart an entire count over an error nobody else would have noticed because it was his own.
 
 ## Interrupted future
 
-Felix planned to spend July helping his cousin log moths for a county survey. He’d picked the late shift because he wanted to see what came to the same light at the same hour. At Helmsley, he wants to find one landmark the expeditions can recognize after a route shifts. He keeps sightings and guesses clearly labeled. He’ll push back if someone uses a classmate’s frightened account as proof of something they already believed.
+Mirlande planned to spend July helping his cousin log moths for a county survey. He’d picked the late shift because he wanted to see what came to the same light at the same hour. At Helmsley, he wants to find one landmark the expeditions can recognize after a route shifts. He keeps sightings and guesses clearly labeled. He’ll push back if someone uses a classmate’s frightened account as proof of something they already believed.
 
 ## Habits under pressure
 
@@ -25,7 +25,7 @@ Felix planned to spend July helping his cousin log moths for a county survey. He
 
 ## Shared history
 
-At the county showcase, Max freed a jam in their cart rig. Felix asked the judge to wait while they checked whether the repair changed the results. He meant to give Max’s work a fair demonstration. He remembers seeing Max put the tools away and realizing too late what it had sounded like. He still rehearses the question before bringing Max a concern.
+At the county showcase, Stasi freed a jam in their cart rig. Mirlande asked the judge to wait while they checked whether the repair changed the results. He meant to give Stasi’s work a fair demonstration. He remembers seeing Stasi put the tools away and realizing too late what it had sounded like. He still rehearses the question before bringing Stasi a concern.
 
 ## Voice and performance
 

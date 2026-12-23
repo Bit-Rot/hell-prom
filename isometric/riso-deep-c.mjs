@@ -192,7 +192,7 @@ export const later = {
       T('You look wrecked. Sit down a second.', 'neutral', 'Yeah. Yeah, okay. You too. Hold still, your sleeve’s torn. …There. Good as this morning. Whichever one that was.', { heal: 4 })),
     R('Tried the loading dock for more plywood. The door opened on the woodshop. I held it open and looked at the back of my own head for a while.', 'neutral',
       T('What did you do?', 'neutral', 'Told myself to measure twice. I didn’t turn round. Smart. Take the good clamps, I’m not going back for the others.', { supplies: 3 }),
-      T('Are you all right, Max?', 'neutral', 'Ask me tomorrow. No. Ask me tonight, again. Here. Patch kit. It’s the same one. It’s always full.', { heal: 5 })),
+      T('Are you all right, Stasi?', 'neutral', 'Ask me tomorrow. No. Ask me tonight, again. Here. Patch kit. It’s the same one. It’s always full.', { heal: 5 })),
   ],
   felix: [
     R('I need to retract something. I said every monster in this school is in the 1996 yearbook. I checked the index properly. So am I. Page forty. I’m holding a pencil. It’s this pencil.', 'neutral',
@@ -200,7 +200,7 @@ export const later = {
       T('Breathe. What’s the last thing you remember before tonight?', 'neutral', 'Tonight. Just tonight, quite a lot of times. …Thank you for asking it slowly. Here, I had this for my own nerves.', { heal: 4 })),
     R('Working theory. They can’t leave. We can’t leave. You can. Every time you do, the building reshuffles like a deck. I’ve stopped numbering my notebooks. I’ve only got the one.', 'neutral',
       T('What happens if nobody’s left to reshuffle it?', 'neutral', 'Then it’s just tonight, forever, in one arrangement. I prefer this. Don’t tell the others I said so. Take the map, it’ll be wrong by morning.', { supplies: 3 }),
-      T('I’ll keep coming back, Felix.', 'neutral', 'I know. It’s on page forty. In the margin. In my handwriting. Sit down, you’re bleeding on a primary source.', { heal: 5 })),
+      T('I’ll keep coming back, Mirlande.', 'neutral', 'I know. It’s on page forty. In the margin. In my handwriting. Sit down, you’re bleeding on a primary source.', { heal: 5 })),
   ],
   riley: [
     R('Okay, so I counted. The hall’s two hundred and six steps. This morning it was ninety. My mom’s picking me up at eleven and I can’t find the doors I came in by.', 'neutral',

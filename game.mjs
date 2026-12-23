@@ -370,7 +370,10 @@ export class Game {
 
   startBattle(key, fromEvent, eventGrantRunTags) {
     if (this.dialogue || !this.canEncounter(key)) return false;
-    const encounter = encounters[key];
+    return this.beginCombat(encounters[key],key,fromEvent,eventGrantRunTags);
+  }
+
+  beginCombat(encounter,key,fromEvent,eventGrantRunTags) {
     const enemies = encounter.enemies.map((foe,i) => {
       const enemy = this.makeEnemy(foe,i,encounter.enemies.slice(0,i).filter(other => other === foe).length);
       if (['chapel-briar','thread-leech','gravel-mite','cotton-tick','amber-darter'].includes(foe)) enemy.slot = i;
@@ -398,7 +401,8 @@ export class Game {
     for (const enemy of enemies) {
       initializeMove(this,enemy,foes[enemy.key]);
       const summoner = foes[enemy.key].summoner;
-      if (summoner) enemy.parent = enemies.find(ally => ally.key === summoner)?.id;
+      const parent = summoner && enemies.find(ally => ally.key === summoner);
+      if (parent) enemy.parent = parent.id;
     }
     for (const index of this.battle.hand.keys()) this.fill(index);
     if (this.has('polish')) for (const hand of this.battle.hand) if (hand) this.temper(hand);
@@ -410,7 +414,7 @@ export class Game {
     }
     if (!this.clearBattleIfDone()) {
       this.startTurn();
-      if (this.phase === 'battle') enterDialogue(this,'battle',key);
+      if (!this.standalone && this.phase === 'battle') enterDialogue(this,'battle',key);
     }
     return true;
   }
@@ -502,7 +506,7 @@ export class Game {
     this.applyStatuses(openingRoll);
     battle.dice.push(...battle.carried);
     battle.carried = [];
-    const nailBats = battle.hand.filter(card => card?.key === 'nail-bat');
+    const nailBats = battle.hand.filter(card => !card?.obstruction && card?.key === 'nail-bat');
     if (nailBats.length) {
       const hpBefore = this.hp;
       for (const _ of nailBats) this.damagePlayer(2, {piercing:true});
@@ -722,7 +726,7 @@ export class Game {
       this.addDie(1);
     }
     for (const copy of this.deck) {
-      if (copy.key !== 'ratchet-guard') continue;
+      if (copy.obstruction || copy.key !== 'ratchet-guard') continue;
       const card = battle.hand.find(hand => hand?.id === copy.id) ?? copy;
       battle.ratchetCharge.set(copy.id,this.ratchetBlock(card) + (upgraded(card) ? 2 : 1));
     }
@@ -1659,7 +1663,8 @@ export class Game {
         if (hand.obstruction === 'cinders' || hand.obstruction === 'infection') {
           this.damagePlayer(hand.obstruction === 'cinders' ? 1 + (battle.scorch ?? 0) : 1);
         }
-        if (hand.obstruction !== 'hex') battle.discard.push({id:hand.id,obstruction:hand.obstruction});
+        if (hand.obstruction === 'curse') battle.discard.push(this.deck.find(copy => copy.id === hand.id));
+        else if (hand.obstruction !== 'hex') battle.discard.push({id:hand.id,obstruction:hand.obstruction});
         battle.hand[index] = null;
         battle.waiting.add(index);
         continue;
@@ -1716,7 +1721,7 @@ export class Game {
       return false;
     }
     if (battle.enemies.some(enemy => enemy.fuse)) return false;
-    if (battle.enemies.every(enemy => enemy.escaped) && battle.kind !== 'boss') {
+    if (!this.standalone && battle.enemies.every(enemy => enemy.escaped) && battle.kind !== 'boss') {
       this.advance();
       return true;
     }
@@ -1737,6 +1742,10 @@ export class Game {
   }
 
   resolveBattleVictory() {
+    if (this.standalone) {
+      this.phase = 'victory';
+      return true;
+    }
     const {kind, encounter} = this.battle;
     for (const tag of encounters[encounter]?.grantRunTags ?? []) this.tags.addRunTag(tag);
     if (kind === 'event') {
@@ -2007,4 +2016,36 @@ export class Game {
     }
     return true;
   }
+}
+
+
+// A battle owns both random streams. No campaign construction, dialogue,
+// progression or reward hooks run on this path.
+export function standaloneCombat({party, deck, hp, maxHp, enemies, kind = 'normal', seed, saved}) {
+  const game = Object.assign(Object.create(Game.prototype), {
+    standalone:true, characterIds:party, deck, hp, maxHp, relics:[], stats:{}, gold:0,
+    id:saved?.id ?? Math.max(0,...deck.map(card => card.id)),
+    rng:saved ? randomFromState(saved.rng) : seededRandom(seed),
+    enemyRng:saved ? randomFromState(saved.enemyRng) : seededRandom(seed + ':enemy-moves'),
+  });
+  if (saved) {
+    game.phase = 'battle';
+    const b = game.battle = structuredClone(saved.battle);
+    b.aiRng = game.enemyRng;
+    for (const key of ['waiting','ghostCards']) b[key] = new Set(b[key]);
+    for (const key of ['reusableUses','rodCharge','ratchetCharge']) b[key] = new Map(b[key]);
+    if (b.pending) b.pending.selected = new Set(b.pending.selected);
+  } else {
+    game.beginCombat({enemies,tier:kind},enemies.join('+'));
+  }
+  return game;
+}
+
+export function combatSnapshot(game) {
+  const {aiRng,...battle} = game.battle;
+  for (const key of ['waiting','ghostCards','reusableUses','rodCharge','ratchetCharge']) {
+    battle[key] = [...battle[key]];
+  }
+  if (battle.pending) battle.pending = {...battle.pending,selected:[...battle.pending.selected]};
+  return JSON.parse(JSON.stringify({id:game.id,rng:game.rng.getState(),enemyRng:aiRng.getState(),battle}));
 }

@@ -4,9 +4,16 @@ import { createScene } from './scene.mjs';
 import { inWorld } from './dice.mjs';
 import { placement } from './placement.mjs';
 import { diceLayer } from './dice-layer.mjs';
-import { lobby, step, resumeSave, saveVersion } from './run.mjs';
+import { lobby, resolveCombat, step, resumeSave, saveVersion } from './run.mjs';
 import { configure, defaults, rules, emptyCount } from './floor.mjs';
-import * as ui from './ui.mjs?v=3';
+import * as ui from './ui.mjs';
+import { autoTurn, autoBattle } from '../combat-ai.mjs';
+import { gallery, inspectCard, combatInput } from './card-ui.mjs';
+let enlarged,
+  back = '',
+  resetCombat,
+  animating = false;
+const shortcuts = { autoTurn, autoBattle, winFight: (game) => game.winFight() };
 const { btn, head, esc } = ui;
 const key = 'hell-prom.experiments.challenge.v1';
 const find = (s) => document.querySelector(s);
@@ -54,6 +61,7 @@ function menu() {
     '</p>' +
     '<nav>' +
     btn('Resume', 'close', '', 'primary') +
+    (state.deck ? btn('Deck · ' + state.deck.length, 'deck') : '') +
     btn(
       'Auto-slot dice · ' + (state.settings.autoSlot ? 'On' : 'Off'),
       'autoSlot',
@@ -102,6 +110,8 @@ function layout() {
   document.documentElement.style.setProperty('--bottom', (find('footer')?.offsetHeight || 0) + 20 + 'px');
 }
 function render(purchase, toss = false, previousSlots = {}) {
+  const focus = document.activeElement;
+  const restore = world.contains(focus) ? [focus.dataset.op, focus.dataset.value] : null;
   const active = inWorld(state.pending);
   const check = active && state.pending.dice ? state.pending : null;
   const entering = stage.show(state, startDice);
@@ -118,6 +128,16 @@ function render(purchase, toss = false, previousSlots = {}) {
     }
   }
   frameChoices();
+  resetCombat();
+  if (restore?.[0])
+    [...world.querySelectorAll('[data-op]')]
+      .find((el) => el.dataset.op === restore[0] && el.dataset.value === restore[1])
+      ?.focus({ preventScroll: true });
+  if (page === 'inspectCard') {
+    panel.querySelector('.inspect-hit').disabled = true;
+    panel.querySelector('.inspection > [data-op=close]')?.focus({ preventScroll: true });
+  }
+  layer.cards.sync();
   function startDice() {
     world.inert = !!world.dataset.framing;
     hud.innerHTML = ui.hud(state, !!page);
@@ -130,6 +150,12 @@ function render(purchase, toss = false, previousSlots = {}) {
 }
 function showPanel() {
   switch (page) {
+    case 'inspectCard':
+      return dialog(inspectCard(enlarged), 'inspection');
+    case 'draw':
+    case 'discardPile':
+    case 'deck':
+      return dialog(gallery(state, page), 'wide collection');
     case 'depart':
       return dialog(ui.depart(state), 'wide selection');
     case 'vendor':
@@ -139,6 +165,7 @@ function showPanel() {
     case 'menu':
       return dialog(menu());
   }
+  if (state.pending?.type === 'replace') return dialog(ui.depart(state), 'required wide selection');
   if (inWorld(state.pending)) return dialog('');
   if (state.pending) return dialog(ui.encounterPanel(state), 'required wide shop');
   if (!['lobby', 'playing'].includes(state.status)) return dialog(ui.summary(state), 'required');
@@ -153,9 +180,19 @@ function reset(settings) {
   render();
 }
 async function handle(op, value = '', point) {
-  if (stage.busy() || layer.rolling()) return;
+  if (animating || stage.busy() || layer.rolling()) return;
+  if (['inspectCard', 'deck', 'draw', 'discardPile'].includes(op)) {
+    if (op === 'inspectCard') {
+      if (page === 'inspectCard') return;
+      back = page;
+      enlarged = value;
+    }
+    page = op;
+    render();
+    return;
+  }
   if (['menu', 'depart', 'vendor', 'settings', 'close'].includes(op)) {
-    page = op === 'close' ? '' : op;
+    page = op === 'close' ? (page === 'inspectCard' ? back : '') : op;
     render();
     return;
   }
@@ -192,8 +229,45 @@ async function handle(op, value = '', point) {
     ].includes(op)
       ? Number(value)
       : value;
+  if (op === 'card' && state.pending?.type === 'smith') action.value = Number(value);
   const old = state;
-  const next = step(state, action);
+  const next = Object.hasOwn(shortcuts, op) ? resolveCombat(state, shortcuts[op]) : step(state, action);
+  if (
+    (op === 'combat' || state.pending?.type === 'reward') &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    const before = state.pending.combat?.battle.hand ?? [],
+      after = next.pending?.combat?.battle.hand ?? [];
+    const animations = [];
+    for (const [index, c] of before.entries()) {
+      if (!c) continue;
+      const cast = value === 'play:' + c.id;
+      if (!cast && after.some((other) => other?.id === c.id)) continue;
+      const el = world.querySelector('.combat-hand')?.children[index];
+      if (!el) continue;
+      animations.push(
+        el.animate(
+          [{ translate: '0 0' }, { translate: cast ? '0 -42%' : '-18% 65%', scale: cast ? 1.1 : 0.6 }],
+          { duration: 160, easing: 'ease-in' },
+        ).finished,
+      );
+    }
+    if (next.pending?.type !== 'fight') {
+      for (const el of world.querySelectorAll('.piles,.combat-tools,.combat-dice,.picker'))
+        animations.push(
+          el.animate([{ translate: '0 0' }, { translate: '0 105vh' }], { duration: 190, easing: 'ease-in' })
+            .finished,
+        );
+    }
+    if (animations.length) {
+      animating = true;
+      save(next);
+      world.inert = true;
+      layer.refresh();
+      await Promise.allSettled(animations);
+      animating = false;
+    }
+  }
   if (op === 'accept' && next.sanity.length < old.sanity.length) {
     // Save the loss before the animation so reloading cannot refund the die.
     save(next);
@@ -230,6 +304,8 @@ async function handle(op, value = '', point) {
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-op]');
+  if (b?.dataset.op === 'inspectCard')
+    return handle('inspectCard', JSON.parse(b.closest('.portrait').dataset.print));
   if (b && !b.disabled && stage) handle(b.dataset.op, b.dataset.value ?? '');
 });
 panel.addEventListener('submit', (e) => {
@@ -256,8 +332,7 @@ document.addEventListener('keydown', (e) => {
     !find('#utility-help').matches(':popover-open')
   ) {
     e.preventDefault();
-    page = panel.open ? '' : 'menu';
-    render();
+    handle(panel.open ? 'close' : 'menu');
   }
 });
 try {
@@ -266,6 +341,7 @@ try {
     diceLayer(find('#dice-layer'), panel, world),
     createScene(find('main canvas'), find('#markers'), handle, world),
   ]);
+  resetCombat = combatInput(world, handle);
   slots = placement(world, layer, () => state?.pending, handle);
   window.addEventListener('resize', layout);
   notice.textContent = '';

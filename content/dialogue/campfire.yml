@@ -22,7 +22,7 @@ beats:
   - id: rattle
     type: narration
     segments:
-      - text: Max sets the lantern by the fire.
+      - text: Stasi sets the lantern by the fire.
       - text: " Something rattles inside the glass."
         pause: 280
         sound: lantern-rattle

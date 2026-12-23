@@ -1,16 +1,16 @@
-# Riley
+# Hunter
 
 **Helmsley High ’27 · Skater and class clown · They/them**
 
-Riley watches the person everybody else has stopped watching. They know how to get a laugh from a room that’s gone stiff. They’re still learning to tell when a laugh would give somebody cover and when it would cut off the first honest thing anyone’s said.
+Hunter watches the person everybody else has stopped watching. They know how to get a laugh from a room that’s gone stiff. They’re still learning to tell when a laugh would give somebody cover and when it would cut off the first honest thing anyone’s said.
 
 ## School reputation
 
-People remember Riley’s morning-announcement bits and the skateboard confiscated at the spring fundraiser. They tend to miss that Riley picked the quieter side of the parking lot for teaching first-timers, where nobody at pickup could watch them fall. [Candice](candice.md) can trust them with a microphone and expects to have to ask for it back.
+People remember Hunter’s morning-announcement bits and the skateboard confiscated at the spring fundraiser. They tend to miss that Hunter picked the quieter side of the parking lot for teaching first-timers, where nobody at pickup could watch them fall. [Talia](candice.md) can trust them with a microphone and expects to have to ask for it back.
 
 ## Interrupted future
 
-Riley was supposed to spend July filming the last four spots for a skate video with their older sibling. Their favorite clip so far was the one where they bailed and both started laughing. At Helmsley, they want every student to have some time when they can choose what to do, even if it’s only what to play on the gym speakers while the others check supplies. They’ll make themselves the joke to lower the stakes. A friend’s private admission stays private.
+Hunter was supposed to spend July filming the last four spots for a skate video with their older sibling. Their favorite clip so far was the one where they bailed and both started laughing. At Helmsley, they want every student to have some time when they can choose what to do, even if it’s only what to play on the gym speakers while the others check supplies. They’ll make themselves the joke to lower the stakes. A friend’s private admission stays private.
 
 ## Habits under pressure
 
@@ -25,7 +25,7 @@ Riley was supposed to spend July filming the last four spots for a skate video w
 
 ## Shared history
 
-At the spring fundraiser, Riley filled a missing performer’s slot with a riff on the raffle prizes. They remember Candice trying hard to keep her face straight and thought everyone needed the break. Candice remembers signaling from the wing once the performer was ready. Riley still watches her hands when they think she wants the room back.
+At the spring fundraiser, Hunter filled a missing performer’s slot with a riff on the raffle prizes. They remember Talia trying hard to keep her face straight and thought everyone needed the break. Talia remembers signaling from the wing once the performer was ready. Hunter still watches her hands when they think she wants the room back.
 
 ## Voice and performance
 

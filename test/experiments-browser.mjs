@@ -88,7 +88,7 @@ async function roomScene(page, room, choice, painted = false) {
   assert.equal(await page.locator('.dialogue-choices button:focus').count(), 1);
   if (room === 'science') {
     assert.ok(await action(page, 'dialogue-choose', 2).isDisabled());
-    assert.match(await action(page, 'dialogue-choose', 2).innerText(), /Needs Candice/);
+    assert.match(await action(page, 'dialogue-choose', 2).innerText(), /Needs Talia/);
   }
   await okWidth(page);
   const modal = await page.locator('.dialogue-panel').boundingBox();

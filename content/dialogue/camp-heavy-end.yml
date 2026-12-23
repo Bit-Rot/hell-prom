@@ -35,7 +35,7 @@ beats:
     type: line
     speaker: max
     segments:
-      - text: You can ask me to carry a pack, Brock. Here, hold the seam together. I'll tie it off with the needle and then we split the load.
+      - text: You can ask me to carry a pack, Ryan. Here, hold the seam together. I'll tie it off with the needle and then we split the load.
   - id: still-heavy
     type: line
     speaker: brock

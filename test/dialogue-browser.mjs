@@ -116,10 +116,10 @@ async function duo(browser, base, width, height) {
     }
     const sprites = page.getByRole('group',{name:'Party',exact:true}).getByRole('img');
     const names = () => sprites.evaluateAll(images => images.map(image => image.alt));
-    assert.deepEqual(await names(),['Max','Riley']);
+    assert.deepEqual(await names(),['Stasi','Hunter']);
     await page.reload();
     await press('continue-run');
-    assert.deepEqual(await names(),['Max','Riley']);
+    assert.deepEqual(await names(),['Stasi','Hunter']);
     await sprites.evaluateAll(images => Promise.all(images.map(image => image.decode())));
     await capture('duo-combat-' + width);
     assert.deepEqual(errors,[]);
@@ -140,7 +140,7 @@ async function shipped(browser, base, width, height) {
   try {
     await beat('run-opening', 'roll-call');
     assert.equal(await phase(page), 'map');
-    assert.equal(await overlay.locator('.dialogue-speaker').textContent(), 'Candice');
+    assert.equal(await overlay.locator('.dialogue-speaker').textContent(), 'Talia');
     await page.waitForFunction(() => [...document.querySelectorAll('#dialogue img')].every(img => img.complete && img.naturalWidth));
     assert.equal(await overlay.evaluate(element => element.tagName), 'SECTION');
     assert.deepEqual(await overlay.locator('button, input').allTextContents(), ['Continue']);

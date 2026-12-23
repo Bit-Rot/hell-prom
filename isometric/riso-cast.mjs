@@ -403,7 +403,7 @@ export const cast = {
     again: { date: ['happy', 'I didn’t lean on anything all day. I thought you should know. My back hurts.'], friend: ['neutral', 'Still slippery. Still me.'], fought: ['sulk', 'You splashed back. Nobody splashes back. I’m still deciding how I feel about it.'] },
   },
   max: {
-    name: 'Max', title: 'Senior · Woodshop', room: 'shop', at: [0.68, 0.62], height: 2.3,
+    name: 'Stasi', title: 'Senior · Woodshop', room: 'shop', at: [0.68, 0.62], height: 2.3,
     bio: 'Built half the props for prom and will fix anything that holds still. Blunt, kind, good with a wrench.',
     intro: ['neutral', 'New kid? You picked a weird night to enrol. Welcome. Don’t touch the bandsaw, it bites. Not a figure of speech.'],
     rounds: [
@@ -413,7 +413,7 @@ export const cast = {
     ],
   },
   felix: {
-    name: 'Felix', title: 'Senior · Yearbook Research', room: 'english', at: [0.68, 0.62], height: 2.3,
+    name: 'Mirlande', title: 'Senior · Yearbook Research', room: 'english', at: [0.68, 0.62], height: 2.3,
     bio: 'Cross-referencing the 1996 yearbook against everything with fangs. Wants consent in triplicate.',
     intro: ['neutral', 'Fascinating. You enrolled tonight. On purpose? I’m writing a paper on you. May I have your consent in triplicate?'],
     rounds: [
@@ -423,7 +423,7 @@ export const cast = {
     ],
   },
   riley: {
-    name: 'Riley', title: 'Senior · Hall Pass Enthusiast', room: 'hall', at: [0.2, 0.62], height: 2.3,
+    name: 'Hunter', title: 'Senior · Hall Pass Enthusiast', room: 'hall', at: [0.2, 0.62], height: 2.3,
     bio: 'Has been up and down the hallway all night and reports that it is longer than it was this morning.',
     intro: ['neutral', 'Yo, new kid! You going to prom? Everybody’s got a date but the coat rack, and honestly the coat rack’s getting offers.'],
     rounds: [

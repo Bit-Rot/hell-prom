@@ -67,6 +67,19 @@ try {
       const b = page.locator('[data-op="' + op + '"][data-value="' + value + '"]:visible').last();
       await activate(page, b);
     };
+    const finish = async () => {
+      // One-HP fixture, independent of the opening hand or boss move.
+      const run = await saved();
+      const b = run.pending.combat.battle;
+      b.enemies[0].hp = 1;
+      b.hand[0] = { ...run.deck[1], id: 100, statuses: [], sockets: [[]], progress: [0] };
+      await page.evaluate(([k, r]) => localStorage.setItem(k, JSON.stringify(r)), [storage, run]);
+      await page.reload();
+      await activate(page, page.locator('.pip').first());
+      await activate(page, page.locator('.socket-hit').first());
+      await click('combat', 'play:100');
+      if (run.pending.kind !== 'boss') await click('skip');
+    };
     const choose = async () => {
       await click('depart');
       assert.equal(await page.locator('.roster .anchor').count(), 10);
@@ -76,7 +89,7 @@ try {
       assert.ok(await page.locator('[data-op=start]').isDisabled());
       if (!(await saved()).utility.length) assert.equal(await page.locator('footer .piece').count(), 0);
       const mesh = await page.locator('[data-die=character-Hunter]').getAttribute('data-mesh');
-      for (const name of ['Holleigh', 'Hunter', 'Stasi']) await click('select', name);
+      for (const name of ['Talia', 'Hunter', 'Stasi']) await click('select', name);
       if ((await saved()).utility.length) await capture('roster');
       await click('start');
       assert.equal((await saved()).luck, 3);
@@ -133,7 +146,7 @@ try {
     await choose();
     await click('enter', 'e');
     await capture('combat');
-    await assertPanels(page);
+    assert.equal(await page.locator('.combat-hand .portrait').count(), 4);
     assert.equal(await page.locator('#encounter.fight .opponent').count(), 1);
     assert.equal(await page.locator('dialog[open]').count(), 0);
     assert.equal(await page.locator('footer.parked').count(), 1);
@@ -141,9 +154,9 @@ try {
     assert.equal(await page.locator('.stats > span').count(), 2);
     assert.equal(await page.locator('.resources .fractals').innerText(), '0');
     assert.doesNotMatch(await page.locator('header').innerText(), /HP|Luck|Fractals/i);
-    await click('fight');
+    await finish();
     await click('enter', 'n');
-    await click('fight');
+    await finish();
     await click('enter', 'e');
     const fire = await page.locator('[data-die=utility-0]').getAttribute('data-mesh');
 
@@ -230,6 +243,11 @@ try {
     const bed = page.locator('[data-op=rest]');
     await bed.hover();
     assert.equal(await bed.evaluate((el) => getComputedStyle(el).outlineStyle), 'none');
+    const injured = await saved();
+    injured.hp -= 5;
+    await page.evaluate(([k, r]) => localStorage.setItem(k, JSON.stringify(r)), [storage, injured]);
+    await page.reload();
+    await bed.waitFor();
     await capture('bed');
     if (width === 1280) {
       const { x, y, width: w, height: h } = await bed.boundingBox();
@@ -282,9 +300,9 @@ try {
     await capture('deck');
     assert.ok(await fits());
     assert.equal(await world.locator('img,small').count(), 0);
-    assert.equal(await world.locator('.deck-card .card-slot').count(), 10);
-    assert.equal(await page.locator('[data-op=card]').count(), 10);
-    await click('card', 'Strike');
+    assert.equal(await world.locator('.picker .portrait').count(), 9);
+    assert.equal(await page.locator('[data-op=card]').count(), 9);
+    await click('card', '1');
     await capture('smith');
     await assertPanels(page);
     assert.match(await world.innerText(), /The task feels impossible/);
@@ -293,7 +311,7 @@ try {
     await click('accept', 1);
     await click('continue');
     await click('enter', '5/e');
-    await click('fight');
+    await finish();
     await click('enter', 'e');
     const shop = await saved();
     assert.equal(shop.silver, 0);
@@ -304,11 +322,11 @@ try {
     await dialog.locator('.offers').waitFor();
     assert.equal(await page.locator('.resources .silver').innerText(), String(shop.silver));
     assert.equal(await dialog.locator('.stock .price').count(), 3);
-    assert.equal(await dialog.locator('.offers button').count(), 4);
+    assert.equal(await dialog.locator('.offers [data-op=buyCard]').count(), 4);
     assert.equal(await dialog.locator('.stock strong').count(), 0);
     assert.doesNotMatch(await dialog.innerText(), /gold|suppl(y|ies)/i);
     await capture('shop');
-    assert.ok(await fits());
+    assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
     await click('buy', 'Hammer');
     assert.equal((await saved()).silver, shop.silver - 15);
     assert.equal(await dialog.locator('.stock [data-op=buy]:disabled').count(), 3);
@@ -321,12 +339,12 @@ try {
     await capture('chest');
     await click('treasure');
     await capture('treasure');
-    await assertPanels(page);
+    assert.equal(await world.locator('.portrait').count(), 3);
     assert.equal(await world.locator('.deck-card,img,small').count(), 0);
     assert.equal(await world.locator('[data-op=card]').count(), 3);
     await click('leave');
     await click('treasure');
-    await click('card', 'Defend');
+    await click('card', (await saved()).pending.cards[1]);
     assert.equal(await dialog.isVisible(), false);
     assert.equal(await page.locator('[data-op=treasure]').count(), 0);
     await capture('portal');
@@ -366,7 +384,7 @@ try {
       for (const dir of route) await click('enter', dir);
       assert.equal((await saved()).pending.kind, 'boss');
       if (route === 'eennn') await capture('boss');
-      await click('fight');
+      await finish();
     }
     for (const id of ['mannequin', 'blinkfang', 'bell-ringer'])
       assert.ok(sprites.has(base + 'assets/challenge/' + id + '.webp'), id);
@@ -465,7 +483,7 @@ async function motionChecks() {
   const { lobby, step } = await import('../challenge/run.mjs');
   const fixture = step(
     lobby({
-      party: ['Holleigh', 'Hunter', 'Ryan'],
+      party: ['Stasi', 'Hunter', 'Ryan'],
       seed: 'short',
       rooms: 4,
       threshold: 6,
@@ -529,12 +547,11 @@ async function motionChecks() {
   assert.equal((await saved()).status, 'sanity');
   assert.equal(await page.locator('footer .piece').count(), 0);
 
-  const loot = step(
-    lobby({ party: ['Holleigh', 'Hunter', 'Ryan'], loadout: ['Hammer'], seed: 'first-bell' }),
-    { type: 'start' },
-  );
+  const loot = step(lobby({ party: ['Stasi', 'Hunter', 'Ryan'], loadout: ['Hammer'], seed: 'first-bell' }), {
+    type: 'start',
+  });
   loot.rooms[0].hallucination = { faces: ['Wisdom', 'Hammer'], amount: 2 };
-  loot.rooms[0].silverPile = { faces: ['Strength', 'Eye'], amount: 17 };
+  loot.rooms[0].silverPile = { faces: ['Charisma', 'Eye'], amount: 17 };
   loot.rooms[0].rest = true;
   loot.rooms[0].treasure = true;
   loot.resources = { Greenery: 2, Indulgence: 1 };
@@ -603,7 +620,7 @@ async function motionChecks() {
   if (process.env.EXPERIMENTS_EVIDENCE)
     await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/silver.png' });
   await assertPanels(page);
-  await page.locator('[data-roll=character-Holleigh]').click();
+  await page.locator('[data-roll=character-Stasi]').click();
   await page.locator('[data-socket="0/0"]').click();
   await click('accept', 0);
   assert.equal((await saved()).silver, 17);
@@ -629,11 +646,11 @@ async function motionChecks() {
   const shop = step(loot, { type: 'enter', value: 'e' });
   await page.evaluate(([key, r]) => localStorage.setItem(key, JSON.stringify(r)), [storage, shop]);
   await page.reload();
-  const buyCard = page.locator('[data-op=buyCard][data-value=Strike]');
+  const buyCard = page.locator('[data-op=buyCard]').first();
   await buyCard.click();
   const spent = await saved();
   assert.equal(spent.silver, 150 - shop.pending.offers[0].cost);
-  assert.ok(!spent.deck);
+  assert.equal(spent.deck.length, 10);
   await page.reload();
   await buyCard.waitFor();
   assert.ok(await buyCard.isDisabled());
@@ -643,10 +660,9 @@ async function motionChecks() {
   assert.equal((await saved()).silver, spent.silver - 15);
   assert.equal(await page.locator('footer [data-die=utility-1]').getAttribute('data-mesh'), stockId);
   await click('continue');
-  const smith = step(
-    lobby({ party: ['Holleigh', 'Hunter', 'Ryan'], loadout: ['Hammer'], seed: 'first-bell' }),
-    { type: 'start' },
-  );
+  const smith = step(lobby({ party: ['Stasi', 'Hunter', 'Ryan'], loadout: ['Hammer'], seed: 'first-bell' }), {
+    type: 'start',
+  });
   smith.settings.autoSlot = false;
   Object.assign(smith.rooms[1], { kind: 'mystery', event: 'forge' });
   await page.evaluate(([key, r]) => localStorage.setItem(key, JSON.stringify(r)), [storage, smith]);
@@ -661,7 +677,7 @@ async function motionChecks() {
   await rolling.waitFor({ state: 'detached' });
   const beforeSmith = await saved();
   await click('smith');
-  await click('card', 'Strike');
+  await click('card', '1');
   assert.equal((await saved()).rolls, beforeSmith.rolls);
   assert.deepEqual((await saved()).pending.dice, beforeSmith.pending.dice);
   const upgrade = page.locator('[data-op="accept"][data-value="0"]');
@@ -695,7 +711,7 @@ async function motionChecks() {
   await page.reload();
   await page.locator('[data-op=continue]').waitFor();
   assert.deepEqual((await saved()).utility, smith.utility);
-  assert.equal((await saved()).forged.Strike, 'Upgraded');
+  assert.equal((await saved()).deck[0].up, true);
   await page.close();
   console.log(
     'Animated purchase, zoom, pan, floor picking, remote gate, Sanity loss and touch smithing passed',
@@ -711,11 +727,17 @@ async function tuningChecks() {
   page.setDefaultTimeout(10000);
   page.on('pageerror', (e) => errors.push(e.message));
   const { lobby, step } = await import('../challenge/run.mjs');
-  const fixture = step(lobby({ party: ['Holleigh', 'Wendy', 'Ryan'], seed: 'first-bell' }), {
+  const fixture = step(lobby({ party: ['Stasi', 'Talia', 'Ryan'], seed: 'first-bell' }), {
     type: 'start',
   });
+  fixture.party = ['Holleigh', 'Wendy', 'Ryan'];
+  delete fixture.deck;
+  delete fixture.lastCard;
   await page.goto(base + 'isometric-challenge.html');
-  await page.evaluate(([k, r]) => localStorage.setItem(k, JSON.stringify(r)), [storage, fixture]);
+  await page.evaluate(
+    ([k, r]) => localStorage.setItem(k, JSON.stringify(r)),
+    [storage, { ...fixture, version: 9 }],
+  );
   await page.reload();
   const dummy = page.locator('[data-op=dummy]');
   await dummy.waitFor();
@@ -798,7 +820,7 @@ async function tuningChecks() {
       await toggle();
     }
   }
-  const noMatch = step(lobby({ party: ['Holleigh', 'Hunter', 'Ryan'] }), { type: 'start' });
+  const noMatch = step(lobby({ party: ['Stasi', 'Hunter', 'Ryan'] }), { type: 'start' });
   await page.evaluate(([k, r]) => localStorage.setItem(k, JSON.stringify(r)), [storage, noMatch]);
   await page.reload();
   await dummy.click();

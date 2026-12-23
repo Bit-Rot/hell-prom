@@ -1,5 +1,6 @@
 import {isDeepStrictEqual} from 'node:util';
 import {lobby, step, report as challengeReport} from '../challenge/run.mjs';
+import {preview} from '../challenge/combat.mjs';
 import {character} from '../challenge/dice.mjs';
 import {begin} from '../isometric/expedition.mjs';
 import {report} from '../isometric/report.mjs';
@@ -33,6 +34,12 @@ export class ExperimentSession {
       const target = state.doors.find(door => door.id === request.door);
       if (!target) throw new Error('Choose a visible doorway.');
       return {door:target, room:state.rooms.find(room => room.id === target.to)};
+    }
+    if (this.challenge && request.card) {
+      const choices=[...state.deck??[],...state.pending?.previews??[],...state.pending?.offers??[]];
+      const card=choices.find(c=>c.id===request.card||c.key===request.card);
+      if (!card) throw Error('Choose a visible card key or deck ID.');
+      return {current:preview(card), upgrade:preview({...card,up:true})};
     }
     if (this.challenge && request.die) {
       const die = [...state.utility, ...(state.sanity ?? []), ...state.party.map(character)].find(d => d.id === request.die);

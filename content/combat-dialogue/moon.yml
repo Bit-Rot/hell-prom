@@ -559,24 +559,24 @@ moon-the-harbor-closes:
     - text: "Five of us came down to the water. Before we take a swing at that hinge, I want to know where all five of us go if it swings back."
       when: [{party: candice}, {party: max}, {party: felix}, {party: riley}]
   candice:
-    - text: "Brock, I can see both slabs from here. Tell me where you want me counting people. We can hand this door off out loud this time."
+    - text: "Ryan, I can see both slabs from here. Tell me where you want me counting people. We can hand this door off out loud this time."
       when: [{party: brock}]
     - "If that hinge blocks the way home, we'll get everyone to the same side and decide what to do together. Whoever's at the back gets to speak first."
     - "We told people we'd come back from the shore. Before we walk up to that pivot, I want to hear where each of you is going if it closes."
   max:
     - "I've fixed doors that only worked because everyone knew how to lift the handle. That pivot's carrying two slabs, and it's walking. Let me see what the white part does before anybody puts a hand on it."
     - "When a hinge pin has this much weight on it, pulling it changes where the weight goes. See that slab on the near side? I want everybody clear of the whole swing before I touch anything."
-    - text: "Felix, look at the end of that pin with me. Tell me if I missed something while it's still just a guess. Once that slab moves, I won't have time to ask twice."
+    - text: "Mirlande, look at the end of that pin with me. Tell me if I missed something while it's still just a guess. Once that slab moves, I won't have time to ask twice."
       when: [{party: felix}]
   felix:
     - "I can see the pivot turning. I can't yet tell which slab carries the load. Someone watch the near one while I check the far one, and then we'll decide."
-    - text: "At the showcase, I stopped Max to ask for another measurement after we'd both seen the problem. This time I only need to see whether that pin moves with the stone. Then we go."
+    - text: "At the showcase, I stopped Stasi to ask for another measurement after we'd both seen the problem. This time I only need to see whether that pin moves with the stone. Then we go."
       when: [{party: max}]
     - "There are two feet of clear sand at the end of that slab. That's the part I know. I haven't seen it swing all the way, so leave some of that room for being wrong."
   riley:
     - "If this door closes, you might hear me make a really great joke about it. That's me being scared. Tell me which side you're on so I can get to you."
     - "I used to wedge the gym door open with my board so the freshmen could sneak in after practice. I don't have my board. I do have your hand if that thing starts to move."
-    - text: "Candice, I can keep us talking if the hinge gets loud. Give me the signal if you need the room, okay?"
+    - text: "Talia, I can keep us talking if the hinge gets loud. Give me the signal if you need the room, okay?"
       when: [{party: candice}]
 
 moon-tide-by-another-clock:
@@ -586,7 +586,7 @@ moon-tide-by-another-clock:
     - "That thing's keeping its own time. We can take one breath here for whoever needs it. Tell me when you're ready to move and I'll go with you."
   candice:
     - "At school I ran meetings by the clock because people had buses to catch. I don't think that thing cares who gets left standing. We'll move on a call everybody hears."
-    - text: "The bobbin crosses before I finish counting. Riley, will you keep an eye on my hand? I'd like somebody to know if I've lost the beat."
+    - text: "The bobbin crosses before I finish counting. Hunter, will you keep an eye on my hand? I'd like somebody to know if I've lost the beat."
       when: [{party: riley}]
     - "I promised my sister the first listen if I ever made something for the radio. I wish I could play her this sound and ask what she heard. From here it sounds like the same pass getting shorter."
   max:
@@ -599,7 +599,7 @@ moon-tide-by-another-clock:
     - "I was about to say it speeds up when we move. I have two passes and one of them was while I was backing up. Let's use what we can see right now."
   riley:
     - "My sibling always left a little space before a take so you could hear me push off. There's no space before that shuttle comes back. If you need a second anyway, ask me for one."
-    - text: "I want to do the countdown and I want to get it right. Candice, watch the far rib for me. Tell me if it moves while I'm counting."
+    - text: "I want to do the countdown and I want to get it right. Talia, watch the far rib for me. Tell me if it moves while I'm counting."
       when: [{party: candice}]
     - "That thing's making the sound I kept hearing the first night back at my desk. I can still move. Somebody say my name when it's time."
 

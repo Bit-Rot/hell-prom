@@ -23,9 +23,7 @@ export const defaults = {
   campfirePercent: 50,
   threshold: 8,
   reduction: 1,
-  damage: 4,
-  bossDamage: 8,
-  acts: [{}, { damage: 6, bossDamage: 10 }, { damage: 8, bossDamage: 12 }],
+  acts: [{}, {}, {}],
 };
 export const globalFields = {
   hp: ['Starting HP', 1, 999],
@@ -45,8 +43,6 @@ export const actFields = {
   campfirePercent: ['Campfires (%)', 0, 100],
   threshold: ['Boss threshold', 0, 100],
   reduction: ['Drop per room', 0, 10],
-  damage: ['Fight damage', 0, 999],
-  bossDamage: ['Boss damage', 0, 999],
 };
 export function rules(s, i) {
   const a = { ...s, ...s.acts[i] };
@@ -70,6 +66,11 @@ export function configure(input = {}) {
   validate(s, globalFields);
   validate(s, actFields);
   if (!Array.isArray(s.acts) || s.acts.length !== 3) throw Error('Expected three acts.');
+  for (const layer of [s, ...s.acts])
+    if (layer) {
+      delete layer.damage;
+      delete layer.bossDamage;
+    }
   for (let i = 0; i < 3; i++) {
     const p = 'Act ' + (i + 1) + ' · ';
     if (!s.acts[i] || Object.keys(s.acts[i]).some((k) => !Object.hasOwn(actFields, k)))

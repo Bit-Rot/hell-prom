@@ -1,3 +1,4 @@
+import { cardLayer } from './card-layer.mjs';
 import * as T from '../isometric/three.mjs';
 import { puff } from './dust.mjs';
 import { parkOffset, rollPath, smooth } from './framing.mjs';
@@ -81,6 +82,7 @@ export async function diceLayer(canvas, panel, world) {
   const invalidate = () => {
     frame ??= requestAnimationFrame(draw);
   };
+  const cards = cardLayer(invalidate);
   const refresh = () => {
     dirty = true;
     invalidate();
@@ -341,6 +343,7 @@ export async function diceLayer(canvas, panel, world) {
     if (!spinning && world.hasAttribute('data-rolling')) block(false);
     dirty = false;
     renderer.clear();
+    if (cards.draw(renderer)) again = true;
     if (previews.children.length && panel.open) {
       const box = panel.getBoundingClientRect();
       renderer.setScissor(box.left, innerHeight - box.bottom, box.width, box.height);
@@ -420,5 +423,5 @@ export async function diceLayer(canvas, panel, world) {
     selection = id;
     invalidate();
   }
-  return { sync, drag, rolling, destroy, select, refresh };
+  return { cards, sync, drag, rolling, destroy, select, refresh };
 }

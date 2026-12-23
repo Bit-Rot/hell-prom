@@ -187,7 +187,7 @@ async function checkRoutes(page,editor,width,height) {
   const fresh = await browser.newPage({viewport:{width,height}});
   await fresh.goto(banterURL);
   const editorInFreshTab = fresh.locator('#editor-content');
-  assert.notEqual(await editorInFreshTab.getByLabel('Brock banter line 1',{exact:true}).inputValue(),'The flooded steps look slippery.');
+  assert.notEqual(await editorInFreshTab.getByLabel('Ryan banter line 1',{exact:true}).inputValue(),'The flooded steps look slippery.');
   await fresh.locator('#playback').getByText('The flame keeps moving against the current. Watch where it goes.',{exact:true}).waitFor();
   await fresh.goto(new URL('dialogue-editor.html?enemy=parish-wicklimpet#editor-content',banterURL).href);
   await fresh.waitForURL(new URL('editor.html?section=enemies&record=parish-wicklimpet',banterURL).href);
@@ -244,16 +244,16 @@ async function exercise(width,height) {
   ]);
   await page.getByLabel('Search dialogue').fill('Candlewater');
   await page.locator('#library-items').getByRole('link',{name:/^Candlewater/}).click();
-  assert.equal(await field('Brock banter line 1').inputValue(),'The flooded steps look slippery.');
+  assert.equal(await field('Ryan banter line 1').inputValue(),'The flooded steps look slippery.');
   assert.equal(await page.evaluate(() => localStorage.getItem('hell-prom.dialogue-studio.draft.1')),null);
   await checkRoutes(page,editor,width,height);
   const brockLines = editor.locator('[data-banter-speaker="brock"]');
-  await brockLines.getByRole('button',{name:'Add Brock banter line',exact:true}).click();
-  await field('Brock banter line 4').fill('Watch the flood line.');
+  await brockLines.getByRole('button',{name:'Add Ryan banter line',exact:true}).click();
+  await field('Ryan banter line 4').fill('Watch the flood line.');
   assert.equal(await brockLines.locator('.combat-line').count(),4);
   const candiceLines = editor.locator('[data-banter-speaker="candice"]');
   for (const index of [3,2,1]) {
-    await candiceLines.getByRole('button',{name:'Remove Candice banter line ' + index,exact:true}).click();
+    await candiceLines.getByRole('button',{name:'Remove Talia banter line ' + index,exact:true}).click();
   }
   await candiceLines.getByText('No banter lines.',{exact:true}).waitFor();
   assert.equal(await candiceLines.locator('.combat-line').count(),0);
@@ -440,7 +440,7 @@ async function exercise(width,height) {
   assert.equal(await field('Minimum HP').inputValue(),'21');
 
   await section('Characters');
-  await record('Brock');
+  await record('Ryan');
   await field('Archetype').fill('Studio Guardian');
   await section('Cards, relics & statuses');
   await record('Strike','strike');
@@ -484,7 +484,7 @@ async function exercise(width,height) {
   await page.getByText('9 draft items saved',{exact:true}).waitFor();
   const campaignURL = page.url();
   await page.goto(new URL('editor.html?section=combat-banter&record=parish-candlewater',base).href);
-  assert.equal(await field('Brock banter line 4').inputValue(),'Watch the flood line.');
+  assert.equal(await field('Ryan banter line 4').inputValue(),'Watch the flood line.');
   assert.equal(await candiceLines.locator('.combat-line').count(),0);
   await page.goto(campaignURL);
   await section('Encounters');
@@ -501,7 +501,7 @@ async function exercise(width,height) {
   assert.equal(await starting.getByRole('combobox',{name:'Debuff',exact:true}).inputValue(),'vulnerable');
   assert.equal(await starting.getByRole('spinbutton',{name:'Stacks',exact:true}).inputValue(),'2');
   await section('Characters');
-  await record('Brock');
+  await record('Ryan');
   assert.equal(await field('Archetype').inputValue(),'Studio Guardian');
   await page.getByRole('button',{name:'Review changes',exact:true}).click();
   const review = page.getByRole('dialog',{name:'Review draft changes'});

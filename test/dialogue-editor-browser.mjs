@@ -28,7 +28,7 @@ try {
     await preview.getByText('The gym was here', {exact:false}).waitFor();
     assert.equal(await expanded(),0);
 
-    const felix = page.locator('#preview-party').getByLabel('Felix');
+    const felix = page.locator('#preview-party').getByLabel('Mirlande');
     await felix.uncheck();
     await page.locator('#run-preview').click();
     await preview.getByText('Where the gym stood', {exact:false}).waitFor();
@@ -252,11 +252,11 @@ try {
     await page.getByRole('link', {name:'Combat Banter', exact:true}).click();
     await search.fill('Candlewater');
     await page.getByRole('link', {name:/^Candlewater/}).click();
-    await editor.getByLabel('Brock banter line 1', {exact:true}).fill('Stay on the high stones.');
+    await editor.getByLabel('Ryan banter line 1', {exact:true}).fill('Stay on the high stones.');
     const line = editor.locator('[data-banter-speaker="brock"] .combat-line').first();
-    await line.getByLabel('Max').check();
+    await line.getByLabel('Stasi').check();
     await line.getByRole('button',{name:'Add callback'}).click();
-    assert.ok(await line.getByLabel('Max').isChecked());
+    assert.ok(await line.getByLabel('Stasi').isChecked());
     await line.getByRole('button',{name:'Remove callback'}).click();
     const downloadReady = page.waitForEvent('download');
     await page.getByRole('button', {name:'Export edits', exact:true}).click();
@@ -275,7 +275,7 @@ try {
     if (evidence) await download.saveAs(join(evidence, 'studio-edits-' + width + '.json'));
 
     await page.reload();
-    assert.equal(await editor.getByLabel('Brock banter line 1',{exact:true}).inputValue(),'Stay on the high stones.');
+    assert.equal(await editor.getByLabel('Ryan banter line 1',{exact:true}).inputValue(),'Stay on the high stones.');
     await page.getByRole('link',{name:'Scenes',exact:true}).click();
     await search.fill('east exit');
     await page.getByRole('link', {name:/^East exit/}).click();

@@ -2325,7 +2325,7 @@ export const gameData = {
   },
   "characters": {
     "brock": {
-      "name": "Brock",
+      "name": "Ryan",
       "archetype": "Block",
       "traitTag": "hearty",
       "icon": "shield",
@@ -2352,7 +2352,7 @@ export const gameData = {
       ]
     },
     "candice": {
-      "name": "Candice",
+      "name": "Talia",
       "archetype": "Countdown",
       "traitTag": "composed",
       "icon": "split",
@@ -2375,7 +2375,7 @@ export const gameData = {
       ]
     },
     "max": {
-      "name": "Max",
+      "name": "Stasi",
       "archetype": "Strength",
       "traitTag": "resourceful",
       "icon": "fist",
@@ -2400,7 +2400,7 @@ export const gameData = {
       ]
     },
     "felix": {
-      "name": "Felix",
+      "name": "Mirlande",
       "archetype": "Sixes",
       "traitTag": "analytical",
       "icon": "die",
@@ -2421,7 +2421,7 @@ export const gameData = {
       ]
     },
     "riley": {
-      "name": "Riley",
+      "name": "Hunter",
       "archetype": "Rerolls",
       "traitTag": "empathetic",
       "icon": "reroll",

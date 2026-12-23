@@ -40,9 +40,9 @@ function header() {
 const cataloguePresets = {
   floor: presets.floor,
   'interior-art-1': ['Interior 3D Asset Test',
-    'Explore painted rooms with Max, Felix and Riley. Look for small arrows over objects you can use. This version saves separately.'],
+    'Explore painted rooms with Stasi, Mirlande and Hunter. Look for small arrows over objects you can use. This version saves separately.'],
   'challenge': ['Challenge Dice',
-    'Choose three character dice, pack your kit and explore three shifting floors. How far will you go before risking the boss door?'],
+    'Choose three characters, build a deck and battle through three shifting floors. How far will you go before risking the boss door?'],
   'exterior-art-1': ['Exterior 3D Asset Test',
     'Explore all 15 West Wing rooms, the Art Classroom and Principal’s Office in the East Annex, and the Gym and Pool in the Field House. This version saves separately.'],
   'riso-1': ['Chris Aesthetic Experiment 1',

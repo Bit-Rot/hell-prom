@@ -29,7 +29,7 @@ beats:
   - id: rattle
     type: narration
     segments:
-      - text: Max slips a finger under the lantern handle.
+      - text: Stasi slips a finger under the lantern handle.
       - text: " Something rattles inside the glass."
         pause: 280
         sound: lantern-rattle
