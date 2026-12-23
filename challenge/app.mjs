@@ -1,3 +1,4 @@
+import { dialogueFrames } from './dialogue-frames.mjs';
 import { installTuning } from './tuning.mjs';
 import { createScene } from './scene.mjs';
 import { inWorld } from './dice.mjs';
@@ -5,7 +6,7 @@ import { placement } from './placement.mjs';
 import { diceLayer } from './dice-layer.mjs';
 import { lobby, step, resumeSave, saveVersion } from './run.mjs';
 import { configure, defaults, rules, emptyCount } from './floor.mjs';
-import * as ui from './ui.mjs';
+import * as ui from './ui.mjs?v=3';
 const { btn, head, esc } = ui;
 const key = 'hell-prom.experiments.challenge.v1';
 const find = (s) => document.querySelector(s);
@@ -13,6 +14,7 @@ const panel = find('dialog'),
   hud = find('#hud'),
   world = find('#encounter'),
   notice = find('output');
+const frameChoices = dialogueFrames(world);
 let stage,
   layer,
   slots,
@@ -115,6 +117,7 @@ function render(purchase, toss = false, previousSlots = {}) {
       if (!previousSlots[socket.dataset.socket]) socket.classList.add('incoming');
     }
   }
+  frameChoices();
   function startDice() {
     world.inert = !!world.dataset.framing;
     hud.innerHTML = ui.hud(state, !!page);

@@ -24,9 +24,11 @@ Press **T** to open or dismiss **Tuning**. Expand **Environment Transition** and
 
 Select **Test dummy** in the Act I entrance to try the transition as often as you like. Only dice in your Challenge Dice pool with a matching face roll. A missing face or a blank roll leaves that option disabled. **Finish practice** is always available. Practice uses a separate roll sequence and leaves resources and run statistics alone. Turn off auto-slotting to practice placing dice yourself.
 
-Compare the nine [room feature button designs](../challenge-options.html) at different sizes. Select designs and use **Copy picks** to share their IDs. Room features use **C1 Witchfire**. Its nine-slice frame preserves the corner flames when a button grows.
+## Dialogue boxes
 
-The separate [dialogue box lab](../challenge-dialogue.html) compares two WebGL 2 shaders with the original striped CSS. Option 1 measures distance directly to the polygon and varies the stroke at each vertex. Set **Option 1 variation** to 0% and turn off **Fixed notches** to isolate the difference between the polygon and Option 2’s corrected distance texture. **Copy link** includes the size, design, text and shader settings.
+All current encounter panels use the striped polygon shader with a 5 px base stroke, 85% variation and fixed notches. Three outlines without speech tails alternate down the stack.
+
+The [dialogue box lab](../challenge-dialogue.html) opens with those settings. Choose **Cut 1**, **Cut 2** or **Cut 3** and enable **Speech tail** to preview the corresponding versions for character speech. **Copy link** saves the current preview settings in the URL. The [nine earlier designs](../challenge-options.html) remain available for comparison.
 
 ## Reading a check
 

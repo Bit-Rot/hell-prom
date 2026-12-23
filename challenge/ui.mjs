@@ -268,7 +268,7 @@ function tray(r, previewOnly = false) {
     .join('');
   return '<div class="tray" style="--count:' + dice.length + '">' + items + '</div>';
 }
-const featureChoices = '<div class="choices witchfire">';
+const choicesOpen = '<div class="choices">';
 export function checkView(r) {
   const p = r.pending;
   const { choices, canReroll } = checkOptions(r);
@@ -286,7 +286,7 @@ export function checkView(r) {
       ? ''
       : btn('Reroll<span>(-1 Luck)</span>', 'reroll', '', 'reroll', !canReroll);
   return (
-    (['hallucination', 'silverPile', 'dummy'].includes(p.source) ? featureChoices : '<div class="choices">') +
+    choicesOpen +
     choices.map((o, i) => choice(p, o, i)).join('') +
     '</div><div class="tabletop">' +
     hint +
@@ -320,7 +320,7 @@ export function encounterPanel(r) {
       const bed = p.source === 'bed';
       const gain = Math.min(healing(r), r.settings.hp - r.hp);
       return (
-        (bed ? featureChoices : '<div class="choices">') +
+        choicesOpen +
         btn(
           (gain ? 'Recover ' + gain + ' HP' : 'HP full') + ' · ' + r.hp + ' / ' + r.settings.hp,
           'restore',
@@ -360,7 +360,7 @@ export function encounterPanel(r) {
       );
     case 'treasure':
       return (
-        featureChoices +
+        choicesOpen +
         cards.map((c) => btn('Take ' + c, 'card', c)).join('') +
         btn('Walk away', 'leave') +
         '</div>'

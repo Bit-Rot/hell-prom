@@ -1292,16 +1292,41 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
     800 clamp(16px, min(2.1vw, 2.7vh), 22px) / 1.18 'Trebuchet MS',
     system-ui,
     sans-serif;
-  padding: clamp(15px, 2.6vh, 26px) 19% clamp(15px, 2.6vh, 26px) 10%;
+  padding: clamp(15px, 2.6vh, 26px) 10%;
   min-height: clamp(60px, 10vh, 94px);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 9px;
-}
-/* Dark Riso battle coach cuts, diagonal stripes and offset inks. */
-.choices:not(.deck, .witchfire) > * {
-  --cut: polygon(
+  --cut: var(--panel-cut);
+  --paper: #2c2b32;
+  --rim: #e64166;
+  transform: rotate(-1.6deg);
+  filter: drop-shadow(5px 6px 0 #190924) drop-shadow(-2px -2px 0 #190924);
+  --panel-cut: polygon(
+    2% 7%,
+    13% 1%,
+    30% 6%,
+    50% 0%,
+    69% 5%,
+    86% 1%,
+    98% 8%,
+    95% 29%,
+    100% 47%,
+    96% 66%,
+    99% 88%,
+    91% 99%,
+    76% 95%,
+    58% 92%,
+    41% 100%,
+    21% 94%,
+    6% 99%,
+    1% 81%,
+    5% 60%,
+    0% 37%,
+    3% 21%
+  );
+  --speech-cut: polygon(
     2% 7%,
     13% 1%,
     30% 6%,
@@ -1324,13 +1349,32 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
     5% 60%,
     0% 37%
   );
-  --paper: #2c2b32;
-  --rim: #e64166;
-  transform: rotate(-1.6deg);
-  filter: drop-shadow(5px 6px 0 #190924) drop-shadow(-2px -2px 0 #190924);
 }
-.choices:not(.deck, .witchfire) > :nth-child(even) {
-  --cut: polygon(
+.choices:not(.deck) > :nth-child(even) {
+  --panel-cut: polygon(
+    4% 3%,
+    22% 7%,
+    39% 1%,
+    57% 6%,
+    78% 0%,
+    91% 5%,
+    99% 2%,
+    96% 25%,
+    100% 43%,
+    94% 62%,
+    98% 82%,
+    94% 98%,
+    78% 93%,
+    63% 99%,
+    47% 95%,
+    28% 93%,
+    10% 100%,
+    3% 86%,
+    7% 66%,
+    0% 48%,
+    5% 27%
+  );
+  --speech-cut: polygon(
     4% 3%,
     22% 7%,
     39% 1%,
@@ -1355,8 +1399,31 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   );
   transform: rotate(1.45deg) translateX(-2%);
 }
-.choices:not(.deck, .witchfire) > :nth-child(3n) {
-  --cut: polygon(
+.choices:not(.deck) > :nth-child(3n) {
+  --panel-cut: polygon(
+    1% 12%,
+    9% 2%,
+    27% 4%,
+    45% 0%,
+    62% 6%,
+    80% 2%,
+    96% 7%,
+    100% 27%,
+    96% 48%,
+    99% 63%,
+    95% 78%,
+    97% 94%,
+    79% 99%,
+    60% 95%,
+    38% 100%,
+    19% 95%,
+    4% 98%,
+    0% 76%,
+    4% 55%,
+    1% 33%,
+    3% 24%
+  );
+  --speech-cut: polygon(
     1% 12%,
     9% 2%,
     27% 4%,
@@ -1380,8 +1447,13 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   );
   transform: rotate(-0.6deg);
 }
-.choices:not(.deck, .witchfire) > ::before,
-.choices:not(.deck, .witchfire) > ::after {
+/* Only character dialogue opts into tails. Both cuts also work as a CSS fallback. */
+.choices.speech > * {
+  --cut: var(--speech-cut);
+  padding-right: 19%;
+}
+.choices:not(.deck) > :not(.painted)::before,
+.choices:not(.deck) > :not(.painted)::after {
   content: '';
   z-index: -2;
   position: absolute;
@@ -1390,10 +1462,18 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   clip-path: var(--cut);
   pointer-events: none;
 }
-.choices:not(.deck, .witchfire) > ::after {
+.choices:not(.deck) > :not(.painted)::after {
   z-index: -1;
   inset: 5px 9px 5px 5px;
   background: repeating-linear-gradient(-60deg, #ffffff0d 0 6px, transparent 6px 16px), var(--paper);
+}
+.choices .dialogue-frame {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
 }
 .choices:not(.deck) > button {
   flex-direction: column;
@@ -1452,7 +1532,7 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   outline: none;
 }
 #encounter
-  .choices:not(.deck, .witchfire)
+  .choices:not(.deck)
   > :is(
     button:enabled:hover,
     button:focus-visible,
@@ -1662,55 +1742,13 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   }
 }
 
-/* Witchfire (C1). Only the straight runs and center stretch. Keep the
-   flame tips outside the button and reserve their height between rows. */
-.choices.witchfire {
-  --unit: clamp(0.18px, min(0.045vh, 0.04vw), 0.33px);
-  gap: calc(110 * var(--unit));
+/* Four treasure buttons share the same vertical space as three checks. */
+.treasure .choices {
+  gap: clamp(10px, 1.8vh, 18px);
 }
-.choices.witchfire > * {
-  padding: calc(38 * var(--unit)) calc(130 * var(--unit));
-  min-height: calc(246 * var(--unit));
-}
-.choices.witchfire > ::before {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  z-index: -1;
-  inset: calc(-82 * var(--unit)) 0 calc(-9 * var(--unit));
-  border-image: url('../assets/challenge/options/C1.webp') 180 145 108 fill / calc(180 * var(--unit))
-    calc(145 * var(--unit)) calc(108 * var(--unit));
-  filter: drop-shadow(0 4px 1px #09060e9e);
-}
-.choices.witchfire > :is(.impossible, button:disabled)::before {
-  filter: grayscale(1) brightness(0.72);
-}
-.choices.witchfire > .outcome:has(.finish:disabled):not(.impossible, :has(.available, .incoming))::before {
-  filter: saturate(0.4) brightness(0.83);
-}
-.choices.witchfire
-  > :is(
-    button:enabled:hover,
-    button:focus-visible,
-    .outcome:has(.finish:enabled:hover, .finish:focus-visible, .available)
-  )::before {
-  filter: brightness(1.2) drop-shadow(0 0 7px #3fffc885);
-}
-@media (max-width: 679px) and (orientation: portrait) {
-  .choices.witchfire {
-    --unit: clamp(0.16px, 0.03vh, 0.28px);
-  }
-  .treasure .choices.witchfire {
-    --unit: min(0.027vh, 0.28px);
-  }
-}
-@media (max-width: 680px) and (orientation: landscape) {
-  .choices.witchfire {
-    max-width: 45vw;
-  }
-  .treasure .choices.witchfire {
-    --unit: min(0.05vh, 0.20px);
-  }
+.treasure .choices > button {
+  min-height: clamp(42px, 8vh, 84px);
+  padding-block: clamp(10px, 1.6vh, 19px);
 }
 
 #tuning {

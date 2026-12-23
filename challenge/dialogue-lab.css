@@ -1,4 +1,4 @@
-@import url('./game.css') layer(game);
+@import url('./game.css?v=3') layer(game);
 body,
 main {
   position: static;
@@ -220,7 +220,7 @@ h2 {
 }
 .box .caption {
   position: absolute;
-  inset: 15% 18% 15% 10%;
+  inset: 15% 10%;
   display: grid;
   place-content: safe center;
   overflow: hidden;
@@ -317,4 +317,8 @@ input {
 }
 [role='status'] {
   color: var(--mint);
+}
+
+.with-tail .box .caption {
+  right: 18%;
 }

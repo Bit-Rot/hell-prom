@@ -36,9 +36,23 @@ try {
   const transform = () => page.locator('#prototype').evaluate((p) => getComputedStyle(p).transform);
   assert.match(await page.locator('#technique').textContent(), /Option 2/);
   assert.match(await page.locator('#polygon-title').textContent(), /Option 1/);
+  assert.equal(await page.isChecked('#tail'), false);
+  const cuts = new Set();
+  for (const speech of [true, false]) {
+    await page.setChecked('#tail', speech);
+    for (const shape of ['2', '1', '0']) {
+      await page.selectOption('#shape', shape);
+      const cut = await page
+        .locator('#reference .box:visible')
+        .evaluate((el) => getComputedStyle(el).getPropertyValue('--cut'));
+      cuts.add(cut);
+      assert.match(await page.locator('#polygon-title').textContent(), /Option 1/);
+    }
+  }
+  assert.equal(cuts.size, 6);
   const thin = await measure('polygon', 0.3, true);
   const thick = await measure('polygon', 0.69, true);
-  console.log('Polygon at 75% variation', { thin, thick });
+  console.log('Polygon at 85% variation', { thin, thick });
   assert.ok(thick - thin >= 2);
   await page.getByLabel('Option 1 variation in percent').fill('0');
   for (const name of ['Compact', 'Wide', 'Tall']) {
@@ -69,6 +83,7 @@ try {
   assert.notEqual(shown, 'none');
   assert.equal(shown, await transform());
   await page.selectOption('#shape', '2');
+  await page.check('#tail');
   await page.fill('#sample', 'A & B');
   await page.getByLabel('Shader border in pixels').fill('8');
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -82,6 +97,7 @@ try {
   assert.equal(await page.inputValue('#shape'), '2');
   assert.equal(await page.inputValue('#variation'), '0');
   assert.equal(await page.isChecked('#fixed'), false);
+  assert.ok(await page.isChecked('#tail'));
   assert.equal(await page.locator('#polygon .caption').textContent(), 'A & B');
   assert.equal(await page.inputValue('#border'), '8');
   assert.equal(await page.inputValue('#rim'), '#e64166');
@@ -90,7 +106,7 @@ try {
   assert.equal(await page.locator('#prototype .caption').textContent(), '');
   await page.click('#reset');
   assert.deepEqual(await getSize(), [480, 116]);
-  assert.equal(await page.inputValue('#variation'), '75');
+  assert.equal(await page.inputValue('#variation'), '85');
   assert.ok(await page.isChecked('#fixed'));
   assert.ok(await page.locator('#reference').isVisible());
   await page.setViewportSize({ width: 390, height: 844 });

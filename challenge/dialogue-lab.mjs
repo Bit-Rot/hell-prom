@@ -1,4 +1,4 @@
-import { createRenderer } from './dialogue-shape.mjs?v=2';
+import { createRenderer } from './dialogue-shape.mjs?v=3';
 
 const byId = (id) => document.getElementById(id);
 const stage = document.querySelector('.stage');
@@ -44,6 +44,7 @@ const fields = [
   'border',
   'correct',
   'fixed',
+  'tail',
   'variation',
 ].map(byId);
 const presets = document.querySelectorAll('[data-size]');
@@ -87,8 +88,12 @@ function paint() {
     box.style.color = rim === '#716c79' ? '#b3aeb8' : '#f9e3b5';
   }
   for (const caption of samples) caption.textContent = byId('content').checked ? byId('sample').value : '';
+  const tail = byId('tail').checked;
+  reference.parentElement.classList.toggle('speech', tail);
+  stage.classList.toggle('with-tail', tail);
   const css = getComputedStyle(reference);
   const options = {
+    tail,
     correct: byId('correct').checked,
     fixed: byId('fixed').checked,
     variation: byId('variation').valueAsNumber / 100,

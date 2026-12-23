@@ -53,13 +53,18 @@ function anchored(value, extent, design, start, end) {
 
 // Relative stroke weights follow the cuts clockwise from the upper left.
 // Each tail has a fine tip, with heavier ink on the surrounding corners.
-const weights = [
+const speechWeights = [
   0.65, 1.4, 0.58, 1.12, 1.55, 0.76, 1.52, 0.8, 1.32, 0.35, 0.06, 0.32, 1.28, 0.7, 1.36, 0.65, 1.45, 1.05,
   0.48, 0.62, 1.5,
 ];
-function vertices(points, w, h, fixed) {
+const panelWeights = [
+  0.65, 1.4, 0.58, 1.12, 1.55, 0.76, 1.52, 0.8, 1.32, 0.5, 1.5, 0.75, 1.28, 0.7, 1.36, 0.65, 1.45, 1.05, 0.48,
+  0.62, 1.5,
+];
+function vertices(points, w, h, { fixed, tail }) {
+  const weights = tail ? speechWeights : panelWeights;
   return points.flatMap(([x, y], i) => [
-    fixed ? anchored(x, w, width / 2, 0.09, 0.8) : x * w,
+    fixed ? anchored(x, w, width / 2, 0.09, tail ? 0.8 : 0.91) : x * w,
     fixed ? anchored(y, h, height / 2, 0.12, 0.88) : y * h,
     weights[i],
   ]);
@@ -123,7 +128,7 @@ function fragment(method) {
   return `#version 300 es
 precision highp float;
 uniform vec2 size;
-uniform vec3 rim;
+uniform vec3 rim, paperColor;
 uniform float border, scale;
 in vec2 uv;
 out vec4 color;
@@ -135,7 +140,7 @@ void main() {
   float phase = dot((1.0-uv)*size-vec2(9.0,5.0), axis);
   float stripe = abs(mod(phase-3.0+8.0,16.0)-8.0);
   float ink = 1.0 - smoothstep(3.0-0.5/scale, 3.0+0.5/scale, stripe);
-  vec3 paper = mix(vec3(44,43,50)/255.0, vec3(1), ink*13.0/255.0);
+  vec3 paper = mix(paperColor, vec3(1), ink*13.0/255.0);
   color = vec4(mix(rim,paper,fill)*alpha,alpha);
 }`;
 }
@@ -173,7 +178,8 @@ export function createRenderer(canvas, usePolygon) {
         Number(m[1]) / 100,
         Number(m[2]) / 100,
       ]);
-      if (points.length < 3 || points.length > weights.length) throw new Error('Missing dialogue outline.');
+      if (points.length < 3 || points.length > panelWeights.length)
+        throw new Error('Missing dialogue outline.');
       if (!usePolygon)
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, width, height, 0, gl.RED, gl.FLOAT, bake(points));
       previousCut = cut;
@@ -190,18 +196,21 @@ export function createRenderer(canvas, usePolygon) {
     gl.uniform1f(uniform('border'), border);
     if (usePolygon) {
       gl.uniform1i(uniform('count'), points.length);
-      gl.uniform3fv(uniform('vertices[0]'), vertices(points, w, h, options.fixed));
+      gl.uniform3fv(uniform('vertices[0]'), vertices(points, w, h, options));
       gl.uniform1f(uniform('variation'), options.variation);
     } else {
       gl.uniform1i(uniform('correct'), options.correct);
     }
-    gl.uniform3fv(
-      uniform('rim'),
-      rim
-        .slice(1)
-        .match(/../g)
-        .map((c) => parseInt(c, 16) / 255),
-    );
+    gl.uniform3fv(uniform('rim'), rgb(rim));
+    gl.uniform3fv(uniform('paperColor'), rgb(options.paper ?? '#2c2b32'));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
+}
+
+function rgb(hex) {
+  return hex
+    .trim()
+    .slice(1)
+    .match(/../g)
+    .map((c) => parseInt(c, 16) / 255);
 }
