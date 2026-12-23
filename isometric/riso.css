@@ -62,6 +62,8 @@ html[data-look="riso"] #markers .resident-pin {
   animation:pin-bob 1.6s ease-in-out infinite;
 }
 html[data-look="riso"] #markers .resident-pin:hover {background:var(--marigold);color:var(--ink)}
+html[data-look="riso"] #markers .resident-pin.rival {background:var(--ink);color:var(--pink);border-color:var(--pink);box-shadow:2px 2px 0 var(--pink)}
+html[data-look="riso"] #markers .resident-pin.echo {background:var(--marigold);color:var(--ink)}
 @keyframes pin-bob {50% {margin-top:-5px}}
 
 /* Conversation scene. */
@@ -530,3 +532,56 @@ html.talking #dice-open, html.dicing #dice-open, #game[hidden] ~ #dice-open {dis
 #loadout .lo-done {margin-left:.6rem}
 #loadout.placing .lo-buy-reroll {display:none}
 #loadout .lo-purse {flex-wrap:wrap;justify-content:flex-end}
+
+/* ------------------------------------------------------------------ */
+/* Sixth pass: things to try your luck on. */
+#markers .gamble-pin {transform:translate(-50%,-100%);width:38px;height:38px;border-radius:50%;border:3px solid #190924;background:#f1b337;box-shadow:3px 3px 0 #190924;display:flex;align-items:center;justify-content:center;line-height:0;font-size:0;cursor:pointer;animation:gamble-bob 1.6s ease-in-out infinite;padding:0}
+#markers .gamble-pin i {flex:none;width:20px;height:20px;border:2.5px solid #190924;border-radius:5px;background:#fbecc8;transform:rotate(-12deg);position:relative;right:auto;bottom:auto;padding:0;box-sizing:border-box;display:block}
+#markers .gamble-pin i::before {content:"?";position:absolute;inset:0;display:grid;place-items:center;font:900 13px/1 "Arial Black",sans-serif;font-style:normal;color:#e64166}
+#markers .gamble-pin:hover, #markers .gamble-pin:focus-visible {background:#e64166}
+@keyframes gamble-bob {50% {margin-top:-6px;box-shadow:3px 9px 0 #19092455}}
+@media (prefers-reduced-motion: reduce) {#markers .gamble-pin {animation:none}}
+#battle .chip.known {background:#a9d8cf;padding:.1rem .55rem;font-size:.74rem;text-transform:uppercase;letter-spacing:.04em}
+#battle .chip.known i {font-style:normal;color:#0b6f69;margin-right:.25rem}
+
+/* Sixth pass: tricks played on you. */
+#battle .chip.ache {background:#56255a;color:#f9e3b5;padding-left:.45rem}
+#battle .chip.ache i {font-style:normal;color:#e64166;margin-right:.25rem;animation:ache-beat 1s ease-in-out infinite}
+@keyframes ache-beat {50% {transform:scale(1.3)}}
+#battle .foe-intent small.tell {display:block;margin-top:.3rem;font:italic 600 .82rem/1.3 Inter,system-ui,sans-serif;color:#f9e3b5;opacity:.92}
+#battle .foe-intent.telling {box-shadow:0 0 0 3px #e64166, 4px 4px 0 3px #190924;animation:tell-pulse 1.1s ease-in-out infinite}
+@keyframes tell-pulse {50% {box-shadow:0 0 0 3px #f1b337, 4px 4px 0 3px #190924}}
+#battle .die.jammed {opacity:.75;filter:grayscale(.6);cursor:not-allowed}
+#battle .die.jammed .face {background:repeating-linear-gradient(45deg,#cdb99a 0 8px,#b8a283 8px 16px)}
+#battle .die.jammed .face {display:grid;place-items:center}
+#battle .die.jammed .lock {font:900 2.2rem/1 "Arial Black",sans-serif;color:#56255a;position:static;background:none;width:auto;height:auto;border:0}
+@media (prefers-reduced-motion: reduce) {#battle .foe-intent.telling, #battle .chip.ache i {animation:none}}
+
+/* A gamble that goes badly gets an impact frame of its own. */
+#social .social-impact {position:absolute;inset:0;z-index:9;pointer-events:none;display:none;overflow:hidden}
+#social.impact .social-impact {display:block}
+#social .social-impact .burst {position:absolute;left:28%;top:46vh;width:170vmax;height:170vmax;transform:translate(-50%,-50%);
+  background:repeating-conic-gradient(from 3deg,var(--ray,#e64166) 0 7deg,transparent 7deg 15deg)}
+#social .social-impact img {position:absolute;left:2vw;bottom:0;height:86vh;max-width:56vw;object-fit:contain;object-position:left bottom;transform:rotate(-4deg) scale(1.06);transform-origin:30% 80%}
+#social .social-impact b {position:absolute;right:6vw;top:22vh;transform:rotate(-7deg);transform-origin:right center;font:900 clamp(1.9rem,5.6vw,4.2rem)/1 "Arial Black",sans-serif;color:#f9e3b5;text-shadow:5px 5px 0 #190924;white-space:nowrap;text-align:right}
+#social.impact-a .social-impact {background:#190924;--ray:#e64166}
+#social.impact-a .social-impact img {filter:brightness(0) invert(1) sepia(1) saturate(1.6) hue-rotate(-12deg)}
+#social.impact-b .social-impact {background:#f1b337;--ray:#f9e3b5}
+#social.impact-b .social-impact img {filter:brightness(0);transform:rotate(3deg) scale(1.12)}
+#social.impact-b .social-impact b {color:#190924;text-shadow:5px 5px 0 #e64166;transform:rotate(5deg) scale(1.08)}
+#social.jolted {animation:screen-shake .34s linear}
+@media (prefers-reduced-motion: reduce) {#social.jolted {animation:none}}
+
+/* The auditorium: whoever is on stage with you, speaking from your side. */
+#battle .battle-partner {position:absolute;left:max(1.5vw,calc(50% - 47rem));bottom:4vh;z-index:4;display:flex;flex-direction:column;align-items:center;width:min(22vw,15rem);pointer-events:none}
+#battle .battle-partner img {width:100%;max-height:34vh;object-fit:contain;object-position:bottom;filter:drop-shadow(4px 0 0 #e64166) drop-shadow(-3px 0 0 #0f9088)}
+#battle .battle-partner p {order:-1;margin:0 0 .5rem;padding:.6rem .8rem;background:#f9e3b5;color:#190924;border:3px solid #190924;box-shadow:5px 5px 0 #e64166;font:700 .95rem/1.3 Inter,system-ui,sans-serif;
+  clip-path:polygon(0 6%,6% 0,62% 3%,100% 0,97% 46%,100% 92%,58% 100%,50% 112%,42% 100%,3% 97%,0 52%);transform:rotate(-2deg)}
+#battle .battle-partner[data-mood="angry"] p {background:#e64166;color:#f9e3b5;box-shadow:5px 5px 0 #190924}
+#battle .battle-partner[data-mood="happy"] p {background:#f1b337}
+#battle .battle-partner.pop {animation:partner-in .35s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes partner-in {from {transform:translateY(30px) scale(.92);opacity:0}}
+#battle .helper.duet {border-color:#e64166;box-shadow:3px 3px 0 #e64166}
+#battle .helper.duet:disabled {opacity:.6;filter:grayscale(.5);cursor:default}
+@media (max-width: 900px) {#battle .battle-partner {width:26vw;bottom:auto;top:38vh}}
+@media (prefers-reduced-motion: reduce) {#battle .battle-partner.pop {animation:none}}

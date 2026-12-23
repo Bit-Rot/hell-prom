@@ -72,21 +72,30 @@ export const roll = (die, random = Math.random) => Math.floor(random() * die.fac
 // Rerolls are counted by the fight, not the turn: five, and when they are gone
 // you play what you roll. extra: rerolls bought for good on the dice screen.
 export const baseRerolls = 5;
-export function newFight(foe, hp, maxHP, dice, perks = [], act = 0, random = Math.random, heat = 0, extra = 0) {
-  // Five acts: foes toughen each act and hit harder from the second.
+// opts: { rerolls, guard } carried in from the dice screen or a lucky find;
+// known: you have studied this kind of foe tonight, so it hits 1 softer and
+// cannot hide its moves; practice: a friendly bout, no added sting.
+export const sting = [1, 1, 2, 3, 3];
+export function newFight(foe, hp, maxHP, dice, perks = [], act = 0, random = Math.random, heat = 0, opts = {}) {
+  if (typeof opts === 'number') opts = { rerolls: opts };
+  const extra = opts.rerolls ?? 0;
+  // Five acts: foes toughen each act, and every attack carries a little extra.
   const scale = 1 + SCALE * act + 0.06 * Math.min(5, heat);
   const foeMax = Math.round(foe.hp * scale);
   return {
     foe, random, dice, perks, turn: 0, hp, maxHP, scale,
     foeHP: foeMax, foeMax, foeGuard: foe.armor ?? 0,
-    bonus: [0, 0, 1, 2, 2][Math.min(4, act)], charge: 0, at: Math.floor(random() * foe.moves.length),
+    bonus: opts.practice ? 0 : Math.max(0, sting[Math.min(4, act)] - (opts.known ? 1 : 0)), known: !!opts.known, charge: 0, at: Math.floor(random() * foe.moves.length),
     rerolls: baseRerolls + extra - (foe.sticky ? 1 : 0) + (perks.includes('sparehand') ? 1 : 0) + (perks.includes('mixtape') ? 1 : 0),
-    opening: (perks.includes('nightlight') ? 2 : 0) + (perks.includes('letterman') ? 2 : 0),
+    opening: (perks.includes('nightlight') ? 2 : 0) + (perks.includes('letterman') ? 2 : 0) + (opts.guard ?? 0),
     burn: 0, exposed: 0, bank: { guard: 0, daze: 0 }, log: [],
+    // Tricks played on you: an ache that takes a little each turn until it
+    // fades (healing eases it), and one die made to sit a turn out.
+    ache: 0, jam: null,
     // Some foes keep their next move to themselves: until you have dealt a
     // set amount of damage (a move with veil), or until you have got through
     // the first stretch of their health (a foe with shroud, a fraction).
-    veil: 0, hideAbove: foe.shroud ? foeMax - Math.max(1, Math.round(foeMax * foe.shroud)) : 0,
+    veil: 0, hideAbove: foe.shroud && !opts.known ? foeMax - Math.max(1, Math.round(foeMax * foe.shroud)) : 0,
   };
 }
 export const hidden = (s) => s.veil > 0 || (s.hideAbove > 0 && s.foeHP > s.hideAbove);
@@ -133,7 +142,8 @@ export function tally(s, faces) {
   const burn = s.burn + sum('burn');
   const felled = through >= s.foeHP || through + burn >= s.foeHP;
   const rooted = s.perks.includes('deeproots') && !s.rooted;
-  let taken = Math.max(0, move.dmg - dazed - shield);
+  // Some attacks go straight through guard. Only a daze takes the edge off those.
+  let taken = Math.max(0, move.dmg - dazed - (move.pierce ? 0 : shield));
   if (taken && rooted) taken = Math.max(0, taken - 2);
   return {
     move, dealt: through, blocked, extra, echoed, shield, dazed,
@@ -145,9 +155,10 @@ export function tally(s, faces) {
 
 // faces: the three faces kept this turn. Returns what happened, for the log.
 export function resolve(s, faces) {
+  if (s.jam != null) faces = faces.map((x, i) => (i === s.jam ? blank() : x));
   const t = tally(s, faces);
   const was = hidden(s);
-  const out = { ...t, burned: 0, thorned: 0, taken: 0, won: false, lost: false, veiled: 0, revealed: false };
+  const out = { ...t, burned: 0, thorned: 0, taken: 0, won: false, lost: false, veiled: 0, revealed: false, snagged: 0, ached: 0, eased: 0, jammed: null, aching: 0 };
   s.foeGuard -= t.blocked;
   hurt(s, t.dealt);
   s.hp = Math.max(0, Math.min(s.maxHP, s.hp + t.healed) - t.recoil);
@@ -163,10 +174,24 @@ export function resolve(s, faces) {
     if (out.taken && s.perks.includes('deeproots') && !s.rooted) s.rooted = true;
     s.hp = Math.max(0, s.hp - out.taken);
     if (t.thorn) out.thorned = hurt(s, t.thorn);
-    if (s.foeHP) {
+    // An ache from an earlier turn: anything you healed eases it first,
+    // then it takes its toll and fades by one. It never finishes you off.
+    if (s.ache && s.foeHP) {
+      const mended = faces.reduce((n, x) => n + (x.mend || 0), 0);
+      out.eased = Math.min(s.ache, mended);
+      s.ache -= out.eased;
+      out.ached = Math.min(Math.max(0, s.hp - 1), s.ache);
+      s.hp -= out.ached;
+      if (s.ache) s.ache--;
+    }
+    s.jam = null;
+    if (s.foeHP && s.hp > 0) {
+      if (t.move.dot) out.aching = s.ache = s.ache + t.move.dot;
+      if (t.move.jam) out.jammed = s.jam = Math.floor(s.random() * s.dice.length);
       if (t.move.guard) s.foeGuard += t.move.guard;
       if (t.move.heal) s.foeHP = Math.min(s.foeMax, s.foeHP + t.move.heal);
-      if (t.move.veil) out.veiled = s.veil = Math.max(2, Math.round(t.move.veil * s.scale));
+      if (t.move.veil && !s.known) out.veiled = s.veil = Math.max(2, Math.round(t.move.veil * s.scale));
+      if (t.move.snag && s.rerolls > 0) { out.snagged = Math.min(s.rerolls, t.move.snag); s.rerolls -= out.snagged; }
       s.charge = t.move.charge ? s.charge + t.move.charge : t.move.dmg ? 0 : s.charge;
       s.at++;
       s.turn++;
@@ -190,7 +215,7 @@ export function assist(s, fx) {
     s.foeGuard -= out.blocked;
     out.dealt = hurt(s, fx.hit - out.blocked);
   }
-  if (fx.mend) { out.healed = Math.min(s.maxHP - s.hp, fx.mend); s.hp += out.healed; }
+  if (fx.mend) { out.healed = Math.min(s.maxHP - s.hp, fx.mend); s.hp += out.healed; s.ache = Math.max(0, s.ache - fx.mend); }
   if (fx.guard) s.bank.guard += fx.guard;
   if (fx.daze) s.bank.daze += fx.daze;
   if (fx.burn) s.burn += fx.burn;
@@ -207,6 +232,7 @@ export function autoKeep(s, shown) {
   const move = seen ? intent(s) : { dmg: Math.round(s.foe.moves.reduce((n, m) => n + (m.dmg ? m.dmg + s.bonus : 0), 0) / s.foe.moves.length) };
   const others = (i) => shown.some((x, j) => j !== i && !x.encore && value(x) >= 2.4);
   return shown.map((face, i) => {
+    if (i === s.jam) return true;
     if (isBlank(face)) return false;
     if (face.encore) return others(i);
     const best = Math.max(...s.dice[i].faces.map(value));
@@ -230,15 +256,22 @@ export function plan(s, shown, used = 0) {
 }
 // opts.assist: an effect a friend adds on the first turn of this fight.
 export function simulate(foe, hp, maxHP, dice, perks, act, random = Math.random, opts = {}) {
-  const s = newFight(foe, hp, maxHP, dice, perks, act, random, opts.heat ?? 0, opts.extra ?? 0);
+  const s = newFight(foe, hp, maxHP, dice, perks, act, random, opts.heat ?? 0, { rerolls: opts.extra ?? 0, known: opts.known, guard: opts.guard });
   if (opts.assist && assist(s, opts.assist).won) return { won: true, hp: s.hp, turns: 0 };
+  // opts.duet: { fx, every }: somebody on stage with you, stepping in again and again.
+  let next = 0;
   for (let guardRail = 0; guardRail < 40; guardRail++) {
-    let shown = s.dice.map((d) => d.faces[roll(d, random)]);
+    if (opts.duet && s.turn >= next) {
+      next = s.turn + opts.duet.every;
+      if (assist(s, opts.duet.fx).won) return { won: true, hp: s.hp, turns: s.turn + 1 };
+    }
+    let shown = s.dice.map((d, i) => (i === s.jam ? blank() : d.faces[roll(d, random)]));
     for (let used = 0, keep; (keep = plan(s, shown, used)); used++) {
       s.rerolls--;
       shown = shown.map((face, i) => (keep[i] ? face : s.dice[i].faces[roll(s.dice[i], random)]));
     }
     const out = resolve(s, shown);
+    if (out.move.part) next = Math.max(next, s.turn + out.move.part);
     if (out.won || out.lost) return { won: out.won, hp: s.hp, turns: s.turn + 1 };
   }
   return { won: false, hp: s.hp, turns: 40 };

@@ -33,16 +33,27 @@ export const extraRooms = {
     feature('drawer', 'Confiscation drawer', [1, 1], opt('Reclaim somebody’s things', { supplies: 2 })) ] },
   lounge: { name: 'Teachers’ Lounge', entrance: 'healing', shape: 'small', features: [
     feature('fridge', 'Labelled fridge', [3, 1], opt('Eat a lunch marked DO NOT', { heal: 5 })) ] },
+  darkroom: { name: 'Darkroom', entrance: ['safe', 'fight'], shape: 'small', features: [
+    feature('fixer', 'Bottle of fixer', [3, 1], opt('Pocket the bottle', { supplies: 2 })) ] },
+  chem: { name: 'Chemical Stores', entrance: ['safe', 'fight'], shape: 'small', features: [
+    feature('goggles', 'Box of goggles', [1, 3], opt('Take a pair that fits', { supplies: 2 })) ] },
+  fame: { name: 'Hall of Fame', entrance: 'fight', shape: 'wide', features: [
+    feature('plaque', 'Loose plaque', [3, 3], opt('Prise it off for the brass', { supplies: 3 })) ] },
   coat: { name: 'Coat Check', entrance: 'healing', shape: 'small', features: [] },
   dance: { name: 'The Big Dance', entrance: 'safe', shape: 'large', features: [] },
+  // The last wing: through the wings and out onto the floor of the auditorium.
+  wings: { name: 'The Wings', entrance: 'elite', shape: 'small', features: [] },
+  house: { name: 'The Auditorium', entrance: 'safe', shape: 'large', features: [] },
 };
 // Built-in furniture, wall colours and stand-in set dressing for the new rooms.
 export const looks = { homeec: 'science', av: 'security', office: 'council', greenhouse: 'courtyard', lockers: 'gym', boiler: 'utility',
-  drama: 'music', detention: 'math', lounge: 'nurse', coat: 'utility', dance: 'gym' };
+  drama: 'music', detention: 'math', lounge: 'nurse', coat: 'utility', dance: 'gym', darkroom: 'security', chem: 'utility', fame: 'gym', wings: 'bare', house: 'gym' };
 export const extraFinishes = {
   homeec: [0xf9e3b5, 0xe77e3b], av: [0xe4be8b, 0x341839], office: [0xf3dcab, 0x56255a], greenhouse: [0x67a57a, 0x0f9088],
   lockers: [0xe9c98f, 0x3f7460], boiler: [0x91695a, 0x341839], drama: [0xf3dcab, 0xe64166], detention: [0xe4be8b, 0x3f7460],
   lounge: [0xf9e3b5, 0x56255a], coat: [0xe4be8b, 0x56255a], dance: [0xe9c98f, 0x56255a],
+  darkroom: [0x91695a, 0xe64166], chem: [0xe4be8b, 0x0f9088], fame: [0xf3dcab, 0x341839],
+  wings: [0x91695a, 0x341839], house: [0xe9c98f, 0x341839],
 };
 export const extraDecor = {
   homeec: [['class-0', 0.5, 0.12, 2.2], ['corrupt-5', 0.2, 0.8, 1.3]],
@@ -62,6 +73,7 @@ export const eventLines = {
   av: 'Every monitor is showing the hallway outside. On every monitor you have already walked past.',
   drama: 'A rack of rental tuxedos. One is still warm. All of them are your size.',
   lounge: 'A coffee maker gurgles. A mug on the counter says WORLD’S OKAYEST SENIOR. It is full, and it is how you take it.',
+  wings: 'Ropes, sandbags, and a prop table with one of everything you have picked up tonight laid out on it, labelled. Through the gap in the curtain somebody is tuning up.',
   coat: 'The coat check attendant is a coat. It hands you a jacket, your jacket, with a ticket stub in the pocket dated 1996.',
 };
 
@@ -155,7 +167,7 @@ function distances(count, edges, from) {
 const wingNames = ['East Annex', 'Field House', 'North Stairs', 'Science Block', 'The Old Wing', 'Portable Classrooms', 'Sub-Basement', 'Arts Corridor', 'Back Forty'];
 const startNames = ['Stairwell', 'Breezeway', 'Side Entrance', 'Loading Dock', 'Fire Door', 'Covered Walk'];
 const everyRoom = ['hall', 'cafe', 'nurse', 'auditorium', 'shop', 'library', 'security', 'pool', 'math', 'science', 'english', 'art', 'music', 'gym',
-  'courtyard', 'council', 'utility', 'homeec', 'av', 'office', 'greenhouse', 'lockers', 'boiler', 'drama', 'detention', 'lounge'];
+  'courtyard', 'council', 'utility', 'homeec', 'av', 'office', 'greenhouse', 'lockers', 'boiler', 'drama', 'detention', 'lounge', 'darkroom', 'chem', 'fame'];
 const spec = (id) => rooms[id] ?? extraRooms[id];
 const fixed = (id) => (typeof spec(id).entrance === 'string' ? spec(id).entrance : null);
 
@@ -295,8 +307,21 @@ const prom = {
   },
 };
 
-// Five acts: the West Wing as built, three wings the school made up tonight,
-// and the gym. Keys follow the rules' wing order, starting from "west".
+// After the gym, the last wing: the stage door, the wings, the auditorium
+// floor with the stage at the far end, and the stage itself.
+const encore = {
+  name: 'The Auditorium',
+  encore: true,
+  plan: {
+    lobby: { name: 'Stage Door', rect: [0, 3, 1, 1], exits: { e: { to: 'wings', offset: 0.5 } } },
+    wings: { rect: [1, 3, 1, 1], kind: 'elite', exits: { w: { to: 'lobby', offset: 0.5 }, e: { to: 'house', offset: 5 / 6 } } },
+    house: { rect: [2, 1, 3, 3], kind: 'safe', exits: { w: { to: 'wings', offset: 5 / 6 }, n: { to: 'bell', offset: 0.5 } } },
+    bell: { name: 'Centre Stage', rect: [3, 0, 1, 1], exits: { s: { to: 'house', offset: 0.5 } } },
+  },
+};
+
+// Six acts: the West Wing as built, three wings the school made up tonight,
+// the gym, and the auditorium. Keys follow the rules' wing order, starting from "west".
 const built = new Map();
 export function layouts(seed) {
   install();
@@ -307,6 +332,7 @@ export function layouts(seed) {
       field: wing(seed, 2, 1),
       annex: wing(seed, 3, 2),
       prom,
+      encore,
     });
   }
   return built.get(seed);
@@ -319,17 +345,32 @@ let guests = () => [];
 let nights = () => 0;
 export const setGuests = (fn) => { guests = fn; };
 export const setNights = (fn) => { nights = fn; };
+// Later nights keep two rooms for people who remember you: { echo, thorn } are cast ids or null.
+let returns = () => null;
+export const setReturns = (fn) => { returns = fn; };
+// Who goes on stage with you at the end: a cast id or null.
+let lead = () => null;
+export const setLead = (fn) => { lead = fn; };
 const spots = [[0.72, 0.32], [0.3, 0.42], [0.7, 0.62], [0.28, 0.66]];
 const early = ['dru', 'cal'];
 const placed = new Map();
 export function residents(game, loops = nights()) {
   const { seed } = game.s, act = game.run.act, layout = game.w.layout;
-  const key = [seed, act, layout, loops ? 1 : 0].join('/');
+  const back = loops ? returns() : null;
+  const key = [seed, act, layout, loops ? 1 : 0, back?.echo ?? '', back?.thorn ?? ''].join('/');
   if (game.layouts[layout]?.finale) {
     const here = {};
     guests().slice(0, 6).forEach((id, i) => {
       here[id] = { room: 'dance', at: [[0.3, 0.3], [0.68, 0.34], [0.26, 0.62], [0.74, 0.66], [0.46, 0.22], [0.52, 0.72]][i] };
     });
+    return here;
+  }
+  if (game.layouts[layout]?.encore) {
+    // Everybody who likes you is on the auditorium floor; whoever you are closest to waits by the stage.
+    const here = {}, floor = [[0.24, 0.4], [0.8, 0.44], [0.22, 0.88], [0.84, 0.7], [0.4, 0.92], [0.68, 0.92], [0.4, 0.26], [0.72, 0.3]];
+    const with_ = lead();
+    if (with_ && cast[with_]) here[with_] = { room: 'house', at: [0.5, 0.36], special: 'lead' };
+    guests().filter((id) => id !== with_).slice(0, floor.length).forEach((id, i) => { here[id] = { room: 'house', at: floor[i] }; });
     return here;
   }
   if (placed.has(key)) return placed.get(key);
@@ -357,6 +398,18 @@ export function residents(game, loops = nights()) {
     early.forEach((id, i) => { if (act === 2 + (i + hash(seed)) % 2) seat(id); });
     if (act === 0) trio.forEach(seat);
     else seat(trio[(act + hash(seed)) % trio.length]);
+    // The art room and the greenhouse belong to nobody now. On alternate
+    // wings one of them holds somebody with something to say to you.
+    const guest = (id, home, special) => {
+      if (!id || !cast[id]) return;
+      delete here[id];
+      const room = plan[home] && !taken.has(home) ? home : free.find((q) => !taken.has(q));
+      if (!room) return;
+      taken.add(room);
+      here[id] = { room, at: [0.7, 0.36], special };
+    };
+    if (act % 2 === 0) guest(back?.echo, 'art', 'echo');
+    else guest(back?.thorn, 'greenhouse', 'thorn');
   }
   placed.set(key, here);
   return here;

@@ -1,11 +1,12 @@
 import { framing, Lens } from './camera.mjs';
 import * as T from './three.mjs';
 import { roomModel, point, onCell, doorPoint, unit } from './rooms.mjs';
-import { sprite, objectSprite, objectSymbol, icon, shadow, Steps } from './sprites.mjs';
+import { sprite, objectSprite, objectSymbol, icon, shadow, Steps, uprightDepth } from './sprites.mjs';
 import { thresholds, items } from './content.mjs';
 import { cast, decor } from './riso-cast.mjs';
 import { extraDecor, residents } from './riso-school.mjs';
-import { dressed } from './riso-props.mjs';
+import { dressed, placed } from './riso-props.mjs';
+import { bridge, gambles } from './riso-chance.mjs';
 import { foeFor } from './riso-foes.mjs';
 
 const rad = Math.PI / 180,
@@ -56,8 +57,11 @@ function ground(body, disc, kind) {
   const m = body.material;
   m.color.set(0xf4e8d6);
   if (kind !== 'decor') {
+    // People stand behind walls rather than showing through them; see ghost().
+    m.depthTest = true;
     m.customProgramCacheKey = () => 'riso-seated';
     m.onBeforeCompile = (shader) => {
+      uprightDepth(shader);
       shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',
         '#include <map_fragment>\n\tdiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.09, 0.22), smoothstep(0.13, 0.0, vMapUv.y) * 0.55);');
     };
@@ -84,6 +88,23 @@ function ground(body, disc, kind) {
   disc.material.opacity = 0.62;
   disc.scale.set(1.5, 0.82, 1);
   disc.userData.slip = -body.userData.height * 0.13;
+}
+
+// Where a wall stands in front of somebody, print their outline on it in
+// flat ink, so nobody is lost behind the set and nobody shows through it.
+function ghost(body) {
+  const m = new T.SpriteMaterial({ map: body.material.map, depthWrite: false, depthTest: true, opacity: 0.82 });
+  m.depthFunc = 6; // GreaterDepth: only where something nearer has been drawn
+  m.customProgramCacheKey = () => 'riso-ghost';
+  m.onBeforeCompile = (shader) => {
+    uprightDepth(shader);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',
+      '#include <map_fragment>\n\tdiffuseColor.rgb = vec3(0.205, 0.094, 0.224);\n\tdiffuseColor.a = smoothstep(0.35, 0.6, diffuseColor.a) * opacity;');
+  };
+  const g = new T.Sprite(m);
+  g.center.copy(body.center);
+  g.name = 'ghost';
+  return g;
 }
 
 export class Stage {
@@ -284,8 +305,10 @@ export class Stage {
     if (document.documentElement.dataset.look === 'riso') ground(body, disc, kind);
     body.position.copy(pos);
     body.name = kind;
-    this.actors.push({ body, disc });
+    const shade = document.documentElement.dataset.look === 'riso' && kind !== 'decor' ? ghost(body) : null;
+    this.actors.push({ body, disc, shade });
     this.world.add(disc, body);
+    if (shade) this.world.add(shade);
     return body;
   }
   partyPositions() {
@@ -515,8 +538,29 @@ export class Stage {
         if (open && !pending && g.run.status === 'playing') {
           const pin = p.clone();
           pin.y = who.height + 0.25;
-          this.mark(pin, 'resident-pin', id, 'Talk to ' + who.name, who.romance ? '♥' : '…');
+          const mood = bridge.pin?.(id, spot);
+          this.mark(pin, 'resident-pin' + (mood ? ' ' + mood : ''), id, (mood === 'rival' ? 'Face ' : 'Talk to ') + who.name, mood === 'rival' ? '⚔' : mood === 'echo' ? '★' : who.romance ? '♥' : '…');
         }
+      }
+      // Something in this room might be worth trying your luck on.
+      if (!pending && g.run.status === 'playing') for (const id of Object.keys(g.school)) {
+        const room = g.school[id];
+        if (!g.known(id) || !(g.w.cleared.includes(id) || id === g.current)) continue;
+        const live = bridge.at?.(id);
+        if (!live) continue;
+        const spot = placed(room, room.rect[2] * unit, room.rect[3] * unit).find((x) => x[0] === live);
+        if (!spot) continue;
+        const pin = point(room, spot[5], spot[6]);
+        pin.y = 2.35 * spot[4];
+        this.mark(pin, 'gamble-pin', id, 'Try your luck: ' + gambles[live].title, '<i></i>');
+      }
+      // On the auditorium floor the Class of '96 is still dancing.
+      if (g.layouts[g.w.layout]?.encore && g.school.house && g.known('house')) {
+        [[0.4, 0.52, 0], [0.61, 0.5, 1], [0.5, 0.7, 2], [0.7, 0.72, 3], [0.3, 0.74, 1], [0.58, 0.88, 0]].forEach(([u, v, k], i) => {
+          const body = this.actor('isometric/riso/decor/dancers-' + k, 2.2, point(g.school.house, u, v), 'dancer');
+          body.userData.sway = i * 1.9;
+          body.userData.home = body.position.clone();
+        });
       }
     }
     this.canvas.dataset.room = g.current;
@@ -755,15 +799,32 @@ export class Stage {
     this.camera.updateMatrixWorld();
     this.canvas.dataset.pitch = pitch.toFixed(2);
     this.canvas.dataset.distance = dist.toFixed(3);
-    for (const { body, disc } of this.actors) {
+    let dancing = false;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (const { body, disc, shade } of this.actors) {
       const img = body.material.map.image,
         h = body.userData.height;
       body.scale.set(h * (img ? img.width / img.height : 0.72), h, 1);
       // Mirror the party to look left while facing the enemy.
       body.material.map.repeat.x = body.userData.flip ? -1 : 1;
       body.material.map.offset.x = body.userData.flip ? 1 : 0;
+      if (body.name === 'dancer') {
+        // A slow two-step round a spot on the floor.
+        const t = still ? 0 : performance.now() / 1000 + body.userData.sway;
+        body.material.rotation = Math.sin(t * 1.5) * 0.045;
+        body.position.x = body.userData.home.x + Math.sin(t * 0.75) * 0.24;
+        body.position.z = body.userData.home.z + Math.cos(t * 0.75) * 0.15;
+        dancing = !still;
+      }
       body.renderOrder = 60 - Math.round(body.position.distanceTo(this.camera.position) * 10) / 100;
       disc.position.set(body.position.x + (disc.userData.slip ?? 0), 0.11, body.position.z + (disc.userData.slip ?? 0) * -0.35);
+      if (shade) {
+        shade.position.copy(body.position);
+        shade.scale.copy(body.scale);
+        shade.visible = body.visible;
+        shade.material.rotation = body.material.rotation;
+        shade.renderOrder = body.renderOrder + 0.001;
+      }
     }
     const project = (p) => p.clone().project(this.camera);
     for (const prop of this.props) {
@@ -773,6 +834,6 @@ export class Stage {
     }
     this.placeMarkers(project);
     this.renderer.render(this.scene, this.camera);
-    if (this.swing || this.walk || this.tween || zooming) this.invalidate();
+    if (this.swing || this.walk || this.tween || zooming || dancing) this.invalidate();
   }
 }

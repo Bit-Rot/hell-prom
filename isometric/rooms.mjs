@@ -271,6 +271,8 @@ export function roomModel(room, active, cleared, doors, padding = 0) {
   const clearWest = padding && room.exits.w?.offset === 0.5;
   // Rooms the riso school added borrow the furniture of a room like them.
   switch ((riso && looks[room.id]) || room.id) {
+    case 'bare':
+      break;
     case 'lobby':
       planter(left + 0.24, back + 0.26);
       planter(-left - 0.26, back + 0.24);

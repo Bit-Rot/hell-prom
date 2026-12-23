@@ -620,6 +620,8 @@ async function afterUpdate() {
   const wing = game.layouts[game.w.layout];
   await social.welcome(wing);
   await roomEvent();
+  await social.confront(game.current);
+  await social.curtain(game.current);
   if (wing.finale && game.current === 'dance' && !game.run.pending && !social.danced()) await social.dance();
 }
 async function roomEvent() {
@@ -692,8 +694,11 @@ function showReward(action, reward, next) {
 
 async function play(action, reward) {
   if (busy) return;
-  if (riso && !action.diced && ['resolve', 'resolve-boss'].includes(action.type) && game.fighting)
+  let fought = null;
+  if (riso && !action.diced && ['resolve', 'resolve-boss'].includes(action.type) && game.fighting) {
     action = await diceFight(action);
+    fought = lastFight;
+  }
   const boss = action.type === 'boss' ||
     (action.type === 'enter' && game.doors.some(d => d.id === action.door && d.to === 'bell'));
   if (art && boss) {
@@ -703,7 +708,10 @@ async function play(action, reward) {
       btn(icon('crown') + 'Enter', 'confirm-boss', JSON.stringify(action), 'primary') + '</div>');
     return;
   }
-  return commitPlay(action, reward);
+  const out = await commitPlay(action, reward);
+  // Whatever you have just beaten is still on the floor, and might be worth a look.
+  if (fought?.won && fought.kind !== 'boss' && game.run.status === 'playing') await social.remains(fought.id);
+  return out;
 }
 
 async function commitPlay(action, reward) {
@@ -736,6 +744,7 @@ social?.setup({
   supplies: () => game.run.supplies,
   spend: (n) => { game.run.supplies = Math.max(0, game.run.supplies - n); },
   act: () => game.run.act,
+  game: () => game,
   commit: async () => { await save(game, session?.dialogue); await update('social'); },
   get auto() { return !!window.__auto; },
 });
@@ -754,10 +763,12 @@ if (riso) {
 }
 // Room fights are settled with dice. The expedition still charges its flat
 // toll when the fight resolves, so the dice result is set one toll high.
+let lastFight = null;
 async function diceFight(action) {
   const room = game.encounter;
   const id = foeData.foeFor(room, game.w.layout, game.run.act);
-  const result = await social.battle(foeData.foes[id], './assets/isometric/riso/foes/' + id + '.webp', game.run.act, { kind: room.kind });
+  const result = await social.battle(foeData.foes[id], './assets/isometric/riso/foes/' + id + '.webp', game.run.act, { kind: room.kind, id });
+  lastFight = { id, won: result.won, kind: foeData.foes[id].kind };
   const toll = game.damage(room.kind);
   game.run.hp = result.won ? result.hp + toll : toll;
   return { ...action, diced: true };
@@ -774,6 +785,7 @@ markers.onclick = (e) => {
   } else {
     if (scouting) return;
     if (b.classList.contains('resident-pin')) social?.talk(b.dataset.value);
+    else if (b.classList.contains('gamble-pin')) social?.gamble(b.dataset.value);
     else if (b.classList.contains('feature-pin')) object(b.dataset.value);
     else detail(b.dataset.value);
   }

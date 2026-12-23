@@ -16,11 +16,9 @@ export const offers = {
   atlas: 'Oh. I set two things aside for you. I’m sorry there are two. I’m sorry you have to choose. I’m sorry I keep apologising.',
   rina: '*Whistle.* Equipment issue. One item per swimmer. Choose, then sign here.',
   tibby: 'Captain’s gift! You get ONE, because a squad is about hard choices. Ready? Okay!',
-  hue: 'I am giving you a piece. An original, or a copy of the original. Consider what your choice says about you. I will be.',
   greer: 'Form 12-B, Release of Property to a Student. Tick one box. One. I will know.',
   iggy: 'I made you something. Two somethings, because the first batch got nervous. Pick one? I’ll eat the other. It’s fine. It’s fine!',
   dez: '(Two things are sitting on the snare. Nobody put them there.) Take one. I’ll feel it.',
-  briar: 'I grew these for you. One you may take. The other stays in the pot. Ask first.',
   cal: 'Okay. No bit. I’ve got two things I’m actually good at. Take one before I turn it into a joke.',
 };
 
@@ -35,11 +33,9 @@ export const second = {
   atlas: { die: 'smarts', face: special({ burn: 3 }, 'Drawn to Flame'), text: 'Drawn to Flame: a slow burn of 3.' },
   rina: { die: 'guts', face: special({ guard: 1, thorn: 4 }, 'No Running'), text: 'No Running: guard 1, and 4 back at anything that attacks you.' },
   tibby: { die: 'charm', face: special({ expose: 3 }, 'Pom-Poms'), text: 'Pom-Poms: next turn your damage faces each hit 3 harder.' },
-  hue: { spark: 1, rapport: -1, text: 'A photocopy of the autograph: 1 Spark. Hue will be hurt.' },
   greer: { die: 'smarts', face: special({ hit: 3, pierce: true, daze: 2 }, 'Tardy'), text: 'Tardy: 3 damage through guard and daze 2. The pigeon outranks armour.' },
   iggy: { die: 'charm', face: special({ mend: 2, burn: 2 }, 'Burnt One'), text: 'Burnt One: heal 2 and a slow burn of 2.' },
   dez: { die: 'guts', face: special({ guard: 2, expose: 2 }, 'Count-In'), text: 'Count-In: guard 2, and next turn your damage faces each hit 2 harder.' },
-  briar: { die: 'charm', face: special({ mend: 2, thorn: 3 }, 'Corsage Pin'), text: 'Corsage Pin: heal 2, and 3 back at anything that attacks you.' },
   cal: { die: 'smarts', face: special({ daze: 3, thorn: 2 }, 'Wet Floor'), text: 'Wet Floor: daze 3, and 2 back at anything that attacks you.' },
 };
 
@@ -54,11 +50,9 @@ export const assists = {
   atlas: { name: 'Overdue Notice', line: 'Sorry. Sorry. Excuse me.', fx: { daze: 4, guard: 4 }, text: '4 guard for you and 4 off its next attack, with an apology.' },
   rina: { name: 'Rescue', line: 'OUT of the pool.', fx: { mend: 4, guard: 5 }, text: 'Heal 4 and take 5 guard for the turn.' },
   tibby: { name: 'Go Team', line: 'Ready? OKAY!', fx: { expose: 3 }, text: 'Every damage face you play this turn hits 3 harder.' },
-  hue: { name: 'Wet Paint', line: 'It’s a statement piece.', fx: { burn: 4 }, text: 'A slow burn of 4. It will not come out.' },
-  greer: { name: 'Marked Present', line: 'Present.', fx: { guard: 9 }, text: '9 guard for the turn. She has not moved since 1996.' },
+  greer: { name: 'Marked Present', line: 'Present.', fx: { guard: 9 }, text: '9 guard for the turn. They have not moved since 1996.' },
   iggy: { name: 'Sprinklers', line: 'Oh no. I’m happy.', fx: { burn: 3, mend: 3 }, text: 'A slow burn of 3 on it, and 3 health for you.' },
   dez: { name: 'Drum Fill', line: '(Nobody is holding the sticks.)', fx: { hit: 3, expose: 2 }, text: '3 damage, and your damage faces each hit 2 harder this turn.' },
-  briar: { name: 'The Scream', line: 'This is a boundary.', fx: { hit: 2, daze: 7 }, text: '2 damage and 7 off its next attack.' },
   cal: { name: 'Cannonball', line: 'Don’t look at me. Look at it.', fx: { hit: 5, daze: 3 }, text: '5 damage and 3 off its next attack.' },
 };
 

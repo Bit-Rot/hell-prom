@@ -507,6 +507,165 @@ function library(k) {
         cuboid(sx * 1.6, 1.52, 0.315, 0.3, 0.06, 0.02, gold);
       }
     },
+    // Darkroom bench: three trays, a safelight, prints pegged on a line.
+    trays() {
+      shade(0, 0.05, 2.5, 1.1);
+      block(0, 0, 2.1, 0.08, 0.8, ink, 0.82);
+      for (const [x, z] of [[-0.95, -0.32], [0.95, -0.32], [-0.95, 0.32], [0.95, 0.32]]) block(x, z, 0.09, 0.82, 0.09, ink);
+      block(0, 0, 1.9, 0.05, 0.6, plum, 0.3);
+      [pink, teal, gold].forEach((c, i) => {
+        const x = (i - 1) * 0.64;
+        block(x, 0.02, 0.5, 0.09, 0.56, cream, 0.9);
+        cuboid(x, 0.992, 0.02, 0.42, 0.01, 0.48, c);
+        if (i === 1) cuboid(x + 0.03, 1.0, 0.04, 0.24, 0.01, 0.3, cream, { yaw: 0.2 });
+      });
+      block(-0.98, -0.3, 0.05, 0.85, 0.05, ink, 0.9);
+      block(0.98, -0.3, 0.05, 0.85, 0.05, ink, 0.9);
+      cuboid(0, 1.72, -0.3, 1.96, 0.02, 0.02, ink);
+      [[-0.66, 0.1, cream], [-0.28, -0.12, pink], [0.14, 0.08, cream], [0.56, -0.1, violet]].forEach(([x, r, c]) => {
+        cuboid(x, 1.52, -0.3, 0.26, 0.34, 0.015, c, { roll: r });
+        cuboid(x, 1.7, -0.29, 0.05, 0.07, 0.03, gold);
+      });
+      drum(0.86, 0.9, -0.22, 0.1, 0.1, 0.05, ink, 7);
+      tube([[0.86, 0.95, -0.22], [0.86, 1.25, -0.22], [0.74, 1.38, -0.1]], 0.025, ink, 5);
+      drum(0.7, 1.3, -0.06, 0.16, 0.07, 0.14, pink, 7, pink);
+    },
+    // Chemistry stores: a shelf unit of flasks, two of them not right.
+    shelf() {
+      shade(0, 0.1, 1.9, 0.9);
+      for (const x of [-0.8, 0.8]) block(x, 0, 0.07, 2.05, 0.46, ink);
+      cuboid(0, 1.0, -0.2, 1.6, 2.0, 0.04, plum);
+      const liquids = [teal, pink, gold, leaf, violet, orange];
+      for (let row = 0; row < 4; row++) {
+        const y = 0.12 + row * 0.5;
+        block(0, 0, 1.66, 0.05, 0.46, clay, y);
+        for (let col = 0; col < 5; col++) {
+          const x = -0.6 + col * 0.3, c = liquids[(row * 2 + col * 3) % liquids.length], odd = (row + col) % 3 === 0;
+          if (row === 1 && col === 3) continue;
+          if (odd) { drum(x, y + 0.05, 0, 0.11, 0.035, 0.24, c, 7); drum(x, y + 0.29, 0, 0.035, 0.045, 0.1, cream, 6); }
+          else { drum(x, y + 0.05, 0, 0.075, 0.075, 0.22, c, 7, cream); drum(x, y + 0.27, 0, 0.05, 0.05, 0.03, ink, 6); }
+        }
+      }
+      // The one that fell, and what it is doing to the floor.
+      pool(0.5, 0.62, 0.34, pink, 9);
+      pool(0.72, 0.5, 0.16, gold, 7);
+      drum(0.36, 0.03, 0.66, 0.075, 0.075, 0.2, cream, 7);
+      ball(0.52, 0.12, 0.6, 0.07, pink, { bands: 2, slices: 5 });
+      ball(0.66, 0.2, 0.5, 0.045, gold, { bands: 2, slices: 5 });
+    },
+    // Hall of Fame: one lit plinth and a cup nobody was awarded.
+    plinth() {
+      shade(0, 0.05, 1.5, 1.1);
+      drum(0, 0, 0, 0.62, 0.56, 0.14, ink, 8);
+      drum(0, 0.14, 0, 0.46, 0.42, 0.72, [violet, plum][0], 8, plum);
+      drum(0, 0.86, 0, 0.54, 0.54, 0.08, ink, 8, clay);
+      cuboid(0, 0.52, 0.43, 0.42, 0.16, 0.02, gold);
+      drum(0, 0.94, 0, 0.2, 0.2, 0.06, ink, 7);
+      drum(0, 1.0, 0, 0.06, 0.06, 0.26, gold, 6);
+      drum(0, 1.26, 0, 0.1, 0.3, 0.44, gold, 9, plum);
+      for (const sx of [-1, 1]) tube([[sx * 0.24, 1.6, 0], [sx * 0.44, 1.56, 0], [sx * 0.46, 1.38, 0], [sx * 0.2, 1.32, 0]], 0.03, gold, 5);
+      for (const [x, z, c, r] of [[0.7, 0.5, pink, 0.4], [-0.66, 0.56, cream, -0.3], [0.3, 0.8, teal, 1]]) cuboid(x, 0.03, z, 0.26, 0.012, 0.09, c, { yaw: r });
+      ball(-0.5, 0.1, 0.78, 0.09, pink, { bands: 2, slices: 5 });
+    },
+    // The auditorium's stage, drawn for a room three cells wide with its
+    // back to the north wall: two platforms either side of a carpeted aisle
+    // that runs out from the door behind the curtain, thrones for a prom
+    // court on one side and the band's gear on the other.
+    stage() {
+      const top = 0.7, deep = 3.8, half = 11.4, gap = 2.0;
+      for (const sx of [-1, 1]) {
+        const mid = sx * (half + gap) / 2, wide = half - gap;
+        block(mid, 0.2 + deep / 2, wide, top, deep, [plum, plum, clay, plum, violet, plum]);
+        cuboid(mid, top - 0.03, 0.2 + deep + 0.02, wide, 0.09, 0.07, gold);
+        cuboid(mid, top + 0.012, 0.2 + deep / 2, wide - 0.5, 0.02, deep - 0.5, sand);
+        // Footlights along the lip.
+        for (let i = 0; i < 6; i++) {
+          const x = sx * (gap + 0.9 + i * 1.6);
+          drum(x, top, 0.2 + deep - 0.3, 0.17, 0.22, 0.16, ink, 6, i % 2 ? gold : cream);
+        }
+        // Two steps down into the aisle.
+        block(sx * (gap - 0.32), 2.5, 0.64, 0.47, 1.7, [clay, clay, sand, clay, clay, clay]);
+        block(sx * (gap - 0.86), 2.5, 0.46, 0.23, 1.7, [clay, clay, sand, clay, clay, clay]);
+        // The house curtain, closed across the back of each platform in
+        // heavy folds, and drawn back in a swag beside the door.
+        for (let k = 0; k < 21; k++) drum(sx * (gap + 0.45 + k * 0.44), top, 0.34, 0.25, 0.22, 1.95, k % 3 === 1 ? violet : k % 3 ? orange : pink, 6);
+        for (let k = 0; k < 3; k++) drum(sx * (gap + 0.2 + k * 0.36), top, 0.62, 0.26 - k * 0.03, 0.18, 1.95, k % 2 ? pink : violet, 6);
+        ball(sx * (gap + 0.9), top + 0.9, 0.62, 0.17, gold, { bands: 3, slices: 6 });
+        tube([[sx * (gap + 0.9), top + 0.9, 0.62], [sx * (gap + 0.5), top + 0.55, 0.9], [sx * (gap + 0.55), top + 0.2, 0.95]], [0.05, 0.04, 0.06], gold, 5);
+      }
+      // The valance: scallops in two colours with a gold fringe, and the crest over the door.
+      cuboid(0, 2.5, 0.5, half * 2, 0.3, 0.8, plum);
+      for (let i = -10; i <= 10; i++) {
+        if (i === 0) continue;
+        cuboid(i * 1.08, 2.2, 0.72, 1.08, 0.36, 0.4, i % 2 ? violet : pink);
+        cuboid(i * 1.08, 1.99, 0.74, 1.08, 0.07, 0.38, gold);
+      }
+      cuboid(0, 2.25, 0.86, 1.0, 1.0, 0.1, gold, { roll: Math.PI / 4 });
+      cuboid(0, 2.25, 0.92, 0.72, 0.72, 0.06, pink, { roll: Math.PI / 4 });
+      ball(0, 2.25, 0.98, 0.16, cream, { bands: 3, slices: 6 });
+      // The runner from the door out onto the floor.
+      cuboid(0, 0.022, 4.6, 2.0, 0.02, 9.6, gold);
+      cuboid(0, 0.034, 4.6, 1.7, 0.02, 9.6, pink);
+      // Stage right: two thrones nobody has been crowned into, and a lectern.
+      for (const [x, c] of [[-8.9, pink], [-7.3, violet]]) {
+        block(x, 1.3, 0.9, 0.5, 0.8, [plum, plum, c, plum, plum, plum], top);
+        cuboid(x, top + 1.25, 0.95, 0.9, 1.6, 0.14, c);
+        cuboid(x, top + 2.1, 0.95, 1.06, 0.14, 0.18, gold);
+        for (const s of [-1, 1]) { ball(x + s * 0.5, top + 2.22, 0.95, 0.1, gold, { bands: 2, slices: 5 }); cuboid(x + s * 0.45, top + 0.62, 1.3, 0.1, 0.24, 0.8, gold); }
+      }
+      block(-4.6, 2.6, 0.7, 1.05, 0.5, [violet, violet, plum, violet, violet, violet], top);
+      cuboid(-4.6, top + 1.1, 2.6, 0.8, 0.06, 0.6, clay, { pitch: -0.3 });
+      tube([[-4.6, top + 1.1, 2.75], [-4.6, top + 1.5, 2.85], [-4.75, top + 1.62, 3.0]], 0.025, ink, 5);
+      ball(-4.78, top + 1.64, 3.04, 0.07, ink, { bands: 2, slices: 5 });
+      // Stage left: the band's gear, set up for a song that never ended.
+      block(9.9, 1.2, 1.1, 1.5, 0.9, ink, top);
+      for (const y of [0.42, 1.08]) drum(9.9, top + y - 0.02, 1.7, 0.01, 0.32, 0.04, plum, 8, clay);
+      block(8.5, 1.1, 0.9, 0.9, 0.8, ink, top);
+      ball(6.6, top + 0.42, 1.5, 0.44, (b, sl) => (sl % 2 ? pink : cream), { bands: 3, slices: 8 });
+      drum(5.7, top + 0.5, 2.3, 0.26, 0.26, 0.22, cream, 8, sand);
+      tube([[5.7, top, 2.3], [5.7, top + 0.5, 2.3]], 0.03, ink, 4);
+      drum(7.4, top + 0.56, 2.4, 0.22, 0.22, 0.2, teal, 8, sand);
+      tube([[7.4, top, 2.4], [7.4, top + 0.56, 2.4]], 0.03, ink, 4);
+      for (const [x, z, y] of [[5.2, 1.3, 1.25], [7.9, 1.2, 1.4]]) { tube([[x, top, z], [x, top + y, z]], 0.025, ink, 4); drum(x, top + y, z, 0.36, 0.3, 0.03, gold, 9); }
+      tube([[3.7, top, 2.9], [3.7, top + 1.45, 2.9], [3.82, top + 1.52, 3.05]], 0.025, ink, 5);
+      ball(3.85, top + 1.54, 3.09, 0.07, ink, { bands: 2, slices: 5 });
+      block(3.7, 2.9, 0.5, 0.03, 0.5, ink, top);
+    },
+    // A block of folding seats pushed back against the wall.
+    seats() {
+      shade(0, 0.3, 4.2, 2.2);
+      for (let row = 0; row < 2; row++) for (let i = 0; i < 5; i++) {
+        const x = (i - 2) * 0.78, z = row * 0.95, c = (i + row) % 2 ? pink : violet, down = !(row === 1 && i === 3);
+        cuboid(x, 0.62, z - 0.2, 0.62, 0.72, 0.08, c);
+        if (down) cuboid(x, 0.44, z + 0.08, 0.6, 0.08, 0.5, c); else cuboid(x, 0.66, z - 0.12, 0.6, 0.5, 0.08, c);
+        for (const s of [-1, 1]) cuboid(x + s * 0.33, 0.3, z, 0.05, 0.6, 0.5, ink);
+        cuboid(x, 0.99, z - 0.2, 0.66, 0.06, 0.1, gold);
+      }
+      cuboid(1.2, 0.03, 1.5, 0.3, 0.012, 0.1, cream, { yaw: 0.5 });
+      ball(-1.4, 0.1, 1.45, 0.09, pink, { bands: 2, slices: 5 });
+    },
+    // A follow spot on a tripod, and the pool of light it has been holding for thirty years.
+    spot() {
+      shade(0, 0, 1.3, 1.0);
+      for (const a of [0, 2.1, 4.2]) tube([[Math.cos(a) * 0.55, 0, Math.sin(a) * 0.55], [0, 1.2, 0]], 0.035, ink, 4);
+      tube([[0, 1.2, 0], [0, 1.6, 0]], 0.05, ink, 5);
+      cuboid(0, 1.82, 0.1, 0.5, 0.5, 1.0, [plum, plum, violet, ink, plum, plum], { pitch: 0.38 });
+      cuboid(0, 1.63, 0.56, 0.42, 0.42, 0.06, gold, { pitch: 0.38 });
+      cuboid(0, 1.6, 0.6, 0.3, 0.3, 0.04, cream, { pitch: 0.38 });
+      pool(0, 3.6, 1.5, cream, 12);
+      pool(0, 3.6, 1.15, gold, 12);
+    },
+    // The crown, on a cushion, on a stand at the foot of the stage.
+    crown() {
+      shade(0, 0, 1.2, 1.0);
+      drum(0, 0, 0, 0.36, 0.28, 0.14, plum, 8);
+      drum(0, 0.14, 0, 0.12, 0.12, 0.74, gold, 6);
+      drum(0, 0.88, 0, 0.36, 0.4, 0.06, plum, 8, plum);
+      cuboid(0, 1.02, 0, 0.62, 0.16, 0.62, pink, { yaw: 0.4 });
+      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) ball(sx * 0.3, 1.0, sz * 0.3, 0.06, gold, { bands: 2, slices: 4 });
+      drum(0, 1.1, 0, 0.24, 0.26, 0.12, gold, 9, plum);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; drum(Math.cos(a) * 0.24, 1.22, Math.sin(a) * 0.24, 0.07, 0.0, 0.2, gold, 4); ball(Math.cos(a) * 0.24, 1.44, Math.sin(a) * 0.24, 0.035, i % 2 ? pink : teal, { bands: 2, slices: 4 }); }
+    },
   };
 }
 
@@ -546,28 +705,43 @@ export const dressing = {
   lounge: [['couch', 0.62, 0.74, 2.1], ['vending', 0.8, 0.055, 0], ['trash', 0.1, 0.9, 0]],
   coat: [['rack', 0.5, 0.6, 0.1, 0.9], ['backpacks', 0.2, 0.84, 0.5]],
   dance: [['dj', 0.5, 0.05, 0, 1.15], ['arch', 0.5, 0.34, 0, 1.6], ['punch', 0.12, 0.82, 0.3, 1.2]],
+  darkroom: [['trays', 0.5, 0.56, 0.1], ['bulletin', 0.045, 0.5, 1], ['eyes', 0.88, 0.88, 0, 0.75]],
+  chem: [['shelf', 0.95, 0.5, 3], ['wetfloor', 0.5, 0.64, 0.4], ['tentacles', 0.14, 0.86, 0.3, 0.7]],
+  fame: [['plinth', 0.5, 0.52, 0.1], ['trophy', 0.25, 0.05, 0], ['banner', 0.82, 0.86, -0.4, 0.8]],
+  wings: [['rack', 0.3, 0.26, 0.2, 0.9], ['spot', 0.74, 0.3, 1.2, 0.75], ['backpacks', 0.24, 0.8, 0.5, 0.8]],
+  house: [['stage', 0.5, 0.012, 0], ['seats', 0.07, 0.42, 1], ['seats', 0.07, 0.64, 1], ['crown', 0.3, 0.3, 0.15], ['punch', 0.9, 0.5, 3, 1.1], ['spot', 0.86, 0.9, 2.45]],
 };
+// Built for one room and one wall: never moved out of a doorway's way.
+const fixed = new Set(['stage']);
 export const dressed = (id) => !!dressing[id];
 
 // Called by the room builder with its triangle sink and the room's size.
 // A prop never stands in a doorway: if a door is too close it crosses to the
 // matching spot on the other side of the room.
-export function dress(room, tri, W, D) {
+// Where each of a room's props ends up, in floor units around its centre:
+// [prop, x, z, turn, scale]. The room builder draws from this, and the stage
+// asks it where to hang a marker.
+export function placed(room, W, D) {
   const list = dressing[room.id];
-  if (!list) return;
-  const k = kit(tri), props = library(k);
+  if (!list) return [];
   const doors = Object.entries(room.exits ?? {}).map(([dir, d]) => {
     const o = d.offset - 0.5;
     return { n: [o * W, -D / 2], s: [o * W, D / 2], w: [-W / 2, o * D], e: [W / 2, o * D] }[dir[0]];
   });
   const clear = (x, z, reach) => doors.every(([dx, dz]) => Math.hypot(x - dx, z - dz) > reach);
-  for (const [name, u, v, turn = 0, scale = 1] of list) {
+  return list.map(([name, u, v, turn = 0, scale = 1]) => {
+    if (fixed.has(name)) return [name, (u - 0.5) * W, (v - 0.5) * D, turn, scale, u, v];
     const reach = 1.5 + scale * 0.5;
     const onWall = v < 0.12 || u < 0.12 || u > 0.88;
     const tries = v < 0.12 ? [[u, v, turn], [1 - u, v, turn], [u < 0.5 ? u + 0.2 : u - 0.2, v, turn]]
       : u < 0.12 || u > 0.88 ? [[u, v, turn], [u, 1 - v, turn], [u, v < 0.5 ? v + 0.22 : v - 0.22, turn]]
         : [[u, v, turn], [1 - u, v, -turn], [u, 1 - v, turn]];
     const [pu, pv, pt] = tries.find(([a, b]) => clear((a - 0.5) * W, (b - 0.5) * D, onWall ? reach : reach * 0.8)) ?? tries[0];
-    k.at((pu - 0.5) * W, (pv - 0.5) * D, pt * Math.PI / 2, scale, props[name]);
-  }
+    return [name, (pu - 0.5) * W, (pv - 0.5) * D, pt, scale, pu, pv];
+  });
+}
+export function dress(room, tri, W, D) {
+  if (!dressing[room.id]) return;
+  const k = kit(tri), props = library(k);
+  for (const [name, x, z, turn, scale] of placed(room, W, D)) k.at(x, z, turn * Math.PI / 2, scale, props[name]);
 }

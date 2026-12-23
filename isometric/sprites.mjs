@@ -48,7 +48,7 @@ const images = new Map(),
 // head lean back through walls when the camera looks down. Use the depth
 // of a vertical plane through the feet, without changing the projected
 // silhouette, UVs, or animated screen-space rotation.
-function uprightDepth(shader) {
+export function uprightDepth(shader) {
   shader.vertexShader = shader.vertexShader.replace('#include <logdepthbuf_vertex>', `
     vec3 foot = modelViewMatrix[3].xyz;
     vec3 up = viewMatrix[1].xyz;

@@ -149,7 +149,7 @@ function click(e) {
   if (!act || act.disabled) return;
   const r = run(), d = r.dice[view.die], i = view.face;
   if (act.dataset.act === 'place') {
-    d.faces[i] = whole(view.place.face);
+    d.faces[i] = { ...whole(view.place.face), was: bare(d.faces[i]) };
     const done = view.place.done;
     view.place = null;
     api.save();
@@ -169,12 +169,14 @@ function click(e) {
 
 // opts: { banner: { art, text }, place: { face, die, title } }. Resolves when closed.
 let closed;
+// A gifted face remembers the face it covered, so handing the gift back uncovers it.
+const bare = ({ was, ...face }) => face;
 export function open(opts = {}) {
   mount();
   const r = run();
   // Play-test hook: no screen, the plain policy decides.
   if (globalThis.__pick) {
-    if (opts.place) { const die = r.dice.find((x) => x.id === opts.place.die) ?? r.dice[0]; die.faces[weakest(die)] = whole(opts.place.face); }
+    if (opts.place) { const die = r.dice.find((x) => x.id === opts.place.die) ?? r.dice[0]; const at = weakest(die); die.faces[at] = { ...whole(opts.place.face), was: bare(die.faces[at]) }; }
     for (let best; r.sparks > 0 && (best = bestUpgrade(r.dice)); r.sparks--) r.dice[best.d].faces[best.i] = upgraded(r.dice[best.d], whole(r.dice[best.d].faces[best.i]));
     for (let best; api.supplies() >= prices.up(r.bought || 0) && (best = bestUpgrade(r.dice));) { api.spend(prices.up(r.bought || 0)); r.bought = (r.bought || 0) + 1; r.dice[best.d].faces[best.i] = upgraded(r.dice[best.d], whole(r.dice[best.d].faces[best.i])); }
     api.save();
