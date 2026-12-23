@@ -1,3 +1,4 @@
+import { installTuning } from './tuning.mjs';
 import { createScene } from './scene.mjs';
 import { inWorld } from './dice.mjs';
 import { placement } from './placement.mjs';
@@ -191,9 +192,16 @@ async function handle(op, value = '', point) {
   }
   const action = { type: op };
   if (value !== '')
-    action.value = ['hallucination', 'silverPile', 'rest', 'treasure', 'travel', 'accept', 'freeze'].includes(
-      op,
-    )
+    action.value = [
+      'hallucination',
+      'silverPile',
+      'rest',
+      'treasure',
+      'dummy',
+      'travel',
+      'accept',
+      'freeze',
+    ].includes(op)
       ? Number(value)
       : value;
   const old = state;
@@ -204,7 +212,7 @@ async function handle(op, value = '', point) {
     await layer.destroy([old.sanity.at(-1).id]);
   }
   if (
-    ['enter', 'travel', 'hallucination', 'silverPile', 'rest', 'treasure'].includes(op) ||
+    ['enter', 'travel', 'hallucination', 'silverPile', 'rest', 'treasure', 'dummy'].includes(op) ||
     (op === 'accept' && next.current !== state.current)
   ) {
     if (op === 'accept') {
@@ -222,7 +230,7 @@ async function handle(op, value = '', point) {
   save();
   render(
     op === 'buy' ? state.utility.at(-1) : null,
-    !!state.pending?.dice && old.rolls !== state.rolls,
+    op === 'dummy' || (!!state.pending?.dice && old.rolls !== state.rolls),
     op === 'reroll' ? old.pending.slots : {},
   );
   if (op === 'accept') {
@@ -265,6 +273,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 try {
+  installTuning();
   [layer, stage] = await Promise.all([
     diceLayer(find('#dice-layer'), panel, world),
     createScene(find('main canvas'), find('#markers'), handle, world),

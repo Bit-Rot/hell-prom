@@ -16,6 +16,14 @@ The question for this build is whether one more room is worth the risk. Explorin
 
 The top left shows HP beside the heart and Luck beside the rolling die. The top right shows Fractals beside a crystal and Silver beside a single coin during runs. Older runs may still show previously collected Reagent, Greenery and Indulgence.
 
+## Tuning the transition
+
+Press **T** to open or dismiss **Tuning**. Expand **Environment Transition** and adjust a slider, type a value or choose a curve. Changes persist in this browser and apply on the next interaction. The props percentage splits the pop-out between props and rooms. Stagger spreads their start times within each phase. The character and object start time is a percentage of the whole pop-out. The two arc values set how far the paths bend toward and away from the camera. **Start times** shows the delay from the start of the interaction to each step, in milliseconds.
+
+**Copy changes** puts only modified settings on the clipboard, with each default followed by the current value. **Reset defaults** clears the animation overrides without resetting the run.
+
+Select **Test dummy** in the Act I entrance to try the transition as often as you like. The dummy lends you two dice that always land on Dexterity and Demonic. Use **Dodge the swing**, **Hex the dummy** or **Finish practice** to return. Practice leaves resources, the seeded roll sequence and run statistics alone. Turn off auto-slotting to practice placing the dice yourself.
+
 ## Reading a check
 
 Combat, Mysteries, room features and the boss door frame your character on the left and the other subject on the right. As the room folds away, your character arcs toward the camera and the other subject arcs away. Paper choices bounce in between the two subjects, or above them on phones. The dice stay in the HUD until the choices settle. The room springs back when you finish. Reduced motion skips these transitions.
@@ -26,7 +34,7 @@ Dice that can help with a skill check roll automatically. The other dice slide b
 
 Each die from the lobby vendor has two matching symbols and four blanks (one chance in three). The in-run shop sells dice with three matching symbols and three blanks (one chance in two). The five Arcane dice used in test loadouts still have one symbol each. The first roll is free.
 
-Drag a die onto a matching symbol, or select the die and then the slot by tap, click or keyboard. Tap a slotted die to return it or drag it to another matching slot. Hallucinations and Silver Piles allow just one roll. At other checks, rerolling costs 1 Luck. Dice in slots keep their faces for free. If you raise the freeze allowance above zero in the menu, **Hold** also lets you keep loose dice.
+Drag a die onto a matching symbol, or select the die and then the slot by tap, click or keyboard. Tap a slotted die to return it or drag it to another matching slot. Hallucinations, Silver Piles and the test dummy allow just one roll. At other checks, rerolling costs 1 Luck. Dice in slots keep their faces for free. If you raise the freeze allowance above zero in the menu, **Hold** also lets you keep loose dice.
 
 Muted purple outcomes are impossible with your current dice, roll or remaining Luck. The reason appears under the outcome both in the preview and after rolling. **Reroll** is disabled when rolling the loose dice cannot unlock another reward or pass a Sanity check. Check for matching faces you can move from another slot.
 
@@ -79,7 +87,7 @@ node --test test/challenge.test.mjs
 node test/challenge-browser.mjs
 ```
 
-The 560 ms scenery animation in `challenge/framing.mjs` gives props, decorations and markers the first 280 ms. In the second 280 ms, each room moves as one piece, including the walls, floor and doors. Each phase shuffles its start times independently of the seeded game streams. Each object stretches up once and snaps to zero height. Its width only compensates for the stretch and squash. The subjects start moving at 448 ms, 80% through the pop-out, and follow opposing quadratic Bézier curves for 400 ms. Your character draws in front during the crossing. The dialogue grows quickly, overshoots once and settles over 260 ms. Only then do the dice move and roll. The game saves the roll on interaction so reloading preserves it. Scenery returns in reverse order over 440 ms.
+By default, the 560 ms scenery animation in `challenge/framing.mjs` gives props, decorations and markers the first 280 ms. In the second 280 ms, each room moves as one piece, including the walls, floor and doors. Each phase shuffles its start times independently of the seeded game streams. Each object stretches up once and snaps to zero height. Its width only compensates for the stretch and squash. The subjects start moving at 448 ms, 80% through the pop-out, and follow opposing quadratic Bézier curves for 400 ms. Your character draws in front during the crossing. The dialogue grows quickly, overshoots once and settles over 260 ms. Only then do the dice move and roll. The game saves the roll on interaction so reloading preserves it. Scenery returns in reverse order over 440 ms.
 
 The HUD uses seven illustrations in `assets/challenge/hud.webp`. The 3D dice and matching slots share `assets/challenge/marks.png`. Each 128-pixel cell in the mask sheet corresponds to an entry in `challenge/atlas.mjs`. The atlas adds the numeric row at runtime, with a common pip radius and a clear zero face.
 
@@ -91,7 +99,7 @@ Pass `--settings '{"autoSlot":false}'` for manual placement. The CLI lists HUD I
 
 The CLI lists legal placements as `slot` actions. Both loot features use row 0 for the reward and row 1 for the fallback. Slots `0/0` and `0/1` are alternatives. For example, `{"type":"slot","value":"1/0/utility-0"}` puts that die in the first slot of the second outcome. Both indices start at zero. Use `{"type":"unslot","value":"utility-0"}` to return it. Only fulfilled outcomes expose an `accept` action.
 
-Room reports include the grid origin, width `w`, depth `h` and wall offsets. Use the exact actions from the current response. Local exits use a direction such as `e` or `w2`. A remote exit uses a room and direction such as `5/e`. A `travel` action takes a visited room ID. The `hallucination`, `silverPile`, `treasure` and `rest` actions accept a visited room ID for remote features. Omit the ID for local features. Silver Piles and Hallucinations go straight to the rolled check. Choose `leave` to preserve a bed or treasure chest, `roll` to attempt the boss door, `card` with a card name to claim treasure, or `restore` with `hp` or `sanity` at a bed. Routes use only explored rooms until the final crossing.
+Room reports include the grid origin, width `w`, depth `h` and wall offsets. Use the exact actions from the current response. Local exits use a direction such as `e` or `w2`. A remote exit uses a room and direction such as `5/e`. A `travel` action takes a visited room ID. The `dummy`, `hallucination`, `silverPile`, `treasure` and `rest` actions accept a visited room ID for remote features. Omit the ID for local features. Silver Piles and Hallucinations go straight to the rolled check. Choose `leave` to preserve a bed or treasure chest, `roll` to attempt the boss door, `card` with a card name to claim treasure, or `restore` with `hp` or `sanity` at a bed. Routes use only explored rooms until the final crossing.
 
 In a shop, use `buy` with a die name, `buyCard` with a card name, `cleanse` to remove the displayed curse or `continue` to leave. The CLI lists only purchases you can make.
 

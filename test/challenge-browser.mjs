@@ -7,6 +7,7 @@ const base = process.env.EXPERIMENTS_URL ?? local;
 const errors = [];
 const storage = 'hell-prom.experiments.challenge.v1';
 try {
+  await tuningChecks();
   await motionChecks();
   for (const [width, height] of [
     [1280, 800],
@@ -655,4 +656,88 @@ async function motionChecks() {
   console.log(
     'Animated purchase, zoom, pan, floor picking, remote gate, Sanity loss and touch smithing passed',
   );
+}
+
+async function tuningChecks() {
+  const page = await browser.newPage({
+    viewport: { width: 1280, height: 800 },
+    reducedMotion: 'no-preference',
+    permissions: ['clipboard-read', 'clipboard-write'],
+  });
+  page.setDefaultTimeout(10000);
+  page.on('pageerror', (e) => errors.push(e.message));
+  const { lobby, step } = await import('../challenge/run.mjs');
+  const fixture = step(lobby({ party: ['Holleigh', 'Hunter', 'Ryan'] }), { type: 'start' });
+  await page.goto(base + 'isometric-challenge.html');
+  await page.evaluate(([k, r]) => localStorage.setItem(k, JSON.stringify(r)), [storage, fixture]);
+  await page.reload();
+  const dummy = page.locator('[data-op=dummy]');
+  await dummy.waitFor();
+  const snap = async (name) => {
+    if (!process.env.EXPERIMENTS_EVIDENCE) return;
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(480);
+    await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/' + name + '.png' });
+  };
+  const toggle = () => page.keyboard.press('t');
+  const panel = page.locator('#tuning');
+  const copy = panel.locator('.primary');
+  await snap('dummy-map');
+  await toggle();
+  await panel.locator('summary').click();
+  assert.ok(await panel.locator('#t-popMs').isHidden());
+  await panel.locator('summary').click();
+  assert.ok(await copy.isDisabled());
+  await panel.locator('#t-popMs').fill('900');
+  await panel.locator('#t-moveEase').selectOption('Linear');
+  await panel.locator('#t-moveMs').fill('640');
+  await panel.locator('#t-moveMs').fill('400');
+  assert.deepEqual(await panel.locator('.tune-times b').allTextContents(), ['720 ms', '1120 ms', '1380 ms']);
+  await snap('tuning');
+  await copy.click();
+  await panel.getByText('Copied!', { exact: true }).waitFor();
+  assert.equal(
+    await page.evaluate(() => navigator.clipboard.readText()),
+    'Environment Transition\nPop-out duration  560 ms → 900 ms\nTravel easing  Smooth → Linear',
+  );
+  await toggle();
+  await panel.waitFor({ state: 'detached' });
+  await page.reload();
+  await dummy.waitFor();
+  await toggle();
+  assert.equal(await panel.locator('#t-popMs').inputValue(), '900');
+  await page.keyboard.press('Escape');
+  await panel.waitFor({ state: 'detached' });
+  assert.equal(await page.locator('dialog[open]').count(), 0);
+  await page.evaluate(() => {
+    const w = document.querySelector('#encounter');
+    new MutationObserver(() => {
+      if (w.dataset.framing === 'enter') window.t0 = performance.now();
+      if (w.hasAttribute('data-rolling')) window.delay = performance.now() - window.t0;
+    }).observe(w, { attributes: true, attributeFilter: ['data-framing', 'data-rolling'] });
+  });
+  for (const id of [0, 1, 2]) {
+    await dummy.click();
+    const rolling = page.locator('#encounter[data-rolling]');
+    await rolling.waitFor();
+    if (!id) assert.ok(await page.evaluate(() => window.delay >= 1350));
+    await rolling.waitFor({ state: 'detached' });
+    assert.equal(await page.locator('#encounter .finish:enabled').count(), 3);
+    assert.equal(await page.locator('.socket[data-roll]').count(), 2);
+    if (id < 2) await snap(id === 0 ? 'dummy' : 'dummy-mobile');
+    await page.locator('.finish[data-value="' + id + '"]').click();
+    await dummy.waitFor();
+    assert.deepEqual(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), storage), fixture);
+    if (!id) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await toggle();
+      await panel.locator('.reset').click();
+      assert.ok(await copy.isDisabled());
+      await snap('tuning-mobile');
+      assert.ok(await panel.locator('.tune-body').evaluate((el) => el.scrollWidth <= el.clientWidth));
+      await toggle();
+    }
+  }
+  await page.close();
+  console.log('Tuning toggle, changed values, clipboard, persistence and repeat practice passed');
 }

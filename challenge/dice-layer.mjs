@@ -166,7 +166,10 @@ export async function diceLayer(canvas, panel, world) {
       live.set(die.id, item);
       if (!preview) {
         pos.z = 0;
-        animate(item, 'appear', 340);
+        if (toss && die.id.startsWith('practice-')) {
+          // Loaned dice enter from below the HUD without replacing owned dice.
+          pos.set(die.family === 'character' ? 50 : 112, -innerHeight - 42, 44);
+        } else animate(item, 'appear', 340);
       }
     } else if (item.slot !== name) {
       if (name.startsWith('park/') || item.slot?.startsWith('park/')) animate(item, 'shift', 330);

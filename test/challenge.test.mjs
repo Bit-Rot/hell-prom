@@ -40,12 +40,11 @@ import {
   composition,
   dialogueScale,
   entrance,
-  enterMs,
-  popMs,
   squash,
   stagger,
   scenery,
 } from '../challenge/framing.mjs';
+import { defaults as transition, changes, settings, ease, timing } from '../challenge/tuning.mjs';
 import { hallwayModel } from '../isometric/hallway.mjs';
 import { framing } from '../isometric/camera.mjs';
 import { Vector3 } from '../isometric/three.mjs';
@@ -1033,6 +1032,8 @@ test('camera-relative placement keeps the player left and the subject right on r
 });
 
 test('subjects wait for 80% of the room pop and finish before dialogue starts', () => {
+  const { popMs } = transition;
+  const enterMs = timing(transition).dice;
   assert.deepEqual(entrance(0), { room: 0, subjects: 0, dialogue: 0 });
   assert.deepEqual(entrance(popMs * 0.8), { room: 0.8, subjects: 0, dialogue: 0 });
   const during = entrance(popMs);
@@ -1074,4 +1075,71 @@ test('dialogue launches quickly, overshoots once and settles at full size', () =
     assert.ok(i <= 68 ? delta > 0 : delta < 0);
   }
   assert.equal(dialogueScale(1), 1);
+});
+
+test('practice offers independent matching slots and a fallback without changing the run', () => {
+  const r = start({ autoSlot: false });
+  assert.ok(r.rooms[0].dummy);
+  assert.equal(r.rooms.filter((room) => room.dummy).length, 1);
+  assert.ok(!floor(r.settings, 1).some((room) => room.dummy));
+  const saved = structuredClone(r);
+  delete saved.rooms[0].dummy;
+  assert.deepEqual(resumeSave(saved), r);
+  const check = act(r, 'dummy');
+  assert.deepEqual(
+    outcomes(check.pending).map(({ needs }) => needs),
+    [['Dexterity'], ['Demonic'], []],
+  );
+  assert.throws(() => act(check, 'accept', 0));
+  assert.throws(() => act(check, 'slot', '0/0/practice-demonic'));
+  assert.throws(() => act(check, 'reroll'));
+  assert.deepEqual(act(check, 'accept', 2), r);
+  const placed = act(act(check, 'slot', '0/0/practice-dexterity'), 'slot', '1/0/practice-demonic');
+  assert.deepEqual(act(placed, 'accept', 0), r);
+  assert.deepEqual(act(placed, 'accept', 1), r);
+  const auto = act(start(), 'dummy');
+  assert.deepEqual(auto.pending.slots, placed.pending.slots);
+  const next = act(act(r, 'enter', 'e'), 'fight');
+  assert.equal(act(next, 'dummy', 0).current, 0);
+});
+
+test('transition tuning ignores bad inputs and only exports deviations from defaults', () => {
+  assert.equal(changes(settings(null)), '');
+  assert.deepEqual(settings({ popMs: -200, moveEase: 'junk', apex: 100, noise: 'unknown' }), transition);
+  const edited = settings({ propsPercent: 65, moveEase: 'Ease in', playerArc: 1.65, diceDelay: 100 });
+  assert.equal(
+    changes(edited),
+    'Environment Transition\nProps phase  50% → 65%\nTravel easing  Smooth → Ease in\nDelay after dialogue  0 ms → 100 ms',
+  );
+  assert.equal(changes(settings({ ...edited, propsPercent: 50, moveEase: 'Smooth', diceDelay: 0 })), '');
+});
+
+test('tuned timing, easing, stagger and bounce drive the actual transition', () => {
+  const p = settings({
+    popMs: 1000,
+    moveStart: 40,
+    moveMs: 800,
+    dialogueMs: 200,
+    diceDelay: 100,
+    moveEase: 'Linear',
+    cameraEase: 'Ease out',
+    dialogueEase: 'Linear',
+    apex: 50,
+    overshoot: 20,
+    stretch: 40,
+    peak: 50,
+    riseEase: 'Linear',
+    fallEase: 'Linear',
+    staggerPercent: 20,
+  });
+  assert.deepEqual(entrance(800, p), { room: 0.8, subjects: 0.5, dialogue: 0 });
+  assert.equal(entrance(1300, p).dialogue, 0.5);
+  assert.equal(timing(p).dice, 1500);
+  assert.equal(timing({ ...p, moveMs: 100 }).dice, 1300);
+  assert.equal(ease(p.cameraEase, 0.5), 0.75);
+  assert.equal(ease(p.moveEase, 0.5), 0.5);
+  assert.equal(dialogueScale(0.25, p), 0.6);
+  assert.equal(squash(0.25, p)[0], 1.2);
+  assert.equal(squash(0.75, p)[0], 0.7);
+  assert.equal(stagger([1, 2], () => 0, p)[1].delay, 0.2);
 });

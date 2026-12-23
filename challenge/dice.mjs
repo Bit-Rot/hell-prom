@@ -37,7 +37,13 @@ export function owned(r) {
   if (r.status === 'lobby') return r.utility;
   return r.status === 'playing' ? [...r.utility, ...r.party.map(character), ...r.sanity] : [];
 }
+// Practice uses two guaranteed faces, independent of loadout and run RNG.
+export const practiceDice = [
+  die('character', 'Wendy', 'practice-dexterity'),
+  die('utility', 'Demonic', 'practice-demonic'),
+];
 export function pool(run) {
+  if (run.pending.source === 'dummy') return practiceDice;
   if (run.pending.target != null) return run.sanity;
   const needs = outcomes(run.pending).flatMap((o) => o.needs);
   const all = [...run.party.map(character), ...run.utility.map((d, index) => ({ ...d, index }))];
@@ -47,7 +53,7 @@ export function inWorld(p) {
   return !!p && p.type !== 'shop';
 }
 export function singleRoll(p) {
-  return ['hallucination', 'silverPile'].includes(p.source);
+  return ['hallucination', 'silverPile', 'dummy'].includes(p.source);
 }
 export function hudDice(r) {
   if (inWorld(r.pending)) return [];
@@ -59,6 +65,11 @@ export function locked(p, index) {
 export function roll(run) {
   const p = run.pending;
   const dice = pool(run);
+  if (p.source === 'dummy') {
+    p.dice = dice.map(({ id, faces }) => ({ id, label: faces[0], face: 0, value: faces[0] }));
+    autoSlot(run);
+    return;
+  }
   if (!dice.length) {
     p.dice = [];
     return;
@@ -91,7 +102,7 @@ export function place(p, id, socket) {
   const previous = socketOf(p, id);
   if (previous) delete p.slots[previous];
   if (socket) {
-    if (singleRoll(p)) p.slots = {};
+    if (singleRoll(p) && p.source !== 'dummy') p.slots = {};
     p.slots[socket] = id;
   }
 }
@@ -110,27 +121,33 @@ export function outcomes(p) {
     ];
   }
   const list =
-    p.source === 'campfire'
+    p.source === 'dummy'
       ? [
-          ['Restore HP and 1 Sanity die', ['Fire', 'Heal', 'Arcane']],
-          ['Restore HP or 1 Sanity die', ['Fire', 'Heal']],
-          ['Face a Sanity check (3)', []],
+          ['Dodge the swing', ['Dexterity']],
+          ['Hex the dummy', ['Demonic']],
+          ['Finish practice', []],
         ]
-      : p.source === 'forge'
+      : p.source === 'campfire'
         ? [
-            ['Upgrade ' + p.card, ['Hammer']],
-            ['Turn ' + p.card + ' into a curse', []],
+            ['Restore HP and 1 Sanity die', ['Fire', 'Heal', 'Arcane']],
+            ['Restore HP or 1 Sanity die', ['Fire', 'Heal']],
+            ['Face a Sanity check (3)', []],
           ]
-        : [
-            [
-              'Gain ' +
-                p.amount +
-                (p.source === 'silverPile' ? ' Silver' : p.amount === 1 ? ' Fractal' : ' Fractals'),
-              p.faces,
-              true,
-            ],
-            [p.source === 'silverPile' ? 'Forfeit the Silver' : 'Let it fade', []],
-          ];
+        : p.source === 'forge'
+          ? [
+              ['Upgrade ' + p.card, ['Hammer']],
+              ['Turn ' + p.card + ' into a curse', []],
+            ]
+          : [
+              [
+                'Gain ' +
+                  p.amount +
+                  (p.source === 'silverPile' ? ' Silver' : p.amount === 1 ? ' Fractal' : ' Fractals'),
+                p.faces,
+                true,
+              ],
+              [p.source === 'silverPile' ? 'Forfeit the Silver' : 'Let it fade', []],
+            ];
   return list.map(([name, needs, either = false], i) => {
     const used = needs.map((face, j) =>
       dice.findIndex((d) => d.id === p.slots[i + '/' + j] && matches(d.value, face)),

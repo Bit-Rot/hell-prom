@@ -5,6 +5,7 @@ import {
   cast,
   checkOptions,
   owned,
+  practiceDice,
   inWorld,
   singleRoll,
   pool,
@@ -44,7 +45,7 @@ const shopStock = shopDice.map((label) => shopDie(label, 'stock-' + label));
 const roster = names.map(character);
 export function definitions(r) {
   const offers = r.pending?.type === 'shop' ? shopStock : stock;
-  return new Map([...offers, ...roster, ...owned(r)].map((d) => [d.id, d]));
+  return new Map([...offers, ...roster, ...owned(r), ...practiceDice].map((d) => [d.id, d]));
 }
 const slot = (d, area) =>
   `<span class="anchor" data-die="${esc(d.id)}" data-slot="${area}/${esc(d.id)}"></span>`;

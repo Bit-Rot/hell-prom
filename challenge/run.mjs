@@ -213,6 +213,7 @@ export function resumeSave(r) {
     if (['forge', 'smith'].includes(p?.type) && !p.dice) forge(r, p.type);
     r.version = saveVersion;
   }
+  if (r.act === 0 && r.rooms) r.rooms[0].dummy = true;
   return r;
 }
 function beginAct(r, act) {
@@ -280,6 +281,10 @@ function check(r, source, details = {}) {
 }
 function accept(r, index) {
   const p = r.pending;
+  if (p.source === 'dummy') {
+    r.pending = null;
+    return;
+  }
   const { used } = outcomes(p)[index];
   r.metrics.utilityUsed += used.filter((i) => p.dice[i].index != null).length;
   r.pending = null;
@@ -350,7 +355,7 @@ export function actions(r) {
       const here = id === r.current;
       if (!here) add('travel', id);
       for (const d of doors(r, id)) if (here || !d.seen) add('enter', here ? d.dir : id + '/' + d.dir);
-      for (const feature of ['hallucination', 'silverPile', 'rest', 'treasure'])
+      for (const feature of ['hallucination', 'silverPile', 'rest', 'treasure', 'dummy'])
         if (r.rooms[id][feature]) add(feature, here ? undefined : id);
     }
   } else
@@ -477,10 +482,11 @@ export function step(state, action) {
       if (value != null) r.current = value;
       r.pending = { type: 'rest', source: 'bed' };
       break;
+    case 'dummy':
     case 'hallucination':
     case 'silverPile':
       if (value != null) r.current = value;
-      check(r, type, r.rooms[r.current][type]);
+      check(r, type, type === 'dummy' ? {} : r.rooms[r.current][type]);
       break;
     case 'smith':
       p.type = 'smith';
@@ -571,6 +577,7 @@ export function report(r) {
       silverPile: !!silverPile,
       rest: !!rest,
       treasure: !!treasure,
+      dummy: !!rooms[id].dummy,
     };
   });
   const p = r.pending;

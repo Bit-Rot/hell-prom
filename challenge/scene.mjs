@@ -6,17 +6,9 @@ import { sprite, shadow, icon, Steps } from '../isometric/sprites.mjs';
 import { props } from '../isometric/prop-data.mjs';
 import { ward } from '../isometric/ward.mjs';
 import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
-import {
-  arc,
-  composition,
-  dialogueScale,
-  entrance,
-  scenery,
-  enterMs,
-  returnMs,
-  smooth,
-  squash,
-} from './framing.mjs';
+import { arc, composition, dialogueScale, entrance, scenery, smooth, squash } from './framing.mjs';
+import { practiceTarget } from './practice-target.mjs';
+import { tuning, ease, timing } from './tuning.mjs';
 import { directions } from './floor.mjs';
 import { names, cast, inWorld } from './dice.mjs';
 import { doors, destination } from './run.mjs';
@@ -39,6 +31,7 @@ const features = {
   silverPile: 'Silver Pile',
   treasure: 'Treasure chest',
   rest: 'Rest site',
+  dummy: 'Test dummy',
 };
 function featureModel(model, source) {
   const name = { treasure: 'treasure', silverPile: 'silverPile', boss: 'portal' }[source] ?? features[source];
@@ -150,8 +143,9 @@ export async function createScene(canvas, overlay, handle, world) {
       lost = !!r.rooms[id].treasure,
       hallucination = !!r.rooms[id].hallucination,
       pile = !!r.rooms[id].silverPile,
+      dummy = !!r.rooms[id].dummy,
       rest = !!r.rooms[id].rest;
-    const key = [active, lost, hallucination, pile, rest, cut ? focusId : '', ...open].join('/');
+    const key = [active, lost, hallucination, pile, rest, dummy, cut ? focusId : '', ...open].join('/');
     const old = models.get(id);
     if (old?.key === key) return old.model;
     if (old) dispose(old.model);
@@ -165,6 +159,13 @@ export async function createScene(canvas, overlay, handle, world) {
       separate: true,
     });
     if (lost) model.userData.treasure = model.userData.lost;
+    if (dummy) {
+      const mesh = practiceTarget();
+      mesh.name = features.dummy;
+      mesh.position.set(-2.05, 0, 0.15);
+      model.add(mesh);
+      model.userData.dummy = mesh.position.clone().setY(2.55);
+    }
     if (pile) {
       const coins = sprite('challenge/silver-pile', 1.08, invalidate, true);
       coins.name = features.silverPile;
@@ -228,7 +229,7 @@ export async function createScene(canvas, overlay, handle, world) {
           label + ' in room ' + id,
           feature,
           id === r.current ? '' : id,
-          '',
+          feature === 'dummy' ? label : '',
           undefined,
           featureModel(model, feature),
         );
@@ -326,15 +327,16 @@ export async function createScene(canvas, overlay, handle, world) {
     if (shell) model.add(subject);
     tween = null;
     shot = {
+      tuning,
       shell,
       source,
       subject,
       spawned,
       playerStart: hero.position.clone(),
       objectStart: subject.position.clone(),
-      scatter: scenery(models, subject, markers),
+      scatter: scenery(models, subject, markers, tuning),
       start: performance.now(),
-      duration: fresh || reduced() ? 0 : enterMs,
+      duration: fresh || reduced() ? 0 : timing(tuning).dice,
       progress: 0,
     };
     if (shot.duration) world.dataset.framing = 'enter';
@@ -345,7 +347,7 @@ export async function createScene(canvas, overlay, handle, world) {
     world.dataset.framing = 'return';
     shot.consumed = shot.spawned || (features[shot.source] && !next.rooms[state.current][shot.source]);
     shot.start = performance.now();
-    shot.duration = reduced() ? 0 : returnMs;
+    shot.duration = reduced() ? 0 : shot.tuning.returnMs;
     invalidate();
     return new Promise((done) => {
       shot.done = done;
@@ -354,7 +356,10 @@ export async function createScene(canvas, overlay, handle, world) {
   }
   function animateFrame(now) {
     const t = shot.duration ? Math.min(1, Math.max(0, (now - shot.start) / shot.duration)) : 1;
-    const phase = shot.done ? { room: 1 - t, subjects: 1 - t, dialogue: 0 } : entrance(t * enterMs);
+    const back = 1 - ease(shot.tuning.returnEase, t);
+    const phase = shot.done
+      ? { room: back, subjects: back, dialogue: 0 }
+      : entrance(shot.duration ? t * shot.duration : Infinity, shot.tuning);
     shot.progress = phase.room;
     shot.motion = phase.subjects;
     if (phase.room !== shot.lastRoom) {
@@ -364,7 +369,7 @@ export async function createScene(canvas, overlay, handle, world) {
     if (phase.dialogue > 0 && t < 1) {
       if (world.dataset.framing !== 'dialogue') world.dataset.framing = 'dialogue';
       const choices = world.querySelector('.choices');
-      if (choices) choices.style.scale = String(dialogueScale(phase.dialogue));
+      if (choices) choices.style.scale = String(dialogueScale(phase.dialogue, shot.tuning));
     }
     if (t < 1) invalidate();
     else if (shot.done) {
@@ -393,23 +398,23 @@ export async function createScene(canvas, overlay, handle, world) {
   }
   function pose(layout) {
     const { subject, source, spawned, playerStart, objectStart, motion, consumed } = shot;
-    const mix = smooth(motion);
+    const mix = ease(shot.tuning.moveEase, motion);
     const { scale, offset, maxWidth } = layout;
     const player = target.clone().addScaledVector(right, -offset);
     const object = target.clone().addScaledVector(right, offset);
     if (!spawned) object.sub(subject.parent.position);
     // Keep the two paths on opposite sides of the ground plane chord.
-    arc(hero.position, playerStart, player, toward, 1.65 * scale, mix);
-    arc(subject.position, objectStart, object, toward, -1.55 * scale, mix);
+    arc(hero.position, playerStart, player, toward, shot.tuning.playerArc * scale, mix);
+    arc(subject.position, objectStart, object, toward, -shot.tuning.objectArc * scale, mix);
     const width = spawned
       ? subject.scale.x
-      : { rest: 3.95, treasure: 2.1, hallucination: 2.15, silverPile: 1.58, boss: 6.7 }[source];
+      : { dummy: 2.25, rest: 3.95, treasure: 2.1, hallucination: 2.15, silverPile: 1.58, boss: 6.7 }[source];
     const size = Math.min(scale * ({ boss: 0.39, silverPile: 1.25 }[source] ?? 1), maxWidth / width);
     hero.scale.multiplyScalar(1 + (scale - 1) * mix);
     if (spawned) subject.scale.multiplyScalar(1 + (size - 1) * mix);
     else subject.scale.setScalar(1 + (size - 1) * mix);
     if (consumed || spawned) {
-      const [sy, sx] = squash(consumed ? (1 - motion) * 1.45 : 1 - motion);
+      const [sy, sx] = squash(consumed ? (1 - motion) * 1.45 : 1 - motion, shot.tuning);
       subject.scale.multiply(vec(sx, sx, sy));
       subject.visible = sy > 0;
       if (spawned) actors.get(subject).disc.visible = subject.visible;
@@ -445,6 +450,7 @@ export async function createScene(canvas, overlay, handle, world) {
   }
   function approach(model, type) {
     const offset = {
+      dummy: vec(1.52, 0.12),
       rest: vec(-0.7, 1.85),
       hallucination: vec(1.46, -0.6),
       silverPile: vec(-1.35, 0.65),
@@ -552,7 +558,7 @@ export async function createScene(canvas, overlay, handle, world) {
     }
     if (lens.tick(now)) invalidate();
     if (shot?.duration) animateFrame(now);
-    const mix = smooth(shot?.progress ?? 0);
+    const mix = shot ? ease(shot.tuning.cameraEase, shot.progress) : 0;
     const layout = shot && composition(w, h);
     camera.aspect = w / h;
     const { dist, pitch, height } = framing(lens.value + (1 - lens.value) * mix, camera.aspect, 1);
