@@ -1,6 +1,7 @@
 import * as T from './three.mjs';
 import { extraFinishes, looks } from './riso-school.mjs';
 import { dress } from './riso-props.mjs';
+import * as tape from './tape.mjs';
 
 export const unit = 8;
 export function point(room, u = 0.5, v = 0.5) {
@@ -142,7 +143,11 @@ const { position, normal } = cube.attributes;
 function builder() {
   const positions = [],
     normals = [],
-    colours = [];
+    colours = [],
+    glows = [];
+  // Experiment 2 marks some geometry as giving off its own light.
+  let lit = 0;
+  const glow = (level) => { lit = level; };
   function box(x, y, z, w, h, d, colour, inward = false, side = null) {
     const tint = new T.Color();
     for (let f = 0; f < 6; f++) {
@@ -150,12 +155,14 @@ function builder() {
       const hex = Array.isArray(colour) ? colour[f] : colour;
       tint.set(riso ? accents[hex] ?? hex : hex);
       if (riso) snap(tint);
+      if (tape.on && !lit) tape.grade(tint);
       for (let n = 0; n < 6; n++) {
         const i = cube.index.getX(6 * f + (inward ? 5 - n : n)),
           sign = inward ? -1 : 1;
         positions.push(x + position.getX(i) * w, y + position.getY(i) * h, z + position.getZ(i) * d);
         normals.push(sign * normal.getX(i), sign * normal.getY(i), sign * normal.getZ(i));
         colours.push(tint.r, tint.g, tint.b);
+        glows.push(lit);
       }
     }
   }
@@ -163,7 +170,7 @@ function builder() {
   const shades = new Map();
   function tri(a, b, c, colour) {
     let tint = shades.get(colour);
-    if (!tint) shades.set(colour, (tint = snap(new T.Color(colour))));
+    if (!tint) shades.set(colour, (tint = tape.on ? tape.grade(new T.Color(colour)) : snap(new T.Color(colour))));
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const len = Math.hypot(nx, ny, nz) || 1;
@@ -172,6 +179,7 @@ function builder() {
       positions.push(p[0], p[1], p[2]);
       normals.push(nx, ny, nz);
       colours.push(tint.r, tint.g, tint.b);
+      glows.push(lit);
     }
   }
   function mesh() {
@@ -179,23 +187,28 @@ function builder() {
     for (const [name, values] of Object.entries({ position: positions, normal: normals, color: colours }))
       geo.setAttribute(name, new T.Float32BufferAttribute(values, 3));
     const material = new T.MeshLambertMaterial({ vertexColors: true });
+    if (tape.on) {
+      geo.setAttribute('glow', new T.Float32BufferAttribute(glows, 1));
+      return new T.Mesh(geo, tape.surface(material));
+    }
     return new T.Mesh(geo, riso ? painted(material) : material);
   }
-  return { box, tri, mesh };
+  return { box, tri, mesh, glow };
 }
 
 export function roomModel(room, active, cleared, doors, padding = 0) {
-  const { box, tri, mesh } = builder();
+  const { box, tri, mesh, glow } = builder();
   const W = room.rect[2] * unit,
     D = room.rect[3] * unit,
     H = room.id === 'courtyard' ? 0.9 : 2.65;
   const [floor, wall] = (riso ? { ...risoFinishes, ...extraFinishes } : finishes)[room.id];
   const dark = new T.Color(wall).multiplyScalar(0.5);
-  const edge = active ? (riso ? 0xe64166 : 0xffce79) : ink;
+  const edge = active ? (riso ? 0xe64166 : tape.on ? 0x7a1820 : 0xffce79) : ink;
   box(0, -0.23, 0, W - 0.02, 0.42, D - 0.02, ink);
   box(0, -0.075, 0, W - 0.01, 0.09, D - 0.01, edge);
   const floorColor = new T.Color(floor).multiplyScalar(cleared ? 1 : 0.8);
-  box(0, H / 2, 0, W, H, D, [wall, wall, wall, floorColor, wall, wall], true);
+  // Experiment 2 keeps the floor and lets each wall stand as high as it still does.
+  box(0, H / 2, 0, W, H, D, [wall, wall, wall, floorColor, wall, wall], true, tape.on ? 3 : null);
   const slab = (x, z, w, d, c, y = 0.012) => box(x, y, z, w, 0.012, d, c);
   // A slim perimeter inlay and expansion joints trace the underlying grid.
   for (const s of [-1, 1]) {
@@ -215,10 +228,13 @@ export function roomModel(room, active, cleared, doors, padding = 0) {
       if (along) box(u, y, sign * (D / 2 - offset), width, height, 0.001, colour, true, side);
       else box(sign * (W / 2 - offset), y, u, 0.001, height, width, colour, true, side);
     }
+    if (tape.on) for (const [along, up, width, height] of tape.wall(room, face, length, H)) strip(along, up, width, height, wall, 0);
     strip(0, 0.36, length, 0.72, dark);
     strip(0, 0.735, length, 0.06, brass);
-    strip(0, H - 0.08, length, 0.16, ink);
-    strip(0, H - 0.2, length, 0.05, brass);
+    if (!tape.on) {
+      strip(0, H - 0.08, length, 0.16, ink);
+      strip(0, H - 0.2, length, 0.05, brass);
+    }
     for (let u = 0.42; u < length; u += 0.85) strip(u - length / 2, 0.35, 0.035, 0.7, wall, 0.022);
     if (!doors) continue; // Exterior fallback rooms use arrows on all four sides.
     for (const [dir, exit] of Object.entries(room.exits)) {
@@ -274,6 +290,8 @@ export function roomModel(room, active, cleared, doors, padding = 0) {
     case 'bare':
       break;
     case 'lobby':
+      // Experiment 2: the lobby is Detention Hall, and is furnished as one.
+      if (tape.on) { tape.classroom(room, { box, tri, glow }, W, D); break; }
       planter(left + 0.24, back + 0.26);
       planter(-left - 0.26, back + 0.24);
       table(left + 0.16, clearWest ? 2.35 : 0.25, 0.94, 2.55);
@@ -349,6 +367,7 @@ export function roomModel(room, active, cleared, doors, padding = 0) {
       }
   }
   if (riso) dress(room, tri, W, D);
+  if (tape.on) tape.island(room, { box, tri, glow }, W, D, H);
   const result = mesh();
   result.position.copy(point(room));
   result.name = room.id;
