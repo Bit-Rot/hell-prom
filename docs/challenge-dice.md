@@ -6,7 +6,7 @@ The question for this build is whether one more room is worth the risk. Explorin
 
 ## First run
 
-1. Click the floor to walk, drag to pan, and scroll or pinch to zoom. Tap a resident for a placeholder line.
+1. Click the floor to walk and drag to pan. Each scroll or pinch moves one step between the far, default and close views. Wait for the camera to settle before taking another step. Tap a resident for a placeholder line.
 2. Visit the mannequin marked **Vendor**. A fresh lobby starts with 2 Fractals. Each navy Utility Die costs 1 Fractal. The crystal in the top right shows your balance. Tap **?** for help or tap a die to buy it. Stock is unlimited, duplicates are allowed and you can carry up to three Utility Dice. Purchases are final. Win a run to carry unused dice into the next lobby, including the stronger dice from shops. Death, abandoning the run and resetting the experiment clear the whole kit.
 3. Choose **Depart** in the lobby. Select three different playable portraits. Holleigh, Wendy, Nidal, Shaun and Caleb stay in the lobby. Tap a selected portrait again to deselect it. **Start run** adds the three yellow Character Dice and your lime Sanity Dice to the HUD. Each character has two different mundane symbols and four blanks. Both symbols appear below the portrait. Character Dice are reusable.
 4. Hover, focus with the keyboard or press and hold a die to inspect the other three faces. Release to return to the preview. Reduced motion follows your device setting.

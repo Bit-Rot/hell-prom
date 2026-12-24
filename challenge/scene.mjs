@@ -92,7 +92,7 @@ export async function createScene(canvas, overlay, handle, world) {
     frame,
     walk,
     tween,
-    zoom = 0,
+    zoomLevel = 0,
     busy = false;
   const invalidate = () => {
     frame ??= requestAnimationFrame(paint);
@@ -405,8 +405,7 @@ export async function createScene(canvas, overlay, handle, world) {
       markers.length = 0;
       overlay.replaceChildren();
       if (!r.rooms) lobby();
-      if (!old || old.act == null || !r.rooms) zoom = r.rooms ? 0 : -0.23;
-      lens.set(zoom, performance.now(), !!old && !reduced());
+      if (!old || old.act == null || !r.rooms) setZoom(0, !!old);
       const center = point(room(r.current));
       hero = actor(
         mannequin,
@@ -854,11 +853,19 @@ export async function createScene(canvas, overlay, handle, world) {
     invalidate();
   }
   new ResizeObserver(resize).observe(canvas);
-  function magnify(delta) {
-    if (shot || busy || (level && !level.entering)) return;
-    zoom = Math.min(1, Math.max(-1, zoom + delta));
-    lens.set(zoom, performance.now(), !reduced());
+  function setZoom(stop, animate) {
+    zoomLevel = stop;
+    // The lobby's middle stop keeps the full cast in view.
+    const goal = stop === 0 && !state.rooms ? -0.23 : stop;
+    lens.set(goal, performance.now(), animate && !reduced());
     invalidate();
+  }
+  function magnify(delta) {
+    if (!delta || shot || busy || (level && !level.entering)) return;
+    // Lens.tick snaps to the exact goal at rest. Drop input until that frame.
+    if (lens.value !== lens.goal || lens.velocity !== 0) return;
+    const next = zoomLevel + Math.sign(delta);
+    if (next >= -1 && next <= 1) setZoom(next, true);
   }
   const ray = new T.Raycaster();
   // Keep the keyboard pins and let pointer users click the model itself.
@@ -897,7 +904,7 @@ export async function createScene(canvas, overlay, handle, world) {
     'wheel',
     (e) => {
       e.preventDefault();
-      magnify(-e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1) * 0.0012);
+      magnify(-e.deltaY);
     },
     { passive: false },
   );
@@ -922,9 +929,12 @@ export async function createScene(canvas, overlay, handle, world) {
     }
     contacts.set(e.pointerId, e);
     if (contacts.size === 2) {
-      const next = distance();
-      if (span && next) magnify(Math.log(next / span));
-      span = next;
+      // One step per pinch, with a small dead zone for finger jitter.
+      const change = distance() - span;
+      if (span && Math.abs(change) >= 12) {
+        magnify(change);
+        span = 0;
+      }
       return;
     }
     const dx = drag.x - e.x,

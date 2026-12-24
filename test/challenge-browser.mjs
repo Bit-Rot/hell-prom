@@ -590,14 +590,28 @@ async function motionChecks() {
       { attributes: true },
     );
   });
-  await page.mouse.wheel(0, 1600);
+  // Tiny and large deltas each move one stop. Bursts in either direction
+  // during the ease must not redirect the lens or queue another step.
+  const scroll = async (...deltas) => {
+    await page.locator('main canvas').evaluate((canvas, values) => {
+      for (const deltaY of values)
+        canvas.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }));
+    }, deltas);
+    await page.waitForTimeout(1000);
+    return x();
+  };
+  const near = await scroll(-1, 100, 100);
+  assert.ok(near < start);
+  assert.equal(await scroll(-1600), near);
+  assert.equal(await scroll(1600, 1600, -100), start);
+  await page.mouse.wheel(0, 1);
   await page.waitForTimeout(1200);
   const far = await x();
   assert.ok(far > start);
   assert.ok(await page.evaluate(() => new Set(window.samples).size > 2));
-  await page.mouse.wheel(0, 800);
-  await page.waitForTimeout(250);
-  assert.ok(Math.abs(far - (await x())) < 0.1);
+  assert.equal(await scroll(800), far);
+  assert.equal(await scroll(-1600, -1600), start);
+  assert.equal(await scroll(1600), far);
   await click('vendor');
   const hammer = page.locator('[data-die=stock-Hammer]');
   const mesh = await hammer.getAttribute('data-mesh');
