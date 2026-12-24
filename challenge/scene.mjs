@@ -6,18 +6,20 @@ import { sprite, shadow, icon, Steps } from '../isometric/sprites.mjs';
 import { props } from '../isometric/prop-data.mjs';
 import { ward } from '../isometric/ward.mjs';
 import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
-import { arc, composition, dialogueScale, entrance, smooth, squash } from './framing.mjs?v=2';
+import { arc, composition, dialogueScale, entrance, smooth, squash } from './framing.mjs?v=3';
 import { tuning, ease, timing } from './tuning.mjs?v=3';
 import { loadEnvironment } from './environment.mjs?v=3';
 import { foeFor } from './combat.mjs?v=2';
 import { directions } from './floor.mjs?v=15';
-import { names, cast, inWorld } from './dice.mjs?v=16';
-import { doors, destination } from './run.mjs?v=16';
+import { names, cast, inWorld } from './dice.mjs?v=17';
+import { doors, destination } from './run.mjs?v=17';
 
 const vec = (x = 0, z = 0, y = 0) => new T.Vector3(x, y, z);
 const toward = vec(1, 1).normalize(),
   right = vec(1, -1).normalize();
 const radial = Math.PI / 180;
+// Leave a clear gap between the horse's head and the player before the zoom.
+const encounterSpacing = (source) => (source === 'caravan' ? 1.6 : 0.96);
 const dummyHeight = 2.55,
   dummyWidth = dummyHeight * (497 / 600);
 const mannequin = 'challenge/mannequin';
@@ -107,8 +109,12 @@ export async function createScene(canvas, overlay, handle, world) {
     return body;
   }
   function encounterActor(source, center, boss) {
-    const height = source === 'forge' ? 2.08 : source === 'campfire' ? 1.48 : boss ? 3.9 : 2.85;
-    return actor('challenge/' + source, center.clone().addScaledVector(right, 0.96), height);
+    const height = { forge: 2.08, campfire: 1.48, caravan: 2.72 }[source] ?? (boss ? 3.9 : 2.85);
+    return actor(
+      'challenge/' + source,
+      center.clone().addScaledVector(right, encounterSpacing(source)),
+      height,
+    );
   }
   function actorParts(body) {
     return [body, actors.get(body).disc];
@@ -429,22 +435,29 @@ export async function createScene(canvas, overlay, handle, world) {
     if (fresh && (old || !r.rooms) && !reduced()) sweepLevel('in');
     invalidate();
   }
+  function eventSource(p) {
+    if (p.type === 'shop') return 'caravan';
+    if (p.type === 'fight' || p.type === 'reward') return p.foe ?? foeFor(p.kind);
+    if (p.source === 'campfire' || p.source === 'forge') return p.source;
+  }
   function frameSubjects(r, fresh) {
     const p = r.pending;
     const model = models.get(r.current).model;
-    const source = ['fight', 'reward'].includes(p.type)
-      ? p.foe
-      : p.source === 'bed'
+    const source =
+      eventSource(p) ??
+      (p.source === 'bed'
         ? 'rest'
         : p.type === 'treasure'
           ? 'treasure'
-          : (p.source ?? r.rooms[r.current].event ?? 'boss');
+          : (p.source ?? r.rooms[r.current].event ?? 'boss'));
     let subject = featureModel(model, source);
     const standalone = !subject;
     if (standalone) {
       // Continue from the doorway reveal. Reloading a saved encounter skips the walk.
       subject = arriving ?? encounterActor(source, model.position, p.kind === 'boss');
       arriving = null;
+      if (fresh && source === 'caravan')
+        hero.position.copy(model.position).addScaledVector(right, -encounterSpacing(source));
       if (p.type === 'reward') showActor(subject, false);
     } else if (fresh && features[source]) hero.position.copy(approach(model, source));
     // The boss door belongs to the shell except when it is the subject.
@@ -662,11 +675,8 @@ export async function createScene(canvas, overlay, handle, world) {
     if (exit) path.push(exit);
     // Start loading the sprite during the approach, but reveal it with its room.
     const pending = next.pending?.type === 'replace' ? next.pending.resume : next.pending;
-    if (
-      exit?.to === next.current &&
-      (pending?.type === 'fight' || ['forge', 'campfire'].includes(pending?.source))
-    ) {
-      const source = pending.foe ?? pending.source ?? foeFor(pending.kind);
+    const source = pending && eventSource(pending);
+    if (exit?.to === next.current && source) {
       arriving = encounterActor(source, point(roomPlan(next, next.current)), pending.kind === 'boss');
       showActor(arriving, false);
     }
@@ -733,7 +743,10 @@ export async function createScene(canvas, overlay, handle, world) {
     if (Object.hasOwn(features, action.type)) {
       points.push(approach(models.get(next.current).model, action.type));
     } else if (!exit || exit.to === next.current) {
-      const offset = inWorld(next.pending) ? right.clone().multiplyScalar(-0.96) : vec(0.4, 0.4);
+      const offset =
+        source || inWorld(next.pending)
+          ? right.clone().multiplyScalar(-encounterSpacing(source))
+          : vec(0.4, 0.4);
       points.push(at ?? center.add(offset));
     }
     await walkTo(points, events);
@@ -783,7 +796,7 @@ export async function createScene(canvas, overlay, handle, world) {
     if (shot?.duration) animateFrame(now);
     if (shot?.defeat) animateDefeat(now);
     const mix = shot ? ease(shot.tuning.cameraEase, shot.progress) : 0;
-    const layout = shot && composition(w, h, shot.combat);
+    const layout = shot && composition(w, h, shot.combat, shot.source === 'caravan');
     camera.aspect = w / h;
     const { dist, pitch, height } = framing(lens.value + (1 - lens.value) * mix, camera.aspect, 1);
     const look = target.clone().setY(height * (1 - mix));

@@ -196,10 +196,10 @@ try {
     assert.deepEqual((await saved()).pending.slots, {});
     assert.equal(await page.locator('.tray .rolled').count(), 4);
     const source = page.locator('[data-roll=utility-0]'),
-      target = page.locator('[data-socket="2/0"]');
+      target = page.locator('[data-socket="1/0"]');
     assert.equal(await source.locator('.anchor').getAttribute('data-mesh'), fire);
     assert.equal(await page.locator('[data-op=leave]').count(), 0);
-    assert.equal(await page.locator('[data-op=accept]:enabled').count(), 4);
+    assert.equal(await page.locator('[data-op=accept]:enabled').count(), 1);
     await source.hover();
     assert.equal(await source.evaluate((el) => getComputedStyle(el).outlineStyle), 'none');
     await activate(page, source);
@@ -208,11 +208,11 @@ try {
     await activate(page, source);
     // Drag onto the wrong socket, then a matching one. Tap works too.
     if (width === 1280) {
-      await source.dragTo(page.locator('[data-socket="4/0"]'));
+      await source.dragTo(page.locator('[data-socket="2/0"]'));
       assert.deepEqual((await saved()).pending.slots, {});
       await source.dragTo(target);
       await target.dragTo(page.locator('[data-socket="0/0"]'));
-      assert.deepEqual((await saved()).pending.slots, { '2/0': 'utility-0' });
+      assert.deepEqual((await saved()).pending.slots, { '1/0': 'utility-0' });
       assert.match(await world.innerText(), /Spends Utility Die/);
       await target.press('Enter');
       await source.press('Enter');
@@ -223,7 +223,7 @@ try {
     }
     assert.equal(await target.locator('.anchor').getAttribute('data-mesh'), fire);
     await capture('placed');
-    assert.equal(await page.locator('[data-op=accept]:enabled').count(), 5);
+    assert.equal(await page.locator('[data-op=accept]:enabled').count(), 2);
     const rolled = await saved();
     await page.reload();
     await target.locator('.anchor').waitFor();
@@ -232,15 +232,15 @@ try {
     assert.equal((await saved()).luck, 2);
     assert.deepEqual((await saved()).pending.dice[2], rolled.pending.dice[2]);
     await activate(page, target);
-    assert.ok(!(await saved()).pending.slots['2/0']);
-    await click('accept', 6);
+    assert.ok(!(await saved()).pending.slots['1/0']);
+    await click('accept', 3);
     await capture('sanity');
     await assertPanels(page);
     await page.locator('#encounter .finish.match').click();
     await click('continue');
     await click('enter', 'n');
 
-    await click('accept', 6);
+    await click('accept', 3);
     await page.locator('#encounter .finish.match').click();
     await click('continue');
     const hallucination = page.locator('[data-op=hallucination][data-value=""]');
@@ -309,25 +309,35 @@ try {
     await click('enter', 'e');
     const shop = await saved();
     assert.equal(shop.silver, 15);
-    assert.equal(await dialog.locator('.stock .piece:enabled').count(), 3);
+    assert.ok(await dialog.isHidden());
+    assert.equal(await world.locator('.wares .witch.painted').count(), 6);
+    assert.equal(await world.locator('.wares :is(h2,h3,p)').count(), 0);
+    assert.equal(await world.locator('.stock .piece:enabled').count(), 3);
     shop.silver = 44;
     shop.deck[2].obstruction = 'curse';
     await page.evaluate(([key, r]) => localStorage.setItem(key, JSON.stringify(r)), [storage, shop]);
     await page.reload();
-    await dialog.locator('.offers').waitFor();
+    await world.locator('.offers').waitFor();
     assert.equal(await page.locator('.stats .silver').innerText(), String(shop.silver));
-    assert.equal(await dialog.locator('.stock .price').count(), 3);
-    assert.equal(await dialog.locator('.offers [data-op=buyCard]').count(), 4);
-    assert.equal(await dialog.locator('.stock strong').count(), 0);
-    assert.doesNotMatch(await dialog.innerText(), /gold|suppl(y|ies)/i);
+    assert.equal(await world.locator('.stock .price').count(), 3);
+    assert.equal(await world.locator('.offers [data-op=buyCard]').count(), 4);
+    assert.equal(await world.locator('.stock strong').count(), 0);
+    assert.doesNotMatch(await world.innerText(), /gold|suppl(y|ies)/i);
     await capture('shop');
-    assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
+    assert.ok(
+      await world.locator('.wares button,.wares .portrait').evaluateAll((els) =>
+        els.every((el) => {
+          const b = el.getBoundingClientRect();
+          return b.top >= 0 && b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight;
+        }),
+      ),
+    );
     await click('buy', 'Hammer');
     assert.equal((await saved()).silver, shop.silver - 15);
-    assert.equal(await dialog.locator('.stock [data-op=buy]:disabled').count(), 3);
+    assert.equal(await world.locator('.stock [data-op=buy]:disabled').count(), 3);
     await click('cleanse');
     assert.equal((await saved()).silver, shop.silver - 30);
-    assert.ok(await dialog.locator('[data-op=cleanse]').isDisabled());
+    assert.ok(await world.locator('[data-op=cleanse]').isDisabled());
     await click('continue');
     await click('enter', '6/n');
     assert.equal(await dialog.isVisible(), false);
@@ -722,8 +732,12 @@ async function motionChecks() {
   loot.silver = 150;
   loot.rooms[1].kind = 'shop';
   const shop = step(loot, { type: 'enter', value: 'e' });
-  await page.evaluate(([key, r]) => localStorage.setItem(key, JSON.stringify(r)), [storage, shop]);
+  await page.evaluate(([key, r]) => localStorage.setItem(key, JSON.stringify(r)), [storage, loot]);
   await page.reload();
+  await click('enter', 'e');
+  await page.locator('#encounter.shop[data-framing=enter]').waitFor();
+  assert.ok(await page.locator('.wares').isHidden());
+  await page.locator('#encounter.shop:not([data-framing])').waitFor();
   const buyCard = page.locator('[data-op=buyCard]').first();
   await buyCard.click();
   const spent = await saved();

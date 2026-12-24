@@ -1,5 +1,9 @@
 # Agent instructions
 
+- Never add explainer text to game UI. Use action names, prices, icons,
+  and visual states. Teach rules through tutorials when requested. For
+  prototypes, skip tutorials and omit explanatory copy and section labels.
+
 - Push completed Hell-Prom changes to `Bit-Rot/hell-prom` on `main` and verify
   the deployment at <https://bit-rot.github.io/hell-prom/>.
 - Hell-Prom balance testing defaults to zero permanent progression and card

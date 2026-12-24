@@ -1,12 +1,12 @@
 import { dialogueFrames } from './dialogue-frames.mjs';
 import { installTuning } from './tuning.mjs?v=3';
-import { createScene } from './scene.mjs?v=19';
-import { inWorld } from './dice.mjs?v=16';
+import { createScene } from './scene.mjs?v=20';
+import { inWorld } from './dice.mjs?v=17';
 import { placement } from './placement.mjs';
-import { diceLayer } from './dice-layer.mjs?v=2';
-import { lobby, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=16';
+import { diceLayer } from './dice-layer.mjs?v=3';
+import { lobby, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=17';
 import { configure, defaults, rules, emptyCount } from './floor.mjs?v=15';
-import * as ui from './ui.mjs?v=16';
+import * as ui from './ui.mjs?v=17';
 import { autoTurn, autoBattle } from '../combat-ai.mjs';
 import { targeting } from './targeting.mjs?v=2';
 import { gallery, combatInput } from './card-ui.mjs';
@@ -168,7 +168,6 @@ function showPanel() {
   }
   if (state.pending?.type === 'replace') return dialog(ui.depart(state), 'required wide selection');
   if (inWorld(state.pending)) return dialog('');
-  if (state.pending) return dialog(ui.encounterPanel(state), 'required wide shop');
   if (!['lobby', 'playing'].includes(state.status)) return dialog(ui.summary(state), 'required');
   dialog('');
 }

@@ -2,7 +2,7 @@ import { cardLayer } from './card-layer.mjs';
 import * as T from '../isometric/three.mjs';
 import { puff } from './dust.mjs';
 import { parkOffset, rollPath, smooth } from './framing.mjs';
-import { locked, matches } from './dice.mjs?v=16';
+import { locked, matches } from './dice.mjs?v=17';
 import { dieFactory, faceRotation } from './die-material.mjs';
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -235,7 +235,7 @@ export async function diceLayer(canvas, panel, world) {
       };
       item.body.quaternion.copy(rotation(0.56, -0.61, 0.095));
       live.set(die.id, item);
-      if (!preview) {
+      if (!preview && !el.closest('.wares')) {
         pos.z = 0;
         animate(item, 'appear', 340);
       }
@@ -258,6 +258,7 @@ export async function diceLayer(canvas, panel, world) {
     item.slot = name;
     item.el = el;
     item.preview = preview;
+    item.stock = el.closest('.wares .stock');
     item.inspect = el.closest('button')?.matches(':focus-visible') ?? false;
     el.dataset.mesh = String(item.body.id);
     if (result && !toss && !item.animation) item.body.quaternion.copy(item.landing);
@@ -316,12 +317,25 @@ export async function diceLayer(canvas, panel, world) {
       spinning = false;
     for (const [id, item] of live) {
       const { group, body, phase, pos, el } = item;
-      if ((dirty || item.animation?.tray) && item.animation?.kind !== 'remove') {
+      // Shop prices and dice travel together on the animated stock row.
+      const shopMoving = item.stock?.getAnimations().some((a) => a.playState === 'running');
+      if (shopMoving) again = true;
+      if (
+        (dirty || item.animation?.tray || shopMoving || item.stockMoving) &&
+        item.animation?.kind !== 'remove'
+      ) {
         const target = position(el.getBoundingClientRect(), el.closest('.rolled') ? 0.8 : 0.65);
-        if (!item.preview && !item.animation && item.target && target.distanceTo(item.target) > 1)
+        if (
+          !item.preview &&
+          !item.stock &&
+          !item.animation &&
+          item.target &&
+          target.distanceTo(item.target) > 1
+        )
           animate(item, 'shift', 260);
         item.target = target;
       }
+      item.stockMoving = shopMoving;
       const { target, animation: a } = item;
       item.shadow.position.y = item.landing ? -0.55 : -0.61;
       item.shadow.scale.setScalar(1);

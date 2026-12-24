@@ -45,7 +45,7 @@ export function pool(run) {
   return all.filter((d) => d.faces.some((face) => needs.some((need) => matches(face, need))));
 }
 export function inWorld(p) {
-  return !!p && !['shop', 'replace'].includes(p.type);
+  return !!p && p.type !== 'replace';
 }
 export function singleRoll(p) {
   return p.source === 'dummy';
@@ -119,12 +119,9 @@ export function outcomes(p) {
     ];
   if (p.source === 'campfire')
     return [
-      { name: 'Repair shelter', needs: ['Hammer'], alternativeHP: 6, effect: { hp: 12 } },
-      { name: 'Patch shelter', needs: [], requires: 'Hammer', effect: { hp: 6 } },
+      { name: 'Repair shelter', needs: ['Hammer'], effect: { hp: 12 } },
       { name: 'Rekindle fire', needs: ['Fire'], effect: { sanity: 1 } },
-      { name: 'Feed the fire', needs: [], requires: 'Fire', effect: { sanity: 1, hp: -5 } },
       { name: 'Purify wounds', needs: ['Heal'], effect: { hp: 8, cleanse: true } },
-      { name: 'Tend wounds', needs: [], requires: 'Heal', effect: { hp: 8 } },
       { name: 'Rest in the dark', needs: [], effect: { target: 3 } },
     ];
   if (p.source === 'forge')
@@ -137,8 +134,7 @@ export function outcomes(p) {
   return [];
 }
 
-// Each choice has one fixed effect. A capability unlocks a base action
-// just by being in the pool. Only a socket requires committing a roll.
+// Only a socket requires committing a roll.
 export function checkOptions(r) {
   const p = r.pending;
   const dice = p.dice ?? [];
@@ -159,19 +155,16 @@ export function checkOptions(r) {
           : '';
       return { ...choice, blocked };
     }
-    const { needs, requires, effect } = choice;
+    const { needs, effect } = choice;
     const relevant = (face) => needs.some((need) => matches(face, need));
     const placed = dice.findIndex((d) =>
       needs.some((face, j) => p.slots[i + '/' + j] === d.id && matches(d.value, face)),
     );
     let blocked = '';
-    if (requires && !available.some((d) => d.faces.includes(requires))) blocked = 'Missing required faces';
-    else if (effect?.method && !smithable(r, effect.method).length) blocked = 'No eligible cards';
+    if (effect?.method && !smithable(r, effect.method).length) blocked = 'No eligible cards';
     else if (effect?.sanity && r.sanity.length >= r.settings.sanity) blocked = 'Sanity full';
     else if (effect?.cleanse && !curses(r).length) blocked = 'No Affliction';
     else if (effect?.hp > 0 && !effect.cleanse && r.hp >= r.settings.hp) blocked = 'HP full';
-    else if (choice.alternativeHP && r.hp + choice.alternativeHP >= r.settings.hp)
-      blocked = 'No extra healing';
     else if (needs.length && !dice.some((d) => relevant(d.value))) {
       if (!available.some((d) => d.faces.some(relevant)) || singleRoll(p)) blocked = 'Missing required faces';
       else if (!r.luck) blocked = 'No Luck left';
@@ -186,7 +179,10 @@ export function checkOptions(r) {
       lethal: effect?.hp < 0 && r.hp <= -effect.hp,
     };
   });
-  return { choices, canReroll: improves && r.luck > 0 && !singleRoll(p) };
+  // A player may want a reusable character face even when a purchased die
+  // already matches. No reroll can move held or slotted dice.
+  const canRoll = p.source === 'campfire' && p.target == null ? dice.some((_, i) => !locked(p, i)) : improves;
+  return { choices, canReroll: canRoll && r.luck > 0 && !singleRoll(p) };
 }
 
 export function autoSlot(run) {

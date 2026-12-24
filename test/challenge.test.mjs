@@ -276,40 +276,44 @@ function mystery(event, options = {}) {
   for (const d of state.pending.dice) d.value = null;
   return state;
 }
-test('Campfire base actions, free access on blanks, manual bonuses and locked rerolls', () => {
+test('Campfire offers three tool slots and one unconditional Sanity check', () => {
   let r = mystery('campfire');
-  assert.equal(act(r, 'accept', 1).hp, 31);
-  const base = act(r, 'accept', 3);
-  assert.equal(base.hp, 20);
-  assert.equal(base.sanity.length, 4);
-  assert.deepEqual(base.utility, r.utility);
-  assert.equal(act(r, 'accept', 5).hp, 33);
-  assert.equal(act(r, 'accept', 6).pending.target, 3);
+  assert.deepEqual(
+    outcomes(r.pending).map((o) => o.name),
+    ['Repair shelter', 'Rekindle fire', 'Purify wounds', 'Rest in the dark'],
+  );
+  for (const row of [0, 1, 2]) assert.throws(() => act(r, 'accept', row));
+  assert.equal(act(r, 'accept', 3).pending.target, 3);
   assert.throws(() => act(r, 'leave'));
   r = act(r, 'freeze', 0);
   assert.throws(() => act(r, 'freeze', 1));
   r.pending.dice.find((d) => d.id === 'utility-1').value = 'Fire';
-  r = act(r, 'slot', '2/0/utility-1');
+  r = act(r, 'slot', '1/0/utility-1');
   const next = act(resumeSave(structuredClone(r)), 'reroll');
   assert.equal(next.luck, 2);
   assert.deepEqual(next.pending.dice[0], r.pending.dice[0]);
   assert.deepEqual(next.pending.slots, r.pending.slots);
-  assert.equal(act(next, 'accept', 2).hp, 25);
-  assert.equal(act(next, 'accept', 2).utility.length, 2);
-  assert.deepEqual(act(next, 'accept', 1).utility, r.utility);
+  const fire = act(next, 'accept', 1);
+  assert.equal(fire.hp, 25);
+  assert.equal(fire.sanity.length, 4);
+  assert.equal(fire.utility.length, 2);
+  assert.deepEqual(act(next, 'accept', 3).utility, r.utility);
   r.pending.dice.find((d) => d.id === 'utility-0').value = 'Hammer';
-  assert.equal(act(act(r, 'slot', '0/0/utility-0'), 'accept', 0).hp, 37);
+  const repair = act(r, 'slot', '0/0/utility-0');
+  assert.equal(act(repair, 'accept', 0).hp, 37);
+  repair.hp = 46;
+  assert.equal(act(repair, 'accept', 0).hp, 48);
+  repair.hp = 48;
+  assert.throws(() => act(repair, 'accept', 0));
   r.pending.dice[0].value = 'Heal';
-  const healed = act(act(r, 'slot', '4/0/character-Talia'), 'accept', 4);
+  const healed = act(act(r, 'slot', '2/0/character-Talia'), 'accept', 2);
   assert.equal(healed.hp, 33);
   assert.equal(healed.deck[0].obstruction, undefined);
   assert.deepEqual(healed.utility, r.utility);
   r.hp = 48;
   r.sanity.push({});
-  assert.throws(() => act(r, 'accept', 0));
-  assert.throws(() => act(r, 'accept', 3));
-  assert.throws(() => act(r, 'accept', 2));
-  assert.equal(act(act(r, 'slot', '4/0/character-Talia'), 'accept', 4).deck[0].obstruction, undefined);
+  assert.throws(() => act(r, 'accept', 1));
+  assert.equal(act(act(r, 'slot', '2/0/character-Talia'), 'accept', 2).deck[0].obstruction, undefined);
 });
 test('pickups pay the full seeded ranges once, with no dice, Luck or extra actions', () => {
   const silver = new Set(),
@@ -471,7 +475,7 @@ test('direct CLI replays a guaranteed Campfire fallback without auto-spending to
   const check = send('enter', 'n');
   assert.deepEqual(check.pending.slots, {});
   assert.equal(send('slot', '0/0/utility-0').error, 'unavailable-action');
-  assert.equal(send('accept', 6).pending.target, 3);
+  assert.equal(send('accept', 3).pending.target, 3);
   assert.ok(replayExperiment(JSON.parse(JSON.stringify(session.trace))).ok);
 });
 test('all supported room budgets, shortest explored routes and mandatory stops', () => {
@@ -530,7 +534,7 @@ test('version one save retains legacy coordinates, arcane faces until act change
     delete room.offsets;
   });
   const restored = resumeSave(structuredClone(r));
-  assert.equal(restored.version, 14);
+  assert.equal(restored.version, 15);
   assert.ok(validLayout(restored.rooms));
   assert.deepEqual(
     restored.rooms.map((d) => [d.x, d.y]),
@@ -609,14 +613,20 @@ test('Forge requires a slotted roll for both card actions and keeps the chosen p
   assert.ok(visible.cards.every((c) => c.name && c.id !== 1));
   assert.deepEqual(act(resumeSave(structuredClone(pending)), 'back'), placed);
 });
-test('Campfire cannot waste Luck or a purchased Heal when the bonus has no effect', () => {
+test('Campfire rerolls loose dice with Luck even if a matching face is already showing', () => {
   const r = mystery('campfire', { loadout: ['Heal'] });
+  const heal = r.pending.dice.find((d) => d.id === 'utility-0');
+  heal.value = 'Heal';
+  assert.equal(act(r, 'reroll').luck, 2);
+  const placed = act(r, 'slot', '2/0/utility-0');
+  assert.equal(act(placed, 'reroll').luck, 2);
+  assert.throws(() => act(act(placed, 'freeze', 0), 'reroll'));
   delete r.deck[0].obstruction;
-  r.pending.dice.find((d) => d.id === 'utility-0').value = 'Heal';
-  assert.throws(() => act(r, 'slot', '4/0/utility-0'));
+  assert.throws(() => act(r, 'slot', '2/0/utility-0'));
+  assert.equal(act(r, 'reroll').luck, 2);
+  r.luck = 0;
   assert.throws(() => act(r, 'reroll'));
-  assert.equal(act(r, 'accept', 5).hp, 33);
-  assert.equal(act(r, 'accept', 5).utility.length, 1);
+  assert.deepEqual(act(r, 'accept', 3).utility, r.utility);
 });
 test('Rope and reaching pay equal Silver, only the chosen option costs its die or HP', () => {
   const r = mystery('forge', { loadout: ['Rope'] });
@@ -672,16 +682,23 @@ test('Forge saves remap old slots without silently changing an open offer', () =
     }
   }
 });
-test('version 11 Campfire remaps the selected die without changing any rolls or the fallback', () => {
-  const r = mystery('campfire');
-  r.version = 11;
-  r.pending.dice.find((d) => d.id === 'utility-1').value = 'Fire';
-  r.pending.slots = { '1/0': 'utility-1' };
-  const restored = resumeSave(structuredClone(r));
-  assert.deepEqual(restored.pending.dice, r.pending.dice);
-  assert.deepEqual(restored.pending.slots, { '2/0': 'utility-1' });
-  assert.equal(act(restored, 'accept', 2).hp, 25);
-  assert.deepEqual(act(restored, 'accept', 3).utility, r.utility);
+test('Campfire keeps placed dice across both older row layouts', () => {
+  for (const version of [11, 12, 13, 14]) {
+    const r = mystery('campfire');
+    r.version = version;
+    r.pending.dice.find((d) => d.id === 'utility-1').value = 'Fire';
+    r.pending.dice[0].value = 'Heal';
+    r.pending.slots =
+      version === 11
+        ? { '1/0': 'utility-1', '2/0': 'character-Talia' }
+        : { '2/0': 'utility-1', '4/0': 'character-Talia' };
+    const restored = resumeSave(structuredClone(r));
+    assert.deepEqual(restored.pending.dice, r.pending.dice);
+    assert.deepEqual(restored.pending.slots, { '1/0': 'utility-1', '2/0': 'character-Talia' });
+    assert.deepEqual(resumeSave(structuredClone(restored)), restored);
+    assert.equal(act(restored, 'accept', 1).hp, 25);
+    assert.deepEqual(act(restored, 'accept', 3).utility, r.utility);
+  }
 });
 test('version two Forge reopens safely and preserves inventory', () => {
   const r = start({ loadout: ['Heal', 'Fire', 'Eye'] });
@@ -939,7 +956,7 @@ test('legacy checks reopen once at no cost across save formats', () => {
       const legacy = { faces: ['Strength', 'Hammer'], amount: 13 };
       r.pending = { type: 'check', source, ...legacy, dice: [], slots: { '0/0': 'utility-0' }, frozen: [] };
       const loaded = resumeSave(structuredClone(r));
-      assert.equal(loaded.version, 14);
+      assert.equal(loaded.version, 15);
       assert.deepEqual(loaded.utility, r.utility);
       assert.deepEqual(loaded.deck, r.deck);
       assert.equal(loaded.luck, r.luck);

@@ -66,11 +66,11 @@ Each die from the lobby vendor has two matching symbols and four blanks (one cha
 
 Drag a die onto a matching symbol, or select the die and then the slot by tap, click or keyboard. Tap a slotted die to return it or drag it to another matching slot. The test dummy allows just one roll. At other checks, rerolling costs 1 Luck. Dice in slots keep their faces for free. If you raise the freeze allowance above zero in the menu, **Hold** also lets you keep loose dice.
 
-Muted outcomes are impossible with your current dice, roll or remaining Luck. The reason appears under the outcome both in the preview and after rolling. **Reroll** is disabled when rolling the loose dice cannot unlock another reward or pass a Sanity check. Check for matching faces you can move from another slot.
+Muted outcomes are unavailable. At the Campfire, you can spend 1 Luck to reroll any loose dice, even if you already rolled a matching symbol. Slotted and held dice stay put. The Forge and numeric Sanity checks disable rerolls when they cannot improve the result.
 
-At the Campfire, owning a matching symbol unlocks the basic tool action even on a blank. At the Forge, you must slot the displayed face for any action with a socket. Each button always gives the result printed on it. Slot the symbol on the separate higher reward to enable it. A navy die is spent only when you commit to the action that uses it. Taking a base reward preserves every die, even if you already slotted one. Spent dice rise, shake and burst into dust. Reduced motion skips this effect. The game saves your roll and placements.
+At the Campfire and the Forge, slot the displayed face to enable its action. A navy die is spent only when you commit to the action that uses it. Choosing a fallback preserves every die, even if you already slotted one. Spent dice rise, shake and burst into dust. Reduced motion skips this effect. The game saves your roll and placements.
 
-- **Abandoned Campfire** lets you repair the shelter with Hammer for 6 HP or 12 with a match. Fire restores a Sanity die for 5 HP or for free with a match. Heal restores 8 HP and a match also removes the first Affliction. Resting in the dark always leads to a Sanity check of 3.
+- **Abandoned Campfire** offers four choices. Hammer repairs the shelter for up to 12 HP. Fire restores one missing Sanity die. Heal removes the first Affliction and restores up to 8 HP. Resting in the dark always leads to a Sanity check of 3.
 - **Infernal Forge** opens directly on four choices and must be resolved. Slot Hammer to reforge a card or Fire to melt one. Melting removes a card, including cursed or upgraded copies, and protects your last repeatable attack that deals damage without Block. Back out of card selection without spending a die. Slot Rope to fish out 15 Silver safely, or reach into the flames for 15 Silver at a cost of 8 HP. The HP cost can kill you.
 - **Hallucinations** grant 1–3 Fractals on arrival.
 - **Silver Piles** grant 12–18 Silver on arrival. Each collected object dissolves in a small spherical sweep as the amount and resource icon float up from it. Neither pickup uses dice or Luck. Reduced motion keeps the amount in place and skips the sweep.
@@ -82,9 +82,9 @@ At the Campfire, owning a matching symbol unlocks the basic tool action even on 
 
 Fights and bosses pay no currency. Silver Piles fund shop purchases. Silver and Fractals carry over between acts. Returning to a fresh lobby resets the balance to 2 Fractals and zero Silver.
 
-- Shops offer four cards for 50–75 Silver apiece. Prices and feature rewards are seeded and stay the same on reload. Buying a card spends Silver and marks it sold at that shop. Each purchase adds a separate copy to the deck.
+- The traveling merchant appears in the room with a flaming horse and a cart. The shop offers four cards for 50–75 Silver apiece. Prices and feature rewards are seeded and stay the same on reload. Buying a card spends Silver and marks it sold at that shop. Each purchase adds a separate copy to the deck.
 - Tap a Hammer, Fire or Heal die to buy it for 15 Silver. The lobby vendor’s three-die limit still applies.
-- **Remove an Affliction** spends 15 Silver to restore the indicated cursed copy. This button is disabled if there are no cursed cards or you lack the Silver.
+- **Remove an Affliction** spends 15 Silver to restore the first cursed copy. This button is disabled if there are no cursed cards or you lack the Silver.
 
 ## Tuning
 
@@ -105,7 +105,7 @@ Leave Silver Piles blank to match the number of ordinary combats in each act. En
 
 ## Reproduction and tests
 
-Use Node 22. The browser and CLI share the same rules. The browser stores its own versioned save under `hell-prom.experiments.challenge.v1`. Version 14 moves saved Forge dice into the corresponding new sockets. If a pending card choice has changed, the Forge reopens without spending a die. Version 13 returns unfinished pickup checks to the map for collection and preserves claimed pickups. Existing deck changes, floor progress, balances, numeric checks and battles carry over. Older parties with unavailable characters select replacements when needed. The campaign save stays separate.
+Use Node 22. The browser and CLI share the same rules. The browser stores its own versioned save under `hell-prom.experiments.challenge.v1`. Version 15 preserves Campfire rolls and moves slotted dice to their new rows. Version 14 moves saved Forge dice into the corresponding new sockets. If a pending card choice has changed, the Forge reopens without spending a die. Version 13 returns unfinished pickup checks to the map for collection and preserves claimed pickups. Existing deck changes, floor progress, balances, numeric checks and battles carry over. Older parties with unavailable characters select replacements when needed. The campaign save stays separate.
 
 ```sh
 node tools/playtest.mjs play --experiment challenge --seed first-bell --party Stasi,Ryan,Talia --trace out/playtest/challenge.json
@@ -131,7 +131,7 @@ Room reports include the grid origin, width `w`, depth `h` and wall offsets. Use
 
 In a fight, read `pending.battle` and choose a listed `combat` action. For example, `{"op":"act","seq":4,"action":{"type":"combat","value":"place:11:1:0"}}` commits die 11 to socket 0 of copy 1. Use the actual sequence, instance IDs and legal values in each response. Moves include `play:1`, `reroll:10`, `end-turn`, `discard:6`, `confirm-discard` and `skip-discard`. Use `{"op":"inspect","card":1}` to read a deck copy or give a visible card key. At a reward use `card` with a key or `skip`. At a Forge use `card` with a numeric copy ID.
 
-In a shop, use `buy` with a die name, `buyCard` with a card key, `cleanse` to remove the displayed curse or `continue` to leave. The CLI lists only purchases you can make.
+In a shop, use `buy` with a die name, `buyCard` with a card key, `cleanse` to remove the first curse or `continue` to leave. The CLI lists only purchases you can make.
 
 Set `EXPERIMENTS_EVIDENCE` to an existing output directory for browser screenshots. Set `EXPERIMENTS_URL` to a deployed base URL ending in a slash to check the same interactions on Pages.
 

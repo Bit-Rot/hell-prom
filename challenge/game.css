@@ -974,9 +974,6 @@ output:not(:empty) {
     height: 21px;
   }
 }
-.offer span {
-  color: var(--amber);
-}
 #markers .treasure::before {
   border-top-color: var(--amber);
 }
@@ -1020,122 +1017,12 @@ output:not(:empty) {
   width: 1.12em;
   height: 1.12em;
 }
-.shop h2 {
-  margin: 0;
-}
-.wares {
-  display: grid;
-  grid-template-columns: 4fr 5fr;
-  gap: 26px;
-}
-.wares h3 {
-  margin: 10px 0 12px;
-  font: 600 19px Hand;
-  letter-spacing: 0.25px;
-  color: var(--muted);
-}
-.offers {
-  display: grid;
-  gap: 10px;
-}
-.offer {
-  width: 100%;
-  justify-content: space-between;
-  gap: 8px;
-  text-align: left;
-  background: #2d1c35;
-}
-.offer:disabled {
-  opacity: 0.65;
-}
-.offer span {
-  font-weight: 750;
-  white-space: nowrap;
-  font-size: 14px;
-}
-.wares .stock {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.wares .piece {
-  --size: min(99px, 15vh, 21vw);
-}
-.wares p {
-  text-align: center;
-  margin: 5px 0 12px;
-  font-size: 13px;
-}
-.shop .actions {
-  margin-top: 5px;
-}
-@media (max-width: 700px) and (min-height: 531px) {
-  .wares {
-    grid-template-columns: 1fr;
-    gap: 4px;
-  }
-  .offers {
-    grid-template-columns: 1fr 1fr;
-    gap: 7px;
-  }
-  .offers .offer {
-    flex-direction: column;
-    gap: 1px;
-    padding: 6px;
-  }
-}
 @media (max-height: 530px) {
-  dialog.shop {
-    padding: 10px 14px;
-  }
-  .shop h2 {
-    font-size: 28px;
-  }
-  .wares {
-    gap: 16px;
-  }
-  .wares h3 {
-    font-size: 15px;
-    margin: 2px 0 4px;
-  }
-  .offer {
-    min-height: 34px;
-    padding: 5px 8px;
-    font-size: 13px;
-  }
-  .offer span {
-    font-size: 12px;
-  }
-  .offers {
-    gap: 7px;
-  }
-  .wares p {
-    font-size: 12px;
-    margin: 4px 0;
-  }
-  .wares .piece {
-    --size: min(12vh, 70px);
-  }
-  .wares .price {
-    font-size: 13px;
-  }
-  .shop .actions {
-    position: absolute;
-    right: 12px;
-    top: 4px;
-  }
-  .shop .actions button {
-    font-size: 13px;
-    padding: 3px 12px;
-    min-height: 30px;
-  }
   .impossible .blocked {
     font-size: 11px;
   }
 }
 @media (max-width: 480px) {
-  .offer {
-    font-size: 14px;
-    padding: 10px;
-  }
   .impossible .blocked {
     font-size: 12px;
   }

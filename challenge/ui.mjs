@@ -1,6 +1,5 @@
 import { icon } from '../isometric/sprites.mjs';
 import { eligible, smithable, curses } from './combat.mjs';
-import { cards } from '../content.mjs';
 import { combatPanel, card, btn, esc } from './card-ui.mjs';
 export { btn, esc };
 import {
@@ -15,10 +14,10 @@ import {
   die,
   shopDie,
   socketOf,
-} from './dice.mjs?v=16';
+} from './dice.mjs?v=17';
 import { mundane, globalFields, actFields, rules, emptyCount } from './floor.mjs?v=15';
 import { maskPosition } from './atlas.mjs';
-import { canRestore, healing, canBuy, price, cleanseCost, dieCost, shopDice } from './run.mjs?v=16';
+import { canRestore, healing, canBuy, price, cleanseCost, dieCost, shopDice } from './run.mjs?v=17';
 
 const symbol = (op, id, label) =>
   btn(icon(id), op, '', 'square', false, 'aria-label="' + label + '" title="' + label + '"');
@@ -117,29 +116,32 @@ function shopView(r) {
   const p = r.pending,
     curse = curses(r)[0];
   const offers = p.offers
-    .map(({ key, cost, sold }) =>
+    .map(({ key, name, cost, sold }) =>
       card(
         { key },
-        btn(sold ? 'Sold' : richText(cost + ' [Silver]'), 'buyCard', key, 'offer', sold || cost > r.silver),
+        btn(
+          sold ? 'Sold' : richText(cost + ' [Silver]'),
+          'buyCard',
+          key,
+          'witch',
+          sold || cost > r.silver,
+          'aria-label="' + esc(sold ? name + ' sold' : 'Buy ' + name + ' for ' + cost + ' Silver') + '"',
+        ),
       ),
     )
     .join('');
   const service = btn(
-    '<strong>Remove an Affliction</strong><span>' + richText(cleanseCost + ' [Silver]') + '</span>',
+    'Remove an Affliction <span>' + richText(cleanseCost + ' [Silver]') + '</span>',
     'cleanse',
     '',
-    'offer',
+    'witch',
     !curse || r.silver < cleanseCost,
   );
-  return (
-    head('Shop') +
-    `<div class="wares">
-    <section><h3>Cards</h3><div class="offers">${offers}</div></section>
-    <section><h3>Utility Dice</h3><p>Three matching faces. Spend once for a bonus.</p>${diceStock(r, p.diceStock, dieCost, 'Silver')}
-    <p>${r.utility.length === 3 ? 'Utility Dice full' : r.utility.length + ' / 3 dice carried'}</p>
-    ${service}<p>${curse ? 'Lift the curse on ' + esc(cards[curse.key].name + ' #' + curse.id) : 'No afflictions'}</p></section></div>` +
-    group(btn('Leave shop', 'continue', '', 'primary'))
-  );
+  return `<div class="wares">
+    <div class="offers">${offers}</div>
+    ${diceStock(r, p.diceStock, dieCost, 'Silver')}
+    <div class="services">${service}${btn('Leave shop', 'continue', '', 'witch major')}</div>
+  </div>`;
 }
 export function depart(r) {
   return (
@@ -255,11 +257,7 @@ function choice(p, o, i) {
   const detail = sanity ? '<span class="requires">' + esc(needs[0]) + '</span>' : '';
   const title = esc(name);
   const note = effect ? effectLabel(o) : detail;
-  const reason =
-    blocked === 'Missing required faces' && o.requires
-      ? richText('Needs [' + o.requires + ']')
-      : esc(blocked);
-  const content = `<span><strong>${title}</strong>${note}${blocked ? '<span class="blocked">' + reason + '</span>' : ''}</span>`;
+  const content = `<span><strong>${title}</strong>${note}${blocked ? '<span class="blocked">' + esc(blocked) + '</span>' : ''}</span>`;
   return `<div class="outcome${needs.length && !sanity && !used ? ' unfilled' : ''}${blocked ? ' impossible' : ''}">${btn(content, 'accept', i, 'finish' + (used && (!effect || used.length) ? ' match' : ''), !used)}${sockets ? '<div class="sockets">' + sockets + '</div>' : ''}</div>`;
 }
 function tray(r, previewOnly = false) {

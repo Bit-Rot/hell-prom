@@ -30,10 +30,10 @@ import {
   locked,
   socketOf,
   place,
-} from './dice.mjs?v=16';
+} from './dice.mjs?v=17';
 
 export const utility = [...mundane, ...arcane];
-export const saveVersion = 14;
+export const saveVersion = 15;
 export const price = 1;
 const startingFractals = 2;
 export const shopDice = ['Hammer', 'Fire', 'Heal'];
@@ -85,7 +85,7 @@ export function lobby(input = {}) {
 }
 export function resumeSave(r) {
   if (
-    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, saveVersion].includes(r.version) ||
+    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, saveVersion].includes(r.version) ||
     !['lobby', 'playing', 'hp', 'sanity', 'abandoned', 'won'].includes(r.status)
   )
     throw Error('Unknown save format.');
@@ -216,9 +216,9 @@ export function resumeSave(r) {
     else if (p?.type === 'campfire' || (p?.type === 'check' && p.target == null))
       check(r, p.source ?? 'campfire');
   }
-  const forge = r.pending?.type === 'replace' ? r.pending.resume : r.pending;
+  const event = r.pending?.type === 'replace' ? r.pending.resume : r.pending;
   const oldForgeRows =
-    r.version >= 11 && r.version < 14 && forge?.source === 'forge' && ['check', 'smith'].includes(forge.type);
+    r.version >= 11 && r.version < 14 && event?.source === 'forge' && ['check', 'smith'].includes(event.type);
   if (r.version < 12) {
     const p = r.pending?.type === 'replace' ? r.pending.resume : r.pending;
     // Old single rows mapped each tool to one socket. Keep every roll
@@ -241,18 +241,24 @@ export function resumeSave(r) {
       );
     }
   }
-  if (oldForgeRows) {
-    // The old Hammer, Fire and Rope sockets occupied alternating rows.
-    // Reopen changed card offers so an older save can't silently spend a die.
+  const oldFireRows =
+    r.version >= 11 &&
+    r.version < 15 &&
+    event?.type === 'check' &&
+    event.source === 'campfire' &&
+    event.target == null;
+  if (oldForgeRows || oldFireRows) {
+    // Both events used alternating tool and fallback rows before their redesigns.
     const slots = {};
     for (const [index, previous] of [0, 2, 4].entries()) {
-      const id = forge.slots?.[previous + '/0'];
+      const id = event.slots?.[previous + '/0'];
       if (id) slots[index + '/0'] = id;
     }
-    forge.slots = slots;
-    if (forge.type === 'smith' && forge.row !== 0) {
-      forge.type = 'check';
-      delete forge.row;
+    event.slots = slots;
+    // Reopen changed card offers so an older save can't silently spend a die.
+    if (event.type === 'smith' && event.row !== 0) {
+      event.type = 'check';
+      delete event.row;
     }
   }
   r.version = saveVersion;
