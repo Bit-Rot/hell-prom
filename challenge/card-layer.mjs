@@ -1,7 +1,7 @@
 import * as T from '../isometric/three.mjs';
 import { cards } from '../content.mjs';
-import { illustration } from './illustrations.mjs';
-import { describe } from './card-ui.mjs';
+import { illustration } from './illustrations.mjs?v=61';
+import { describe } from './card-ui.mjs?v=61';
 
 const cream = '#ffefd3',
   ink = '#1c1029',

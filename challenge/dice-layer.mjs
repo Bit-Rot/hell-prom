@@ -1,9 +1,10 @@
-import { cardLayer } from './card-layer.mjs';
+import { diceInspector } from './dice-inspect.mjs?v=61';
+import { cardLayer } from './card-layer.mjs?v=61';
 import * as T from '../isometric/three.mjs';
 import { puff } from './dust.mjs';
 import { parkOffset, rollPath, smooth } from './framing.mjs';
-import { locked, matches } from './dice.mjs?v=49';
-import { dieFactory, faceRotation } from './die-material.mjs?v=41';
+import { locked, matches } from './dice.mjs?v=61';
+import { dieFactory, faceRotation } from './die-material.mjs?v=61';
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const rotation = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z));
@@ -135,6 +136,7 @@ export async function diceLayer(canvas, panel, world) {
   const invalidate = () => {
     frame ??= requestAnimationFrame(draw);
   };
+  const inspector = diceInspector(live, invalidate);
   const table = cardLayer(invalidate, world);
   const collection = cardLayer(invalidate, panel);
   const cards = {
@@ -222,7 +224,7 @@ export async function diceLayer(canvas, panel, world) {
     const el = slots.get(name);
     const preview = panel.contains(el);
     let item = live.get(die.id);
-    const signature = die.faces.join(',');
+    const signature = (die.affliction ?? '') + die.faces.join(',');
     if (item && item.signature !== signature) {
       discard(die.id, item);
       item = null;
@@ -265,13 +267,17 @@ export async function diceLayer(canvas, panel, world) {
     item.el = el;
     item.preview = preview;
     item.stock = el.closest('.wares .stock');
-    item.inspect = el.closest('button')?.matches(':focus-visible') ?? false;
+    item.die = die;
+    item.result = result;
+    item.checkDie = !!el.closest('.tray, .sockets');
+    inspector.bind(item);
     el.dataset.mesh = String(item.body.id);
     if (result && !toss && !item.animation) item.body.quaternion.copy(item.landing);
     refresh();
   }
   // Rebind a newly rendered interface without interrupting in-flight dice.
   function sync(definitions, purchase, check, toss = false, previousSlots = {}) {
+    inspector.cancel();
     const before = toss && check ? { ...check, slots: previousSlots } : check;
     // A character die can enter the tray for one face and land on its other one.
     // Only enabled outcomes count, including a die's own auto-filled slot.
@@ -300,7 +306,8 @@ export async function diceLayer(canvas, panel, world) {
         name,
         el.closest('.roster [aria-pressed=true]') !== null,
         result,
-        toss && index >= 0 && !locked(before, index),
+        // Lust locks the result of a throw but does not skip its first tumble.
+        toss && index >= 0 && (!live.get(id)?.landing || !locked(before, index)),
         relevant,
       );
     }
@@ -416,6 +423,10 @@ export async function diceLayer(canvas, panel, world) {
       if (group.parent !== scene) scene.add(group);
       group.position.set(pos.x, pos.y + lift, item.dragging ? 260 : lifted ? 120 : 0);
       group.scale.setScalar(pos.z * (item.selected ? 1.055 : 1));
+      if (item.effect && !item.slot?.startsWith('park/')) {
+        item.effect(t, motion.matches);
+        again ||= !motion.matches;
+      }
       if ((!item.landing && !item.slot?.startsWith('park/')) || item.dragging) again ||= !motion.matches;
     }
     for (const [cloud, start] of clouds) {
@@ -472,54 +483,6 @@ export async function diceLayer(canvas, panel, world) {
     if (again) invalidate();
   }
 
-  const itemAt = (e) => {
-    const el = e.target.closest('button')?.querySelector('[data-die]') ?? e.target.closest('[data-die]');
-    const item = el && live.get(el.dataset.die);
-    return item?.landing ? null : item;
-  };
-  function inspect(e, on) {
-    const item = itemAt(e);
-    if (!item) {
-      invalidate();
-      return;
-    }
-    item.inspect = on;
-    invalidate();
-  }
-  document.addEventListener('pointerover', (e) => {
-    if (e.pointerType !== 'touch') inspect(e, true);
-  });
-  document.addEventListener('pointerout', (e) => {
-    if (e.pointerType !== 'touch') inspect(e, false);
-  });
-  document.addEventListener('focusin', (e) => {
-    if (e.target.matches(':focus-visible')) inspect(e, true);
-  });
-  document.addEventListener('focusout', (e) => inspect(e, false));
-  // A long press inspects stock without spending a slot. Short taps still buy.
-  let touch;
-  document.addEventListener('pointerdown', (e) => {
-    touch = null;
-    if (e.pointerType !== 'touch' || !itemAt(e)) return;
-    touch = { id: e.pointerId, button: e.target.closest('button'), start: performance.now() };
-    inspect(e, true);
-  });
-  for (const type of ['pointercancel', 'pointerup'])
-    document.addEventListener(type, (e) => {
-      if (touch?.id === e.pointerId) {
-        inspect(e, false);
-        touch.held = performance.now() - touch.start > 350;
-      }
-    });
-  document.addEventListener(
-    'click',
-    (e) => {
-      if (touch?.held && e.detail && touch.button === e.target.closest('button'))
-        e.stopImmediatePropagation();
-      touch = null;
-    },
-    true,
-  );
   panel.addEventListener('scroll', refresh);
   motion.addEventListener('change', refresh);
   new ResizeObserver(resize).observe(canvas);

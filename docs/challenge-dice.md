@@ -9,20 +9,36 @@ The question for this build is whether one more room is worth the risk. Explorin
 1. Left-click the floor to walk. Drag with either mouse button to pan. Click a new destination mid-walk to change course and cancel the previous interaction. Lobby visits and room features activate when you reach them. Crossing a doorway into a mandatory encounter commits you to it. Each scroll or pinch moves one step between the far, default and close views. You can start the next step once the camera has covered 95% of the current step. Tap a classmate to see their heart rewards and starter choices.
 2. Visit the **Vendor**. Start with 2 Fractals and one Utility Die slot. Tier 1 dice cost 1 Fractal, Tier 2 dice cost 3, and Tier 3 dice cost 5. Unlocking a tier keeps the cheaper dice available. Unused dice survive a victory. Death, abandonment and restarting clear the kit.
 3. Choose **Depart** and select three different portraits. Stasi, Mirlande and Hunter start available. Tap a selected portrait again to deselect it. **Start run** adds your Character Dice and Sanity Dice to the HUD.
-4. Hover, focus with the keyboard or press and hold a die to inspect the other three faces. Release to return to the preview. Reduced motion follows your device setting.
+4. Hover, focus or press and hold a die during a check to see its six physical faces unfolded in a T. The rolled face is highlighted, even after slotting. An afflicted die also shows its Affliction and effect. Outside a check, only afflicted dice have tooltips.
 5. Follow arrows into unknown rooms. Zoom out to see the floor you have explored. Click any cleared floor, exit, Crate, Gift, Silver Pile, treasure chest or bed to walk there through open doors. Revisits are free. Walls stay in place when you change rooms. Resolve mandatory encounters before moving on.
 6. Find the crowned door at least five crossings from the entrance. Each new ordinary room reduces the Sanity target by one, down to zero. Attempt the door whenever you like.
 7. Beat the boss to enter the next act. HP, Luck, collected resources and remaining dice carry over. Finish Act III to win. Losing all HP or all Sanity Dice ends the run.
 
-The top left shows HP, Luck and Silver during a run. Fractals, Gifts and Boss Essence appear on the right. The Deck button sits immediately left of the menu throughout the run. Older runs may still show previously collected Reagent, Greenery and Indulgence.
+The top left shows HP, Luck and Silver during a run. Fractals, Cinder, Gifts and Boss Essence appear on the right. The Deck button sits immediately left of the menu throughout the run. Older runs may still show previously collected Reagent, Greenery and Indulgence.
 
 ## Permanent progression
 
-Visit **Unlocks** in the lobby. All choices are free. Filter by category or use **Hide unlocked**. The browser remembers that checkbox between visits and reloads until you change it or reset all progress. Later tiers appear when you unlock the previous tier. Recruit classmates here. Pair cards require both classmates. Personal cards and die upgrades come from hearts. A new save starts with two Sanity dice and one Utility slot. The respective limits grow to five and four.
+Visit **Unlocks** in the lobby. Prices use Fractals and Cinder. Lifetime Boss Essence opens access without being spent. Purchases outside this table are free, including pair cards.
+
+| Unlock | Fractals | Cinder | Lifetime Boss Essence |
+| --- | ---: | ---: | ---: |
+| First plot | 5 | 0 | 0 |
+| Shop | 8 | 0 | 0 |
+| Second Utility slot | 10 | 0 | 0 |
+| Third Sanity die | 20 | 0 | 0 |
+| Shop discount | 10 | 1 | 0 |
+| Tier 2 Utility Dice | 20 | 2 | 0 |
+| Fourth shop card | 25 | 3 | 0 |
+| Third plot | 35 | 4 | 0 |
+| Shop cleansing | 30 | 3 | 1 |
+| Fourth Sanity die | 60 | 0 | 1 |
+| Tier 3 Utility Dice | 80 | 8 | 3 |
+
+Filter by category or use **Hide unlocked**. The browser remembers that checkbox between visits and reloads until you change it or reset all progress. Later tiers appear when you unlock the previous tier. Recruit classmates here. Pair cards require both classmates. Personal cards and die upgrades come from hearts. A new save starts with two Sanity dice and one Utility slot. The respective limits grow to five and four.
 
 **Seeds** appears after unlocking the first of four plots. Plant for free in the lobby. Each newly explored ordinary room counts once. After five rooms, harvest the displayed Utility Die between encounters or back in the lobby, subject to your carry limit. Plots persist between runs. Simulated exploration also advances growth.
 
-Fractals, Gifts, Boss Essence, hearts and starter choices persist across wins, deaths, abandonment, seed changes and tuning resets. **☰ → Reset all progress** requires confirmation and clears only Challenge Dice, including your current run, loadout, plots and unlocks. It restores the original seed and 2 Fractals.
+Fractals, Cinder, Gifts, Boss Essence, hearts and starter choices persist across wins, deaths, abandonment, seed changes and tuning resets. **☰ → Reset all progress** requires confirmation and clears only Challenge Dice, including your current run, loadout, plots and unlocks. It restores the original seed and 2 Fractals.
 
 ## Gifts and hearts
 
@@ -56,6 +72,8 @@ Enemy Artifact can absorb a relic debuff. Each boss defeat adds one Boss Essence
 Choose **Simulate** in the lobby to model a win or a death at the boss of Act I, II or III. Each simulation adds Fractals to your current balance and clears all Utility Dice, even on a simulated win. It leaves your selected party and settings in place.
 
 The estimate assumes you collect every Crate through the act you reach, using the current seed, floor settings and normal pickup rolls. Reaching Act II grants a Gift. A full party gets the same recipient choice. Otherwise the Gift goes into the bank. Deaths at the three bosses grant 0, 1 or 2 Boss Essence respectively. A win grants 3. Silver stays in real runs.
+
+The simulator explores every room before the boss, including on the floor where the party dies. The vendor previews the first Cinder opportunity for a full party. The simulator rolls the selected Character Dice and purchased Utility Dice at their actual tiers. Each matching physical face counts once. A miss costs one shared Luck to reroll when at least one die can match. A success uses a reusable die first, then the lowest matching Utility tier. Luck bonuses carry forward. Only Cinder attempts can consume Utility Dice during simulated exploration.
 
 ## Card battles
 
@@ -120,7 +138,7 @@ Muted outcomes are unavailable. At the Campfire, you can spend 1 Luck to reroll 
 
 At the Campfire and the Forge, slot the displayed face to enable its action. A navy die is spent only when you commit to the action that uses it. Choosing a fallback preserves every die, even if you already slotted one. Spent dice rise, shake and burst into dust. Reduced motion skips this effect. The game saves your roll and placements.
 
-- **Abandoned Campfire** offers four choices. Hammer repairs the shelter for up to 12 HP. Fire restores one missing Sanity die. Heal removes the first Affliction and restores up to 8 HP. Resting in the dark always leads to a Sanity check of 3.
+- **Abandoned Campfire** offers four choices. Hammer repairs the shelter for up to 12 HP. Fire restores one missing Sanity die. Heal lets you lift one Affliction and restores up to 8 HP. Resting in the dark always leads to a Sanity check of 3.
 - **Infernal Forge** opens directly on four choices and must be resolved. Slot Hammer to reforge a card or Fire to melt one. Check **View upgrades** to preview the reforged cards. Click a card in either view to upgrade that copy. Melting removes a card, including cursed or upgraded copies, and protects your last repeatable attack that deals damage without Block. Back out of card selection without spending a die. Slot Rope to fish out 15 Silver safely, or reach into the flames for 15 Silver at a cost of 8 HP. The HP cost can kill you.
 - **Crates** grant 1–3 Fractals on arrival.
 - **Silver Piles** grant 12–18 Silver on arrival. Each collected object dissolves in a small spherical sweep as the amount and resource icon float up from it. Neither pickup uses dice or Luck. Reduced motion keeps the amount in place and skips the sweep.
@@ -128,13 +146,49 @@ At the Campfire and the Forge, slot the displayed face to enable its action. A n
 - **Rest sites** are optional. Click a bed to recover one missing Sanity die or one third of maximum HP, rounded up. Walk away to save the bed for later. Using it removes it and returns you to the floor.
 - **Treasure chests** are optional. Choose one of three cards for your deck to use the chest or walk away and return later. A chest can share a room with a Crate, a Silver Pile and a bed.
 
+## Mysteries and optional features
+
+Each act draws three distinct mysteries by default from Campfire, Forge and the five below. Weights control the draw. Zero excludes an event. When every eligible event has appeared, the pool refills. HP costs can end the run. Only confirming the final choice spends dice and pays costs.
+
+| Mystery | Checks | Fallbacks |
+| --- | --- | --- |
+| Yearbook Darkroom | Eye and 15 Silver upgrade one card. Fire and 6 HP remove one card. | Lose 1 Luck or 4 HP. |
+| Detention | Pick trades 1 Luck for 25 Silver. Sneak trades 4 HP for 1 Luck. | Afflict one Sanity die. Lose 4 HP if all are afflicted. |
+| The Blood Drive | Heal trades 10 Silver for 12 HP. Mask trades 8 HP for 25 Silver. | Lose 4 HP or 1 Luck. |
+| Flooded Gym | Rope and 1 Luck lift an Affliction. Boot trades 6 HP for 2 Luck. Hammer and Fire on separate dice plus 15 Silver upgrade two distinct card copies. | Lose 4 HP. |
+| The Last Slow Dance | Ear trades 4 HP for a Sanity die. Mask takes an Affliction for 30 Silver. Sneak trades 10 Silver for 2 Luck. | Roll against Sanity 3. |
+
+One early feature per act awards **1 Cinder** on a successful choice, even if its secondary reward goes unused. A full party always has at least one matching symbol. Leaving preserves the roll. You can return later, but a die used up elsewhere is gone. Ordinary checks award no Cinder.
+
+| Feature | First option | Second option |
+| --- | --- | --- |
+| Ceramics Kiln | Pick gains 10 Silver | Fire gains 1 Luck |
+| Jammed Incinerator | Hammer gains 15 Silver | Rope restores a Sanity die |
+| Smoldering Mascot | Eye heals 8 HP | Mask lifts an Affliction |
+
+Each act also has a **Locker** or **Confession Booth**. The Locker offers 1 Luck for Hammer, 15 Silver for Pick, or both with two dice. The Booth lifts an Affliction with Ear or restores a Sanity die with Heal. Before rolling you can pay 15 Silver for either service. Completing one service closes the Booth.
+
+## Sanity Die Afflictions
+
+Each die can carry one Affliction. Distinct colors and animated marks identify them. Reduced motion keeps the marks still. Effects apply on resolution, once per check, whether the check succeeds or fails. Restored dice return clean.
+
+| Affliction | Mark | Effect |
+| --- | --- | --- |
+| Pride | Purple crown | The die sits out. Pride cannot disable your last usable die and is lost first on failure. |
+| Greed | Gold coin | Lose up to 10 Silver. |
+| Lust | Pink heart | The first roll stays locked for this check without using a freeze slot. |
+| Envy | Green eye | The physical face rolled becomes a blank worth zero until cleansed. The preview marks erased faces. |
+| Gluttony | Orange teeth | The die cannot be held. This Affliction only appears when freezing is enabled. |
+| Wrath | Red bolt | Lose 2 HP. |
+| Sloth | Blue moon | Add Lethargy to the run deck once and clear Sloth. Play any combat die on Lethargy to remove that card from the deck. |
+
 ## Silver and shops
 
 Ordinary fights pay no currency. Bosses grant one Boss Essence. Silver Piles fund shop purchases. Silver and Fractals carry over between acts. Returning to the lobby clears only the Silver balance.
 
 - Unlock the traveling merchant to encounter the flaming horse and cart. The shop offers three cards for 50–75 Silver apiece. Independent upgrades add a fourth offer and put one card on sale for half price, rounded down. Prices and feature rewards are seeded and stay the same on reload. Buying a card spends Silver and marks it sold at that shop. Each purchase adds a separate copy to the deck.
 - Utility Dice cost 15 Silver. The shop sells Hammer, Fire and Heal until Tier 3, when the three offers become Hammer/Fire, Rope/Pick and Heal/Mask. The same Utility Die capacity applies.
-- Once unlocked, **Remove an Affliction** spends 15 Silver to restore the first cursed copy. This button is disabled if there are no cursed cards or you lack the Silver.
+- Once unlocked, cleansing costs 15 Silver per selected Sanity die. Old saves can still cleanse a cursed card.
 
 ## Tuning
 
@@ -147,7 +201,8 @@ Open **☰ → Tune experiment**. Use **×** or **Escape** to close the menu. Th
 | Rooms per act | 15 plus entrance and boss |
 | Encounters | 5 combat, 3 mystery, 7 without encounters (one becomes a shop when unlocked) |
 | Room features | 2 rest sites, 1 treasure chest, 10 Crates and 5 Silver Piles |
-| Campfire share | 50%, rounded to a seeded whole count |
+| Mystery weights | 1 for each of seven mysteries |
+| Optional checks | 1 Cinder feature and 1 Locker or Booth per act |
 | Boss target | 8, dropping by 1 per new room |
 
 
@@ -155,12 +210,14 @@ Leave Silver Piles blank to match the number of ordinary combats in each act. En
 
 ## Reproduction and tests
 
-Use Node 22. The browser and CLI share the same rules. The browser stores its own versioned save under `hell-prom.experiments.challenge.v1`. Version 17 adds hearts, Gifts and Boss Essence. It keeps previously unlocked personal cards and die faces while starting all heart tracks at zero. It also updates held Utility Dice at their original purchase tier. Version 16 adds the progression inventory and retains active parties and balances from older saves. Version 15 preserves Campfire rolls and moves slotted dice to their new rows. Version 14 moves saved Forge dice into the corresponding new sockets. If a pending card choice has changed, the Forge reopens without spending a die. Version 13 returns unfinished pickup checks to the map for collection and preserves claimed pickups. Existing deck changes, floor progress, balances, numeric checks and battles carry over. The campaign save stays separate.
+Use Node 22. The browser and CLI share the same rules. The browser stores its own versioned save under `hell-prom.experiments.challenge.v1`. Version 18 adds Cinder starting at zero, preserves purchases and active checks, and applies the new encounter pool to newly generated floors. Version 17 adds hearts, Gifts and Boss Essence. It keeps previously unlocked personal cards and die faces while starting all heart tracks at zero. It also updates held Utility Dice at their original purchase tier. Version 16 adds the progression inventory and retains active parties and balances from older saves. Version 15 preserves Campfire rolls and moves slotted dice to their new rows. Version 14 moves saved Forge dice into the corresponding new sockets. If a pending card choice has changed, the Forge reopens without spending a die. Version 13 returns unfinished pickup checks to the map for collection and preserves claimed pickups. Existing deck changes, floor progress, balances, numeric checks and battles carry over. The campaign save stays separate.
 
 ```sh
 node tools/playtest.mjs play --experiment challenge --seed first-bell --party Stasi,Mirlande,Hunter --trace out/playtest/challenge.json
 node tools/playtest.mjs replay out/playtest/challenge.json
 node --test test/challenge*.test.mjs
+node test/challenge-dice-inspect-browser.mjs
+node test/challenge-encounters-browser.mjs
 node test/challenge-unlocks-browser.mjs
 node test/challenge-hearts-browser.mjs
 node test/challenge-combat-browser.mjs

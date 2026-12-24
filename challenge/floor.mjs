@@ -1,3 +1,7 @@
+import { mysteries } from './encounters.mjs?v=61';
+export const eventNames = { campfire: 'Campfire', forge: 'Forge', ...mysteries };
+const weights = Object.keys(eventNames).map((key) => key + 'Weight');
+const initialWeights = Object.fromEntries(weights.map((key) => [key, 1]));
 export const mundane = ['Rope', 'Pick', 'Hammer', 'Fire', 'Heal', 'Boot', 'Sneak', 'Ear', 'Eye', 'Mask'];
 export const arcane = ['Demonic', 'Angelic', 'Divination', 'Illusion', 'Enchantment'];
 export const attributes = ['Strength', 'Dexterity', 'Charisma', 'Intelligence', 'Constitution', 'Wisdom'];
@@ -20,7 +24,7 @@ export const defaults = {
   shop: 1,
   hallucinations: 10,
   silverPiles: null,
-  campfirePercent: 50,
+  ...initialWeights,
   threshold: 8,
   reduction: 1,
   acts: [{}, {}, {}],
@@ -40,7 +44,9 @@ export const actFields = {
   shop: ['Shop', 0, 60],
   hallucinations: ['Crates', 0, 60],
   silverPiles: ['Silver Piles', 0, 60],
-  campfirePercent: ['Campfires (%)', 0, 100],
+  ...Object.fromEntries(
+    Object.entries(eventNames).map(([id, name]) => [id + 'Weight', [name + ' weight', 0, 100]]),
+  ),
   threshold: ['Boss threshold', 0, 100],
   reduction: ['Drop per room', 0, 10],
 };
@@ -58,11 +64,36 @@ function validate(s, fields, prefix = '') {
       throw Error(prefix + name + ' must be a whole number from ' + min + ' to ' + max + '.');
   }
 }
+export function migrateWeights(settings) {
+  // Keep explicit legacy campfire/forge-only tuning. Default saves use the new pool.
+  for (const layer of [settings, ...(Array.isArray(settings.acts) ? settings.acts : [])]) {
+    if (!layer) continue;
+    const old = layer.campfirePercent;
+    if (old != null && (old !== 50 || layer !== settings)) {
+      for (const key of weights) layer[key] = 0;
+      layer.campfireWeight = old;
+      layer.forgeWeight = 100 - old;
+    }
+    delete layer.campfirePercent;
+  }
+  for (const key of weights) settings[key] ??= 1;
+}
+function drawMysteries(s, act) {
+  const next = random(s.seed + '/mysteries/' + act);
+  let bag = [];
+  return Array.from({ length: s.mystery }, () => {
+    if (!bag.length) bag = Object.keys(eventNames).filter((k) => s[k + 'Weight'] > 0);
+    let pick = next(bag.reduce((n, k) => n + s[k + 'Weight'], 0));
+    const i = bag.findIndex((k) => (pick -= s[k + 'Weight']) < 0);
+    return bag.splice(i, 1)[0];
+  });
+}
 export function configure(input = {}) {
   const s = structuredClone({ ...defaults, ...input });
   if (typeof s.seed !== 'string' || !s.seed.trim() || s.seed.length > 80)
     throw Error('Enter a seed of 1–80 characters.');
   if (typeof s.autoSlot !== 'boolean') throw Error('Auto-slot must be on or off.');
+  migrateWeights(s);
   validate(s, globalFields);
   validate(s, actFields);
   if (!Array.isArray(s.acts) || s.acts.length !== 3) throw Error('Expected three acts.');
@@ -77,6 +108,8 @@ export function configure(input = {}) {
       throw Error(p + 'Invalid override.');
     const a = rules(s, i);
     validate(a, actFields, p);
+    if (a.mystery && !weights.some((k) => a[k]))
+      throw Error(p + 'Give at least one mystery a positive weight.');
     if (emptyCount(a) < 0) throw Error(p + 'Too many encounters for the room count.');
     if (a.treasure > a.rooms) throw Error(p + 'Only one treasure chest fits in each room.');
     if (a.rest > a.rooms) throw Error(p + 'Only one rest site fits in each room.');
@@ -295,8 +328,10 @@ export function floor(settings, act) {
     ...repeat(s.shop, 'shop'),
     ...repeat(s.mystery, 'mystery'),
   ]);
-  const camps = Math.floor((s.mystery * s.campfirePercent) / 100 + rand(100) / 100);
-  const events = shuffle([...repeat(camps, 'campfire'), ...repeat(s.mystery - camps, 'forge')]);
+  // Advance the legacy stream by the same number of draws, so independent
+  // mystery weights don't relocate pickups in existing seeds.
+  for (let i = 0; i < Math.max(1, s.mystery); i++) rand(100);
+  const events = drawMysteries(s, act);
   for (const r of ordinary) {
     const kind = bag.pop();
     if (kind === 'treasure') r.treasure = true;
@@ -304,10 +339,8 @@ export function floor(settings, act) {
     else r.kind = kind ?? 'empty';
     if (r.kind === 'mystery') r.event = events.pop();
   }
-  for (const r of shuffle([...ordinary]).slice(0, s.hallucinations))
-    r.hallucination = true;
-  for (const r of shuffle([...ordinary]).slice(0, s.silverPiles))
-    r.silverPile = true;
+  for (const r of shuffle([...ordinary]).slice(0, s.hallucinations)) r.hallucination = true;
+  for (const r of shuffle([...ordinary]).slice(0, s.silverPiles)) r.silverPile = true;
   for (const [key, count] of [
     ['rest', beds],
     ['treasure', chests],

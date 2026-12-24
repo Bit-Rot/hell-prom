@@ -1,0 +1,117 @@
+.die-inspect {
+  pointer-events: none;
+  position: fixed;
+  z-index: 15;
+  box-sizing: border-box;
+  color: var(--cream);
+  font:
+    600 13px/1.35 system-ui,
+    sans-serif;
+  text-align: center;
+  padding: 10px 14px 13px;
+  border: 1px solid #a0708a;
+  border-radius: 14px;
+  background: linear-gradient(150deg, #39243e, #190f21 80%);
+  box-shadow:
+    0 3px 0 1px #100918,
+    0 7px 22px #14091fb0;
+  max-width: min(214px, 100vw - 12px);
+  --face-size: clamp(26px, min(9vw, 9vh), 40px);
+}
+.die-name {
+  font:
+    23px/1.1 Bangers,
+    sans-serif;
+  letter-spacing: 1px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+.die-desc {
+  margin-top: 5px;
+}
+.die-net {
+  display: grid;
+  margin: 10px auto 0;
+  grid-template-columns: repeat(3, var(--face-size));
+  gap: 3px;
+  width: max-content;
+  --tile: #ffbf33;
+}
+.die-net.utility {
+  --tile: #81ade0;
+}
+.die-net.sanity {
+  --tile: #bcf128;
+}
+.die-face {
+  height: var(--face-size);
+  background: linear-gradient(#ffffff24, #0000001f), var(--tile);
+  border-radius: 18%;
+  color: #140e1b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    inset 0 -2px #0004,
+    inset 0 1px #fff7;
+}
+.die-face:nth-child(n + 4) {
+  grid-column: 2;
+}
+.die-face.rolled-face {
+  outline: 2px solid #fff4cf;
+  outline-offset: 1px;
+  box-shadow: 0 0 15px #ffe09680;
+  z-index: 1;
+}
+.die-face.erased {
+  background: repeating-linear-gradient(135deg, #544566 0 3px, #665779 3px 6px);
+}
+.die-face .face-mark {
+  width: 85%;
+  height: 85%;
+}
+.die-face .face-mark:not(:only-child) {
+  width: 53%;
+  height: 53%;
+  flex-shrink: 0;
+}
+.die-face .face-mark:first-child:not(:only-child) {
+  transform: translate(15%, -23%);
+}
+.die-face .face-mark + .face-mark {
+  transform: translate(-15%, 23%);
+}
+.die-face .pip {
+  width: 18%;
+  height: 18%;
+  background: currentColor;
+  border-radius: 50%;
+}
+.die-face .pip:first-child:not(:only-child) {
+  transform: translate(-60%, 110%);
+}
+.die-face .pip + .pip {
+  transform: translate(60%, -110%);
+}
+.die-net + .die-status {
+  border-top: 1px solid var(--edge);
+  margin-top: 10px;
+  padding-top: 9px;
+}
+@media (max-height: 480px) {
+  .die-inspect {
+    padding: 8px 12px;
+    --face-size: 24px;
+    font-size: 12px;
+  }
+  .die-net + .die-status {
+    margin-top: 7px;
+    padding-top: 7px;
+  }
+  .die-name {
+    font-size: 20px;
+  }
+}

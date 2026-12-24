@@ -128,6 +128,27 @@ try {
     );
     if (process.env.EXPERIMENTS_EVIDENCE) await page.waitForTimeout(800);
     await capture('lobby');
+    // Fund the legacy shop route and select its original two-event mystery pool.
+    await page.evaluate(
+      ([k, r]) => localStorage.setItem(k, JSON.stringify(r)),
+      [
+        storage,
+        {
+          ...lobby({
+            unlocks: [],
+            gymWeight: 0,
+            danceWeight: 0,
+            bloodWeight: 0,
+            detentionWeight: 0,
+            darkroomWeight: 0,
+          }),
+          fractals: 155,
+          cinder: 6,
+          lifetimeEssence: 1,
+        },
+      ],
+    );
+    await page.reload();
     assert.equal(await page.locator('[data-op=talk]').count(), 3);
     await click('unlocks');
     assert.equal(await page.locator('[data-value=shop-stock]').count(), 0);
@@ -418,7 +439,10 @@ try {
     assert.equal(await page.locator('footer .piece').count(), 0);
     assert.equal(
       (await page.locator('output').innerText()).trim().replace(/\s+/g, ' '),
-      '+' + (simulated.fractals - kit.fractals) + ' +1 +3',
+      '+' +
+        (simulated.fractals - kit.fractals) +
+        (simulated.cinder > kit.cinder ? ' +' + (simulated.cinder - kit.cinder) : '') +
+        ' +1 +3',
     );
     await page.reload();
     await page.locator('#markers .simulator').waitFor();
@@ -564,6 +588,8 @@ async function levelChecks() {
     await ready('.exit');
     assert.deepEqual(await phases(), []);
   }
+  // Stop the walk after its threshold save so the final save cannot overwrite the combat fixture.
+  await click('menu');
   let run = await saved();
   for (const dir of 'nnn') run = step(run, { type: 'enter', value: dir });
   await finishFixture(page, run);

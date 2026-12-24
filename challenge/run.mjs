@@ -1,4 +1,10 @@
+import { afflictions, afflict, afflicted, purify, resolveAfflictions } from './afflictions.mjs?v=61';
+import { features, mysteries, encounters, cinderSites, boothServices } from './encounters.mjs?v=61';
+import { simulateCinder } from './simulation.mjs?v=61';
+import { distances, migrateWeights } from './floor.mjs?v=61';
 import {
+  cost,
+  affordable,
   previousRewards,
   hearts,
   maxHearts,
@@ -9,7 +15,7 @@ import {
   normalizeUnlocks,
   sanityLimit,
   tier,
-} from './unlocks.mjs?v=49';
+} from './unlocks.mjs?v=61';
 import { cards } from '../content.mjs';
 import { combatSnapshot } from '../game.mjs';
 import {
@@ -25,11 +31,13 @@ import {
   takeMove,
   battleView,
   preview,
-} from './combat.mjs?v=51';
-import { configure, defaults, floor, arcane, mundane, rules, route, random } from './floor.mjs?v=56';
+} from './combat.mjs?v=61';
+import { configure, defaults, floor, arcane, mundane, rules, route, random } from './floor.mjs?v=61';
 import {
   names,
   checkOptions,
+  unavailable,
+  character,
   roll,
   autoSlot,
   singleRoll,
@@ -43,13 +51,21 @@ import {
   locked,
   socketOf,
   place,
-} from './dice.mjs?v=51';
+} from './dice.mjs?v=61';
 
 export const utility = [...mundane, ...arcane];
-export const saveVersion = 17;
+export const saveVersion = 18;
 export const giftPrice = 5;
 function relationships() {
-  return { gifts: 0, bossEssence: 0, lifetimeEssence: 0, hearts: {}, alternate: {}, legacyRewards: [] };
+  return {
+    cinder: 0,
+    gifts: 0,
+    bossEssence: 0,
+    lifetimeEssence: 0,
+    hearts: {},
+    alternate: {},
+    legacyRewards: [],
+  };
 }
 function awardBoss(r) {
   r.bossEssence++;
@@ -177,7 +193,7 @@ export function restart(r, settings = r.settings) {
 }
 export function resumeSave(r) {
   if (
-    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, saveVersion].includes(r.version) ||
+    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, saveVersion].includes(r.version) ||
     !['lobby', 'playing', 'hp', 'sanity', 'abandoned', 'won'].includes(r.status)
   )
     throw Error('Unknown save format.');
@@ -387,6 +403,10 @@ export function resumeSave(r) {
       });
     if (r.status === 'playing' && r.act === 1) placeGift(r.rooms, r.settings.seed);
   }
+  if (r.version < 18) {
+    r.cinder = 0;
+    migrateWeights(r.settings);
+  }
   r.version = saveVersion;
   // Older Blinkfang fights can have Blind on a loose or already slotted die.
   // Keep the rolled values and the player's placements when resuming.
@@ -414,11 +434,42 @@ function placeGift(rooms, seed) {
   const choices = quiet.length ? quiet : candidates;
   if (choices.length) choices[random(seed + '/gift')(choices.length)].gift = true;
 }
+export function cinderSite(r, act = 0) {
+  const symbols = r.party.flatMap((n) => character(n, r).faces);
+  const options = cinderSites.filter((k) => encounters[k].some((o) => symbols.includes(o.needs[0])));
+  const sites = options.length ? options : cinderSites;
+  return sites[random(r.settings.seed + '/cinder/' + act)(sites.length)];
+}
+export const featureKeys = Object.keys(features);
+function addFeatures(r, rooms, act) {
+  const pick = random(r.settings.seed + '/features/' + act),
+    dist = distances(rooms);
+  const pool = rooms.filter((d) => d.id && d.kind !== 'boss' && !d.gift);
+  const early = pool.filter((d) => dist[d.id] <= 3);
+  const choose = (list) => {
+    const quiet = list.filter((d) => !d.rest && !d.treasure);
+    const candidates = quiet.length ? quiet : list;
+    return candidates[pick(candidates.length)];
+  };
+  const first = choose(early.length ? early : pool);
+  first[cinderSite(r, act)] = true;
+  const other = choose(pool.filter((d) => d !== first));
+  other[pick(2) ? 'locker' : 'booth'] = true;
+  if (!act) {
+    const adjacent = pool.filter((d) => dist[d.id] === 1);
+    const crate = pool.find((d) => d.hallucination);
+    if (crate && adjacent.length && !adjacent.some((d) => d.hallucination)) {
+      delete crate.hallucination;
+      adjacent[pick(adjacent.length)].hallucination = true;
+    }
+  }
+}
 function generate(r, act) {
   const rooms = floor(r.settings, act);
   // Preserve seed layout and feature placements when the shop is absent.
   if (!has(r, 'shop')) for (const room of rooms) if (room.kind === 'shop') room.kind = 'empty';
   if (act === 1) placeGift(rooms, r.settings.seed);
+  addFeatures(r, rooms, act);
   return rooms;
 }
 function beginAct(r, act) {
@@ -482,6 +533,7 @@ function arrive(r, id) {
   }
   if (['boss', 'combat'].includes(room.kind)) r.pending = { type: 'fight', kind: room.kind };
   else if (room.kind === 'shop') r.pending = { type: 'shop' };
+  else if (mysteries[room.event]) check(r, room.event);
   else if (room.event === 'campfire') check(r, 'campfire');
   else if (room.event === 'forge') r.pending = { type: 'check', source: 'forge' };
   else if (room.kind !== 'empty') r.pending = { type: room.event ?? room.kind };
@@ -490,6 +542,35 @@ function arrive(r, id) {
 function check(r, source, details = {}) {
   r.pending = { type: 'check', source, frozen: [], slots: {}, ...details };
   if (source !== 'boss') roll(r);
+}
+function openFeature(r, source) {
+  const room = r.rooms[r.current];
+  if (room.attempt) {
+    const p = (r.pending = room.attempt);
+    delete room.attempt;
+    const active = pool(r);
+    const held = p.frozen.map((i) => p.dice[i].id);
+    p.dice = active.map((d) => ({
+      ...p.dice.find((roll) => roll.id === d.id),
+      ...(d.index != null ? { index: d.index } : {}),
+    }));
+    p.frozen = p.dice.flatMap((d, i) => (held.includes(d.id) ? [i] : []));
+    for (const [key, id] of Object.entries(p.slots))
+      if (!active.some((d) => d.id === id)) delete p.slots[key];
+  } else if (source === 'booth') r.pending = { type: 'booth', source };
+  else check(r, source);
+}
+function closeFeature(r, source) {
+  if (!features[source]) return;
+  const room = r.rooms[r.current];
+  delete room[source];
+  delete room.attempt;
+}
+function loseSanity(r) {
+  // A disabled die goes first. Keep surviving die IDs stable for the renderer.
+  const pride = r.sanity.findIndex((d) => d.affliction === 'pride');
+  r.sanity.splice(pride < 0 ? r.sanity.length - 1 : pride, 1);
+  r.metrics.sanityLost++;
 }
 function accept(r, index) {
   const p = r.pending;
@@ -503,11 +584,17 @@ function accept(r, index) {
     p.row = index;
     return;
   }
+  if (choice.effect?.cleanse && afflicted(r).length) {
+    p.type = 'purify';
+    p.row = index;
+    return;
+  }
   r.pending = null;
   if (p.target != null) {
+    resolveAfflictions(r, p.dice);
+    if (!r.hp) return end(r, 'hp');
     if (index === 1) {
-      r.metrics.sanityLost++;
-      r.sanity.pop();
+      loseSanity(r);
       if (!r.sanity.length) return end(r, 'sanity');
       result(
         r,
@@ -515,24 +602,35 @@ function accept(r, index) {
         'Lost 1 Sanity die',
         p.source === 'boss'
           ? 'The door stays closed. Try again or explore more rooms.'
-          : 'The fire goes out.',
+          : p.source === 'dance'
+            ? 'The music stops.'
+            : 'The fire goes out.',
       );
     } else if (p.source === 'boss') arrive(r, p.to);
     else result(r, p.source, 'Kept your nerve', 'Your Sanity dice are safe.');
   } else {
-    resolveEffect(r, choice);
+    resolveEffect(r, choice, p.source);
   }
 }
 
-function resolveEffect(r, { effect, consumes }, copy) {
-  if (consumes) {
-    r.utility = r.utility.filter((d) => d.id !== consumes);
-    r.metrics.utilityUsed++;
+function resolveEffect(r, { effect, consumes }, source, copies = [], dieId) {
+  closeFeature(r, source);
+  const spent = new Set([consumes].flat().filter(Boolean));
+  if (spent.size) {
+    r.utility = r.utility.filter((d) => !spent.has(d.id));
+    r.metrics.utilityUsed += spent.size;
   }
-  if (effect.target) return check(r, 'campfire', { target: effect.target });
-  if (effect.method === 'melt') r.deck = r.deck.filter((c) => c.id !== copy);
-  if (effect.method === 'reforge') r.deck.find((c) => c.id === copy).up = true;
-  if (effect.cleanse && curses(r).length) delete curses(r)[0].obstruction;
+  if (effect.target) return check(r, source, { target: effect.target });
+  if (effect.method === 'melt') r.deck = r.deck.filter((c) => !copies.includes(c.id));
+  if (effect.method === 'reforge') for (const id of copies) r.deck.find((c) => c.id === id).up = true;
+  if (effect.cleanse) {
+    if (dieId) purify(r.sanity.find((d) => d.id === dieId));
+    else if (curses(r).length) delete curses(r)[0].obstruction;
+  }
+  if (effect.afflict) afflict(r);
+  r.cinder += effect.cinder ?? 0;
+  r.luck += effect.luck ?? 0;
+  if (effect.luck < 0) r.metrics.luckSpent -= effect.luck;
   if (effect.sanity) restore(r, 'sanity');
   r.silver += effect.silver ?? 0;
   r.fractals += effect.fractals ?? 0;
@@ -543,7 +641,11 @@ function restore(r, kind) {
   if (r.pending?.source === 'bed') delete r.rooms[r.current].rest;
   r.pending = null;
   if (kind !== 'sanity') r.hp = Math.min(r.settings.hp, r.hp + healing(r));
-  if (kind !== 'hp' && r.sanity.length < r.settings.sanity) r.sanity.push(sanityDie(r.sanity.length));
+  if (kind !== 'hp' && r.sanity.length < r.settings.sanity) {
+    let i = 0;
+    while (r.sanity.some((d) => d.id === 'sanity-' + i)) i++;
+    r.sanity.push(sanityDie(i));
+  }
 }
 
 export function canRestore(r, kind) {
@@ -563,10 +665,18 @@ function grow(r) {
   for (const plant of r.plots) if (plant && plant.age < growth) plant.age++;
 }
 function simulate(r, outcome) {
+  const context = {
+    luck: r.settings.luck,
+    utility: [...r.utility],
+    random: random(r.settings.seed + '/simulation/' + (r.simulations ?? 0)),
+  };
+  r.simulations = (r.simulations ?? 0) + 1;
   // Assume full exploration, including the act where the party falls.
   for (const act of r.settings.acts.keys()) {
     for (const room of generate(r, act)) {
       if (room.kind !== 'boss' && room.id) grow(r);
+      const site = cinderSites.find((k) => room[k]);
+      if (site) simulateCinder(r, site, context);
       if (room.gift) {
         r.gifts++;
         if (r.party.length === 3 && r.party.some((n) => hearts(r, n) < maxHearts)) r.simulatedGift = true;
@@ -600,7 +710,7 @@ export function actions(r) {
     if (r.simulatedGift) add('bank');
     if (has(r, 'exchange') && r.gifts > 0) add('exchangeGift');
     for (const name of names) if (available(r, name) && hearts(r, name) >= 5) add('starter', name);
-    for (const u of offered(r)) if (!has(r, u.id)) add('unlock', u.id);
+    for (const u of offered(r)) if (!has(r, u.id) && affordable(r, u.id)) add('unlock', u.id);
     for (const offer of diceOffers(r)) if (offer.available) add('buy', offer.value);
     for (const n of names)
       if (available(r, n) && (r.party.length < 3 || r.party.includes(n))) add('select', n);
@@ -616,27 +726,42 @@ export function actions(r) {
       const here = id === r.current;
       if (!here) add('travel', id);
       for (const d of doors(r, id)) if (here || !d.seen) add('enter', here ? d.dir : id + '/' + d.dir);
-      for (const feature of ['hallucination', 'silverPile', 'gift', 'rest', 'treasure'])
+      for (const feature of ['hallucination', 'silverPile', 'gift', 'rest', 'treasure', ...featureKeys])
         if (r.rooms[id][feature]) add(feature, here ? undefined : id);
     }
   } else
     switch (p.type) {
+      case 'booth':
+        for (const [i, choice] of boothServices.entries())
+          if (!unavailable(r, choice.effect)) add('service', i);
+        add('roll');
+        add('leave');
+        break;
+      case 'purify':
+        for (const d of afflicted(r)) add('purify', d.id);
+        add('back');
+        break;
       case 'check':
+        if (features[p.source]) {
+          add('leave');
+          add('finishAttempt');
+        }
         if (!p.dice) {
-          if (pool(r).length) add('roll');
+          if (p.source === 'boss' || pool(r).length) add('roll');
           if (p.source === 'boss') add('leave');
         } else {
           const { choices, canReroll } = checkOptions(r);
           if (canReroll) add('reroll');
           if (r.luck > 0 && !singleRoll(p)) {
-            p.dice.forEach((_, i) => {
+            p.dice.forEach((d, i) => {
+              if (d.affliction === 'gluttony' || d.affliction === 'lust') return;
               if (p.frozen.includes(i) || (p.frozen.length < r.settings.freeze && !locked(p, i)))
                 add('freeze', i);
             });
           }
           if (p.target == null) for (const d of p.dice) if (socketOf(p, d.id)) add('unslot', d.id);
           choices.forEach(({ used, needs, blocked }, i) => {
-            if (p.target == null && !blocked)
+            if (p.target == null && !blocked && !(p.source === 'locker' && i === 2))
               needs.forEach((face, j) => {
                 const key = i + '/' + j;
                 if (!p.slots[key])
@@ -648,7 +773,7 @@ export function actions(r) {
         break;
       case 'smith': {
         const available = smithable(r, checkOptions(r).choices[p.row].effect.method);
-        for (const copy of available) add('card', copy.id);
+        for (const copy of available) if (!p.selected?.includes(copy.id)) add('card', copy.id);
         add('back');
         break;
       }
@@ -673,7 +798,10 @@ export function actions(r) {
       case 'shop':
         for (const offer of diceOffers(r)) if (offer.available) add('buy', offer.value);
         for (const { key, cost, sold } of p.offers) if (!sold && r.silver >= cost) add('buyCard', key);
-        if (has(r, 'shop-cleanse') && r.silver >= cleanseCost && curses(r).length) add('cleanse');
+        if (has(r, 'shop-cleanse') && r.silver >= cleanseCost) {
+          if (curses(r).length) add('cleanse');
+          for (const d of afflicted(r)) add('cleanse', d.id);
+        }
         add('continue');
         break;
       case 'result':
@@ -709,6 +837,8 @@ export function step(state, action) {
       r.fractals += giftPrice;
       break;
     case 'unlock':
+      r.fractals -= cost(value).fractals;
+      r.cinder -= cost(value).cinder;
       r.unlocks.push(value);
       if (value.startsWith('sanity-')) r.settings.sanity = sanityLimit(r);
       if (value.startsWith('plot-')) r.plots.push(null);
@@ -742,7 +872,8 @@ export function step(state, action) {
     }
     case 'cleanse':
       r.silver -= cleanseCost;
-      delete curses(r)[0].obstruction;
+      if (value) purify(r.sanity.find((d) => d.id === value));
+      else delete curses(r)[0].obstruction;
       break;
     case 'select':
       toggle(r.party, value);
@@ -800,15 +931,49 @@ export function step(state, action) {
       delete r.rooms[r.current][type];
       break;
     }
+    case 'kiln':
+    case 'incinerator':
+    case 'mascot':
+    case 'locker':
+    case 'booth':
+      if (value != null) r.current = value;
+      openFeature(r, type);
+      break;
+    case 'finishAttempt':
+      closeFeature(r, p.source);
+      r.pending = null;
+      break;
+    case 'service':
+      if (boothServices[value].effect.cleanse && afflicted(r).length) {
+        p.type = 'purify';
+        p.service = value;
+      } else {
+        r.pending = null;
+        resolveEffect(r, boothServices[value], p.source);
+      }
+      break;
+    case 'purify': {
+      const choice = p.service != null ? boothServices[p.service] : checkOptions(r).choices[p.row];
+      r.pending = null;
+      resolveEffect(r, choice, p.source, [], value);
+      break;
+    }
     case 'back':
-      p.type = 'check';
+      p.type = p.service != null ? 'booth' : 'check';
+      delete p.selected;
+      delete p.service;
       delete p.row;
       break;
     case 'card':
       if (p.type === 'smith') {
         const choice = checkOptions(r).choices[p.row];
+        const selected = [...(p.selected ?? []), value];
+        if (selected.length < (choice.effect.count ?? 1)) {
+          p.selected = selected;
+          break;
+        }
         r.pending = null;
-        resolveEffect(r, choice, value);
+        resolveEffect(r, choice, p.source, selected);
       } else {
         addCard(r, value);
         if (p.type === 'treasure') delete r.rooms[r.current].treasure;
@@ -819,6 +984,10 @@ export function step(state, action) {
       restore(r, value);
       break;
     case 'roll':
+      if (p.type === 'booth') {
+        check(r, 'booth');
+        break;
+      }
       if (p.source === 'boss') r.metrics.bossAttempts++;
       roll(r);
       break;
@@ -841,8 +1010,14 @@ export function step(state, action) {
     case 'accept':
       accept(r, value);
       break;
-    case 'skip':
     case 'leave':
+      if (p.type === 'check' && features[p.source]) {
+        p.eligible = p.dice.map((d) => d.id);
+        r.rooms[r.current].attempt = p;
+      }
+      r.pending = null;
+      break;
+    case 'skip':
     case 'continue':
       r.pending = null;
       break;
@@ -865,6 +1040,7 @@ export function resolveCombat(state, perform) {
   const totalHP = () => enemies.reduce((total, enemy) => total + enemy.hp, 0);
   const before = totalHP();
   perform(game);
+  r.deck = game.deck;
   const dealt = before - totalHP();
   if (dealt > 0) game.battle.line += ' · ' + dealt + ' damage';
   r.hp = game.hp;
@@ -893,14 +1069,45 @@ export function report(r) {
   if (r.status === 'lobby')
     visible.availableUnlocks = offered(r)
       .filter((u) => !has(r, u.id))
-      .map(({ id, title, description }) => ({ id, title, description }));
+      .map(({ id, title, description }) => ({
+        id,
+        title,
+        description,
+        cost: cost(id),
+        affordable: affordable(r, id),
+      }));
+  if (r.status === 'lobby' && r.party.length === 3) {
+    const site = cinderSite(r);
+    visible.cinderPreview = {
+      site,
+      name: features[site],
+      symbols: encounters[site].flatMap((row) => row.needs),
+    };
+  }
+  if (r.pending?.type === 'booth')
+    visible.pending = {
+      ...r.pending,
+      services: boothServices.map((row, index) => ({
+        ...row,
+        index,
+        available: !unavailable(r, row.effect),
+      })),
+    };
+  if (afflicted(r).length)
+    visible.afflictions = afflicted(r).map((d) => ({ die: d.id, ...afflictions[d.affliction] }));
   if (r.pending?.type === 'fight')
     visible.pending = { type: 'fight', kind: r.pending.kind, foe: r.pending.foe, battle: battleView(r) };
   if (r.pending?.type === 'replace') visible.pending = { type: 'replace', kept: r.pending.kept };
   if (r.pending?.type === 'shop') visible.pending = { ...r.pending, offers: r.pending.offers.map(preview) };
   if (r.pending?.type === 'smith') {
     const choice = checkOptions(r).choices[r.pending.row];
-    visible.pending = { ...r.pending, choice, cards: smithable(r, choice.effect.method).map(preview) };
+    visible.pending = {
+      ...r.pending,
+      choice,
+      cards: smithable(r, choice.effect.method)
+        .filter((c) => !r.pending.selected?.includes(c.id))
+        .map(preview),
+    };
   }
   if (r.pending?.cards)
     visible.pending = { ...r.pending, previews: r.pending.cards.map((key) => preview({ key })) };
@@ -918,6 +1125,7 @@ export function report(r) {
       h,
       offsets,
       exits: Object.keys(exits),
+      feature: featureKeys.find((k) => rooms[id][k]),
       gift: !!rooms[id].gift,
       hallucination: !!hallucination,
       silverPile: !!silverPile,

@@ -9,11 +9,11 @@ import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
 import { arc, composition, dialogueScale, entrance, smooth, squash } from './framing.mjs?v=4';
 import { tuning, ease, timing } from './tuning.mjs?v=4';
 import { loadEnvironment } from './environment.mjs?v=3';
-import { foeFor } from './combat.mjs?v=51';
-import { directions } from './floor.mjs?v=56';
-import { available, classmates, hearts, has } from './unlocks.mjs?v=49';
-import { cast, inWorld } from './dice.mjs?v=51';
-import { doors, destination } from './run.mjs?v=59';
+import { foeFor } from './combat.mjs?v=61';
+import { directions } from './floor.mjs?v=61';
+import { available, classmates, hearts, has } from './unlocks.mjs?v=61';
+import { cast, inWorld } from './dice.mjs?v=61';
+import { doors, destination } from './run.mjs?v=61';
 
 const vec = (x = 0, z = 0, y = 0) => new T.Vector3(x, y, z);
 const toward = vec(1, 1).normalize(),
@@ -33,7 +33,9 @@ const bed = {
   parts: ward.parts.filter((part) => part.group === 'Bed'),
   placements: [{ id: 'Rest site', group: 'Bed', at: [0, 0.055, 0] }],
 };
+import { features as sites, mysteries } from './encounters.mjs?v=61';
 const features = {
+  ...sites,
   gift: 'Gift',
   hallucination: 'Crate',
   silverPile: 'Silver Pile',
@@ -200,12 +202,13 @@ export async function createScene(canvas, overlay, handle, world) {
     const exits = doors(r, id),
       open = exits.filter((d) => d.seen).map((d) => d.dir);
     const active = id === focusId,
+      site = Object.keys(sites).find((k) => r.rooms[id][k]),
       gift = !!r.rooms[id].gift,
       lost = !!r.rooms[id].treasure,
       hallucination = !!r.rooms[id].hallucination,
       pile = !!r.rooms[id].silverPile,
       rest = !!r.rooms[id].rest;
-    const key = [active, lost, hallucination, pile, rest, gift, ...open].join('/');
+    const key = [active, lost, hallucination, pile, rest, gift, site, ...open].join('/');
     const old = models.get(id);
     if (old?.key === key) return old.model;
     if (old) dispose(old.model);
@@ -215,9 +218,28 @@ export async function createScene(canvas, overlay, handle, world) {
       doors: exits,
       open,
       lost,
+      lockers: site === 'locker' ? { x: 0, scale: 0.65 } : undefined,
       separate: true,
     });
     if (lost) model.userData.treasure = model.userData.lost;
+    if (site) {
+      const prop = new T.Group();
+      prop.name = sites[site];
+      const height = site === 'booth' ? 2.65 : site === 'mascot' ? 1.68 : 2.1;
+      if (site === 'locker') {
+        const bank = model.getObjectByName('locker-bank');
+        bank.position.set(-1.3, 0, 0.32);
+        prop.add(bank);
+      } else {
+        const item = sprite('challenge/' + site, height, invalidate, true);
+        item.position.y = 0.05;
+        item.scale.set(height * { kiln: 0.91, incinerator: 0.9, mascot: 1.07, booth: 0.85 }[site], height, 1);
+        prop.add(shadow(0.86), item);
+      }
+      prop.position.set(-1.64, 0, lost ? -1.1 : -1.73);
+      model.add(prop);
+      model.userData[site] = prop.position.clone().setY(height);
+    }
     if (gift) {
       const parcel = sprite('challenge/gift', 1.55, invalidate, true);
       parcel.name = features.gift;
@@ -486,7 +508,7 @@ export async function createScene(canvas, overlay, handle, world) {
     if (p.type === 'fight' && !p.combat) return;
     if (p.type === 'shop') return 'caravan';
     if (p.type === 'fight' || p.type === 'reward') return p.foe ?? foeFor(p.kind);
-    if (p.source === 'campfire' || p.source === 'forge') return p.source;
+    if (mysteries[p.source] || p.source === 'campfire' || p.source === 'forge') return p.source;
   }
   function frameSubjects(r, fresh) {
     const p = r.pending;
@@ -653,7 +675,7 @@ export async function createScene(canvas, overlay, handle, world) {
       arc(body.position, startsAt[i], object, toward, -shot.tuning.objectArc * scale, mix);
       const width = standalone
         ? body.scale.x
-        : { dummy: dummyWidth, rest: 3.95, treasure: 2.1, boss: 6.7 }[source];
+        : ({ dummy: dummyWidth, rest: 3.95, treasure: 2.1, boss: 6.7, locker: 3 }[source] ?? 2.6);
       const size = Math.min(
         scale * (source === 'boss' ? 0.39 : 1),
         (pair ? layout.lane * 0.83 : maxWidth) / width,
@@ -730,13 +752,14 @@ export async function createScene(canvas, overlay, handle, world) {
     });
   }
   function approach(model, type) {
-    const offset = {
-      rest: vec(-0.7, 1.85),
-      gift: vec(1.15, 0.45),
-      hallucination: vec(1.46, -0.6),
-      silverPile: vec(-1.35, 0.65),
-      treasure: vec(-0.55, 1.65),
-    }[type];
+    const offset =
+      {
+        rest: vec(-0.7, 1.85),
+        gift: vec(1.15, 0.45),
+        hallucination: vec(1.46, -0.6),
+        silverPile: vec(-1.35, 0.65),
+        treasure: vec(-0.55, 1.65),
+      }[type] ?? vec(0.45, 1.4);
     return model.userData[type].clone().add(model.position).setY(0).add(offset);
   }
   async function travel(action, next, at, onCross) {

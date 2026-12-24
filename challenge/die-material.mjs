@@ -1,5 +1,6 @@
+import { dieEffect, seals } from './die-effects.mjs?v=61';
 import * as T from '../isometric/three.mjs';
-import { atlas, symbols } from './atlas.mjs?v=41';
+import { atlas, symbols } from './atlas.mjs?v=61';
 
 // Project a subdivided cube onto a rounded core. Keep the six face UVs
 // separate across the curved seams, with continuous normals at the joins.
@@ -37,7 +38,7 @@ void main(){
 }`;
 const fragmentShader = `
 uniform sampler2D markings;
-uniform vec3 pigment;
+uniform vec3 pigment, sealTint;
 uniform float activeDie;
 varying vec2 tex;
 varying vec3 N, local;
@@ -58,6 +59,11 @@ void main(){
   vec3 body=pigment*(diffuse+.045*(grain-.5)+.14*wear)
     +vec3(.98,.97,.8)*(.21*shine+.15*pow(shine,5.)+.018*wear)
     +pigment*.22*pow(1.-max(n.z,0.),3.);
+  // Affliction color rims the die. Keep the green face and black pips readable.
+  if(dot(sealTint,sealTint) > 0.){
+    float border = smoothstep(.555,.696,length(local));
+    body = mix(body, sealTint*(.95+.26*shine+.1*grain), border*.9);
+  }
   float ink=texture2D(markings,tex).a;
   vec2 d=vec2(-1.15,1.9)/1024.;
   float bevel=texture2D(markings,tex+d).a-texture2D(markings,tex-d).a;
@@ -74,6 +80,21 @@ const colors = { utility: 0x5078ad, character: 0xffb918, sanity: 0xbcf128 };
 // Mesh normals run +Z, -Z, +X, -X, +Y, -Y. Use this same order for
 // painting the faces and turning the rolled face toward the camera.
 const order = (die) => (die.family === 'sanity' ? [4, 0, 2, 5, 1, 3] : [0, 1, 2, 3, 4, 5]);
+// Top bar = left, front, right. Fold the stem down onto bottom, back,
+// then top. Rotate the net like the mesh so the rolled face is front.
+const nets = [
+  [3, 0, 2, 5, 1, 4],
+  [2, 1, 3, 5, 0, 4],
+  [0, 2, 1, 5, 3, 4],
+  [1, 3, 0, 5, 2, 4],
+  [3, 4, 2, 0, 5, 1],
+  [3, 5, 2, 1, 4, 0],
+];
+export function faceNet(die, result) {
+  const faces = order(die);
+  const front = result ? faces.indexOf(result.face ?? die.faces.indexOf(result.value)) : 0;
+  return nets[front].map((i) => faces[i]);
+}
 export function faceTiles(die) {
   return order(die).map((i) => symbols.indexOf(die.faces[i] === 0 ? null : die.faces[i]));
 }
@@ -122,7 +143,7 @@ export async function dieFactory() {
   return (die) => {
     const { family } = die;
     const tiles = faceTiles(die);
-    const key = family + tiles.join(',');
+    const key = family + (die.affliction ?? '') + tiles.join(',');
     if (!materials.has(key))
       materials.set(
         key,
@@ -132,6 +153,7 @@ export async function dieFactory() {
             tiles: { value: tiles },
             markings: { value: markings },
             pigment: { value: new T.Color(colors[family]) },
+            sealTint: { value: new T.Color(seals[die.affliction]?.color ?? 0) },
           },
           vertexShader,
           fragmentShader,
@@ -150,6 +172,6 @@ export async function dieFactory() {
       this.material.uniformsNeedUpdate = true;
     };
     group.add(body, shadow, halo);
-    return { group, body, shadow, halo };
+    return { group, body, shadow, halo, effect: dieEffect(group, die.affliction) };
   };
 }

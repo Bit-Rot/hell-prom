@@ -33,6 +33,11 @@ try {
     await page.goto(url);
     await get('unlocks').waitFor();
     await capture('start');
+    await page.evaluate(
+      (r) => localStorage.setItem('hell-prom.experiments.challenge.v1', JSON.stringify(r)),
+      { ...lobby(), fractals: 117, cinder: 10, lifetimeEssence: 3 },
+    );
+    await page.reload();
     await click('depart');
     assert.deepEqual(await page.locator('.roster b').allTextContents(), ['Stasi', 'Mirlande', 'Hunter']);
     await click('close');

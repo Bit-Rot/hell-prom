@@ -1,7 +1,9 @@
-import { curses, smithable } from './combat.mjs?v=51';
-import { arcane, mundane, random } from './floor.mjs?v=50';
+import { afflicted, canAfflict } from './afflictions.mjs?v=61';
+import { encounters } from './encounters.mjs?v=61';
+import { curses, smithable } from './combat.mjs?v=61';
+import { arcane, mundane, random } from './floor.mjs?v=61';
 
-import { earned, tier } from './unlocks.mjs?v=49';
+import { earned, tier } from './unlocks.mjs?v=61';
 export const magic = {
   Holleigh: 'Illusion',
   Wendy: 'Illusion',
@@ -63,13 +65,17 @@ export function owned(r) {
 }
 export function pool(run) {
   if (run.pending.source === 'dummy') return [sanityDie(0)];
-  if (run.pending.target != null) return run.sanity;
+  if (run.pending.target != null) return run.sanity.filter((d) => d.affliction !== 'pride');
   const needs = outcomes(run.pending).flatMap((o) => o.needs);
   const all = [
     ...run.party.map((n) => character(n, run)),
     ...run.utility.map((d, index) => ({ ...d, index })),
   ];
-  return all.filter((d) => d.faces.some((face) => needs.some((need) => matches(face, need))));
+  return all.filter(
+    (d) =>
+      (!run.pending.eligible || run.pending.eligible.includes(d.id)) &&
+      d.faces.some((face) => needs.some((need) => matches(face, need))),
+  );
 }
 export function inWorld(p) {
   return !!p && p.type !== 'replace';
@@ -82,7 +88,11 @@ export function hudDice(r) {
   return owned(r);
 }
 export function locked(p, index) {
-  return p.frozen.includes(index) || Object.values(p.slots).includes(p.dice[index].id);
+  return (
+    p.dice?.[index]?.affliction === 'lust' ||
+    p.frozen.includes(index) ||
+    Object.values(p.slots).includes(p.dice[index].id)
+  );
 }
 export function roll(run) {
   const p = run.pending;
@@ -146,6 +156,7 @@ export function outcomes(p) {
       },
     ];
   }
+  if (encounters[p.source]) return encounters[p.source];
   if (p.source === 'campfire')
     return [
       { name: 'Repair shelter', needs: ['Hammer'], effect: { hp: 12 } },
@@ -163,7 +174,29 @@ export function outcomes(p) {
   return [];
 }
 
-// Only a socket requires committing a roll.
+export function unavailable(r, e) {
+  if (e.method && smithable(r, e.method).length < (e.count ?? 1)) return 'No eligible cards';
+  if (e.silver < 0 && r.silver < -e.silver) return 'Not enough Silver';
+  if (e.luck < 0 && r.luck < -e.luck) return 'No Luck left';
+  if (e.afflict && !canAfflict(r)) return 'All dice afflicted';
+  if (e.cinder) return '';
+  if (e.sanity && r.sanity.length >= r.settings.sanity) return 'Sanity full';
+  if (e.cleanse && !afflicted(r).length && !curses(r).length) return 'No Affliction';
+  if (e.hp > 0 && !e.cleanse && r.hp >= r.settings.hp) return 'HP full';
+  return '';
+}
+// Find a distinct physical die for each symbol. Backtrack when an either/or
+// face is the only one that can fill a later socket.
+function matchAll(needs, dice, accept, used = []) {
+  if (used.length === needs.length) return used;
+  for (const [i, die] of dice.entries()) {
+    if (used.includes(i) || !accept(die, needs[used.length], i, used.length)) continue;
+    const result = matchAll(needs, dice, accept, [...used, i]);
+    if (result) return result;
+  }
+  return null;
+}
+
 export function checkOptions(r) {
   const p = r.pending;
   const dice = p.dice ?? [];
@@ -184,29 +217,31 @@ export function checkOptions(r) {
           : '';
       return { ...choice, blocked };
     }
+    if (choice.effect?.afflict && !canAfflict(r) && p.source === 'detention')
+      choice = { ...choice, effect: { hp: -4 } };
     const { needs, effect } = choice;
-    const relevant = (face) => needs.some((need) => matches(face, need));
-    const placed = dice.findIndex((d) =>
-      needs.some((face, j) => p.slots[i + '/' + j] === d.id && matches(d.value, face)),
-    );
-    let blocked = '';
-    if (effect?.method && !smithable(r, effect.method).length) blocked = 'No eligible cards';
-    else if (effect?.sanity && r.sanity.length >= r.settings.sanity) blocked = 'Sanity full';
-    else if (effect?.cleanse && !curses(r).length) blocked = 'No Affliction';
-    else if (effect?.hp > 0 && !effect.cleanse && r.hp >= r.settings.hp) blocked = 'HP full';
-    else if (needs.length && !dice.some((d) => relevant(d.value))) {
-      if (!available.some((d) => d.faces.some(relevant))) blocked = 'Missing required faces';
-      else if (!r.luck) blocked = 'No Luck left';
-      else if (available.some((d, j) => !locked(p, j) && d.faces.some(relevant))) improves = true;
+    let blocked = unavailable(r, effect);
+    const assigned = needs.map((need, j) => {
+      const key = p.source === 'locker' && i === 2 ? j + '/0' : i + '/' + j;
+      return dice.findIndex((d) => p.slots[key] === d.id && matches(d.value, need));
+    });
+    const fits = assigned.every((n) => n >= 0) && new Set(assigned).size === needs.length;
+    if (!blocked && needs.length && !fits) {
+      const possible = matchAll(needs, available, (die, need) => die.faces.some((f) => matches(f, need)));
+      if (!possible) blocked = 'Missing required faces';
+      else if (!matchAll(needs, dice, (d, need) => matches(d.value, need))) {
+        if (!r.luck) blocked = 'No Luck left';
+        else if (
+          matchAll(needs, available, (d, need, j) =>
+            locked(p, j) ? matches(dice[j].value, need) : d.faces.some((f) => matches(f, need)),
+          )
+        )
+          improves = true;
+      }
     }
-    const ready = !blocked && (!needs.length || placed >= 0);
-    return {
-      ...choice,
-      blocked,
-      consumes: ready && effect && placed >= 0 && dice[placed].index != null ? dice[placed].id : null,
-      used: ready ? (placed >= 0 ? [placed] : []) : null,
-      lethal: effect?.hp < 0 && r.hp <= -effect.hp,
-    };
+    const used = !blocked && fits ? assigned : null;
+    const spent = (used ?? []).filter((j) => dice[j].index != null).map((j) => dice[j].id);
+    return { ...choice, blocked, used, consumes: spent.length > 1 ? spent : (spent[0] ?? null) };
   });
   // A player may want a reusable character face even when a purchased die
   // already matches. No reroll can move held or slotted dice.
@@ -223,7 +258,17 @@ export function autoSlot(run) {
 export function fillSlots(p, choices) {
   // Choices are in display order. The pool puts reusable character dice first.
   for (const [row, { needs, blocked }] of choices.entries()) {
-    if (blocked) continue;
+    if (blocked || (p.source === 'locker' && row === 2)) continue;
+    if (needs.length > 1) {
+      const full = matchAll(needs, p.dice, (d, need, i, j) => {
+        const slot = row + '/' + j;
+        return matches(d.value, need) && (p.slots[slot] ? p.slots[slot] === d.id : !socketOf(p, d.id));
+      });
+      if (full) {
+        full.forEach((n, j) => place(p, p.dice[n].id, row + '/' + j));
+        continue;
+      }
+    }
     for (const [column, face] of needs.entries()) {
       const slot = row + '/' + column;
       if (p.slots[slot]) continue;

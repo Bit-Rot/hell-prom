@@ -1,10 +1,10 @@
-import { galleryKeys } from './unlocks.mjs?v=49';
+import { galleryKeys } from './unlocks.mjs?v=61';
 import { cards } from '../content.mjs';
-import { prints } from './illustrations.mjs';
+import { prints } from './illustrations.mjs?v=61';
 import { combatants, mark as statusIcon } from './combatants.mjs?v=2';
 import { esc } from './escape.mjs';
 import { slotRules, countdownCost, reuseCount } from '../game.mjs';
-import { battleView, endFightCost, moves, preview } from './combat.mjs?v=52';
+import { battleView, endFightCost, moves, preview } from './combat.mjs?v=61';
 
 export { esc };
 export const btn = (text, op, v = '', style = 'witch', disabled = false, attr = '') =>

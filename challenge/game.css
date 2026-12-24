@@ -1760,7 +1760,7 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   .choices.paired > .outcome { font-size: clamp(12px, 3.5vw, 16px); padding-block: 12px; }
 }
 @media (max-height: 540px) and (orientation: landscape) {
-  .choices.paired { width: 55vw; }
+  .choices.paired { width: 50vw; }
   .choices.paired > .outcome { font-size: 12px; padding-block: 10px; }
 }
 
@@ -2293,5 +2293,95 @@ dialog.progression[open] {
   }
   header:has(.stats):has([data-op='garden']) {
     flex-wrap: wrap;
+  }
+}
+
+/* Cinder and event choices */
+.glyph-cinder {
+  background: url('../assets/challenge/cinder.webp') center/contain no-repeat;
+}
+.site-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--amber);
+  font-weight: bold;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+.site-title {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  font: clamp(19px, 2.4vw, 29px) Bangers;
+  letter-spacing: 1px;
+  color: var(--cream);
+  text-shadow: 0 2px 4px var(--ink);
+  white-space: nowrap;
+}
+#encounter[data-framing] .site-title {
+  visibility: hidden;
+}
+.purify-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 16px auto;
+}
+.purify-list button {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  font-size: 15px;
+}
+.purify-list .anchor {
+  width: 64px;
+  height: 64px;
+}
+.unlock-list .learn:disabled {
+  opacity: 1;
+  filter: none;
+}
+.unlock-list .learn:disabled strong {
+  background: #301b33;
+  color: #ffadbb;
+}
+.unlock-list strong .hud-icon {
+  margin: 0;
+}
+@media (max-width: 930px) {
+  .site-title {
+    top: 58px;
+    font-size: 18px;
+  }
+  #encounter:has(.site-title) {
+    --safe: 88px;
+  }
+}
+@media (max-width: 570px) {
+  .resources:has(.cinder) {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 3px 6px;
+  }
+  .tabletop .actions button {
+    min-height: 32px;
+    font-size: 14px;
+    padding: 5px 9px;
+  }
+}
+@media (max-height: 475px) {
+  .site-title {
+    display: none;
+  }
+  #encounter:has(.site-title) {
+    --safe: 56px;
+    --space: 5px;
+  }
+  #encounter:has(.site-title) .choices:not(.deck) > * {
+    padding-block: 8px;
+    font-size: 13px;
   }
 }

@@ -2,11 +2,29 @@ import { bonds } from './bonds.mjs';
 import { formationFor, profiles } from './formations.mjs?v=51';
 import { cards } from '../content.mjs';
 import { gameData } from '../game-data.mjs';
-import { content, sourceId, classmates, earned, maxHearts } from './unlocks.mjs?v=49';
+import { content, sourceId, classmates, earned, maxHearts } from './unlocks.mjs?v=61';
 import { cardRarityWeights } from '../progression.mjs';
 import { enemyIntent, standaloneCombat, combatSnapshot, seededRandom, canUpgrade } from '../game.mjs';
 import { applyCombatMove, combatMoves, battleObservation } from '../combat-actions.mjs';
 
+// The shared engine looks cards up by key. This run-only curse must never
+// enter campaign catalogues, offers, or the classmate gallery.
+if (!Object.hasOwn(cards, 'lethargy')) {
+  const text = 'Remove this card from your deck.';
+  Object.defineProperty(cards, 'lethargy', {
+    value: {
+      name: 'Lethargy',
+      type: 'skill',
+      rarity: 'basic',
+      slots: ['*'],
+      upgradedSlots: ['*'],
+      text,
+      upgraded: text,
+      oncePerBattle: true,
+      icon: 'clock',
+    },
+  });
+}
 export const eligible = (name) => classmates.includes(name);
 const ids = (r) => r.party.map(sourceId);
 export const curses = (r) => r.deck?.filter((c) => c.obstruction === 'curse') ?? [];
@@ -62,6 +80,13 @@ export function combatGame(r) {
     seed: stream(r, 'combat'),
     saved: combat,
   });
+  if (r.deck.some((c) => c.key === 'lethargy')) {
+    const resolve = game.resolveCard;
+    game.resolveCard = function (hand, ...args) {
+      if (hand.key !== 'lethargy') return resolve.call(this, hand, ...args);
+      this.deck = this.deck.filter((c) => c.id !== hand.id);
+    };
+  }
   // The opening snapshot already includes these effects on every subsequent load.
   if (!combat) {
     for (const name of r.party) if (earned(r, name, maxHearts)) bonds[name].open(game);

@@ -19,11 +19,12 @@ import { playableCharacters, pairUnlocks } from '../roster.mjs';
 import { sourceId } from '../challenge/unlocks.mjs';
 
 const act = (r, type, value) => step(r, { type, value });
+const funded = (r) => ({ ...r, fractals: 305, cinder: 21, lifetimeEssence: 3 });
 const grant = (r, ...ids) => ids.reduce((s, id) => act(s, 'unlock', id), r);
-const start = (...ids) => act(grant(lobby({ party: starters }), ...ids), 'start');
+const start = (...ids) => act(grant(funded(lobby({ party: starters })), ...ids), 'start');
 const roundTrip = (r) => resumeSave(JSON.parse(JSON.stringify(r)));
 const all = unlocks.map((u) => u.id);
-test('new saves hide locked features, enforce prerequisites and retain free unlocks', () => {
+test('new saves hide locked features, enforce prices and prerequisites and retain unlocks', () => {
   const r = lobby();
   assert.equal(capacity(r), 1);
   assert.equal(r.settings.sanity, 2);
@@ -51,13 +52,16 @@ test('new saves hide locked features, enforce prerequisites and retain free unlo
     assert.throws(() => grant(r, id));
     assert.ok(!offered(r).some((u) => u.id === id));
   }
-  const shop = grant(r, 'shop');
+  assert.throws(() => grant(r, 'shop'));
+  const shop = grant(funded(r), 'shop');
   assert.match(progression(shop, false, 'All'), /Traveling shop/);
   assert.doesNotMatch(progression(shop, true, 'All'), /Traveling shop/);
   assert.match(progression(shop, true, 'All'), /Affliction removal/);
   assert.throws(() => grant(shop, 'shop'));
   assert.equal(new Set(all).size, 140);
-  const full = grant(r, ...all);
+  const full = grant(funded(r), ...all);
+  assert.equal(full.cinder, 0);
+  assert.equal(full.lifetimeEssence, 3);
   assert.equal(full.fractals, 2);
   assert.equal(capacity(full), 4);
   assert.equal(full.plots.length, 4);
@@ -180,8 +184,8 @@ test('lobby tiers add stock and charge for the selected die without upgrading ot
     actions(r)
       .filter((a) => a.type === 'buy')
       .map((a) => a.value);
-  let r = grant(lobby(), 'capacity-2', 'capacity-3');
-  r.fractals = 9;
+  let r = grant(funded(lobby()), 'capacity-2', 'capacity-3');
+  r.fractals = 109;
   assert.equal(buys(r).length, 10);
   assert.throws(() => act(r, 'buy', '2:Hammer'));
   r = grant(r, 'utility-2');
@@ -223,7 +227,7 @@ test('a dual die renders both symbols, slots into either choice and spends once'
   const r = start('utility-2', 'utility-3');
   assert.equal(utilityDie(lobby(), 'Hammer', 'a').faces.filter(Boolean).length, 2);
   assert.deepEqual(
-    utilityDie(grant(lobby(), 'utility-2'), 'Hammer', 'b').faces.filter(Boolean),
+    utilityDie(grant(funded(lobby()), 'utility-2'), 'Hammer', 'b').faces.filter(Boolean),
     Array(4).fill('Hammer'),
   );
   for (const pair of pairs) {
@@ -271,7 +275,7 @@ test('all ten Character Dice add two repeats and then two Arcane faces', () => {
   assert.deepEqual(owned(run)[0], character('Stasi', run));
 });
 test('plots grow only on first visits and respect inventory limits', () => {
-  let r = grant(lobby({ party: starters }), 'plot-1', 'plot-2');
+  let r = grant(funded(lobby({ party: starters })), 'plot-1', 'plot-2');
   r = act(act(r, 'plant', 0), 'plant', 1);
   r = act(r, 'start');
   for (const room of r.rooms)

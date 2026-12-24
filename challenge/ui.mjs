@@ -1,7 +1,11 @@
+import { features, encounters, boothServices, mysteries } from './encounters.mjs?v=61';
+import { afflicted, afflictions } from './afflictions.mjs?v=61';
 import { icon } from '../isometric/sprites.mjs';
 import { cards } from '../content.mjs';
 import { bonds } from './bonds.mjs';
 import {
+  cost,
+  affordable,
   hearts,
   maxHearts,
   cardHearts,
@@ -15,24 +19,26 @@ import {
   sanityLimit,
   tier,
   capacity,
-} from './unlocks.mjs?v=49';
-import { smithable, curses } from './combat.mjs?v=51';
-import { combatPanel, card, describe, btn, esc } from './card-ui.mjs?v=52';
+} from './unlocks.mjs?v=61';
+import { smithable, curses } from './combat.mjs?v=61';
+import { combatPanel, card, describe, btn, esc } from './card-ui.mjs?v=61';
 export { btn, esc };
 import {
   cast,
   magic,
   checkOptions,
+  unavailable,
   owned,
   inWorld,
   singleRoll,
   pool,
   character,
   socketOf,
-} from './dice.mjs?v=51';
-import { globalFields, actFields, rules, emptyCount } from './floor.mjs?v=56';
-import { maskPosition } from './atlas.mjs?v=49';
+} from './dice.mjs?v=61';
+import { globalFields, actFields, rules, emptyCount } from './floor.mjs?v=61';
+import { maskPosition } from './atlas.mjs?v=61';
 import {
+  cinderSite,
   canRestore,
   healing,
   cleanseCost,
@@ -41,7 +47,7 @@ import {
   growth,
   recipients,
   giftPrice,
-} from './run.mjs?v=59';
+} from './run.mjs?v=61';
 
 const symbol = (op, id, label) =>
   btn(icon(id), op, '', 'square', false, 'aria-label="' + label + '" title="' + label + '"');
@@ -64,6 +70,7 @@ const hudIcons = {
   Luck: 'luck',
   Silver: 'silver',
   Gift: 'gifts',
+  Cinder: 'cinder',
   Essence: 'essence',
   Fractal: 'fractals',
   Fractals: 'fractals',
@@ -111,7 +118,7 @@ export function hud(r) {
     r.status === 'playing' && recipients(r).length
       ? btn(bank, 'gifts', '', 'gift-bank', false, 'aria-label="Give a gift"')
       : bank;
-  const resources = `<div class="resources" aria-label="Resources" aria-live="polite">${counter('fractals', 'Fractals', r.fractals)}${gift}${counter('essence', 'Boss Essence', r.bossEssence)}${collected}</div>`;
+  const resources = `<div class="resources" aria-label="Resources" aria-live="polite">${counter('fractals', 'Fractals', r.fractals)}${counter('cinder', 'Cinder', r.cinder)}${gift}${counter('essence', 'Boss Essence', r.bossEssence)}${collected}</div>`;
   // Leave gaps for dice in play so all other dice slide straight down and back.
   const active = new Set(
     park ? (r.pending.dice ?? (r.pending.type === 'check' ? pool(r) : [])).map((d) => d.id) : [],
@@ -124,7 +131,7 @@ export function hud(r) {
         : d.family === 'character'
           ? d.label + ' · ' + d.faces.filter(Boolean).join(' / ')
           : d.label;
-      return `<button class="piece ${d.family}" aria-label="${esc(title)}" title="${esc(title)}">${slot(d, park ? 'park' : 'hud')}</button>`;
+      return `<button class="piece ${d.family}" aria-label="${esc(title)}">${slot(d, park ? 'park' : 'hud')}</button>`;
     })
     .join('');
   return `<header>${stats}${resources}${deck}${menuButton()}</header><footer${park ? ' inert class="parked" aria-hidden="true"' : ''}>${dice}</footer>`;
@@ -156,6 +163,16 @@ export function vendor(r) {
   const count = `<span class="vendor-count">${r.utility.length}/${capacity(r)}</span>`;
   return (
     head('Utility vendor ' + count) +
+    (r.party.length === 3
+      ? '<div class="site-preview">' +
+        richText(
+          '[Cinder] ' +
+            features[cinderSite(r)] +
+            ' ' +
+            encounters[cinderSite(r)].map((o) => '[' + o.needs[0] + ']').join(' '),
+        ) +
+        '</div>'
+      : '') +
     `<div class="vendor-stock${levels > 1 ? ' tiered' : ''}">` +
     Array.from({ length: levels }, (_, index) => {
       const level = index + 1;
@@ -184,9 +201,22 @@ export function progression(r, hide, filter) {
           .map((u) => {
             const done = has(r, u.id);
             const body = '<span><b>' + esc(u.title) + '</b><small>' + esc(u.description) + '</small></span>';
+            const price = cost(u.id);
+            const label = [
+              price.fractals && price.fractals + ' [Fractals]',
+              price.cinder && price.cinder + ' [Cinder]',
+            ]
+              .filter(Boolean)
+              .join(' ');
             return done
               ? '<div class="earned">' + body + '<strong>✓ Unlocked</strong></div>'
-              : btn(body + '<strong>Unlock</strong>', 'unlock', u.id, 'learn');
+              : btn(
+                  body + '<strong>' + richText(label || 'Unlock') + '</strong>',
+                  'unlock',
+                  u.id,
+                  'learn',
+                  !affordable(r, u.id),
+                );
           })
           .join('') +
         '</section>'
@@ -255,13 +285,26 @@ function shopView(r) {
     .join('');
   const service = !has(r, 'shop-cleanse')
     ? ''
-    : btn(
-        'Remove an Affliction <span>' + richText(cleanseCost + ' [Silver]') + '</span>',
-        'cleanse',
-        '',
-        'witch',
-        !curse || r.silver < cleanseCost,
-      );
+    : afflicted(r)
+        .map((d) =>
+          btn(
+            afflictions[d.affliction].name + ' · ' + d.label + ' ' + richText(cleanseCost + ' [Silver]'),
+            'cleanse',
+            d.id,
+            'witch',
+            r.silver < cleanseCost,
+          ),
+        )
+        .join('') +
+      (afflicted(r).length && !curse
+        ? ''
+        : btn(
+            'Remove an Affliction <span>' + richText(cleanseCost + ' [Silver]') + '</span>',
+            'cleanse',
+            '',
+            'witch',
+            !curse || r.silver < cleanseCost,
+          ));
   return `<div class="wares">
     <div class="offers">${offers}</div>
     ${diceStock(diceOffers(r), 'Silver')}
@@ -426,9 +469,9 @@ function trayDie(r, d, i) {
       ? `<span class="rolled" role="img" aria-label="${label}">${slot(d, 'tray')}</span>`
       : placed
         ? `<button class="return" data-return="${d.id}" aria-label="Return ${label}">↩</button>`
-        : `<button class="rolled" data-roll="${d.id}" title="${label}" aria-label="${label}" aria-pressed="false">${slot(d, 'tray')}</button>`;
+        : `<button class="rolled" data-roll="${d.id}" aria-label="${label}" aria-pressed="false">${slot(d, 'tray')}</button>`;
   const pin =
-    r.settings.freeze && !singleRoll(p) && !placed && r.luck
+    r.settings.freeze && !singleRoll(p) && !placed && r.luck && !['lust', 'gluttony'].includes(d.affliction)
       ? btn(
           held ? 'Held' : 'Hold',
           'freeze',
@@ -442,8 +485,17 @@ function trayDie(r, d, i) {
 }
 function effectText(e) {
   return [
-    e.method === 'melt' ? 'Remove card' : e.method === 'reforge' ? 'Upgrade card' : '',
-    e.silver && '+' + e.silver + ' [Silver]',
+    e.method === 'melt'
+      ? 'Remove card'
+      : e.count === 2
+        ? 'Upgrade 2 cards'
+        : e.method === 'reforge'
+          ? 'Upgrade card'
+          : '',
+    e.cinder && '+1 [Cinder]',
+    e.afflict && '+1 Affliction',
+    e.luck && (e.luck > 0 ? '+' : '') + e.luck + ' [Luck]',
+    e.silver && (e.silver > 0 ? '+' : '') + e.silver + ' [Silver]',
     e.fractals && '+' + e.fractals + ' [Fractal]',
     e.sanity && '+1 Sanity die',
     e.hp && (e.hp > 0 ? '+' : '') + e.hp + ' [HP]',
@@ -454,13 +506,15 @@ function effectText(e) {
     .join(' · ');
 }
 function effectLabel(o) {
-  const warning = o.lethal ? '<b class="expense">Lethal</b>' : '';
-  return '<span class="requires">' + richText(effectText(o.effect)) + warning + '</span>';
+  return '<span class="requires">' + richText(effectText(o.effect)) + '</span>';
 }
 function choice(p, o, i) {
   const { name, needs, used, blocked, effect } = o;
   const sanity = p.target != null;
-  const sockets = sanity ? '' : needs.map((face, j) => socket(p, face, i + '/' + j)).join('');
+  const sockets =
+    sanity || (p.source === 'locker' && i === 2)
+      ? ''
+      : needs.map((face, j) => socket(p, face, i + '/' + j)).join('');
   const detail = sanity ? '<span class="requires">' + esc(needs[0]) + '</span>' : '';
   const title = esc(name);
   const note = effect ? effectLabel(o) : detail;
@@ -478,7 +532,7 @@ function tray(r, previewOnly = false) {
       previewOnly
         ? '<span class="rolled">' + slot(d, 'tray') + '</span>'
         : !p.dice
-          ? `<button class="unrolled" title="${esc(d.label)}" aria-label="${esc(d.label)}">${slot(d, 'tray')}</button>`
+          ? `<button class="unrolled" aria-label="${esc(d.label)}">${slot(d, 'tray')}</button>`
           : trayDie(r, d, i),
     )
     .join('');
@@ -496,14 +550,22 @@ export function checkView(r) {
         p.target +
         (p.dice ? ' · <strong class="sum">Rolled ' + sum + '</strong>' : '') +
         '</p>';
-  const controls = !p.dice
-    ? group(btn('Walk away', 'leave') + btn('Try the door', 'roll', '', 'witch primary', !pool(r).length))
+  let controls = !p.dice
+    ? group(btn('Walk away', 'leave') + btn('Try the door', 'roll', '', 'witch primary'))
     : !p.dice.length || singleRoll(p)
       ? ''
       : btn('Reroll<span>(-1 Luck)</span>', 'reroll', '', 'witch reroll', !canReroll);
+  if (features[p.source]) controls = group(btn('Leave', 'leave') + controls + btn('Give up', 'finishAttempt'));
+  const newEvent = mysteries[p.source] || features[p.source];
+  const title = newEvent ? '<div class="site-title">' + newEvent + '</div>' : '';
   return (
+    title +
     (choices.length >= 4 ? '<div class="choices paired">' : choicesOpen) +
-    choices.map((o, i) => choice(p, o, i)).join('') +
+    choices
+      .map((o, i) =>
+        newEvent && p.target == null && o.blocked && o.needs.length === 0 ? '' : choice(p, o, i),
+      )
+      .join('') +
     '</div><div class="tabletop">' +
     hint +
     tray(r) +
@@ -513,6 +575,7 @@ export function checkView(r) {
 }
 export function upgradeCards(r, showUpgrades = false) {
   return smithable(r, 'reforge')
+    .filter((c) => !r.pending.selected?.includes(c.id))
     .map((copy) => {
       const print = showUpgrades ? { ...copy, up: true } : copy;
       const { title, text, detail } = describe(print);
@@ -531,6 +594,42 @@ export function upgradeCards(r, showUpgrades = false) {
 export function encounterPanel(r) {
   const p = r.pending;
   switch (p.type) {
+    case 'booth':
+      return (
+        choicesOpen +
+        btn('Confession Booth<span>Roll dice</span>', 'roll') +
+        boothServices
+          .map((o, i) =>
+            btn(
+              o.name + '<span>' + richText('15 [Silver]') + '</span>',
+              'service',
+              i,
+              'witch',
+              !!unavailable(r, o.effect),
+            ),
+          )
+          .join('') +
+        btn('Leave', 'leave') +
+        '</div>'
+      );
+    case 'purify':
+      return (
+        '<div class="picker purify">' +
+        head('Lift an Affliction') +
+        '<div class="purify-list">' +
+        afflicted(r)
+          .map((d) =>
+            btn(
+              slot(d, 'cleanse') + '<b>' + afflictions[d.affliction].name + '</b> ' + d.label,
+              'purify',
+              d.id,
+            ),
+          )
+          .join('') +
+        '</div>' +
+        btn('Back', 'back') +
+        '</div>'
+      );
     case 'check':
       return checkView(r);
     case 'result':
@@ -579,7 +678,15 @@ export function encounterPanel(r) {
             .join('');
       return (
         '<div class="picker">' +
-        head(upgrade ? 'Reforge a card' : 'Choose a card to melt') +
+        head(
+          approach.effect.count === 2
+            ? p.selected
+              ? 'Choose second upgrade'
+              : 'Choose first upgrade'
+            : upgrade
+              ? 'Reforge a card'
+              : 'Choose a card to remove',
+        ) +
         (upgrade ? '' : effectLabel(approach)) +
         '<div class="forge-controls">' +
         btn('Back', 'back') +
@@ -662,7 +769,7 @@ export function settingsView(s, r) {
     '"></label><h3>Starting resources</h3><div class="fields">' +
     fields(s, globalFields) +
     '</div>' +
-    '<h3>Shared floor settings</h3><p>Entrance and boss are extra. Beds, Crates, Silver Piles and treasure chests can share rooms. Leave Silver Piles blank to match the combat count. The remaining mysteries are Forges.</p><div class="fields">' +
+    '<h3>Shared floor settings</h3><p>Entrance and boss are extra. Beds, Crates, Silver Piles and treasure chests can share rooms. Leave Silver Piles blank to match the combat count.</p><div class="fields">' +
     fields(s, actFields) +
     '</div><h3>Act overrides</h3><p>Leave blank to inherit the shared setting.</p>' +
     s.acts

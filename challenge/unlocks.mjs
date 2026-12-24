@@ -85,7 +85,34 @@ for (const pair of pairUnlocks) {
       );
     }
 }
-export const offered = (r) => unlocks.filter((u) => u.requires.every((id) => has(r, id)));
+// Prices are independent of prerequisites. Lifetime Boss Essence is never spent.
+const prices = new Map([
+  ['plot-1', [5]],
+  ['shop', [8]],
+  ['capacity-2', [10]],
+  ['sanity-3', [20]],
+  ['shop-discount', [10, 1]],
+  ['utility-2', [20, 2]],
+  ['shop-stock', [25, 3]],
+  ['plot-3', [35, 4]],
+  ['shop-cleanse', [30, 3, 1]],
+  ['sanity-4', [60, 0, 1]],
+  ['utility-3', [80, 8, 3]],
+]);
+export function cost(id) {
+  const [fractals = 0, cinder = 0, essence = 0] = prices.get(id) ?? [];
+  return { fractals, cinder, essence };
+}
+export function affordable(r, id) {
+  const { fractals, cinder, essence } = cost(id);
+  return r.fractals >= fractals && (r.cinder ?? 0) >= cinder && (r.lifetimeEssence ?? 0) >= essence;
+}
+export const offered = (r) =>
+  unlocks.filter(
+    (u) =>
+      u.requires.every((id) => has(r, id)) &&
+      (has(r, u.id) || (r.lifetimeEssence ?? 0) >= cost(u.id).essence),
+  );
 export function normalizeUnlocks(ids = []) {
   const r = { unlocks: [] };
   for (const u of unlocks)

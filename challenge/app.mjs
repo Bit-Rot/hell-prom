@@ -1,17 +1,26 @@
 import { dialogueFrames } from './dialogue-frames.mjs';
 import { installTuning } from './tuning.mjs?v=4';
-import { createScene } from './scene.mjs?v=59';
-import { inWorld } from './dice.mjs?v=51';
-import { placement } from './placement.mjs?v=49';
-import { diceLayer } from './dice-layer.mjs?v=59';
-import { sanityLimit, has } from './unlocks.mjs?v=49';
-import { recipients, lobby, restart, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=59';
-import { configure, defaults, rules, emptyCount } from './floor.mjs?v=56';
-import * as ui from './ui.mjs?v=59';
+import { createScene } from './scene.mjs?v=61';
+import { inWorld } from './dice.mjs?v=61';
+import { placement } from './placement.mjs?v=61';
+import { diceLayer } from './dice-layer.mjs?v=61';
+import { sanityLimit, has } from './unlocks.mjs?v=61';
+import {
+  featureKeys,
+  recipients,
+  lobby,
+  restart,
+  resolveCombat,
+  step,
+  resumeSave,
+  saveVersion,
+} from './run.mjs?v=61';
+import { configure, defaults, rules, emptyCount } from './floor.mjs?v=61';
+import * as ui from './ui.mjs?v=61';
 import { autoTurn } from '../combat-ai.mjs';
-import { endFight } from './combat.mjs?v=52';
+import { endFight } from './combat.mjs?v=61';
 import { targeting } from './targeting.mjs?v=3';
-import { gallery, combatInput } from './card-ui.mjs?v=52';
+import { gallery, combatInput } from './card-ui.mjs?v=61';
 let speaker;
 let hideEarned = false,
   category = 'All';
@@ -272,6 +281,8 @@ async function handle(op, value = '', target) {
   if (value !== '')
     action.value = [
       'gift',
+      ...featureKeys,
+      'service',
       'hallucination',
       'silverPile',
       'rest',
@@ -344,9 +355,10 @@ async function handle(op, value = '', target) {
       animating = false;
     }
   }
-  if (op === 'accept' || (op === 'card' && old.pending?.type === 'smith')) {
+  if (op === 'accept' || op === 'purify' || (op === 'card' && old.pending?.type === 'smith')) {
     const removed = old.utility.filter((d) => !next.utility.some((u) => u.id === d.id)).map((d) => d.id);
-    if (next.sanity?.length < old.sanity?.length) removed.push(old.sanity.at(-1).id);
+    if (next.sanity?.length < old.sanity?.length)
+      removed.push(old.sanity.find((d) => !next.sanity.some((n) => n.id === d.id)).id);
     if (removed.length) {
       // Save the loss before the animation so reloading cannot refund the die.
       save(next);
@@ -354,7 +366,9 @@ async function handle(op, value = '', target) {
     }
   }
   if (
-    ['enter', 'travel', 'gift', 'hallucination', 'silverPile', 'rest', 'treasure'].includes(op) ||
+    ['enter', 'travel', 'gift', 'hallucination', 'silverPile', 'rest', 'treasure', ...featureKeys].includes(
+      op,
+    ) ||
     (op === 'accept' && next.current !== state.current)
   ) {
     if (op === 'accept') {
@@ -390,6 +404,8 @@ async function handle(op, value = '', target) {
   if (op === 'give') notify(value + ' ♥ ' + next.hearts[value]);
   if (
     op === 'accept' ||
+    op === 'purify' ||
+    op === 'service' ||
     op === 'card' ||
     op === 'simulate' ||
     op === 'exchangeGift' ||
@@ -399,9 +415,11 @@ async function handle(op, value = '', target) {
     const fractals = state.fractals - old.fractals;
     const essence = next.bossEssence - old.bossEssence;
     const gifts = next.gifts - old.gifts;
-    if (silver) notify('+' + silver + ' [Silver]');
+    const cinder = next.cinder - old.cinder;
     const gains = [
+      silver ? (silver > 0 ? '+' : '') + silver + ' [Silver]' : '',
       fractals || op === 'simulate' ? '+' + fractals + ' [Fractals]' : '',
+      cinder > 0 ? '+' + cinder + ' [Cinder]' : '',
       gifts > 0 ? '+' + gifts + ' [Gift]' : '',
       essence ? '+' + essence + ' [Essence]' : '',
     ].filter(Boolean);

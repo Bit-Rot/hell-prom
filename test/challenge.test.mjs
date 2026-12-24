@@ -213,6 +213,8 @@ test('lobby simulations credit the same Crates as fully exploring each reached a
     const next = act(before, 'simulate', outcome);
     assert.deepEqual(next, {
       ...before,
+      simulations: 1,
+      cinder: 1,
       fractals: run.fractals,
       gifts: run.gifts,
       bossEssence: run.bossEssence,
@@ -237,6 +239,8 @@ test('lobby simulations credit the same Crates as fully exploring each reached a
   const empty = lobby({ hallucinations: 0, loadout: ['Fire'] });
   assert.deepEqual(act(empty, 'simulate', 'win'), {
     ...empty,
+    cinder: 1,
+    simulations: 1,
     gifts: 1,
     bossEssence: 3,
     lifetimeEssence: 3,
@@ -604,7 +608,7 @@ test('version one save retains legacy coordinates, arcane faces until act change
     delete room.offsets;
   });
   const restored = resumeSave(structuredClone(r));
-  assert.equal(restored.version, 17);
+  assert.equal(restored.version, 18);
   assert.ok(validLayout(restored.rooms));
   assert.deepEqual(
     restored.rooms.map((d) => [d.x, d.y]),
@@ -618,13 +622,13 @@ test('version one save retains legacy coordinates, arcane faces until act change
   r = finish(r);
   assert.equal(r.rooms.filter((room) => room.gift).length, 1);
   assert.deepEqual(
-    r.rooms.map(({ gift, ...room }) => room),
+    r.rooms.map(({ gift, kiln, incinerator, mascot, locker, booth, ...room }) => room),
     floor(r.settings, 1),
   );
   assert.equal(r.utility[2].faces[0], 'Angelic');
 });
 
-test('Forge preserves placements until card commitment, melts cursed or upgraded copies and warns about death', () => {
+test('Forge preserves placements until card commitment, melts cursed or upgraded copies and allows lethal costs', () => {
   const r = mystery('forge');
   for (const d of r.pending.dice) if (d.index != null) d.value = d.label;
   const pick = act(act(r, 'slot', '0/0/utility-0'), 'accept', 0);
@@ -651,7 +655,7 @@ test('Forge preserves placements until card commitment, melts cursed or upgraded
   const limited = act(act(r, 'slot', '1/0/utility-1'), 'accept', 1);
   assert.throws(() => act(limited, 'card', 3));
   r.hp = 6;
-  assert.match(encounterPanel(r), /Lethal/);
+  assert.doesNotMatch(encounterPanel(r), /Lethal/);
   const lost = act(r, 'accept', 3);
   assert.equal(lost.status, 'hp');
   assert.deepEqual(lost.utility, []);
@@ -1031,7 +1035,7 @@ test('legacy checks reopen once at no cost across save formats', () => {
       const legacy = { faces: ['Strength', 'Hammer'], amount: 13 };
       r.pending = { type: 'check', source, ...legacy, dice: [], slots: { '4/0': 'utility-0' }, frozen: [] };
       const loaded = resumeSave(structuredClone(r));
-      assert.equal(loaded.version, 17);
+      assert.equal(loaded.version, 18);
       assert.deepEqual(loaded.utility, r.utility);
       assert.deepEqual(loaded.deck, r.deck);
       assert.equal(loaded.luck, r.luck);

@@ -49,7 +49,7 @@ function brush(ctx) {
 }
 
 export function illustration(ctx, key, front) {
-  const [palette, scene, ...subjects] = prints[key];
+  const [palette, scene, ...subjects] = key==='lethargy'?[4,'seal',['clock',120,70,145,1.18],['slash',118,76,-4,1]]:prints[key];
   const [pop, dark, accent] = inks[palette];
   const { p, circle, at } = brush(ctx);
   const gleam = (x, y, s) => at(x, y, 0, s, () => p('M0 -18L4 -4L14 0L4 4L0 18L-4 4L-14 0L-4 -4Z', paper, 2));
