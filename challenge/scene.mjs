@@ -98,6 +98,7 @@ export async function createScene(canvas, overlay, handle, world) {
     walk,
     tween,
     zoomLevel = 0,
+    zoomDistance = 0,
     busy = false;
   const invalidate = () => {
     frame ??= requestAnimationFrame(paint);
@@ -958,12 +959,13 @@ export async function createScene(canvas, overlay, handle, world) {
     const stops = state.rooms ? [-1, 0.5, 1] : [-0.56, -0.23, 0.5];
     const goal = stops[stop + 1];
     lens.set(goal, performance.now(), animate && !reduced());
+    zoomDistance = Math.abs(goal - lens.value);
     invalidate();
   }
   function magnify(delta) {
     if (!delta || shot || busy || (level && !level.entering)) return;
-    // Lens.tick snaps to the exact goal at rest. Drop input until that frame.
-    if (lens.value !== lens.goal || lens.velocity !== 0) return;
+    // Accept another step in the last 5% of travel, even on the shorter zoom stops.
+    if (Math.abs(lens.value - lens.goal) > zoomDistance * 0.05) return;
     const next = zoomLevel + Math.sign(delta);
     if (next >= -1 && next <= 1) setZoom(next, true);
   }

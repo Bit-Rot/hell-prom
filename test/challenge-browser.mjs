@@ -626,7 +626,7 @@ async function motionChecks() {
     );
   });
   // Tiny and large deltas each move one stop. Bursts in either direction
-  // during the ease must not redirect the lens or queue another step.
+  // early in the ease must not redirect the lens or queue another step.
   const scroll = async (...deltas) => {
     await page.locator('main > canvas').evaluate((canvas, values) => {
       for (const deltaY of values)
@@ -645,7 +645,24 @@ async function motionChecks() {
   assert.ok(far > start);
   assert.ok(await page.evaluate(() => new Set(window.samples).size > 2));
   assert.equal(await scroll(800), far);
-  assert.equal(await scroll(-1600, -1600), start);
+  // Chain far -> default -> near while the vendor is still moving toward its default position.
+  await page.mouse.wheel(0, -1);
+  await page.waitForFunction(
+    ([far, start]) => {
+      const remaining = (parseFloat(document.querySelector('.vendor').style.left) - start) / (far - start);
+      if (remaining <= 0 || remaining > 0.02) return false;
+      document
+        .querySelector('main > canvas')
+        .dispatchEvent(new WheelEvent('wheel', { deltaY: -1, bubbles: true }));
+      return true;
+    },
+    [far, start],
+  );
+  await page.waitForFunction(
+    (near) => parseFloat(document.querySelector('.vendor').style.left) === near,
+    near,
+  );
+  assert.equal(await scroll(1600, 1600), start);
   assert.equal(await scroll(1600), far);
   await click('vendor');
   const hammer = page.locator('[data-die=stock-Hammer]');
