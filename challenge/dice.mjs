@@ -1,6 +1,20 @@
-import { curses, smithable } from './combat.mjs';
-import { arcane, mundane, random } from './floor.mjs?v=15';
+import { curses, smithable } from './combat.mjs?v=41';
+import { arcane, mundane, random } from './floor.mjs?v=41';
 
+import { tier } from './unlocks.mjs';
+const magic = {
+  Holleigh: 'Illusion',
+  Wendy: 'Illusion',
+  Stasi: 'Enchantment',
+  Mirlande: 'Angelic',
+  Nidal: 'Divination',
+  Hunter: 'Demonic',
+  Shaun: 'Angelic',
+  Ryan: 'Enchantment',
+  Talia: 'Divination',
+  Caleb: 'Demonic',
+};
+export const pairs = ['Hammer/Fire', 'Boot/Sneak', 'Eye/Ear', 'Rope/Pick', 'Heal/Mask'];
 export const cast = {
   Holleigh: [['Rope', 'Boot'], 'bo', 'Save me a seat when you get back.'],
   Wendy: [['Mask', 'Ear'], 'tibby', 'I can hear footsteps upstairs.'],
@@ -17,31 +31,33 @@ export const names = Object.keys(cast);
 export const tierOne = [0, 0, 1, 1, 2, 2];
 // The first two slots are opposite faces. Rolling samples the definition,
 // never the renderer's orientation or the result of a previous throw.
-export function die(family, label, id) {
-  const faces =
-    family === 'sanity'
-      ? [...tierOne]
-      : family === 'character'
-        ? [...cast[label][0], null, null, null, null]
-        : mundane.includes(label)
-          ? [label, null, label, null, null, null]
-          : [label, null, null, null, null, null];
+export function die(family, label, id, level = 1) {
+  let faces;
+  if (family === 'sanity') faces = [...tierOne];
+  else if (family === 'character') {
+    const [a, b] = cast[label][0],
+      c = level === 3 ? magic[label] : null;
+    faces = [a, b, level >= 2 ? a : null, level >= 2 ? b : null, c, c];
+  } else if (!mundane.includes(label)) faces = [label, null, null, null, null, null];
+  else if (level === 1) faces = [label, null, label, null, null, label];
+  else faces = Array(6).fill(level === 3 ? pairs.find((p) => p.split('/').includes(label)) : label);
   return { id, family, label, faces };
 }
-// The in-run shop sells a three-symbol die. The lobby vendor sells the standard two.
-export function shopDie(label, id) {
-  return { id, family: 'utility', label, faces: [label, null, label, null, null, label] };
-}
-export const character = (name) => die('character', name, 'character-' + name);
+export const utilityDie = (r, label, id) => die('utility', label, id, tier(r, 'utility'));
+export const character = (name, r) =>
+  die('character', name, 'character-' + name, r?.unlocks ? tier(r, name) : 1);
 export const sanityDie = (i) => die('sanity', 'Sanity ' + (i + 1), 'sanity-' + i);
 export function owned(r) {
   if (r.status === 'lobby') return r.utility;
-  return r.status === 'playing' ? [...r.utility, ...r.party.map(character), ...r.sanity] : [];
+  return r.status === 'playing' ? [...r.utility, ...r.party.map((n) => character(n, r)), ...r.sanity] : [];
 }
 export function pool(run) {
   if (run.pending.target != null) return run.sanity;
   const needs = outcomes(run.pending).flatMap((o) => o.needs);
-  const all = [...run.party.map(character), ...run.utility.map((d, index) => ({ ...d, index }))];
+  const all = [
+    ...run.party.map((n) => character(n, run)),
+    ...run.utility.map((d, index) => ({ ...d, index })),
+  ];
   return all.filter((d) => d.faces.some((face) => needs.some((need) => matches(face, need))));
 }
 export function inWorld(p) {
@@ -85,7 +101,10 @@ export function roll(run) {
   autoSlot(run);
 }
 export function matches(value, need) {
-  return need === 'Arcane' ? arcane.includes(value) : value === need;
+  return (
+    typeof value === 'string' &&
+    value.split('/').some((face) => (need === 'Arcane' ? arcane.includes(face) : face === need))
+  );
 }
 export function socketOf(p, id) {
   return Object.keys(p.slots).find((key) => p.slots[key] === id);

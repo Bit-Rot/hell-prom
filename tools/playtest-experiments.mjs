@@ -42,7 +42,7 @@ export class ExperimentSession {
       return {current:preview(card), upgrade:preview({...card,up:true})};
     }
     if (this.challenge && request.die) {
-      const die = [...state.utility, ...(state.sanity ?? []), ...state.party.map(character)].find(d => d.id === request.die);
+      const die = [...state.utility, ...(state.sanity ?? []), ...state.party.map(name=>character(name,state))].find(d => d.id === request.die);
       if (!die) throw new Error('Choose a visible die.');
       return die;
     }

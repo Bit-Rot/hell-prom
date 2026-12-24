@@ -7,14 +7,22 @@ The question for this build is whether one more room is worth the risk. Explorin
 ## First run
 
 1. Click the floor to walk and drag to pan. Each scroll or pinch moves one step between the far, default and close views. Wait for the camera to settle before taking another step. Tap a resident for a placeholder line.
-2. Visit the mannequin marked **Vendor**. A fresh lobby starts with 2 Fractals. Each navy Utility Die costs 1 Fractal. The crystal in the top right shows your balance. Tap **?** for help or tap a die to buy it. Stock is unlimited, duplicates are allowed and you can carry up to three Utility Dice. Purchases are final. Win a run to carry unused dice into the next lobby, including the stronger dice from shops. Death, abandoning the run and resetting the experiment clear the whole kit.
-3. Choose **Depart** in the lobby. Select three different playable portraits. Holleigh, Wendy, Nidal, Shaun and Caleb stay in the lobby. Tap a selected portrait again to deselect it. **Start run** adds the three yellow Character Dice and your lime Sanity Dice to the HUD. Each character has two different mundane symbols and four blanks. Both symbols appear below the portrait. Character Dice are reusable.
+2. Visit the **Vendor**. Start with 2 Fractals and one Utility Die slot. Each die costs 1 Fractal. Unused dice survive a victory. Death, abandonment and restarting clear the kit.
+3. Choose **Depart** and select three different portraits. Stasi, Mirlande and Hunter start available. Tap a selected portrait again to deselect it. **Start run** adds your Character Dice and Sanity Dice to the HUD.
 4. Hover, focus with the keyboard or press and hold a die to inspect the other three faces. Release to return to the preview. Reduced motion follows your device setting.
 5. Follow arrows into unknown rooms. Zoom out to see the floor you have explored. Click any cleared floor, exit, Hallucination, Silver Pile, treasure chest or bed to walk there through open doors. Revisits are free. Walls stay in place when you change rooms. Resolve mandatory encounters before moving on.
 6. Find the crowned door at least five crossings from the entrance. Each new ordinary room reduces the Sanity target by one, down to zero. Attempt the door whenever you like.
 7. Beat the boss to enter the next act. HP, Luck, collected resources and remaining dice carry over. Finish Act III to win. Losing all HP or all Sanity Dice ends the run.
 
 The top left shows HP, Luck and Silver during a run. Fractals appear on the right. The Deck button sits immediately left of the menu throughout the run. Older runs may still show previously collected Reagent, Greenery and Indulgence.
+
+## Permanent progression
+
+Visit **Unlocks** in the lobby. All choices are free. Filter by category or use **Hide unlocked**. Later tiers appear when you unlock the previous tier. Each classmate reveals their own die and card upgrades. Pair cards require both classmates. A new save starts with two Sanity dice and one Utility slot. The respective limits grow to five and four.
+
+**Seeds** appears after unlocking the first of four plots. Plant for free in the lobby. Each newly explored ordinary room counts once. After five rooms, harvest the displayed Utility Die between encounters or back in the lobby, subject to your carry limit. Plots persist between runs. Simulated exploration also advances growth.
+
+Keep your Fractal balance across wins, deaths, abandonment, seed changes and tuning resets. **☰ → Reset all progress** requires confirmation and clears only Challenge Dice, including your current run, loadout, plots and unlocks. It restores the original seed and 2 Fractals.
 
 ## Simulate a run
 
@@ -24,7 +32,7 @@ The estimate assumes you collect every Hallucination through the act you reach, 
 
 ## Card battles
 
-Pick three classmates. Every deck starts with three Strikes, three Defends and one starter per classmate. The 93-card catalogue includes the shared cards and all five classmates’ cards. You can find base cards, solo unlocks and pair cards for your trio immediately. Campaign unlocks and permanent bonuses have no effect here.
+Every deck starts with three Strikes, three Defends and one starter per classmate. A base card enters the reward pool when its owner joins the party. Each of the ten classmates has four independent card unlocks. The 29 pair cards each have four possible owner combinations, for 116 independent pair unlocks. Copies can travel together and each supplies a starter. Shared reward cards appear only once in a selection. Characters sharing the same original pool have no pair-specific designs together. Main campaign progression stays separate.
 
 | Classmate | Specialty | Starter | Exploration die |
 | --- | --- | --- | --- |
@@ -33,11 +41,18 @@ Pick three classmates. Every deck starts with three Strikes, three Defends and o
 | Stasi | Strength | Warm Up | Sneak, Pick |
 | Mirlande | Sixes | Bump | Hammer, Heal |
 | Talia | Countdown | Wind Up | Sneak, Heal |
+| Holleigh | Strength | Warm Up | Rope, Boot |
+| Wendy | Sixes | Bump | Mask, Ear |
+| Nidal | Rerolls | Do Over | Eye, Ear |
+| Shaun | Block | Square Up | Boot, Fire |
+| Caleb | Countdown | Wind Up | Pick, Fire |
+
+Each Character Die begins with its two listed symbols and four blanks. Tier 2 repeats both symbols. Tier 3 fills both remaining faces with the character’s Arcane symbol. Holleigh and Wendy gain Illusion, Stasi and Ryan Enchantment, Mirlande and Shaun Angelic, Hunter and Caleb Demonic, Nidal and Talia Divination.
 
 1. Read the intent icons above the enemy and the status icons below each HP bar. Hover over a fighter to see their name. Blinkfang repeats three moves in order. It attacks for 6, gains 6 Block, then gains 4 Strength. Strength stacks, so the next two attacks hit for 10 and 14 before modifiers. Bell Ringer uses the same moves and HP range in every act.
 2. Start each turn with three combat dice and one reroll. Pick a die, then a glowing socket, or drag it into place. Drag a die to **↻** to reroll it, or select the die and then the button. Your exploration dice and Luck stay separate.
 3. Drop a ready card like Defend or Bump anywhere on the battlefield above your hand. You can also select it and then click or tap the field. For a single-enemy attack or debuff, drag the card onto the enemy or select the card and then the enemy. The arrow turns mint when it locks on. Right-click or press Escape to cancel. A clock shows the remaining Countdown. A pair takes matching numbers. A Stunned card needs a die to unlock it. Use **End Turn** to resolve enemy intent and roll fresh dice.
-4. Open **Draw** for the remaining cards in an unordered list, **Discard** for spent cards, or **Deck** for all copies. The menu also has a **Card gallery** with all 93 cards and their upgrades. In the [center notch gallery](../challenge-wireframes.html), compare open sides and three borders around the same illustration. Toggle the frame, title, dice slots, illustration and rules independently. **Frame only** shows the transparent art window. Try the [painted B0 frames](../challenge-wireframes.html?set=painted) on any card or download the transparent frame under each preview. **Original layouts** returns to the three wireframes. The [frame gallery](../challenge-frames.html) compares three painted frames with the six earlier layouts. Choose **Empty frames** for a clean look at the borders. In the [pencil sketchbook](../challenge-sketches.html), circle any of the 36 border ideas and use **Copy picks** to copy their numbers. In the [art gallery](../challenge-art.html), compare three illustrated versions of Strike, Defend and Wind Up. Choose a frame to check how each painting reads at card size, or select an illustration to enlarge it and save a PNG. The new illustrations have a flat white background. **Original scenes** restores the earlier full paintings.
+4. Open **Draw** for the remaining cards in an unordered list, **Discard** for spent cards, or **Deck** for all copies. The menu also has a **Card gallery** with the cards available to unlocked characters and their upgrades. In the [center notch gallery](../challenge-wireframes.html), compare open sides and three borders around the same illustration. Toggle the frame, title, dice slots, illustration and rules independently. **Frame only** shows the transparent art window. Try the [painted B0 frames](../challenge-wireframes.html?set=painted) on any card or download the transparent frame under each preview. **Original layouts** returns to the three wireframes. The [frame gallery](../challenge-frames.html) compares three painted frames with the six earlier layouts. Choose **Empty frames** for a clean look at the borders. In the [pencil sketchbook](../challenge-sketches.html), circle any of the 36 border ideas and use **Copy picks** to copy their numbers. In the [art gallery](../challenge-art.html), compare three illustrated versions of Strike, Defend and Wind Up. Choose a frame to check how each painting reads at card size, or select an illustration to enlarge it and save a PNG. The new illustrations have a flat white background. **Original scenes** restores the earlier full paintings.
 5. After an ordinary victory, take one of three seeded offers or skip for free. Each selection uses the normal rarity weights of 60% common, 37% uncommon and 3% rare, adjusted for available cards. A boss victory advances the act or wins the run. Remaining HP carries over. Zero HP ends the run.
 
 **Auto Turn**, **Auto Battle** and **Win Fight** are human controls. Agent gameplay uses individual CLI actions only.
@@ -68,7 +83,7 @@ Dice that can help with a skill check roll automatically. The other dice bounce 
 
 Auto-slotting is on by default. Each roll fills matching open slots from top to bottom, using Character Dice first and then purchased Utility Dice. A die can fill only one slot. You can move the dice yourself before accepting a result. The game never accepts a result for you.
 
-Each die from the lobby vendor has two matching symbols and four blanks (one chance in three). The in-run shop sells dice with three matching symbols and three blanks (one chance in two). The five Arcane dice used in test loadouts still have one symbol each. The first roll is free.
+New Utility Dice from either shop or the garden use the highest unlocked tier. Tier 1 has three matching faces and three blanks. Tier 2 has six matching faces. Every Tier 3 face matches either symbol in its pair. The five pairs are Hammer/Fire, Boot/Sneak, Eye/Ear, Rope/Pick and Heal/Mask. Each physical die can fill one socket at a time. The first roll is free.
 
 Drag a die onto a matching symbol, or select the die and then the slot by tap, click or keyboard. Tap a slotted die to return it or drag it to another matching slot. The test dummy allows just one roll. At other checks, rerolling costs 1 Luck. Dice in slots keep their faces for free. If you raise the freeze allowance above zero in the menu, **Hold** also lets you keep loose dice.
 
@@ -86,11 +101,11 @@ At the Campfire and the Forge, slot the displayed face to enable its action. A n
 
 ## Silver and shops
 
-Fights and bosses pay no currency. Silver Piles fund shop purchases. Silver and Fractals carry over between acts. Returning to a fresh lobby resets the balance to 2 Fractals and zero Silver.
+Fights and bosses pay no currency. Silver Piles fund shop purchases. Silver and Fractals carry over between acts. Returning to the lobby clears only the Silver balance.
 
-- The traveling merchant appears in the room with a flaming horse and a cart. The shop offers four cards for 50–75 Silver apiece. Prices and feature rewards are seeded and stay the same on reload. Buying a card spends Silver and marks it sold at that shop. Each purchase adds a separate copy to the deck.
-- Tap a Hammer, Fire or Heal die to buy it for 15 Silver. The lobby vendor’s three-die limit still applies.
-- **Remove an Affliction** spends 15 Silver to restore the first cursed copy. This button is disabled if there are no cursed cards or you lack the Silver.
+- Unlock the traveling merchant to encounter the flaming horse and cart. The shop offers three cards for 50–75 Silver apiece. Independent upgrades add a fourth offer and put one card on sale for half price, rounded down. Prices and feature rewards are seeded and stay the same on reload. Buying a card spends Silver and marks it sold at that shop. Each purchase adds a separate copy to the deck.
+- Utility Dice cost 15 Silver. The shop sells Hammer, Fire and Heal until Tier 3, when the three offers become Hammer/Fire, Rope/Pick and Heal/Mask. The same Utility Die capacity applies.
+- Once unlocked, **Remove an Affliction** spends 15 Silver to restore the first cursed copy. This button is disabled if there are no cursed cards or you lack the Silver.
 
 ## Tuning
 
@@ -98,10 +113,10 @@ Open **☰ → Tune experiment**. Use **×** or **Escape** to close the menu. Th
 
 | Setting | Starting value |
 | --- | --- |
-| HP / Sanity dice / Luck | 48 / 4 / 3 |
+| HP / Sanity dice / Luck | 48 / 2 / 3 |
 | Starting Fractals / price per Utility Die | 2 / 1 |
 | Rooms per act | 15 plus entrance and boss |
-| Encounters | 5 combat, 3 mystery, 1 shop, 6 rooms without encounters |
+| Encounters | 5 combat, 3 mystery, 7 without encounters (one becomes a shop when unlocked) |
 | Room features | 2 rest sites, 1 treasure chest, 10 Hallucinations and 5 Silver Piles |
 | Campfire share | 50%, rounded to a seeded whole count |
 | Boss target | 8, dropping by 1 per new room |
@@ -111,12 +126,13 @@ Leave Silver Piles blank to match the number of ordinary combats in each act. En
 
 ## Reproduction and tests
 
-Use Node 22. The browser and CLI share the same rules. The browser stores its own versioned save under `hell-prom.experiments.challenge.v1`. Version 15 preserves Campfire rolls and moves slotted dice to their new rows. Version 14 moves saved Forge dice into the corresponding new sockets. If a pending card choice has changed, the Forge reopens without spending a die. Version 13 returns unfinished pickup checks to the map for collection and preserves claimed pickups. Existing deck changes, floor progress, balances, numeric checks and battles carry over. Older parties with unavailable characters select replacements when needed. The campaign save stays separate.
+Use Node 22. The browser and CLI share the same rules. The browser stores its own versioned save under `hell-prom.experiments.challenge.v1`. Version 16 adds the progression inventory and retains active parties and balances from older saves. Version 15 preserves Campfire rolls and moves slotted dice to their new rows. Version 14 moves saved Forge dice into the corresponding new sockets. If a pending card choice has changed, the Forge reopens without spending a die. Version 13 returns unfinished pickup checks to the map for collection and preserves claimed pickups. Existing deck changes, floor progress, balances, numeric checks and battles carry over. The campaign save stays separate.
 
 ```sh
-node tools/playtest.mjs play --experiment challenge --seed first-bell --party Stasi,Ryan,Talia --trace out/playtest/challenge.json
+node tools/playtest.mjs play --experiment challenge --seed first-bell --party Stasi,Mirlande,Hunter --trace out/playtest/challenge.json
 node tools/playtest.mjs replay out/playtest/challenge.json
 node --test test/challenge*.test.mjs
+node test/challenge-unlocks-browser.mjs
 node test/challenge-combat-browser.mjs
 node test/challenge-browser.mjs
 ```
@@ -127,7 +143,7 @@ The HUD uses seven illustrations in `assets/challenge/hud.webp`. The 3D dice and
 
 Use `richText('Gain 1 [Fractal]')` in the challenge UI to embed icons alongside text. The formatter accepts HUD icons such as `[Silver]`, `[HP]` and `[Luck]` and every named symbol in the die atlas, including `[Boot]`, `[Wisdom]` and `[Arcane]`. It escapes text, leaves unknown tokens intact and provides an accessible name for each icon.
 
-Use the [direct playtest protocol](playtest.md). Choose individual actions from each response. For example, send `{"op":"act","seq":0,"action":{"type":"buy","value":"Fire"}}` from a fresh lobby. The CLI accepts optional `--party Hunter,Ryan,Mirlande` and `--settings '{"loadout":["Hammer"],"freeze":1}'`. Browser tests use the existing Chromium harness with `CHROME_BIN` and `PLAYWRIGHT_CORE` as needed. Fixed test routes exercise functionality only.
+Use the [direct playtest protocol](playtest.md). Choose individual actions from each response. For example, send `{"op":"act","seq":0,"action":{"type":"buy","value":"Fire"}}` from a fresh lobby. The CLI accepts optional `--party Hunter,Stasi,Mirlande` and `--settings '{"loadout":["Hammer"],"freeze":1}'`. Browser tests use the existing Chromium harness with `CHROME_BIN` and `PLAYWRIGHT_CORE` as needed. Fixed test routes exercise functionality only.
 
 Pass `--settings '{"autoSlot":false}'` for manual placement. The CLI lists HUD IDs in display order. During a world interaction the HUD list is empty. Send `{"op":"inspect","die":"utility-0"}` to read the definition for an owned die. Each roll references an ID. Utility copies have different IDs even when their labels match. Only the ten mundane faces appear as purchases.
 

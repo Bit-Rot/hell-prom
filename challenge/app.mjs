@@ -1,15 +1,18 @@
 import { dialogueFrames } from './dialogue-frames.mjs';
 import { installTuning } from './tuning.mjs?v=4';
-import { createScene } from './scene.mjs?v=24';
-import { inWorld } from './dice.mjs?v=18';
-import { placement } from './placement.mjs';
-import { diceLayer } from './dice-layer.mjs?v=4';
-import { lobby, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=19';
-import { configure, defaults, rules, emptyCount } from './floor.mjs?v=15';
-import * as ui from './ui.mjs?v=20';
+import { createScene } from './scene.mjs?v=41';
+import { inWorld } from './dice.mjs?v=41';
+import { placement } from './placement.mjs?v=41';
+import { diceLayer } from './dice-layer.mjs?v=41';
+import { sanityLimit, has } from './unlocks.mjs';
+import { lobby, restart, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=41';
+import { configure, defaults, rules, emptyCount } from './floor.mjs?v=41';
+import * as ui from './ui.mjs?v=41';
 import { autoTurn, autoBattle } from '../combat-ai.mjs';
 import { targeting } from './targeting.mjs?v=2';
-import { gallery, combatInput } from './card-ui.mjs';
+import { gallery, combatInput } from './card-ui.mjs?v=41';
+let hideEarned = false,
+  category = 'All';
 let upgraded = false,
   resetCombat,
   animating = false;
@@ -63,6 +66,7 @@ function menu() {
     btn('Tune experiment', 'settings') +
     btn('Experiments', 'experiments') +
     btn('Main Menu', 'mainMenu') +
+    btn('Reset all progress', 'wipe', '', 'witch wipe') +
     '</nav>'
   );
 }
@@ -75,6 +79,7 @@ function dialog(content, mode = '') {
     return;
   }
   const scroll = panel.scrollTop;
+  const listScroll = panel.querySelector('.unlock-list')?.scrollTop;
   const shelf = panel.querySelector('.catalogue')?.scrollTop;
   const keepScroll = panel.open && panel.className === mode;
   panel.className = mode;
@@ -95,6 +100,8 @@ function dialog(content, mode = '') {
       .find((el) => el.dataset.op === focus.op && el.dataset.value === focus.value)
       ?.focus({ preventScroll: true });
   panel.scrollTop = keepScroll ? scroll : 0;
+  if (keepScroll && listScroll && panel.querySelector('.unlock-list'))
+    panel.querySelector('.unlock-list').scrollTop = listScroll;
   if (keepScroll && shelf) panel.querySelector('.catalogue').scrollTop = shelf;
 }
 function layout() {
@@ -146,12 +153,16 @@ function showPanel() {
       return dialog(gallery(state, page, upgraded), 'wide collection');
     case 'depart':
       return dialog(ui.depart(state), 'wide selection');
+    case 'unlocks':
+      return dialog(ui.progression(state, hideEarned, category), 'wide progression');
+    case 'garden':
+      return dialog(ui.garden(state), 'planting');
     case 'simulator':
       return dialog(ui.simulator(), 'experiment-menu simulation-menu');
     case 'vendor':
       return dialog(ui.vendor(state), 'wide market');
     case 'settings':
-      return dialog(ui.settingsView(state.settings), 'wide');
+      return dialog(ui.settingsView(state.settings, state), 'wide');
     case 'menu':
       return dialog(menu(), 'experiment-menu');
   }
@@ -160,10 +171,21 @@ function showPanel() {
   if (!['lobby', 'playing'].includes(state.status)) return dialog(ui.summary(state), 'required');
   dialog('');
 }
-function reset(settings) {
-  if (!confirm('Reset this experiment and return to an empty lobby loadout?')) return;
+function reset(settings, wipe = false) {
+  if (
+    !confirm(
+      wipe
+        ? 'Reset all progress? All unlocks, dice, plots and the current run will be lost. You will start with 2 Fractals.'
+        : 'Restart with an empty loadout? Your Fractals and unlocks will be kept.',
+    )
+  )
+    return;
+  if (wipe) {
+    hideEarned = false;
+    category = 'All';
+  }
   notify('');
-  state = lobby(settings);
+  state = wipe ? lobby() : restart(state, settings);
   page = '';
   save();
   render();
@@ -185,6 +207,8 @@ async function handle(op, value = '', point) {
       'depart',
       'vendor',
       'simulator',
+      'unlocks',
+      'garden',
       'settings',
       'close',
     ].includes(op)
@@ -203,8 +227,10 @@ async function handle(op, value = '', point) {
       dialog(ui.talk(value), 'talk');
       return frameChoices();
     case 'defaults':
-      dialog(ui.settingsView(defaults), 'wide');
+      dialog(ui.settingsView({ ...defaults, sanity: sanityLimit(state) }, state), 'wide');
       return frameChoices();
+    case 'wipe':
+      return reset(defaults, true);
     case 'reset':
       return reset(state.settings);
     case 'new':
@@ -221,6 +247,8 @@ async function handle(op, value = '', point) {
       'travel',
       'accept',
       'freeze',
+      'plant',
+      'harvest',
     ].includes(op)
       ? Number(value)
       : value;
@@ -304,7 +332,7 @@ async function handle(op, value = '', point) {
   }
   state = next;
   if (op === 'start' || op === 'lobby') notify('');
-  if (!['buy', 'select'].includes(op)) page = '';
+  if (!['buy', 'select', 'unlock', 'plant', 'harvest'].includes(op)) page = '';
   save();
   render(
     op === 'buy' ? state.utility.at(-1) : null,
@@ -327,13 +355,31 @@ document.addEventListener('click', (e) => {
 panel.addEventListener('submit', (e) => {
   e.preventDefault();
   try {
-    reset(configure({ ...ui.readSettings(e.target), autoSlot: state.settings.autoSlot }));
+    const chosen = ui.readSettings(e.target);
+    if (!has(state, 'shop')) {
+      chosen.shop = state.settings.shop;
+      chosen.acts.forEach((act, i) => {
+        if (state.settings.acts[i].shop != null) act.shop = state.settings.acts[i].shop;
+      });
+    }
+    reset(configure({ ...chosen, autoSlot: state.settings.autoSlot }));
   } catch (error) {
     find('.error').textContent = error.message;
   }
 });
 panel.addEventListener('input', (e) => {
+  if (e.target.id === 'hide-earned' || e.target.id === 'unlock-group') {
+    hideEarned = find('#hide-earned').checked;
+    category = find('#unlock-group').value;
+    const id = e.target.id;
+    showPanel();
+    find('.unlock-list').scrollTop = 0;
+    find('#' + id).focus();
+    return;
+  }
+  if (!e.target.form) return;
   const s = ui.readSettings(e.target.form);
+  s.shop ??= 0;
   find('.error').textContent = '';
   s.acts.forEach(
     (_, i) => (find('#count' + i).textContent = emptyCount(rules(s, i)) + ' without encounters'),

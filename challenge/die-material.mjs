@@ -1,5 +1,5 @@
 import * as T from '../isometric/three.mjs';
-import { atlas, symbols } from './atlas.mjs';
+import { atlas, symbols } from './atlas.mjs?v=41';
 
 // Project a subdivided cube onto a rounded core. Keep the six face UVs
 // separate across the curved seams, with continuous normals at the joins.

@@ -1,11 +1,11 @@
 import * as T from '../isometric/three.mjs';
-import { names } from './dice.mjs';
-import { arcane, mundane, attributes } from './floor.mjs';
+import { names, pairs } from './dice.mjs?v=41';
+import { arcane, mundane, attributes } from './floor.mjs?v=41';
 
 // The first row is reserved for blank and numeric faces. The next three
 // rows come from the same 8-column alpha mask used by the socket buttons.
 const marks = [...mundane, ...arcane, 'Arcane', ...attributes];
-export const symbols = [null, 0, 1, 2, 3, 4, 5, 6, ...marks, ...names, '?'];
+export const symbols = [null, 0, 1, 2, 3, 4, 5, 6, ...marks, ...names, '?', ...pairs];
 
 export function maskPosition(face) {
   const cell = marks.indexOf(face);
@@ -49,6 +49,23 @@ export async function atlas() {
   for (const name of [...names, '?']) {
     const i = symbols.indexOf(name);
     c.fillText(name.slice(0, 2).toUpperCase(), (i % 8) * 128 + 64, Math.floor(i / 8) * 128 + 93, 84);
+  }
+  for (const pair of pairs) {
+    const i = symbols.indexOf(pair);
+    pair.split('/').forEach((label, j) => {
+      const cell = marks.indexOf(label);
+      c.drawImage(
+        sheet,
+        (cell % 8) * 128,
+        Math.floor(cell / 8) * 128,
+        128,
+        128,
+        (i % 8) * 128 + 2 + j * 52,
+        Math.floor(i / 8) * 128 + 2 + j * 52,
+        72,
+        72,
+      );
+    });
   }
   return new T.CanvasTexture(canvas);
 }

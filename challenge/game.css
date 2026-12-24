@@ -1774,3 +1774,196 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   .paired .requires { margin-top: 1px; font-size: 10px; }
   .paired .impossible .blocked { position: absolute; clip-path: inset(50%); }
 }
+
+/* Lobby progression */
+#markers :is(.person, .departure) {
+  scale: var(--pin-scale, 1);
+  transform-origin: top left;
+}
+#markers .garden {
+  height: 32px;
+  transform: translate(-50%, -56%);
+}
+.unlocks span,
+.garden span {
+  background: var(--mint);
+  border-color: #cafde9;
+  color: var(--ink);
+}
+.unlocks span {
+  background: #ffca77;
+  border-color: #ffe9b4;
+}
+nav .wipe {
+  color: #ffb9aa;
+  border-color: #a05063;
+}
+@media (max-height: 530px) and (min-width: 480px) {
+  .experiment-menu:not(.simulation-menu) nav {
+    grid-template-rows: repeat(4, auto);
+    row-gap: 4px;
+  }
+  .experiment-menu:not(.simulation-menu) nav button {
+    min-height: 31px;
+    padding-block: 3px;
+  }
+}
+dialog.progression[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  height: min(720px, calc(100dvh - var(--top) - var(--bottom)));
+}
+.unlock-tools,
+.unlock-tools label,
+.unlock-list .learn,
+.unlock-list .earned,
+.garden > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.unlock-tools {
+  margin: 0 0 12px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.unlock-tools select {
+  color: var(--cream);
+  background: #201227;
+  border: 1px solid #a06286;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font: inherit;
+}
+.unlock-tools input {
+  accent-color: var(--mint);
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.unlock-tools label {
+  cursor: pointer;
+  gap: 6px;
+  flex-direction: row;
+}
+.unlock-list {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-right: 6px;
+  scrollbar-color: #a06286 transparent;
+}
+.unlock-list h3 {
+  margin: 12px 0 6px;
+  color: var(--amber);
+  font: 22px Hand;
+}
+.unlock-list section:first-child h3 {
+  margin-top: 0;
+}
+.unlock-list .learn,
+.unlock-list .earned,
+.garden > div {
+  width: 100%;
+  padding: 10px 14px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.2;
+  background: #402643;
+  border: 1px solid #805171;
+  box-shadow: none;
+  font: 19px Hand;
+}
+.unlock-list .learn:hover,
+.unlock-list .learn:focus-visible {
+  background: #563553;
+  border-color: var(--mint);
+}
+.unlock-list .earned {
+  background: #203336;
+  border-color: #3b655b;
+}
+.unlock-list small {
+  display: block;
+  color: #e2cde2;
+  font: 15px/1.25 system-ui;
+  margin-top: 3px;
+}
+.unlock-list strong {
+  color: var(--mint);
+  font: 18px Hand;
+  white-space: nowrap;
+}
+.unlock-list .learn strong {
+  background: var(--mint);
+  color: var(--ink);
+  padding: 5px 10px;
+  border-radius: 6px;
+}
+.garden progress {
+  width: 32%;
+  accent-color: var(--mint);
+}
+.vendor-tier {
+  color: var(--mint);
+  margin-bottom: 8px;
+}
+.roster:not(:has(button:nth-child(4))) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.roster:has(button:nth-child(4)):not(:has(button:nth-child(5))) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.wares s {
+  color: #ffb299;
+}
+@media (max-width: 600px), (max-height: 530px) {
+  #markers .person svg {
+    display: none;
+  }
+  #markers .person span {
+    font-size: clamp(12px, min(3.55vw, 3.6vh), 15px);
+    padding: 2px 4px;
+  }
+  #markers .person {
+    height: 40px;
+    min-width: 36px;
+  }
+  #markers .garden {
+    height: 28px;
+    transform: translate(-50%, -60%);
+  }
+  .unlock-list .learn,
+  .unlock-list .earned {
+    padding: 8px;
+    gap: 5px;
+    font-size: 16px;
+  }
+  .unlock-list small {
+    font-size: 12px;
+  }
+  .unlock-list strong {
+    font-size: 14px;
+  }
+  .unlock-tools {
+    font-size: 14px;
+  }
+  .unlock-tools select {
+    padding: 5px;
+  }
+  .progression h2 {
+    font-size: 26px;
+    margin: 0 0 18px;
+  }
+  dialog.progression {
+    padding: 14px;
+  }
+  .garden > div {
+    gap: 6px;
+    padding: 6px;
+    font-size: 15px;
+  }
+}

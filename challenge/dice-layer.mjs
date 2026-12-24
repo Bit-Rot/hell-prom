@@ -2,8 +2,8 @@ import { cardLayer } from './card-layer.mjs';
 import * as T from '../isometric/three.mjs';
 import { puff } from './dust.mjs';
 import { parkOffset, rollPath, smooth } from './framing.mjs';
-import { locked, matches } from './dice.mjs?v=18';
-import { dieFactory, faceRotation } from './die-material.mjs';
+import { locked, matches } from './dice.mjs?v=41';
+import { dieFactory, faceRotation } from './die-material.mjs?v=41';
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const rotation = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z));
@@ -222,10 +222,16 @@ export async function diceLayer(canvas, panel, world) {
     const el = slots.get(name);
     const preview = panel.contains(el);
     let item = live.get(die.id);
+    const signature = die.faces.join(',');
+    if (item && item.signature !== signature) {
+      discard(die.id, item);
+      item = null;
+    }
     if (!item) {
       const pos = position(el.getBoundingClientRect());
       item = {
         ...create(die),
+        signature,
         phase: ++phase * 2.4,
         pos,
         target: pos.clone(),

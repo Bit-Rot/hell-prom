@@ -1,9 +1,10 @@
+import { galleryKeys } from './unlocks.mjs';
 import { cards } from '../content.mjs';
 import { prints } from './illustrations.mjs';
 import { combatants, mark as statusIcon } from './combatants.mjs';
 import { esc } from './escape.mjs';
 import { slotRules, countdownCost, reuseCount } from '../game.mjs';
-import { battleView, moves, preview } from './combat.mjs';
+import { battleView, moves, preview } from './combat.mjs?v=41';
 
 export { esc };
 export const btn = (text, op, v = '', style = 'witch', disabled = false, attr = '') =>
@@ -87,9 +88,10 @@ function dieAttrs(d) {
 }
 const collection = Object.keys(prints).sort((a, b) => cards[a].name.localeCompare(cards[b].name));
 export function gallery(r, kind, upgraded = false) {
-  const all = kind === 'gallery';
+  const all = kind === 'gallery',
+    visible = all && galleryKeys(r);
   const list = all
-    ? collection.map((key) => ({ key, up: upgraded }))
+    ? collection.filter((key) => visible.has(key)).map((key) => ({ key, up: upgraded }))
     : kind === 'deck'
       ? r.deck
       : battleView(r)[kind];

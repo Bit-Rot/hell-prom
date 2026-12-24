@@ -1,3 +1,4 @@
+import { has, available, capacity, offered, normalizeUnlocks, sanityLimit, tier } from './unlocks.mjs';
 import { cards } from '../content.mjs';
 import { combatSnapshot } from '../game.mjs';
 import {
@@ -13,8 +14,8 @@ import {
   takeMove,
   battleView,
   preview,
-} from './combat.mjs';
-import { configure, defaults, floor, arcane, mundane, rules, route, random } from './floor.mjs?v=15';
+} from './combat.mjs?v=41';
+import { configure, defaults, floor, arcane, mundane, rules, route, random } from './floor.mjs?v=41';
 import {
   names,
   checkOptions,
@@ -23,17 +24,18 @@ import {
   singleRoll,
   pool,
   die,
-  shopDie,
+  utilityDie,
+  pairs,
   sanityDie,
   hudDice,
   matches,
   locked,
   socketOf,
   place,
-} from './dice.mjs?v=18';
+} from './dice.mjs?v=41';
 
 export const utility = [...mundane, ...arcane];
-export const saveVersion = 15;
+export const saveVersion = 16;
 export const price = 1;
 export const simulations = {
   win: 'Successful run',
@@ -46,16 +48,34 @@ export const shopDice = ['Hammer', 'Fire', 'Heal'];
 export const dieCost = 15;
 export const cleanseCost = 15;
 export const canBuy = (r) =>
-  r.utility.length < 3 &&
+  r.utility.length < capacity(r) &&
   (r.status === 'lobby' ? r.fractals >= price : r.pending?.type === 'shop' && r.silver >= dieCost);
+export const vendorDice = (r) => (tier(r, 'utility') === 3 ? pairs.map((p) => p.split('/')[0]) : mundane);
 function shop(r, old) {
   const priceRoll = random(r.settings.seed + '/shop/' + r.act + '/' + r.current);
-  const stock = offers(r, 'shop-cards', 4).map((key, i) => {
+  const count = old?.offers?.length || (has(r, 'shop-stock') ? 4 : 3);
+  const discount = has(r, 'shop-discount')
+    ? random(r.settings.seed + '/sale/' + r.act + '/' + r.current)(count)
+    : -1;
+  const stock = offers(r, 'shop-cards', count).map((key, i) => {
     const cost = 50 + priceRoll(26),
       saved = old?.offers?.[i];
-    return { key, name: cards[key].name, cost: saved?.cost ?? cost, sold: !!saved?.sold };
+    const sale = i === discount ? { original: cost } : {};
+    return {
+      key,
+      name: cards[key].name,
+      ...sale,
+      cost: saved?.cost ?? (sale.original ? Math.floor(cost / 2) : cost),
+      sold: !!saved?.sold,
+    };
   });
-  return { type: 'shop', offers: stock, diceStock: shopDice, dieCost, cleanseCost };
+  return {
+    type: 'shop',
+    offers: stock,
+    diceStock: tier(r, 'utility') === 3 ? ['Hammer', 'Rope', 'Heal'] : shopDice,
+    dieCost,
+    ...(has(r, 'shop-cleanse') ? { cleanseCost } : {}),
+  };
 }
 export const labels = {
   entrance: 'Entrance',
@@ -66,18 +86,26 @@ export const labels = {
   mystery: 'Mystery',
 };
 export function lobby(input = {}) {
-  const { party = [], loadout = [], ...settings } = input;
+  const { party = [], loadout = [], unlocks: ids, ...settings } = input;
+  const progress = { unlocks: normalizeUnlocks(ids) };
+  settings.sanity ??= sanityLimit(progress);
   if (
     !Array.isArray(party) ||
     new Set(party).size !== party.length ||
     party.length > 3 ||
-    party.some((x) => !eligible(x))
+    party.some((x) => !available(progress, x))
   )
     throw Error('Choose up to three different characters.');
-  if (!Array.isArray(loadout) || loadout.length > 3 || loadout.some((x) => !utility.includes(x)))
-    throw Error('Choose up to three utility dice.');
+  if (
+    !Array.isArray(loadout) ||
+    loadout.length > capacity(progress) ||
+    loadout.some((x) => !utility.includes(x))
+  )
+    throw Error('Invalid Utility Die loadout.');
   return {
     version: saveVersion,
+    ...progress,
+    plots: progress.unlocks.filter((id) => id.startsWith('plot-')).map(() => null),
     resources: {},
     silver: 0,
     nextUtility: loadout.length,
@@ -85,16 +113,37 @@ export function lobby(input = {}) {
     status: 'lobby',
     settings: configure(settings),
     party: [...party],
-    utility: loadout.map((label, i) => die('utility', label, 'utility-' + i)),
+    utility: loadout.map((label, i) => utilityDie(progress, label, 'utility-' + i)),
     pending: null,
   };
 }
+export function restart(r, settings = r.settings) {
+  const fresh = lobby({
+    ...settings,
+    ...(r.legacyRun ? { sanity: sanityLimit(r) } : {}),
+    unlocks: r.unlocks,
+  });
+  fresh.fractals = r.fractals;
+  fresh.plots = structuredClone(r.plots);
+  return fresh;
+}
 export function resumeSave(r) {
   if (
-    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, saveVersion].includes(r.version) ||
+    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, saveVersion].includes(r.version) ||
     !['lobby', 'playing', 'hp', 'sanity', 'abandoned', 'won'].includes(r.status)
   )
     throw Error('Unknown save format.');
+  if (r.version < 16) {
+    r.unlocks = [];
+    r.plots = [];
+    if (r.status === 'lobby') {
+      r.party = r.party.filter((n) => available(r, n));
+      r.settings.sanity = 2;
+    } else {
+      // Preserve the active expedition. Its original party and rolls can finish.
+      r.legacyRun = true;
+    }
+  }
   if (r.version < 7) {
     for (const layer of [r.settings, ...r.settings.acts]) {
       if (layer.crates != null) {
@@ -267,6 +316,7 @@ export function resumeSave(r) {
       delete event.row;
     }
   }
+  if (r.version < 16 && r.status === 'lobby') r.utility = r.utility.map((d) => utilityDie(r, d.label, d.id));
   r.version = saveVersion;
   // Older Blinkfang fights can have Blind on a loose or already slotted die.
   // Keep the rolled values and the player's placements when resuming.
@@ -278,8 +328,14 @@ export function resumeSave(r) {
   if (r.act === 0 && r.rooms) r.rooms[0].dummy = true;
   return r;
 }
+function generate(r, act) {
+  const rooms = floor(r.settings, act);
+  // Preserve seed layout and feature placements when the shop is absent.
+  if (!has(r, 'shop')) for (const room of rooms) if (room.kind === 'shop') room.kind = 'empty';
+  return rooms;
+}
 function beginAct(r, act) {
-  Object.assign(r, { act, rooms: floor(r.settings, act), current: 0, visited: [0], pending: null });
+  Object.assign(r, { act, rooms: generate(r, act), current: 0, visited: [0], pending: null });
 }
 export function threshold(r) {
   const s = rules(r.settings, r.act);
@@ -333,7 +389,10 @@ function arrive(r, id) {
   if (r.visited.includes(id)) return;
   const room = r.rooms[id];
   r.visited.push(id);
-  if (room.kind !== 'boss') r.metrics.rooms++;
+  if (room.kind !== 'boss') {
+    r.metrics.rooms++;
+    grow(r);
+  }
   if (['boss', 'combat'].includes(room.kind)) r.pending = { type: 'fight', kind: room.kind };
   else if (room.kind === 'shop') r.pending = { type: 'shop' };
   else if (room.event === 'campfire') check(r, 'campfire');
@@ -412,11 +471,17 @@ function hallucinationReward(settings, act, room) {
   return 1 + random([settings.seed, act, room, 'hallucination'].join('/'))(3);
 }
 
+export const growth = 5;
+function grow(r) {
+  for (const plant of r.plots) if (plant && plant.age < growth) plant.age++;
+}
 function simulate(r, outcome) {
   // Assume full exploration, including the act where the party falls.
   for (const act of r.settings.acts.keys()) {
-    for (const room of floor(r.settings, act))
+    for (const room of generate(r, act)) {
+      if (room.kind !== 'boss' && room.id) grow(r);
       if (room.hallucination) r.fractals += hallucinationReward(r.settings, act, room.id);
+    }
     if (outcome === 'death-' + (act + 1)) break;
     // Future boss drops and unlocks belong here, only after a victory.
   }
@@ -426,9 +491,17 @@ function simulate(r, outcome) {
 export function actions(r) {
   const list = [];
   const add = (type, value) => list.push(value == null ? { type } : { type, value });
+  if (r.status === 'lobby' || (r.status === 'playing' && !r.pending)) {
+    r.plots.forEach((plant, i) => {
+      if (!plant && r.status === 'lobby') add('plant', i);
+      if (plant?.age === growth && r.utility.length < capacity(r)) add('harvest', i);
+    });
+  }
   if (r.status === 'lobby') {
-    if (canBuy(r)) mundane.forEach((v) => add('buy', v));
-    for (const n of names) if (eligible(n) && (r.party.length < 3 || r.party.includes(n))) add('select', n);
+    for (const u of offered(r)) if (!has(r, u.id)) add('unlock', u.id);
+    if (canBuy(r)) vendorDice(r).forEach((v) => add('buy', v));
+    for (const n of names)
+      if (available(r, n) && (r.party.length < 3 || r.party.includes(n))) add('select', n);
     if (r.party.length === 3) add('start');
     for (const outcome of Object.keys(simulations)) add('simulate', outcome);
     return list;
@@ -479,7 +552,7 @@ export function actions(r) {
       }
       case 'replace':
         for (const n of names)
-          if (eligible(n) && !p.kept.includes(n) && (r.party.length < 3 || r.party.includes(n)))
+          if (available(r, n) && !p.kept.includes(n) && (r.party.length < 3 || r.party.includes(n)))
             add('select', n);
         if (r.party.length === 3) add('resume');
         break;
@@ -498,7 +571,7 @@ export function actions(r) {
       case 'shop':
         if (canBuy(r)) p.diceStock.forEach((label) => add('buy', label));
         for (const { key, cost, sold } of p.offers) if (!sold && r.silver >= cost) add('buyCard', key);
-        if (r.silver >= cleanseCost && curses(r).length) add('cleanse');
+        if (has(r, 'shop-cleanse') && r.silver >= cleanseCost && curses(r).length) add('cleanse');
         add('continue');
         break;
       case 'result':
@@ -519,18 +592,29 @@ export function step(state, action) {
   const r = structuredClone(state),
     p = r.pending;
   switch (type) {
+    case 'unlock':
+      r.unlocks.push(value);
+      if (value.startsWith('sanity-')) r.settings.sanity = sanityLimit(r);
+      if (value.startsWith('plot-')) r.plots.push(null);
+      break;
+    case 'plant':
+      r.plots[value] = {
+        age: 0,
+        label: mundane[random(r.settings.seed + '/plot/' + value + '/' + r.nextUtility)(mundane.length)],
+      };
+      break;
+    case 'harvest':
+      r.utility.push(utilityDie(r, r.plots[value].label, 'utility-' + r.nextUtility++));
+      r.plots[value] = null;
+      break;
     case 'simulate':
       simulate(r, value);
       break;
     case 'buy': {
       const id = 'utility-' + r.nextUtility++;
-      if (r.status === 'lobby') {
-        r.fractals -= price;
-        r.utility.push(die('utility', value, id));
-      } else {
-        r.silver -= dieCost;
-        r.utility.push(shopDie(value, id));
-      }
+      if (r.status === 'lobby') r.fractals -= price;
+      else r.silver -= dieCost;
+      r.utility.push(utilityDie(r, value, id));
       break;
     }
     case 'buyCard': {
@@ -647,10 +731,11 @@ export function step(state, action) {
     case 'abandon':
       end(r, 'abandoned');
       break;
-    case 'lobby':
-      return r.status === 'won'
-        ? { ...lobby(r.settings), utility: r.utility, nextUtility: r.nextUtility }
-        : lobby(r.settings);
+    case 'lobby': {
+      const next = restart(r);
+      if (r.status === 'won') Object.assign(next, { utility: r.utility, nextUtility: r.nextUtility });
+      return next;
+    }
   }
   return r;
 }
@@ -684,6 +769,10 @@ export function destination(r, { type, value }) {
 export function report(r) {
   const { rooms, rolls, practiceRolls, ...visible } = r;
   const list = actions(r);
+  if (r.status === 'lobby')
+    visible.availableUnlocks = offered(r)
+      .filter((u) => !has(r, u.id))
+      .map(({ id, title, description }) => ({ id, title, description }));
   if (r.pending?.type === 'fight')
     visible.pending = { type: 'fight', kind: r.pending.kind, foe: r.pending.foe, battle: battleView(r) };
   if (r.pending?.type === 'replace') visible.pending = { type: 'replace', kept: r.pending.kept };

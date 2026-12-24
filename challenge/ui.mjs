@@ -1,9 +1,9 @@
 import { icon } from '../isometric/sprites.mjs';
-import { eligible, smithable, curses } from './combat.mjs';
-import { combatPanel, card, btn, esc } from './card-ui.mjs';
+import { has, available, classmates, offered, sanityLimit, tier, capacity } from './unlocks.mjs';
+import { smithable, curses } from './combat.mjs?v=41';
+import { combatPanel, card, btn, esc } from './card-ui.mjs?v=41';
 export { btn, esc };
 import {
-  names,
   cast,
   checkOptions,
   owned,
@@ -11,12 +11,11 @@ import {
   singleRoll,
   pool,
   character,
-  die,
-  shopDie,
+  utilityDie,
   socketOf,
-} from './dice.mjs?v=18';
-import { mundane, globalFields, actFields, rules, emptyCount } from './floor.mjs?v=15';
-import { maskPosition } from './atlas.mjs';
+} from './dice.mjs?v=41';
+import { globalFields, actFields, rules, emptyCount } from './floor.mjs?v=41';
+import { maskPosition } from './atlas.mjs?v=41';
 import {
   canRestore,
   healing,
@@ -24,9 +23,10 @@ import {
   price,
   cleanseCost,
   dieCost,
-  shopDice,
   simulations,
-} from './run.mjs?v=19';
+  vendorDice,
+  growth,
+} from './run.mjs?v=41';
 
 const symbol = (op, id, label) =>
   btn(icon(id), op, '', 'square', false, 'aria-label="' + label + '" title="' + label + '"');
@@ -35,12 +35,13 @@ const group = (html) => '<div class="actions">' + html + '</div>';
 export const head = (title) => '<h2>' + title + '</h2>';
 const portrait = (name) => './assets/isometric/riso/cast/' + cast[name][1] + '-neutral.webp';
 const titles = ['I', 'II', 'III'];
-const stock = mundane.map((label) => die('utility', label, 'stock-' + label));
-const shopStock = shopDice.map((label) => shopDie(label, 'stock-' + label));
-const roster = names.map(character).sort((a, b) => Number(eligible(b.label)) - Number(eligible(a.label)));
+const roster = (r) =>
+  classmates.filter((n) => available(r, n) || r.party.includes(n)).map((n) => character(n, r));
 export function definitions(r) {
-  const offers = r.pending?.type === 'shop' ? shopStock : stock;
-  return new Map([...offers, ...roster, ...owned(r)].map((d) => [d.id, d]));
+  const offers = (r.pending?.type === 'shop' ? r.pending.diceStock : vendorDice(r)).map((label) =>
+    utilityDie(r, label, 'stock-' + label),
+  );
+  return new Map([...offers, ...roster(r), ...owned(r)].map((d) => [d.id, d]));
 }
 const slot = (d, area) =>
   `<span class="anchor" data-die="${esc(d.id)}" data-slot="${area}/${esc(d.id)}"></span>`;
@@ -78,7 +79,14 @@ export function hud(r) {
     r.status === 'lobby'
       ? ''
       : `<div class="stats" aria-label="Run" aria-live="polite">${vitals}${counter('silver', 'Silver', r.silver)}</div>`;
-  const deck = r.deck ? symbol('deck', 'deck', 'Deck') : '';
+  const garden =
+    r.status === 'playing' &&
+    !r.pending &&
+    r.utility.length < capacity(r) &&
+    r.plots.some((p) => p?.age === growth)
+      ? symbol('garden', 'supplies', 'Harvest')
+      : '';
+  const deck = garden + (r.deck ? symbol('deck', 'deck', 'Deck') : '');
   const collected = Object.entries(r.resources)
     .map(([name, n]) => counter(name, name, n))
     .join('');
@@ -90,8 +98,11 @@ export function hud(r) {
   const dice = owned(r)
     .map((d) => {
       if (active.has(d.id)) return `<span class="gap ${d.family}"></span>`;
-      const title =
-        d.family === 'character' ? d.label + ' · ' + d.faces.filter(Boolean).join(' / ') : d.label;
+      const title = String(d.faces[0]).includes('/')
+        ? d.faces[0]
+        : d.family === 'character'
+          ? d.label + ' · ' + d.faces.filter(Boolean).join(' / ')
+          : d.label;
       return `<button class="piece ${d.family}" aria-label="${esc(title)}" title="${esc(title)}">${slot(d, park ? 'park' : 'hud')}</button>`;
     })
     .join('');
@@ -102,8 +113,9 @@ function diceStock(r, labels, cost, currency) {
     '<div class="stock">' +
     labels
       .map((label) => {
-        const die = stock.find((d) => d.label === label);
-        const aria = 'aria-label="Buy ' + label + ' for ' + cost + ' ' + currency + '"';
+        const die = utilityDie(r, label, 'stock-' + label);
+        const shown = tier(r, 'utility') === 3 ? die.faces[0] : label;
+        const aria = 'aria-label="Buy ' + shown + ' for ' + cost + ' ' + currency + '"';
         return (
           '<div>' +
           btn(slot(die, 'vendor'), 'buy', label, 'piece', !canBuy(r), aria) +
@@ -119,7 +131,83 @@ function diceStock(r, labels, cost, currency) {
   );
 }
 export function vendor(r) {
-  return head('Utility vendor') + diceStock(r, mundane, price, 'Fractal');
+  return (
+    head('Utility vendor') +
+    '<div class="vendor-tier">Tier ' +
+    tier(r, 'utility') +
+    ' · ' +
+    r.utility.length +
+    '/' +
+    capacity(r) +
+    '</div>' +
+    diceStock(r, vendorDice(r), price, 'Fractal')
+  );
+}
+export function progression(r, hide, filter) {
+  const rows = offered(r);
+  const groups = [...new Set(rows.map((u) => u.group))];
+  const options = ['All', ...groups]
+    .map((g) => '<option ' + (filter === g ? 'selected' : '') + '>' + g + '</option>')
+    .join('');
+  const sections = groups
+    .filter((g) => filter === 'All' || filter === g)
+    .map((group) => {
+      const entries = rows.filter((u) => u.group === group && !(hide && has(r, u.id)));
+      if (!entries.length) return '';
+      return (
+        '<section><h3>' +
+        group +
+        '</h3>' +
+        entries
+          .map((u) => {
+            const done = has(r, u.id);
+            const body = '<span><b>' + esc(u.title) + '</b><small>' + esc(u.description) + '</small></span>';
+            return done
+              ? '<div class="earned">' + body + '<strong>✓ Unlocked</strong></div>'
+              : btn(body + '<strong>Unlock</strong>', 'unlock', u.id, 'learn');
+          })
+          .join('') +
+        '</section>'
+      );
+    })
+    .join('');
+  return (
+    head('Unlocks') +
+    '<div class="unlock-tools"><select aria-label="Category" id="unlock-group">' +
+    options +
+    '</select><label><input type="checkbox" id="hide-earned" ' +
+    (hide ? 'checked' : '') +
+    '> Hide unlocked</label></div>' +
+    '<div class="unlock-list">' +
+    (sections || '<p>All unlocked</p>') +
+    '</div>'
+  );
+}
+export function garden(r) {
+  return (
+    head('Magic Seeds') +
+    '<div class="garden">' +
+    r.plots
+      .map((plant, i) => {
+        if (!plant && r.status !== 'lobby') return '';
+        const title = '<b>Plot ' + (i + 1) + '</b>';
+        const ready = plant?.age === growth;
+        const action = !plant
+          ? btn('Plant seed', 'plant', i, 'witch')
+          : ready
+            ? btn('Harvest', 'harvest', i, 'witch primary', r.utility.length >= capacity(r))
+            : '<progress value="' + plant.age + '" max="' + growth + '"></progress>';
+        return (
+          '<div>' +
+          title +
+          (plant ? richText('[' + plant.label + ']') + ' ' + plant.label : '') +
+          action +
+          '</div>'
+        );
+      })
+      .join('') +
+    '</div>'
+  );
 }
 export function simulator() {
   const choices = Object.entries(simulations).map(([value, label]) => btn(label, 'simulate', value));
@@ -129,11 +217,11 @@ function shopView(r) {
   const p = r.pending,
     curse = curses(r)[0];
   const offers = p.offers
-    .map(({ key, name, cost, sold }) =>
+    .map(({ key, name, cost, sold, original }) =>
       card(
         { key },
         btn(
-          sold ? 'Sold' : richText(cost + ' [Silver]'),
+          sold ? 'Sold' : (original ? '<s>' + original + '</s> ' : '') + richText(cost + ' [Silver]'),
           'buyCard',
           key,
           'witch',
@@ -143,13 +231,15 @@ function shopView(r) {
       ),
     )
     .join('');
-  const service = btn(
-    'Remove an Affliction <span>' + richText(cleanseCost + ' [Silver]') + '</span>',
-    'cleanse',
-    '',
-    'witch',
-    !curse || r.silver < cleanseCost,
-  );
+  const service = !has(r, 'shop-cleanse')
+    ? ''
+    : btn(
+        'Remove an Affliction <span>' + richText(cleanseCost + ' [Silver]') + '</span>',
+        'cleanse',
+        '',
+        'witch',
+        !curse || r.silver < cleanseCost,
+      );
   return `<div class="wares">
     <div class="offers">${offers}</div>
     ${diceStock(r, p.diceStock, dieCost, 'Silver')}
@@ -160,7 +250,7 @@ export function depart(r) {
   return (
     head(r.pending?.type === 'replace' ? 'Choose replacements to continue' : 'Choose your party') +
     '<div class="roster">' +
-    roster
+    roster(r)
       .map((d) => {
         const n = d.label,
           selected = r.party.includes(n);
@@ -172,12 +262,12 @@ export function depart(r) {
             '<b>' +
             n +
             '</b><span class="pair">' +
-            richText(cast[n][0].map((face) => '[' + face + ']').join(' ')) +
+            richText([...new Set(d.faces.filter(Boolean))].map((face) => '[' + face + ']').join(' ')) +
             '</span>',
           'select',
           n,
           selected ? 'chosen' : '',
-          !eligible(n) || r.pending?.kept?.includes(n) || (!selected && r.party.length === 3),
+          r.pending?.kept?.includes(n) || (!selected && r.party.length === 3),
           'aria-pressed="' + selected + '"',
         );
       })
@@ -411,9 +501,10 @@ export function summary(r) {
     group(btn('Return to lobby', 'lobby', '', 'witch primary'))
   );
 }
-export function settingsView(s) {
+export function settingsView(s, r) {
   function fields(data, definitions, prefix = '') {
     return Object.entries(definitions)
+      .filter(([key]) => key !== 'shop' || !r || has(r, 'shop'))
       .map(
         ([key, [label, min, max]]) =>
           '<label>' +
@@ -424,7 +515,7 @@ export function settingsView(s) {
           '" min="' +
           min +
           '" max="' +
-          max +
+          (key === 'sanity' && r ? sanityLimit(r) : max) +
           '" ' +
           (prefix || key === 'silverPiles'
             ? 'placeholder="' + (s[key] ?? 'Match combat') + '"'
@@ -453,7 +544,7 @@ export function settingsView(s) {
           ' · <span id="count' +
           i +
           '">' +
-          emptyCount(rules(s, i)) +
+          emptyCount(r && !has(r, 'shop') ? { ...rules(s, i), shop: 0 } : rules(s, i)) +
           ' without encounters</span></summary><div class="fields">' +
           fields(act, actFields, i + '.') +
           '</div></details>',

@@ -1,6 +1,7 @@
 // Reproduce individual direct choices in the HUD. No planner or shortcuts.
 import assert from 'node:assert/strict';
 import { openHarness, activate } from '../tools/browser-harness.mjs';
+import { catalogue } from './challenge-fixture.mjs';
 import { lobby, step } from '../challenge/run.mjs';
 const { browser, server, base: local } = await openHarness();
 const base = process.env.EXPERIMENTS_URL ?? local;
@@ -33,7 +34,7 @@ try {
       await page.waitForTimeout(430);
       await page.screenshot({ path: root + '/' + width + '-' + name + '.png' });
     };
-    const run = step(lobby({ party: ['Stasi', 'Ryan', 'Talia'] }), { type: 'start' });
+    const run = step(lobby({ unlocks: catalogue, party: ['Stasi', 'Ryan', 'Talia'] }), { type: 'start' });
     await page.goto(base + 'isometric-challenge.html');
     const load = async (r) => {
       await page.evaluate(([k, r]) => localStorage.setItem(k, JSON.stringify(r)), [storage, r]);
@@ -143,7 +144,7 @@ try {
         );
       }),
     );
-    assert.equal(await page.locator('dialog nav button.witch.painted').count(), 6);
+    assert.equal(await page.locator('dialog nav button.witch.painted').count(), 7);
     assert.ok(
       await page.locator('.duel .witch').evaluateAll((buttons) =>
         buttons.every((b) => b.querySelectorAll('.dialogue-frame').length === 1),
@@ -395,9 +396,7 @@ try {
       };
       delete legacy.deck;
       await load(legacy);
-      await click('select', 'Hunter');
-      await click('select', 'Mirlande');
-      await click('resume');
+      assert.deepEqual((await saved()).party, legacy.party);
       await page.locator('.combat-hand').waitFor();
       assert.equal((await saved()).hp, 48);
     }

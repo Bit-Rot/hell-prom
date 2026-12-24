@@ -19,9 +19,10 @@ import { needsEnemy } from '../challenge/card-ui.mjs';
 import { prints } from '../challenge/illustrations.mjs';
 import { ExperimentSession, replayExperiment } from '../tools/playtest-experiments.mjs';
 
+import { catalogue } from './challenge-fixture.mjs';
 const party = ['Stasi', 'Ryan', 'Talia'];
 const act = (r, type, value) => step(r, { type, value });
-const start = (names = party) => act(lobby({ party: names }), 'start');
+const start = (names = party) => act(lobby({ unlocks: catalogue, party: names }), 'start');
 const combat = (r, value) => act(r, 'combat', value);
 const roundTrip = (r) => resumeSave(JSON.parse(JSON.stringify(r)));
 const all = buildRunContent(playableIds, unlockCardIds);
@@ -183,7 +184,11 @@ test('old Blinkfang saves reveal loose and committed dice without rerolling them
 });
 
 test('direct trace replays attack, reroll, Countdown, skip and exact saves after each action', () => {
-  const s = new ExperimentSession('challenge', { seed: 'first-bell', party }, 'fixture');
+  const s = new ExperimentSession(
+    'challenge',
+    { unlocks: [...catalogue, 'capacity-2'], seed: 'first-bell', party },
+    'fixture',
+  );
   const send = (type, value) => {
     const next = s.act({ type, value }, s.serial);
     assert.ok(!next.error, value);
@@ -263,7 +268,7 @@ test('Workbench selections and combat counters survive JSON mid-decision', () =>
   assert.equal(combat(roundTrip(picking), 'skip-discard').pending.combat.battle.pending, null);
 });
 
-test('v9 preserves completed checks and defers replacement until a deck is needed', () => {
+test('v9 preserves completed checks and keeps newly playable classmates in the party', () => {
   const r = start();
   delete r.deck;
   delete r.lastCard;
@@ -278,10 +283,9 @@ test('v9 preserves completed checks and defers replacement until a deck is neede
   const restored = roundTrip(r);
   assert.deepEqual(restored.pending, r.pending);
   const waiting = act(act(restored, 'continue'), 'enter', 'e');
-  assert.equal(waiting.pending.type, 'replace');
-  assert.throws(() => act(waiting, 'select', 'Ryan'));
-  const ready = act(act(roundTrip(waiting), 'select', 'Hunter'), 'select', 'Stasi');
-  const battle = act(ready, 'resume');
+  assert.deepEqual(waiting.party, r.party);
+  assert.equal(waiting.pending.type, 'fight');
+  const battle = roundTrip(waiting);
   assert.equal(battle.hp, 23);
   assert.equal(battle.silver, 90);
   assert.equal(battle.metrics.rooms, 5);

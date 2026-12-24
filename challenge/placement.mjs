@@ -1,4 +1,4 @@
-import { matches } from './dice.mjs';
+import { matches } from './dice.mjs?v=41';
 
 // Both pointer dragging and tap/keyboard selection use the same rule actions.
 // Move the live mesh while dragging and let the slot transition settle it.

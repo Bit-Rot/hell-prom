@@ -1,14 +1,12 @@
 import { cards } from '../content.mjs';
 import { gameData } from '../game-data.mjs';
-import { buildRunContent, playableCharacters, unlockCardIds } from '../roster.mjs';
+import { content, sourceId, classmates } from './unlocks.mjs';
 import { cardRarityWeights } from '../progression.mjs';
 import { enemyIntent, standaloneCombat, combatSnapshot, seededRandom, canUpgrade } from '../game.mjs';
 import { applyCombatMove, combatMoves, battleObservation } from '../combat-actions.mjs';
 
-const roster = Object.fromEntries(Object.entries(playableCharacters).map(([id, c]) => [c.name, id]));
-export const eligible = (name) => Object.hasOwn(roster, name);
-const ids = (r) => r.party.map((name) => roster[name]);
-const content = (r) => buildRunContent(ids(r), unlockCardIds);
+export const eligible = (name) => classmates.includes(name);
+const ids = (r) => r.party.map(sourceId);
 export const curses = (r) => r.deck?.filter((c) => c.obstruction === 'curse') ?? [];
 export function smithable(r, method = 'melt') {
   if (method === 'reforge') return r.deck.filter((c) => !c.obstruction && canUpgrade(c));

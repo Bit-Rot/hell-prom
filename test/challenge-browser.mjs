@@ -1,6 +1,7 @@
 // Fixed interaction contracts only. This is not balance evidence.
 import assert from 'node:assert/strict';
 import { openHarness, activate } from '../tools/browser-harness.mjs';
+import { routeLobby as lobby } from './challenge-fixture.mjs';
 import { names } from '../challenge/dice.mjs';
 const { browser, server, base: local } = await openHarness();
 const base = process.env.EXPERIMENTS_URL ?? local;
@@ -86,7 +87,7 @@ try {
         await page
           .locator('.roster button')
           .evaluateAll((els) =>
-            els.every((el, i) => el.disabled === i >= 5 && (el.offsetTop === els[0].offsetTop) === i < 5),
+            els.every((el, i) => !el.disabled && (el.offsetTop === els[0].offsetTop) === i < 5),
           ),
       );
       await click('select', 'Hunter');
@@ -127,6 +128,21 @@ try {
     );
     if (process.env.EXPERIMENTS_EVIDENCE) await page.waitForTimeout(800);
     await capture('lobby');
+    assert.equal(await page.locator('[data-op=talk]').count(), 3);
+    await click('unlocks');
+    assert.equal(await page.locator('[data-value=shop-stock]').count(), 0);
+    for (const id of [
+      ...names.filter((n) => !['Stasi', 'Hunter', 'Mirlande'].includes(n)).map((n) => 'join-' + n),
+      'shop',
+      'shop-stock',
+      'shop-cleanse',
+      'capacity-2',
+      'capacity-3',
+      'sanity-3',
+      'sanity-4',
+    ])
+      await click('unlock', id);
+    await click('close');
     for (const name of names) {
       await click('talk', name);
       assert.ok((await page.locator('dialog p').innerText()).startsWith('[PLACEHOLDER]'));
@@ -373,12 +389,14 @@ try {
       'Tune experiment',
       'Experiments',
       'Main Menu',
+      'Reset all progress',
     ]);
     assert.equal(await dialog.locator('p, a').count(), 0);
+    const balance = (await saved()).fractals;
     await click('reset');
     assert.equal((await saved()).status, 'lobby');
     assert.equal((await saved()).settings.seed, originalSeed);
-    assert.equal((await saved()).fractals, 2);
+    assert.equal((await saved()).fractals, balance);
     await click('vendor');
     await click('buy', 'Fire');
     await click('close');
@@ -397,7 +415,10 @@ try {
     assert.equal(simulated.status, 'lobby');
     assert.ok(simulated.fractals > kit.fractals);
     assert.equal(await page.locator('footer .piece').count(), 0);
-    assert.equal((await page.locator('output').innerText()).trim(), '+' + (simulated.fractals - kit.fractals));
+    assert.equal(
+      (await page.locator('output').innerText()).trim(),
+      '+' + (simulated.fractals - kit.fractals),
+    );
     await page.reload();
     await page.locator('#markers .simulator').waitFor();
     assert.equal(await page.locator('.fractals').innerText(), String(simulated.fractals));
@@ -414,13 +435,13 @@ try {
     await fill('silverPiles', 2);
     await fill('hallucinations', 3);
     await fill('threshold', 4);
-    await fill('sanity', 12);
+    await fill('sanity', 4);
     await fill('seed', 'short');
     await page.locator('[type=submit]').click();
     await choose();
     assert.equal((await saved()).rooms.filter((r) => r.silverPile).length, 2);
     assert.equal((await saved()).rooms.filter((r) => r.hallucination).length, 3);
-    assert.equal(await page.locator('footer .sanity').count(), 12);
+    assert.equal(await page.locator('footer .sanity').count(), 4);
     assert.ok(
       await page.locator('footer .piece').evaluateAll((els) =>
         els.every((el) => {
@@ -472,7 +493,7 @@ async function finishFixture(page, run) {
 // Check both halves of a level swap, including the direct handoff from
 // a boss fight. Record the completed phases so slow frames cannot skip a check.
 async function levelChecks() {
-  const { lobby, step } = await import('../challenge/run.mjs');
+  const { step } = await import('../challenge/run.mjs');
   const page = await browser.newPage({
     viewport: { width: 960, height: 640 },
     reducedMotion: 'no-preference',
@@ -642,7 +663,7 @@ async function motionChecks() {
   await page.mouse.up();
   await page.waitForTimeout(300);
   assert.ok((await x()) > far + 20);
-  const { lobby, step } = await import('../challenge/run.mjs');
+  const { step } = await import('../challenge/run.mjs');
   const fixture = step(
     lobby({
       party: ['Stasi', 'Hunter', 'Ryan'],
@@ -888,7 +909,7 @@ async function motionChecks() {
 }
 
 async function glowChecks() {
-  const { lobby, step } = await import('../challenge/run.mjs');
+  const { step } = await import('../challenge/run.mjs');
   const page = await browser.newPage({ viewport: { width: 1100, height: 720 }, reducedMotion: 'reduce' });
   page.setDefaultTimeout(12000);
   page.on('pageerror', (e) => errors.push(e.message));
@@ -953,7 +974,7 @@ async function tuningChecks() {
   });
   page.setDefaultTimeout(10000);
   page.on('pageerror', (e) => errors.push(e.message));
-  const { lobby, step } = await import('../challenge/run.mjs');
+  const { step } = await import('../challenge/run.mjs');
   const fixture = step(lobby({ party: ['Stasi', 'Talia', 'Ryan'], seed: 'practice0' }), {
     type: 'start',
   });
@@ -968,6 +989,9 @@ async function tuningChecks() {
   await page.reload();
   const dummy = page.locator('[data-op=dummy]');
   await dummy.waitFor();
+  const migrated = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), storage);
+  assert.deepEqual(migrated.party, fixture.party);
+  assert.equal(migrated.deck.length, 9);
   assert.match(await dummy.getAttribute('aria-label'), /Test dummy/);
   assert.equal(await dummy.textContent(), '');
   assert.equal(await dummy.locator('span').count(), 0);
@@ -1042,7 +1066,7 @@ async function tuningChecks() {
     await page.locator('.finish[data-value="' + id + '"]').click();
     await dummy.waitFor();
     assert.deepEqual(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), storage), {
-      ...fixture,
+      ...migrated,
       practiceRolls: id === 0 ? 1 : 2,
     });
     if (!id) {

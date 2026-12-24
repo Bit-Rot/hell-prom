@@ -8,7 +8,7 @@ const repeat = (n, value) => Array(n).fill(value);
 export const defaults = {
   seed: 'first-bell',
   hp: 48,
-  sanity: 4,
+  sanity: 2,
   luck: 3,
   freeze: 0,
   autoSlot: true,
