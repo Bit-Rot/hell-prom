@@ -954,8 +954,9 @@ export async function createScene(canvas, overlay, handle, world) {
   new ResizeObserver(resize).observe(canvas);
   function setZoom(stop, animate) {
     zoomLevel = stop;
-    // The lobby's middle stop keeps the full cast in view.
-    const goal = state.rooms ? stop : [-0.56, -0.23, 0.5][stop + 1];
+    // Exploration starts 75% along the lens curve. Keep the full cast in view in the lobby.
+    const stops = state.rooms ? [-1, 0.5, 1] : [-0.56, -0.23, 0.5];
+    const goal = stops[stop + 1];
     lens.set(goal, performance.now(), animate && !reduced());
     invalidate();
   }
