@@ -354,9 +354,19 @@ try {
     assert.equal(await page.locator('[data-op=treasure]').count(), 0);
     await capture('portal');
     await click('menu');
-    await click('quit');
-    assert.equal((await saved()).status, 'abandoned');
-    await click('lobby');
+    const originalSeed = (await saved()).settings.seed;
+    assert.deepEqual(await dialog.locator('nav button').allTextContents(), [
+      'Restart same seed',
+      'New seed',
+      'Card gallery',
+      'Tune experiment',
+      'Experiments',
+      'Main Menu',
+    ]);
+    assert.equal(await dialog.locator('p, a').count(), 0);
+    await click('reset');
+    assert.equal((await saved()).status, 'lobby');
+    assert.equal((await saved()).settings.seed, originalSeed);
     assert.equal((await saved()).fractals, 2);
     await click('menu');
     await click('settings');
@@ -503,9 +513,9 @@ async function levelChecks() {
   assert.equal((await saved()).act, 1);
   assert.deepEqual(await phases(), ['defeat', 'level-out', 'level-in']);
   await page.keyboard.press('Escape');
-  await click('quit');
-  await click('lobby');
+  await click('new');
   await ready('.vendor');
+  assert.notEqual((await saved()).settings.seed, run.settings.seed);
   assert.deepEqual(await phases(), ['level-out', 'level-in']);
   await page.close();
   console.log('Lobby, new rooms, direct boss-to-act handoff and return to lobby passed');

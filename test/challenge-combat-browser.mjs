@@ -142,7 +142,8 @@ try {
         );
       }),
     );
-    assert.equal(await page.locator('a[href="./challenge-frames.html"]').count(), 1);
+    assert.equal(await page.locator('dialog nav button').count(), 6);
+    assert.equal(await page.locator('dialog [data-op=deck],dialog nav a').count(), 0);
     await click('gallery');
     assert.equal(await page.locator('dialog .portrait').count(), 93);
     await capture('gallery');

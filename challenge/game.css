@@ -118,9 +118,6 @@ svg {
     0 4px 0 #a04358,
     0 6px 10px #12091966;
 }
-.danger {
-  color: #ff93a6;
-}
 #markers,
 #hud,
 header {
@@ -429,18 +426,24 @@ nav {
   display: grid;
   gap: 10px;
 }
-nav .labs {
-  display: flex;
-  justify-content: space-evenly;
-}
-nav .labs a {
-  padding-inline: 4px;
-}
-nav a {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  color: var(--muted);
+@media (max-height: 530px) and (min-width: 480px) {
+  .experiment-menu .corner {
+    top: 6px;
+  }
+  .experiment-menu h2 {
+    font-size: 30px;
+    margin: 0 0 10px;
+  }
+  .experiment-menu nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, auto);
+    grid-auto-flow: column;
+    row-gap: clamp(6px, 2dvh, 10px);
+  }
+  .experiment-menu nav button {
+    min-height: clamp(36px, 11.25dvh, 45px);
+    padding-block: 6px;
+  }
 }
 .conversation {
   display: flex;

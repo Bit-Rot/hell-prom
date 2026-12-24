@@ -14,7 +14,7 @@ let upgraded = false,
   resetCombat,
   animating = false;
 const shortcuts = { autoTurn, autoBattle, winFight: (game) => game.winFight() };
-const { btn, head, esc } = ui;
+const { btn, head } = ui;
 const key = 'hell-prom.experiments.challenge.v1';
 const find = (s) => document.querySelector(s);
 const panel = find('dialog'),
@@ -56,28 +56,14 @@ function resume() {
 function menu() {
   return (
     head('Experiment menu') +
-    '<p>Seed ' +
-    esc(state.settings.seed) +
-    '</p>' +
     '<nav>' +
-    btn('Resume', 'close', '', 'primary') +
-    btn('Card gallery', 'gallery') +
-    '<div class="labs"><a href="./challenge-art.html" target="_blank" rel="noopener">Art gallery ↗</a>' +
-    '<a href="./challenge-frames.html" target="_blank" rel="noopener">Frame gallery ↗</a></div>' +
-    (state.deck ? btn('Deck · ' + state.deck.length, 'deck') : '') +
-    btn(
-      'Auto-slot dice · ' + (state.settings.autoSlot ? 'On' : 'Off'),
-      'autoSlot',
-      '',
-      '',
-      false,
-      'aria-pressed="' + state.settings.autoSlot + '"',
-    ) +
-    btn('Tune experiment', 'settings') +
     btn('Restart same seed', 'reset') +
     btn('New seed', 'new') +
-    (state.status === 'playing' ? btn('Abandon run', 'quit', '', 'danger') : '') +
-    '<a href="./experiments.html">Experiments</a><a href="./index.html">Main menu</a></nav>'
+    btn('Card gallery', 'gallery') +
+    btn('Tune experiment', 'settings') +
+    btn('Experiments', 'experiments') +
+    btn('Main Menu', 'mainMenu') +
+    '</nav>'
   );
 }
 function dialog(content, mode = '') {
@@ -164,7 +150,7 @@ function showPanel() {
     case 'settings':
       return dialog(ui.settingsView(state.settings), 'wide');
     case 'menu':
-      return dialog(menu());
+      return dialog(menu(), 'experiment-menu');
   }
   if (state.pending?.type === 'replace') return dialog(ui.depart(state), 'required wide selection');
   if (inWorld(state.pending)) return dialog('');
@@ -195,11 +181,10 @@ async function handle(op, value = '', point) {
     return;
   }
   switch (op) {
-    case 'autoSlot':
-      state.settings.autoSlot = !state.settings.autoSlot;
-      save();
-      render();
-      return;
+    case 'experiments':
+      return location.assign('./experiments.html');
+    case 'mainMenu':
+      return location.assign('./index.html');
     case 'talk':
       return dialog(ui.talk(value), 'talk');
     case 'defaults':
@@ -208,10 +193,6 @@ async function handle(op, value = '', point) {
       return reset(state.settings);
     case 'new':
       return reset({ ...state.settings, seed: crypto.getRandomValues(new Uint32Array(1))[0].toString(36) });
-    case 'quit':
-      if (!confirm('End the current run?')) return;
-      op = 'abandon';
-      break;
   }
   const action = { type: op };
   if (value !== '')

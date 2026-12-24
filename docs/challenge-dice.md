@@ -60,7 +60,7 @@ Mysteries, beds, treasure chests, practice and the boss door frame your characte
 
 Dice that can help with a skill check roll automatically. The other dice bounce up once and snap below the screen until the interaction ends. The dummy says “The task feels impossible” when you lack both symbols. The boss door still lets you preview the check and walk away.
 
-**☰ → Auto-slot dice** starts on. Change it during a run without resetting. On the next roll, matching Character Dice slide into the first available choice. Purchased dice always require manual placement. You can move the dice yourself before accepting a result. Turning auto-slot off lets you place every die by hand. The game never accepts a result for you.
+Auto-slotting is on by default. Matching Character Dice slide into the first available choice. Purchased dice always require manual placement. You can move the dice yourself before accepting a result. The game never accepts a result for you.
 
 Each die from the lobby vendor has two matching symbols and four blanks (one chance in three). The in-run shop sells dice with three matching symbols and three blanks (one chance in two). The five Arcane dice used in test loadouts still have one symbol each. The first roll is free.
 
@@ -88,7 +88,7 @@ Fights and bosses pay no currency. Silver Piles fund shop purchases. Silver and 
 
 ## Tuning
 
-Open **☰ → Tune experiment**. The initial seed is `first-bell`. Use **New seed** to try another layout or **Restart same seed** to repeat. **Apply & reset** clears this experiment’s current run and loadout after confirmation. Blank act overrides inherit the shared setting. **Restore defaults** fills the form and only takes effect when applied.
+Open **☰ → Tune experiment**. Use **×** or **Escape** to close the menu. The initial seed is `first-bell`. Use **New seed** to try another layout or **Restart same seed** to repeat. **Apply & reset** clears this experiment’s current run and loadout after confirmation. Blank act overrides inherit the shared setting. **Restore defaults** fills the form and only takes effect when applied.
 
 | Setting | Starting value |
 | --- | --- |
