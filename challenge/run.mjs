@@ -236,6 +236,13 @@ export function resumeSave(r) {
     }
     r.version = 12;
   }
+  // Older Blinkfang fights can have Blind on a loose or already slotted die.
+  // Keep the rolled values and the player's placements when resuming.
+  const battle = r.pending?.combat?.battle;
+  if (r.pending?.foe === 'blinkfang' && battle?.enemies[0].history.at(-1) === 'DISTRACT') {
+    const slotted = battle.hand.flatMap((card) => card?.sockets?.flat() ?? []);
+    for (const die of [...battle.dice, ...slotted]) die.statuses = die.statuses.filter((s) => s !== 'blind');
+  }
   if (r.act === 0 && r.rooms) r.rooms[0].dummy = true;
   return r;
 }

@@ -97,7 +97,8 @@ export function enemyIntent(enemy,battle) {
   if (enemy.revive) return {wait:enemy.revive === 1 ? 'Returning' : 'Recovering'};
   if (enemy.fuse) return enemy.fuseWait ? {wait:'About to explode'} : {wait:'Explodes for ' + enemy.fuse};
   if (enemy.stun) return {wait:'Interrupted'};
-  const move = foes[enemy.key].moves[enemy.next];
+  const profile = foes[enemy.key];
+  const move = profile.moves[enemy.next];
   const {summon,summons,...intent} = move;
   const available = (summon || summons) && (move.repeatSummon || !enemy.summoned && !enemy.spawned) &&
     (!battle || battle.enemies.filter(foe => foe.hp > 0 || foe.revive || foe.fuse).length < 4);
@@ -107,7 +108,7 @@ export function enemyIntent(enemy,battle) {
   const vulnerable = battle?.afflictions.vulnerable ? 1.5 : 1;
   const flank = enemy.effects?.flank && battle && battle.target !== enemy.id ? 1.5 : 1;
   const previousDamage = Math.round((move.damage ?? 0) * ENEMY_ATTACK_SCALE);
-  const baseDamage = Object.hasOwn(eldritchFoes,enemy.key) ? move.damage ?? 0 :
+  const baseDamage = profile.unscaledAttack || Object.hasOwn(eldritchFoes,enemy.key) ? move.damage ?? 0 :
     Math.round(previousDamage * ENEMY_ATTACK_BOOST);
   const attack = scaled(baseDamage,enemy.strength + bonus,enemy.weak);
   const damage = move.damage === undefined ? undefined :

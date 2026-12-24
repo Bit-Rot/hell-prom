@@ -187,9 +187,11 @@ export const enemyProfiles = {
     ],
   },
   "blinkfang": {
-    "source":"EYE_WITH_TEETH","open":"DISTRACT","effects":{"illusion":1},"summoner":"murkmantle",
+    "source":"EYE_WITH_TEETH","open":"BITE","effects":{"illusion":1},"summoner":"murkmantle","unscaledAttack":true,
     moves:[
-      {"id":"DISTRACT","status":{"id":"blind","count":1}},
+      {"id":"BITE","damage":6,"next":"GUARD"},
+      {"id":"GUARD","block":6,"next":"ENRAGE"},
+      {"id":"ENRAGE","strength":4,"next":"BITE"},
     ],
   },
   "stamp-mill": {

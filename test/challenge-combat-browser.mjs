@@ -109,6 +109,13 @@ try {
         );
       }),
     );
+    const intent = async (label) => {
+      await page.locator('.opponent .intent [aria-label="' + label + '"]').waitFor();
+      assert.equal(await page.locator('.opponent .intent .battle-mark').count(), 1);
+      assert.equal(await page.locator('.pip[data-face="?"]').count(), 0);
+    };
+    await intent('Attack 6');
+    assert.equal(await page.locator('.opponent .powers .battle-mark').count(), 0);
     await capture('opening');
     await click('deck');
     assert.equal(await page.locator('dialog .portrait').count(), run.deck.length);
@@ -320,8 +327,8 @@ try {
     await place(12, 3);
     await place(10, 9);
     await click('combat', 'end-turn');
-    await page.locator('[aria-label*="unknown"]').waitFor();
-    assert.equal(await page.locator('.pip[aria-label*="unknown"]').first().getAttribute('data-face'), '?');
+    await intent('Block 6');
+    assert.equal((await saved()).hp, 42);
     await place(15, 2);
     await drag(page.locator('[data-combat-die="13"]'), page.locator('[data-roll-again]'));
     assert.equal((await saved()).luck, 3);
@@ -336,8 +343,20 @@ try {
     await click('enter', 'n');
     await page.locator('#encounter.fight:not([data-framing])').waitFor();
     assert.equal(await portraits.count(), 4);
-    assert.equal((await saved()).hp, 48);
+    assert.equal((await saved()).hp, 42);
     if (width === 1280) {
+      await intent('Attack 6');
+      await click('combat', 'end-turn');
+      await intent('Block 6');
+      await capture('guard');
+      await click('combat', 'end-turn');
+      await intent('Strength 4');
+      await page.locator('.opponent .health [aria-label="Block 6"]').waitFor();
+      await capture('strength');
+      await click('combat', 'end-turn');
+      await intent('Attack 10');
+      await page.locator('.opponent .powers [aria-label="Strength 4"]').waitFor();
+      await capture('second-attack');
       const count = await page.evaluate(async () => {
         const { wrapEffect } = await import('./challenge/card-layer.mjs');
         const { prints, illustration } = await import('./challenge/illustrations.mjs');

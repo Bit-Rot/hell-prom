@@ -6,7 +6,7 @@ The audit covers all 115 Ember Odds foes, including summons, reserves, event var
 
 The moves column records source move IDs for traceability. Ember Odds gives new moves and effects its own player-facing descriptions. A mapped dice or card status substitutes for one noted source effect. “No specific source mechanic matched” means the original status was kept as an Ember Odds addition. Plain damage, Block, and Strength are tuned for Ember Odds.
 
-The audit identifies 72 status substitutions and 33 retained statuses with no specific source match. The three active kiln challenges are intentional exceptions. Twine Walker’s extra Energy cost is incompatible with dice sockets. Seventeen foes have version-evidence caveats marked in the table.
+The audit identifies 71 status substitutions and 33 retained statuses with no specific source match. The three active kiln challenges are intentional exceptions. Twine Walker’s extra Energy cost is incompatible with dice sockets. Seventeen foes have version-evidence caveats marked in the table.
 
 | Ember Odds foe | STS2 source | Moves and mechanics | Dice or card substitution | Exceptions and adaptations |
 | --- | --- | --- | --- | --- |
@@ -40,7 +40,7 @@ The audit identifies 72 status substitutions and 33 retained statuses with no sp
 | **Mortar Abbot** | `DEVOTED_SCULPTOR` | `FORBIDDEN_INCANTATION`, `SAVAGE` · ritual | Stunned retained. No specific source mechanic matched. | The base file omits the opening Ritual effect. Implemented recurring Strength from observable behavior. |
 | **The Lantern Keeper** | `ENTOMANCER` | `PHEROMONE_SPIT`, `BEES`, `SPEAR` · attack-triggered debris, Strength | Cursed retained. No specific source mechanic matched. | — |
 | **Hollow Carapace** | `EXOSKELETON` | `SKITTER`, `MANDIBLES`, `ENRAGE` · damage cap | Die Burn replaces STRENGTH on ENRAGE. | The hit cap applies before Block, consistent with v0.111.1 rather than the later beta change. |
-| **Blinkfang** | `EYE_WITH_TEETH` | `DISTRACT` · illusion, linked ally | Blind replaces hand-clogging cards on DISTRACT. | — |
+| **Blinkfang** | `EYE_WITH_TEETH` | `DISTRACT` · illusion, linked ally | — | Replaced DISTRACT with a repeating cycle of 6 base damage, 6 Block and 4 Strength. |
 | **Stamp Mill** | `FABRICATOR` | `FABRICATE`, `FABRICATING_STRIKE`, `DISINTEGRATE` · reinforcements | Ghost retained. No specific source mechanic matched. | — |
 | **The Gilt Swindler** | `FAKE_MERCHANT_MONSTER` | `SWIPE`, `SPEW_COINS`, `THROW_RELIC`, `ENRAGE` · combat debuffs, Strength | Blind replaces FRAIL on THROW_RELIC. | The pinned extraction omits some random-branch weights or repeat limits. Later installed data was used to cross-check the pattern; exact v0.111.1 weights are unverified where absent. |
 | **Barrel Sneak** | `FAT_GREMLIN` | `SPAWNED`, `FLEE` · escape | Card Burn retained. No specific source mechanic matched. | — |

@@ -79,9 +79,10 @@ function intent(move) {
   const actions = [
     move.damage != null && mark('attack', move.damage + hits),
     move.block && mark('block', move.block),
+    move.strength && mark('strength', move.strength),
     ...moveStatuses(move).map(({ id, count }) => mark(id, count)),
     ...move.kinds
-      .filter((k) => !['block', 'card-status', 'dice-status'].includes(k))
+      .filter((k) => !['block', 'card-status', 'dice-status'].includes(k) && !(k === 'buff' && move.strength))
       .map((k) => mark(k, true, k === 'debuff' ? 'harm' : '')),
     move.wait && mark('wait', true),
   ].filter(Boolean);

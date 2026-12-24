@@ -124,7 +124,7 @@ test('each act uses the unmodified enemy, exact HP and move sequence with indepe
         ref.endTurn();
         assert.equal(g.hp, ref.hp);
       }
-      if (kind === 'combat') assert.equal(g.hp, 32);
+      if (kind === 'combat') assert.equal(g.hp, 26);
       else assert.ok(g.hp < 32);
       const next = combat(r, 'reroll:10');
       assert.deepEqual(next.sanity, r.sanity);
@@ -133,7 +133,39 @@ test('each act uses the unmodified enemy, exact HP and move sequence with indepe
     }
 });
 
-test('direct trace replays Blind, reroll, Countdown, skip and exact saves after each action', () => {
+test('Blinkfang cycles through Attack, Block and stacking Strength across saves without Blind', () => {
+  let r = act(start(), 'enter', 'e');
+  const turn = (expected, hp, block, strength) => {
+    const b = report(r).pending.battle;
+    const e = b.enemies[0];
+    assert.equal(e.key, 'blinkfang');
+    assert.deepEqual([e.block, e.strength, r.hp], [block, strength, hp]);
+    for (const key of ['damage', 'block', 'strength', 'status', 'statuses'])
+      assert.equal(e.intent[key], expected[key], key);
+    assert.ok(b.loose.every((d) => d.face != null && !d.statuses.includes('blind')));
+    r = combat(roundTrip(r), 'end-turn');
+  };
+  turn({ damage: 6 }, 48, 0, 0);
+  turn({ block: 6 }, 42, 0, 0);
+  turn({ strength: 4 }, 42, 6, 0);
+  turn({ damage: 10 }, 42, 0, 4);
+  turn({ block: 6 }, 32, 0, 4);
+  turn({ strength: 4 }, 32, 6, 4);
+  turn({ damage: 14 }, 32, 0, 8);
+  assert.equal(r.hp, 18);
+});
+
+test('old Blinkfang saves reveal loose and committed dice without rerolling them', () => {
+  const r = combat(act(start(), 'enter', 'e'), 'place:11:1:0');
+  const battle = r.pending.combat.battle;
+  battle.enemies[0].history.push('DISTRACT');
+  const before = structuredClone(r);
+  battle.dice[0].statuses.push('blind');
+  battle.hand.find((c) => c?.id === 1).sockets[0][0].statuses.push('blind');
+  assert.deepEqual(roundTrip(r), before);
+});
+
+test('direct trace replays attack, reroll, Countdown, skip and exact saves after each action', () => {
   const s = new ExperimentSession('challenge', { seed: 'first-bell', party }, 'fixture');
   const send = (type, value) => {
     const next = s.act({ type, value }, s.serial);
@@ -158,20 +190,22 @@ test('direct trace replays Blind, reroll, Countdown, skip and exact saves after 
     'place:16:8:0',
     'play:8',
   ];
+  let hp = 48;
   for (const move of trace) {
     const resumed = combat(roundTrip(s.run), move);
     const state = send('combat', move);
     assert.deepEqual(resumed, s.run);
-    assert.equal(state.hp, 48);
+    if (move === 'end-turn') hp -= 6;
+    assert.equal(state.hp, hp);
     assert.ok(!JSON.stringify(state).includes('"rng"'));
     if (move === 'end-turn') {
-      assert.equal(state.pending.battle.loose[2].face, null);
+      assert.ok(state.pending.battle.loose.every((d) => d.face != null));
       assert.deepEqual(
         state.pending.battle.draw.map((c) => c.id),
         state.pending.battle.draw.map((c) => c.id).sort((a, b) => a - b),
       );
     }
-    if (move === 'place:15:2:0') assert.equal(state.pending.battle.hand[3].slots[0].dice[0].face, null);
+    if (move === 'place:15:2:0') assert.notEqual(state.pending.battle.hand[3].slots[0].dice[0].face, null);
   }
   assert.equal(s.run.pending.cards.length, 3);
   assert.equal(s.inspect({ card: 'jab' }).current.key, 'jab');

@@ -94,8 +94,13 @@ export function battleView(r) {
   const b = game.battle;
   const view = battleObservation(game);
   for (const [i, e] of view.enemies.entries()) {
-    const { block, status, statuses } = enemyIntent(b.enemies[i], b);
-    Object.assign(e.intent, { block, status, statuses });
+    // Illusion can only revive a linked summon. A lone Blinkfang has no summoner.
+    if (e.effects.illusion && b.enemies[i].parent == null) {
+      e.effects = { ...e.effects };
+      delete e.effects.illusion;
+    }
+    const { block, strength, status, statuses } = enemyIntent(b.enemies[i], b);
+    Object.assign(e.intent, { block, strength, status, statuses });
   }
   return {
     ...view,
