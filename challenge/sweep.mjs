@@ -68,25 +68,32 @@ export function sphericalSweep(brush) {
     });
   }
 
-  function begin({ parts, markers, hero, subject, room, tuning }) {
-    const { brushSize, sweepWidth } = tuning;
+  function begin({ hero, subject, ...context }) {
     // Freeze the focus before the actors start arcing toward the camera.
-    const center = subject.getWorldPosition(uniforms.sweepCenter.value).lerp(hero.position, 0.5).setY(0);
-    const roomRadius = Math.hypot(room.width, room.depth) * 0.5 + center.distanceTo(room.center);
+    const origin = subject.getWorldPosition(new Vector3()).lerp(hero.position, 0.5).setY(0);
+    return sweep({ ...context, origin });
+  }
+
+  function sweep({ parts, markers = [], origin, room, tuning }) {
+    const { brushSize, sweepWidth } = tuning;
+    const center = uniforms.sweepCenter.value.copy(origin);
+    let roomRadius = room ? Math.hypot(room.width, room.depth) * 0.5 + center.distanceTo(room.center) : 0;
     uniforms.sweepTile.value = brushSize;
     uniforms.sweepWidth.value = sweepWidth;
     const enabled = [];
     let reach = roomRadius;
     for (const part of parts) {
       part.updateWorldMatrix(true, true);
-      part.traverse((mesh) => {
+      part.traverseVisible((mesh) => {
         if (!mesh.material) return;
         enabled.push(switches.get(mesh.material));
         const geometry = mesh.geometry;
         if (!geometry.boundingSphere) geometry.computeBoundingSphere();
         const bounds = geometry.boundingSphere.clone().applyMatrix4(mesh.matrixWorld);
         // Foot-anchored sprites extend beyond the centered unit quad.
-        reach = Math.max(reach, center.distanceTo(bounds.center) + bounds.radius * (mesh.isSprite ? 2 : 1));
+        const distance = center.distanceTo(bounds.center);
+        if (!room) roomRadius = Math.max(roomRadius, distance);
+        reach = Math.max(reach, distance + bounds.radius * (mesh.isSprite ? 2 : 1));
       });
     }
     const local = roomRadius + sweepWidth * 0.5;
@@ -107,5 +114,5 @@ export function sphericalSweep(brush) {
     }
     return { apply, dispose };
   }
-  return { prepare, begin };
+  return { prepare, begin, sweep };
 }

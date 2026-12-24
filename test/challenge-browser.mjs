@@ -39,6 +39,7 @@ async function assertPanels(page) {
 }
 const storage = 'hell-prom.experiments.challenge.v1';
 try {
+  await levelChecks();
   await tuningChecks();
   await motionChecks();
   for (const [width, height] of [
@@ -71,17 +72,8 @@ try {
       await activate(page, b);
     };
     const finish = async () => {
-      // One-HP fixture, independent of the opening hand or boss move.
       const run = await saved();
-      const b = run.pending.combat.battle;
-      b.enemies[0].hp = 1;
-      b.hand[0] = { ...run.deck[1], id: 100, statuses: [], sockets: [[]], progress: [0] };
-      await page.evaluate(([k, r]) => localStorage.setItem(k, JSON.stringify(r)), [storage, run]);
-      await page.reload();
-      await activate(page, page.locator('.pip').first());
-      await activate(page, page.locator('.socket-hit').first());
-      await activate(page, page.locator('[data-ready="100"] .aim-hit'));
-      await activate(page, page.locator('[data-enemy]'));
+      await finishFixture(page, run);
       if (run.pending.kind !== 'boss') await click('skip');
     };
     const choose = async () => {
@@ -412,6 +404,105 @@ try {
 } finally {
   await browser.close();
   server.close();
+}
+
+async function finishFixture(page, run) {
+  // One-HP fixture, independent of the opening hand or boss move.
+  const b = run.pending.combat.battle;
+  b.enemies[0].hp = 1;
+  b.hand[0] = { ...run.deck[1], id: 100, statuses: [], sockets: [[]], progress: [0] };
+  await page.evaluate(([k, r]) => localStorage.setItem(k, JSON.stringify(r)), [storage, run]);
+  await page.reload();
+  await activate(page, page.locator('.pip').first());
+  await activate(page, page.locator('.socket-hit').first());
+  await activate(page, page.locator('[data-ready="100"] .aim-hit'));
+  await activate(page, page.locator('[data-enemy]'));
+}
+
+// Check both halves of a level swap, including the direct handoff from
+// a boss fight. Record the completed phases so slow frames cannot skip a check.
+async function levelChecks() {
+  const { lobby, step } = await import('../challenge/run.mjs');
+  const page = await browser.newPage({
+    viewport: { width: 960, height: 640 },
+    reducedMotion: 'no-preference',
+  });
+  page.setDefaultTimeout(12000);
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  page.on('dialog', (d) => d.accept());
+  const click = (op, value = '') =>
+    page.locator('[data-op="' + op + '"][data-value="' + value + '"]').click();
+  const saved = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), storage);
+  const phases = () => page.evaluate(() => window.transitions.splice(0));
+  const ready = (selector) =>
+    page
+      .locator('#markers:not([inert]) ' + selector)
+      .first()
+      .waitFor();
+  const setup = lobby({
+    party: ['Talia', 'Hunter', 'Stasi'],
+    seed: 'short',
+    rooms: 4,
+    threshold: 4,
+    combat: 0,
+    shop: 0,
+    mystery: 0,
+    treasure: 0,
+    rest: 0,
+  });
+  await page.addInitScript(
+    ([key, initial]) => {
+      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(initial));
+      window.transitions = [];
+      new MutationObserver((changes) => {
+        for (const change of changes) if (change.oldValue) window.transitions.push(change.oldValue);
+      }).observe(document, {
+        attributes: true,
+        subtree: true,
+        attributeOldValue: true,
+        attributeFilter: ['data-framing'],
+      });
+    },
+    [storage, setup],
+  );
+  await page.goto(base + 'isometric-challenge.html');
+  await ready('.vendor');
+  assert.deepEqual(await phases(), ['level-in']);
+  await click('depart');
+  await click('start');
+  await ready('.exit');
+  assert.deepEqual(await phases(), ['level-out', 'level-in']);
+  for (const [current, mode] of [
+    [1, 'Doorway'],
+    [2, 'Room center'],
+  ]) {
+    await page.keyboard.press('t');
+    await page.locator('#t-roomReveal').selectOption(mode);
+    await page.keyboard.press('t');
+    await click('enter', 'e');
+    await page.waitForFunction(
+      ([k, id]) => JSON.parse(localStorage.getItem(k)).current === id,
+      [storage, current],
+    );
+    await ready('.exit');
+    assert.deepEqual(await phases(), []);
+  }
+  let run = await saved();
+  for (const dir of 'nnn') run = step(run, { type: 'enter', value: dir });
+  await finishFixture(page, run);
+  await ready('.exit');
+  assert.equal((await saved()).act, 1);
+  assert.deepEqual(await phases(), ['level-out', 'level-in']);
+  await page.keyboard.press('Escape');
+  await click('quit');
+  await click('lobby');
+  await ready('.vendor');
+  assert.deepEqual(await phases(), ['level-out', 'level-in']);
+  await page.close();
+  console.log('Lobby, new rooms, direct boss-to-act handoff and return to lobby passed');
 }
 
 // Exercise a moving lens, a purchase interrupted by closing the vendor,

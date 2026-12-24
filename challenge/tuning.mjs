@@ -7,6 +7,7 @@ const curves = {
   'Fast out': (t) => 1 - (1 - t) ** 3,
 };
 export const ease = (curve, t) => curves[curve](t);
+const choices = { roomReveal: ['Off', 'Doorway', 'Room center'] };
 const fields = {
   cameraMs: ['Camera duration', 840, 60, 2400, 'ms'],
   // Keep the saved timing keys across changes of scenery effect.
@@ -14,6 +15,9 @@ const fields = {
   popMs: ['Sweep duration', 720, 60, 2400, 'ms'],
   sweepWidth: ['Brush edge width', 2, 0, 6, '', 0.1],
   brushSize: ['Brush tile size', 5, 0.5, 16, '', 0.1],
+  levelOutMs: ['Level exit', 520, 60, 2000, 'ms'],
+  levelInMs: ['Level entrance', 680, 60, 2000, 'ms'],
+  roomReveal: ['First room visit', 'Off'],
   stretch: ['Stretch', 22, 0, 70, '%'],
   peak: ['Stretch peak', 60, 5, 95, '%'],
   riseEase: ['Stretch easing', 'Smooth'],
@@ -35,6 +39,7 @@ const fields = {
 const groups = {
   Camera: ['cameraMs', 'cameraEase'],
   'Spherical sweep': ['popStart', 'popMs', 'sweepWidth', 'brushSize'],
+  'Levels & rooms': ['levelOutMs', 'levelInMs', 'roomReveal'],
   'Subject squash & stretch': ['stretch', 'peak', 'riseEase', 'fallEase'],
   'Character & object': ['moveStart', 'moveMs', 'moveEase', 'playerArc', 'objectArc'],
   'Dialogue & dice': ['dialogueMs', 'dialogueEase', 'overshoot', 'apex', 'diceDelay'],
@@ -61,7 +66,7 @@ export function settings(values) {
   for (const [key, [, base, min, max, , step = 1]] of entries) {
     const v = values?.[key];
     if (typeof base === 'string') {
-      if (typeof v === 'string' && Object.hasOwn(curves, v)) result[key] = v;
+      if ((choices[key] ?? Object.keys(curves)).includes(v)) result[key] = v;
     } else if (Number.isFinite(v) && v >= min && v <= max) {
       result[key] = Number((Math.round(v / step) * step).toFixed(2));
     }
@@ -81,7 +86,7 @@ function control(key) {
   const limits = `min="${min}" max="${max}" step="${step}"`;
   const input =
     typeof base === 'string'
-      ? `<select id="t-${key}">${Object.keys(curves)
+      ? `<select id="t-${key}">${(choices[key] ?? Object.keys(curves))
           .map((c) => `<option>${c}</option>`)
           .join('')}</select>`
       : `<input type="range" aria-label="${name} slider" ${limits}><input type="number" id="t-${key}" ${limits}><span>${unit}</span>`;

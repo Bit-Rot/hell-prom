@@ -40,6 +40,10 @@ Pick three classmates. Every deck starts with three Strikes, three Defends and o
 
 Press **T** to open or dismiss **Tuning**. Expand **Environment Transition** and adjust a slider, type a value or choose a curve. Changes persist in this browser and apply on the next interaction. Under **Spherical sweep**, the start is a percentage of the camera move. **Brush edge width** sets how far the brush breaks up the sphere in world units. Set it to zero for a clean cut. **Brush tile size** sets the world distance before the pattern repeats. The character and object start time is a percentage of the sweep duration. The two arc values set how far the paths bend toward and away from the camera. **Start times** shows the delay from the start of the interaction to each step, in milliseconds.
 
+Under **Levels & rooms**, **Level exit** and **Level entrance** time the two halves of a scene change. The lobby opens from its center. Departing, clearing an act or returning to the lobby sweeps the whole scene away before the next one appears. Reloading a saved run restores it immediately.
+
+**First room visit** defaults to **Off**. Choose **Doorway** to spread the brush from the threshold or **Room center** to reveal the interior first. Only the new room is masked. Both previews finish by the end of the walk and skip rooms you have visited. Reduced motion skips all sweeps.
+
 **Copy changes** puts only modified settings on the clipboard, with each default followed by the current value. **Reset defaults** clears the animation overrides without resetting the run.
 
 Select the straw dummy beneath the mint arrow in the Act I entrance to try the transition as often as you like. Dodge with Boot, hex with Demonic or finish practice for free. Only matching dice roll. Practice never consumes a Utility Die. A missing face or a blank roll leaves that option disabled. **Finish practice** is always available. Practice uses a separate roll sequence and leaves resources and run statistics alone. Turn off auto-slotting to practice placing dice yourself.

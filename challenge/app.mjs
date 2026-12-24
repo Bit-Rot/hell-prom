@@ -1,6 +1,6 @@
 import { dialogueFrames } from './dialogue-frames.mjs';
-import { installTuning } from './tuning.mjs?v=2';
-import { createScene } from './scene.mjs?v=13';
+import { installTuning } from './tuning.mjs?v=3';
+import { createScene } from './scene.mjs?v=14';
 import { inWorld } from './dice.mjs';
 import { placement } from './placement.mjs';
 import { diceLayer } from './dice-layer.mjs';

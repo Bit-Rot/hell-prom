@@ -1104,6 +1104,45 @@ test('the sweep clips the same world on entry and return and can switch subjects
   assert.ok(shell.visible && chest.visible && !loot.sweepActive.value);
 });
 
+test('a doorway reveal masks only the new room and holds the threshold fixed', () => {
+  const build = () =>
+    hallwayModel(
+      { id: '0', rect: [0, 0, 1, 1], exits: {} },
+      8,
+      {},
+      { separate: true, active: true, cleared: true, doors: [] },
+    );
+  const old = build();
+  const arrival = build();
+  arrival.position.set(8, 0, 0);
+  const effect = sphericalSweep({});
+  function floor(model) {
+    effect.prepare(model);
+    const shader = { uniforms: {}, vertexShader: '', fragmentShader: '' };
+    model.getObjectByName('floor').material.onBeforeCompile(shader);
+    return shader.uniforms;
+  }
+  const from = floor(old);
+  const to = floor(arrival);
+  const door = new Vector3(4, 0, 0);
+  const wave = effect.sweep({
+    parts: [arrival],
+    origin: door,
+    room: { center: arrival.position, width: 8, depth: 8 },
+    tuning: transition,
+  });
+  wave.apply(1);
+  assert.ok(old.visible && !arrival.visible);
+  door.x = 6;
+  wave.apply(0.5);
+  assert.ok(arrival.visible && to.sweepActive.value && !from.sweepActive.value);
+  assert.equal(to.sweepCenter.value.x, 4);
+  assert.ok(to.sweepRadius.value > 0);
+  wave.apply(0);
+  wave.dispose();
+  assert.ok(arrival.visible && !to.sweepActive.value);
+});
+
 test('camera-relative placement keeps the player left and the subject right on resize', () => {
   for (const [w, h] of [
     [320, 568],
@@ -1279,6 +1318,17 @@ test('transition tuning ignores bad inputs and only exports deviations from defa
     'Environment Transition\nBrush edge width  2 → 3.5\nTravel easing  Smooth → Ease in\nDelay from dialogue start  0 ms → 100 ms',
   );
   assert.equal(changes(settings({ ...edited, sweepWidth: 2, moveEase: 'Smooth', diceDelay: 0 })), '');
+});
+
+test('level and room previews keep encounter timing and validate their own choices', () => {
+  const p = settings({ roomReveal: 'Doorway', levelInMs: 950, levelOutMs: 400 });
+  assert.equal(p.roomReveal, 'Doorway');
+  assert.equal(p.levelInMs, 950);
+  assert.equal(p.levelOutMs, 400);
+  assert.deepEqual(timing(p), timing(transition));
+  assert.equal(settings({ roomReveal: 'Room center' }).roomReveal, 'Room center');
+  assert.equal(settings({ roomReveal: 'Smooth' }).roomReveal, 'Off');
+  assert.deepEqual(settings({ levelInMs: 0, levelOutMs: -4, moveEase: 'Doorway' }), transition);
 });
 
 test('tuned timing, easing and bounce drive the actual transition', () => {

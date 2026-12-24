@@ -7,8 +7,8 @@ import { props } from '../isometric/prop-data.mjs';
 import { ward } from '../isometric/ward.mjs';
 import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
 import { arc, composition, dialogueScale, entrance, smooth, squash } from './framing.mjs?v=2';
-import { tuning, ease, timing } from './tuning.mjs?v=2';
-import { loadEnvironment } from './environment.mjs';
+import { tuning, ease, timing } from './tuning.mjs?v=3';
+import { loadEnvironment } from './environment.mjs?v=2';
 import { directions } from './floor.mjs';
 import { names, cast, inWorld } from './dice.mjs';
 import { doors, destination } from './run.mjs';
@@ -84,6 +84,7 @@ export async function createScene(canvas, overlay, handle, world) {
   let state,
     hero,
     shot,
+    level,
     frame,
     walk,
     tween,
@@ -97,6 +98,8 @@ export async function createScene(canvas, overlay, handle, world) {
     const body = sprite(file, h, invalidate, true),
       disc = shadow(h * 0.24);
     body.position.copy(pos);
+    environment.prepare(body);
+    environment.prepare(disc);
     scene.add(body, disc);
     actors.set(body, { disc, h });
     return body;
@@ -118,6 +121,7 @@ export async function createScene(canvas, overlay, handle, world) {
   }
   function lobby() {
     const hall = hallwayModel(lobbyRoom, unit, maps, { active: true, cleared: true, doors: [] });
+    environment.prepare(hall);
     scene.add(hall);
     models.set('lobby', { model: hall });
     names.forEach((name, i) => {
@@ -198,7 +202,7 @@ export async function createScene(canvas, overlay, handle, world) {
       model.add(mesh);
       model.userData.rest = mesh.position.clone().setY(1.08);
     }
-    environment.prepare?.(model);
+    environment.prepare(model);
     model.position.copy(point(plan));
     scene.add(model);
     models.set(id, { model, key });
@@ -243,12 +247,62 @@ export async function createScene(canvas, overlay, handle, world) {
     } else tween = { from: target.clone(), to, start: performance.now(), ms };
     invalidate();
   }
+  function roomBounds(plan) {
+    return { center: point(plan), width: plan.rect[2] * unit, depth: plan.rect[3] * unit };
+  }
+  // Level changes include the cast and their shadows. Keep the outgoing
+  // camera and models alive until the brush has cleared the entire frame.
+  function sweepLevel(direction, done) {
+    const entering = direction === 'in';
+    // Boss fights already have a hidden floor. Size the exit to the actors
+    // and switch directly to the next act while the old room stays hidden.
+    const bounds = shot ? null : roomBounds(room(state.current));
+    const effect = environment.sweep({
+      parts: scene.children.filter((part) => part.visible),
+      markers,
+      origin: entering ? bounds.center : hero.position,
+      room: bounds,
+      tuning,
+    });
+    world.dataset.framing = 'level-' + direction;
+    overlay.inert = true;
+    level = {
+      effect,
+      entering,
+      done,
+      duration: entering ? tuning.levelInMs : tuning.levelOutMs,
+    };
+    effect.apply(entering ? 1 : 0);
+    invalidate();
+  }
+  function animateLevel(now) {
+    level.start ??= now;
+    const t = Math.min(1, (now - level.start) / level.duration);
+    level.effect.apply(level.entering ? 1 - t : t);
+    if (t < 1) return invalidate();
+    const { effect, done } = level;
+    level = null;
+    effect.dispose();
+    overlay.inert = false;
+    delete world.dataset.framing;
+    done?.();
+  }
   function show(r, startDice) {
-    if (shot && !inWorld(r.pending) && (state.act === r.act || shot.combat)) {
+    if (state && state.act !== r.act && !reduced()) {
+      sweepLevel('out', () => {
+        display(r);
+        startDice();
+      });
+      return true;
+    }
+    if (shot && !inWorld(r.pending) && state.act === r.act) {
       // Keep the old shell and its pivots alive until the return finishes.
       release(r).then(() => show(r));
       return;
     }
+    return display(r, startDice);
+  }
+  function display(r, startDice) {
     const old = state;
     state = r;
     const fresh = !old || old.act !== r.act;
@@ -300,6 +354,8 @@ export async function createScene(canvas, overlay, handle, world) {
         return;
       }
     }
+    // Opening the lobby gets an entrance. Resuming a saved run is immediate.
+    if (fresh && (old || !r.rooms) && !reduced()) sweepLevel('in');
     invalidate();
   }
   function frameSubjects(r, fresh) {
@@ -329,7 +385,6 @@ export async function createScene(canvas, overlay, handle, world) {
     if (shell) model.add(subject);
     tween = null;
     const starts = timing(tuning);
-    const { w, h } = r.rooms[r.current];
     shot = {
       tuning,
       starts,
@@ -346,7 +401,7 @@ export async function createScene(canvas, overlay, handle, world) {
         hero,
         subject,
         tuning,
-        room: { center: model.position, width: w * unit, depth: h * unit },
+        room: roomBounds(room(r.current)),
       }),
       start: performance.now(),
       duration: fresh || reduced() ? 0 : Math.max(starts.dialogue + tuning.dialogueMs, starts.dice),
@@ -466,7 +521,7 @@ export async function createScene(canvas, overlay, handle, world) {
     });
     focus(points.at(-1), Math.min(1150, 300 + total * 35));
     if (reduced()) {
-      for (const event of events) event.update(1);
+      for (const event of events) event.update(1, 1);
       hero.position.copy(points.at(-1));
       return Promise.resolve();
     }
@@ -498,6 +553,7 @@ export async function createScene(canvas, overlay, handle, world) {
     busy = true;
     if (shot) await release(next);
     overlay.inert = true;
+    const travelTuning = tuning;
     const { path, exit } =
       action.type === 'accept'
         ? { path: [], exit: doors(state).find((d) => d.to === next.current) }
@@ -523,21 +579,37 @@ export async function createScene(canvas, overlay, handle, world) {
         });
       } else {
         const index = points.length;
-        let leaf;
+        let leaf, discovery;
         const departure = 'nw'.includes(dir[0]);
         let crossed = false;
         events.push({
           index,
-          update: (t) => {
+          update: (t, arrivalProgress) => {
             if (t <= 0) return;
             if (departure) leaf ??= models.get(from).model.getObjectByName(from + '/' + dir);
             if (t >= 0.5 && !crossed) {
               crossed = true;
               const arrival = reveal(next, to, to);
+              if (travelTuning.roomReveal !== 'Off' && arrivalProgress < 1) {
+                const pin = markers.find(
+                  ({ node }) => node.dataset.op === 'enter' && node.dataset.value === action.value,
+                );
+                pin?.node.remove();
+                discovery = environment.sweep({
+                  parts: [arrival],
+                  origin: travelTuning.roomReveal === 'Doorway' ? p : arrival.position,
+                  room: roomBounds(roomPlan(next, to)),
+                  tuning: travelTuning,
+                });
+              }
               if (!leaf) {
                 const back = doors(next, to).find((d) => d.to === from);
                 leaf = arrival.getObjectByName(to + '/' + back.dir);
               }
+            }
+            if (discovery) {
+              discovery.apply(1 - arrivalProgress);
+              if (arrivalProgress === 1) discovery.dispose();
             }
             if (leaf)
               leaf.rotation.y =
@@ -567,8 +639,12 @@ export async function createScene(canvas, overlay, handle, world) {
     const prev = lengths[i - 1] ?? 0;
     hero.position.lerpVectors(path[i], path[i + 1], (distance - prev) / (lengths[i] - prev || 1));
     hero.position.y = 0.105 * Math.abs(Math.sin((now - start) / 56));
-    for (const { index, update } of events)
-      update(Math.min(1, Math.max(0, 0.5 + (distance - lengths[index]) / 3.4)));
+    for (const { index, update } of events) {
+      const beyond = distance - lengths[index];
+      // Keep the hinge on its original short arc. A new room unfolds over
+      // the remaining walk from its threshold, even after a long route.
+      update(Math.min(1, Math.max(0, 0.5 + beyond / 3.4)), Math.max(0, beyond) / (total - lengths[index]));
+    }
     const beat = Math.floor((now - start) / 176);
     if (beat > walk.beat) {
       steps.tap(beat);
@@ -585,6 +661,7 @@ export async function createScene(canvas, overlay, handle, world) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h || !state) return;
+    if (level) animateLevel(now);
     if (walk) advance(now);
     if (tween) {
       const t = Math.max(0, Math.min(1, (now - tween.start) / tween.ms));
@@ -648,7 +725,7 @@ export async function createScene(canvas, overlay, handle, world) {
   }
   new ResizeObserver(resize).observe(canvas);
   function magnify(delta) {
-    if (shot || busy) return;
+    if (shot || busy || (level && !level.entering)) return;
     zoom = Math.min(1, Math.max(-1, zoom + delta));
     lens.set(zoom, performance.now(), !reduced());
     invalidate();
@@ -701,7 +778,7 @@ export async function createScene(canvas, overlay, handle, world) {
     return Math.hypot(a.x - b.x, a.y - b.y);
   };
   canvas.onpointerdown = (e) => {
-    if (e.button !== 0 || busy || shot) return;
+    if (e.button !== 0 || busy || shot || level) return;
     canvas.setPointerCapture(e.pointerId);
     contacts.set(e.pointerId, e);
     drag = { x: e.x, y: e.y, at: target.clone(), moved: contacts.size > 1 };

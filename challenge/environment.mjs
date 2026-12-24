@@ -1,12 +1,13 @@
 import { squash } from './framing.mjs?v=2';
 import { defaults } from './tuning.mjs?v=2';
-import { loadSweep } from './sweep.mjs';
+import { loadSweep } from './sweep.mjs?v=2';
 
 export async function loadEnvironment() {
-  const sweep = await loadSweep();
+  const brush = await loadSweep();
   return {
-    prepare: sweep.prepare,
-    begin: (context) => beginTransition(sweep, context),
+    prepare: brush.prepare,
+    begin: (context) => beginTransition(brush, context),
+    sweep: brush.sweep,
   };
 }
 
