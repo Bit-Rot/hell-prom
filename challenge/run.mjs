@@ -1,4 +1,15 @@
-import { has, available, capacity, offered, normalizeUnlocks, sanityLimit, tier } from './unlocks.mjs';
+import {
+  previousRewards,
+  hearts,
+  maxHearts,
+  has,
+  available,
+  capacity,
+  offered,
+  normalizeUnlocks,
+  sanityLimit,
+  tier,
+} from './unlocks.mjs?v=49';
 import { cards } from '../content.mjs';
 import { combatSnapshot } from '../game.mjs';
 import {
@@ -14,7 +25,7 @@ import {
   takeMove,
   battleView,
   preview,
-} from './combat.mjs?v=42';
+} from './combat.mjs?v=49';
 import { configure, defaults, floor, arcane, mundane, rules, route, random } from './floor.mjs?v=41';
 import {
   names,
@@ -32,10 +43,22 @@ import {
   locked,
   socketOf,
   place,
-} from './dice.mjs?v=41';
+} from './dice.mjs?v=49';
 
 export const utility = [...mundane, ...arcane];
-export const saveVersion = 16;
+export const saveVersion = 17;
+export const giftPrice = 5;
+function relationships() {
+  return { gifts: 0, bossEssence: 0, lifetimeEssence: 0, hearts: {}, alternate: {}, legacyRewards: [] };
+}
+function awardBoss(r) {
+  r.bossEssence++;
+  r.lifetimeEssence++;
+}
+export function recipients(r) {
+  const canGive = r.status === 'playing' ? !r.pending : r.status === 'lobby' && r.simulatedGift;
+  return r.gifts && canGive ? r.party.filter((n) => hearts(r, n) < maxHearts) : [];
+}
 export const price = 1;
 export const simulations = {
   win: 'Successful run',
@@ -105,6 +128,7 @@ export function lobby(input = {}) {
   return {
     version: saveVersion,
     ...progress,
+    ...relationships(),
     plots: progress.unlocks.filter((id) => id.startsWith('plot-')).map(() => null),
     resources: {},
     silver: 0,
@@ -123,16 +147,24 @@ export function restart(r, settings = r.settings) {
     ...(r.legacyRun ? { sanity: sanityLimit(r) } : {}),
     unlocks: r.unlocks,
   });
+  for (const key of Object.keys(relationships())) fresh[key] = structuredClone(r[key]);
   fresh.fractals = r.fractals;
   fresh.plots = structuredClone(r.plots);
   return fresh;
 }
 export function resumeSave(r) {
   if (
-    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, saveVersion].includes(r.version) ||
+    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, saveVersion].includes(r.version) ||
     !['lobby', 'playing', 'hp', 'sanity', 'abandoned', 'won'].includes(r.status)
   )
     throw Error('Unknown save format.');
+  if (r.version < 17) {
+    Object.assign(r, relationships());
+    if (r.version === 16) {
+      r.legacyRewards = previousRewards(r.unlocks);
+      r.unlocks = normalizeUnlocks(r.unlocks);
+    }
+  }
   if (r.version < 16) {
     r.unlocks = [];
     r.plots = [];
@@ -316,7 +348,16 @@ export function resumeSave(r) {
       delete event.row;
     }
   }
-  if (r.version < 16 && r.status === 'lobby') r.utility = r.utility.map((d) => utilityDie(r, d.label, d.id));
+  if (r.version < 17) {
+    // Keep the original purchase tier even when a better die is available.
+    // Rolled values and sockets are stored separately on the pending check.
+    if (r.version === 16 || r.status === 'lobby')
+      r.utility = r.utility.map((d) => {
+        const level = d.faces[0]?.includes('/') ? 3 : d.faces.every(Boolean) ? 2 : 1;
+        return die('utility', d.label, d.id, level);
+      });
+    if (r.status === 'playing' && r.act === 1) placeGift(r.rooms, r.settings.seed);
+  }
   r.version = saveVersion;
   // Older Blinkfang fights can have Blind on a loose or already slotted die.
   // Keep the rolled values and the player's placements when resuming.
@@ -328,10 +369,28 @@ export function resumeSave(r) {
   if (r.act === 0 && r.rooms) r.rooms[0].dummy = true;
   return r;
 }
+// Pick an ordinary room that every route to the boss must cross. The last
+// approach is always available because the boss has only one entrance.
+function placeGift(rooms, seed) {
+  const boss = rooms.find((room) => room.kind === 'boss');
+  if (!boss) return;
+  const candidates = rooms.filter((room) => {
+    if (!room.id || room === boss) return false;
+    const seen = new Set([0]);
+    for (const id of seen) {
+      for (const to of Object.values(rooms[id].exits)) if (to !== room.id) seen.add(to);
+    }
+    return !seen.has(boss.id);
+  });
+  const quiet = candidates.filter((r) => r.kind === 'empty' && !r.treasure && !r.rest);
+  const choices = quiet.length ? quiet : candidates;
+  if (choices.length) choices[random(seed + '/gift')(choices.length)].gift = true;
+}
 function generate(r, act) {
   const rooms = floor(r.settings, act);
   // Preserve seed layout and feature placements when the shop is absent.
   if (!has(r, 'shop')) for (const room of rooms) if (room.kind === 'shop') room.kind = 'empty';
+  if (act === 1) placeGift(rooms, r.settings.seed);
   return rooms;
 }
 function beginAct(r, act) {
@@ -480,10 +539,14 @@ function simulate(r, outcome) {
   for (const act of r.settings.acts.keys()) {
     for (const room of generate(r, act)) {
       if (room.kind !== 'boss' && room.id) grow(r);
+      if (room.gift) {
+        r.gifts++;
+        if (r.party.length === 3 && r.party.some((n) => hearts(r, n) < maxHearts)) r.simulatedGift = true;
+      }
       if (room.hallucination) r.fractals += hallucinationReward(r.settings, act, room.id);
     }
     if (outcome === 'death-' + (act + 1)) break;
-    // Future boss drops and unlocks belong here, only after a victory.
+    awardBoss(r);
   }
   r.utility = [];
 }
@@ -497,7 +560,11 @@ export function actions(r) {
       if (plant?.age === growth && r.utility.length < capacity(r)) add('harvest', i);
     });
   }
+  for (const name of recipients(r)) add('give', name);
   if (r.status === 'lobby') {
+    if (r.simulatedGift) add('bank');
+    if (has(r, 'exchange') && r.gifts > 0) add('exchangeGift');
+    for (const name of names) if (available(r, name) && hearts(r, name) >= 5) add('starter', name);
     for (const u of offered(r)) if (!has(r, u.id)) add('unlock', u.id);
     if (canBuy(r)) vendorDice(r).forEach((v) => add('buy', v));
     for (const n of names)
@@ -514,7 +581,7 @@ export function actions(r) {
       const here = id === r.current;
       if (!here) add('travel', id);
       for (const d of doors(r, id)) if (here || !d.seen) add('enter', here ? d.dir : id + '/' + d.dir);
-      for (const feature of ['hallucination', 'silverPile', 'rest', 'treasure', 'dummy'])
+      for (const feature of ['hallucination', 'silverPile', 'gift', 'rest', 'treasure', 'dummy'])
         if (r.rooms[id][feature]) add(feature, here ? undefined : id);
     }
   } else
@@ -591,7 +658,21 @@ export function step(state, action) {
   if (type === 'combat') return resolveCombat(state, (game) => takeMove(game, value));
   const r = structuredClone(state),
     p = r.pending;
+  delete r.simulatedGift;
   switch (type) {
+    case 'bank':
+      break;
+    case 'give':
+      r.gifts--;
+      r.hearts[value] = hearts(r, value) + 1;
+      break;
+    case 'starter':
+      r.alternate[value] = !r.alternate[value];
+      break;
+    case 'exchangeGift':
+      r.gifts--;
+      r.fractals += giftPrice;
+      break;
     case 'unlock':
       r.unlocks.push(value);
       if (value.startsWith('sanity-')) r.settings.sanity = sanityLimit(r);
@@ -673,10 +754,12 @@ export function step(state, action) {
       if (value != null) r.current = value;
       check(r, type);
       break;
+    case 'gift':
     case 'hallucination':
     case 'silverPile': {
       if (value != null) r.current = value;
-      if (type === 'silverPile')
+      if (type === 'gift') r.gifts++;
+      else if (type === 'silverPile')
         r.silver += 12 + random([r.settings.seed, r.act, r.current, type].join('/'))(7);
       else r.fractals += hallucinationReward(r.settings, r.act, r.current);
       delete r.rooms[r.current][type];
@@ -753,6 +836,7 @@ export function resolveCombat(state, perform) {
   if (game.phase === 'battle') r.pending.combat = combatSnapshot(game);
   else if (!r.hp) end(r, 'hp');
   else if (r.pending.kind === 'boss') {
+    awardBoss(r);
     if (r.act === 2) end(r, 'won');
     else beginAct(r, r.act + 1);
   } else r.pending = { type: 'reward', foe: r.pending.foe, cards: offers(r, 'reward') };
@@ -798,6 +882,7 @@ export function report(r) {
       h,
       offsets,
       exits: Object.keys(exits),
+      gift: !!rooms[id].gift,
       hallucination: !!hallucination,
       silverPile: !!silverPile,
       rest: !!rest,

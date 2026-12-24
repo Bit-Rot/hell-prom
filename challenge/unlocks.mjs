@@ -1,5 +1,6 @@
 import { playableCharacters, pairUnlocks, playableIds } from '../roster.mjs';
 import { cards, rarityPool } from '../content.mjs';
+import { applyStarterChoices } from './bonds.mjs';
 import { gameData } from '../game-data.mjs';
 
 export const starters = ['Stasi', 'Mirlande', 'Hunter'];
@@ -47,25 +48,25 @@ sequence(
 );
 const needs = (name) => (starters.includes(name) ? [] : ['join-' + name]);
 for (const name of classmates.slice(3)) add('Characters', 'join-' + name, name, 'Unlock ' + name + '.');
-for (const name of classmates) {
-  for (const i of [2, 3])
-    add(
-      'Character Dice',
-      name + '-' + i,
-      name + ' Tier ' + i,
-      'Upgrade ' + name + '’s die to Tier ' + i + '.',
-      i === 2 ? needs(name) : [name + '-2'],
-    );
-  source(name).unlocks.forEach((key, i) =>
-    add(
-      'Character cards',
-      'card-' + name + '-' + key,
-      name + ' ' + (i + 1),
-      'Add ' + cards[key].name + ' to ' + name + '’s card pool.',
-      needs(name),
-      { key, owners: [name] },
-    ),
+add('Lobby', 'exchange', 'Gift exchange', 'Trade Gifts for Fractals in the lobby.');
+export const cardHearts = [1, 3, 6, 8];
+export const maxHearts = 10;
+export const hearts = (r, name) => r?.hearts?.[name] ?? 0;
+export const soloCards = (name) => source(name).unlocks;
+export const normalStarter = (name) => source(name).starter;
+export function earned(r, name, rank) {
+  if (hearts(r, name) >= rank) return true;
+  // Retain only benefits actually purchased pre-hearts. No free starters or relics.
+  if (!r?.legacyRewards?.length || rank === 5 || rank === 10) return false;
+  const index = cardHearts.indexOf(rank);
+  return r.legacyRewards.includes(
+    index < 0 ? name + '-' + (rank <= 4 ? 2 : 3) : 'card-' + name + '-' + soloCards(name)[index],
   );
+}
+export function previousRewards(ids) {
+  return classmates
+    .flatMap((n) => [n + '-2', n + '-3', ...soloCards(n).map((key) => 'card-' + n + '-' + key)])
+    .filter((id) => ids.includes(id));
 }
 for (const pair of pairUnlocks) {
   const [left, right] = pair.ids.map((id) => classmates.filter((name) => sourceId(name) === id));
@@ -97,17 +98,21 @@ export function normalizeUnlocks(ids = []) {
 const rewards = unlocks.filter((u) => u.reward);
 export function content(r, party = r.party) {
   // Preserve the original starter order for seeded hands and replays.
-  const team = party
+  const ordered = party
     .slice()
-    .sort((a, b) => playableIds.indexOf(sourceId(a)) - playableIds.indexOf(sourceId(b)))
-    .map(source);
+    .sort((a, b) => playableIds.indexOf(sourceId(a)) - playableIds.indexOf(sourceId(b)));
+  const team = ordered.map(source);
   const keys = new Set(team.flatMap((c) => c.base));
+  for (const name of party)
+    soloCards(name).forEach((key, i) => {
+      if (earned(r, name, cardHearts[i])) keys.add(key);
+    });
   const enabled = new Set(r.unlocks);
   for (const { id, reward } of rewards) {
     if (enabled.has(id) && reward.owners.every((n) => party.includes(n))) keys.add(reward.key);
   }
   return {
-    starters: [...gameData.party.sharedDeck, ...team.map((c) => c.starter)],
+    starters: applyStarterChoices(r, ordered, [...gameData.party.sharedDeck, ...team.map((c) => c.starter)]),
     pool: rarityPool([...keys]),
   };
 }
@@ -116,5 +121,9 @@ export function galleryKeys(r) {
     r,
     classmates.filter((n) => available(r, n)),
   );
-  return new Set([...starters, ...Object.values(pool).flat()]);
+  return new Set([
+    ...starters,
+    ...classmates.filter((n) => available(r, n)).map(normalStarter),
+    ...Object.values(pool).flat(),
+  ]);
 }

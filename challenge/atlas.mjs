@@ -1,5 +1,5 @@
 import * as T from '../isometric/three.mjs';
-import { names, pairs } from './dice.mjs?v=41';
+import { names, pairs } from './dice.mjs?v=49';
 import { arcane, mundane, attributes } from './floor.mjs?v=41';
 
 // The first row is reserved for blank and numeric faces. The next three

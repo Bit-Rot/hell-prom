@@ -43,24 +43,10 @@ import { framing } from '../isometric/camera.mjs';
 import { Vector3 } from '../isometric/three.mjs';
 import { ExperimentSession, replayExperiment } from '../tools/playtest-experiments.mjs';
 
-import { routeLobby as lobby, routes } from './challenge-fixture.mjs';
+import { routeLobby as lobby, routes, finish, short } from './challenge-fixture.mjs';
 const party = ['Stasi', 'Ryan', 'Talia'];
 const act = (r, type, value) => step(r, { type, value });
 const start = (options = {}) => act(lobby({ party, ...options }), 'start');
-// Fixed combat boundary for exploration tests. Exercise real placement,
-// casting and reward resolution without depending on a shuffled opening.
-function finish(state) {
-  const r = structuredClone(state);
-  const b = r.pending.combat.battle;
-  // This exploration fixture always resumes at the final enemy.
-  for (const e of b.enemies) e.hp = e.id === 0 ? 1 : 0;
-  b.target = 0;
-  b.hand[0] = { ...r.deck[0], statuses: [], sockets: [[]], progress: [0] };
-  const placed = act(r, 'combat', 'place:10:1:0');
-  const won = act(placed, 'combat', 'play:1');
-  return won.pending?.type === 'reward' ? act(won, 'skip') : won;
-}
-const short = { seed: 'short', rooms: 4, combat: 0, rest: 0, mystery: 0, shop: 0, treasure: 0, threshold: 4 };
 test('every physical face lands toward the camera and Sanity zero uses the blank tile', () => {
   const normals = [
     [0, 0, 1],
@@ -163,8 +149,8 @@ test('vendor purchases are final, distinct and capped; characters can be deselec
     const [purchased] = act(r, 'buy', face).utility;
     assert.equal(purchased.label, face);
     assert.deepEqual(definitions(r).get('stock-' + face).faces, purchased.faces);
-    assert.deepEqual(purchased.faces.filter(Boolean), [face, face, face]);
-    assert.equal(purchased.faces.filter((value) => value === null).length, 3);
+    assert.deepEqual(purchased.faces.filter(Boolean), [face, face]);
+    assert.equal(purchased.faces.filter((value) => value === null).length, 4);
   }
   for (const face of arcane) assert.throws(() => act(r, 'buy', face));
   assert.equal(r.fractals, 2);
@@ -225,12 +211,21 @@ test('lobby simulations credit the same Hallucinations as fully exploring each r
   assert.throws(() => act(before, 'simulate', 'death-4'), /unavailable/);
   const check = (outcome) => {
     const next = act(before, 'simulate', outcome);
-    assert.deepEqual(next, { ...before, fractals: run.fractals, utility: [] });
+    assert.deepEqual(next, {
+      ...before,
+      fractals: run.fractals,
+      gifts: run.gifts,
+      bossEssence: run.bossEssence,
+      lifetimeEssence: run.lifetimeEssence,
+      ...(run.gifts ? { simulatedGift: true } : {}),
+      utility: [],
+    });
     assert.deepEqual(resumeSave(structuredClone(next)), next);
   };
   for (const path of ['eennn', 'nnwwn', 'nwwnn']) {
     for (const dir of path) {
       run = act(run, 'enter', dir);
+      if (run.rooms[run.current].gift) run = act(run, 'gift');
       if (run.rooms[run.current].hallucination) run = act(run, 'hallucination');
     }
     assert.equal(run.pending.kind, 'boss');
@@ -240,7 +235,13 @@ test('lobby simulations credit the same Hallucinations as fully exploring each r
   check('win');
   assert.equal(before.utility.length, 1);
   const empty = lobby({ hallucinations: 0, loadout: ['Fire'] });
-  assert.deepEqual(act(empty, 'simulate', 'win'), { ...empty, utility: [] });
+  assert.deepEqual(act(empty, 'simulate', 'win'), {
+    ...empty,
+    gifts: 1,
+    bossEssence: 3,
+    lifetimeEssence: 3,
+    utility: [],
+  });
 });
 test('fixed short fixture completes three floors with persistent health and one boss per floor', () => {
   let r = start({ ...short, loadout: ['Fire', 'Hammer'] });
@@ -469,7 +470,7 @@ test('panels use real card anchors for the Forge and treasure', () => {
     encounterPanel({ ...r, pending: { type: 'treasure', cards: ['jab'] } }).match(/data-print=/g).length,
     1,
   );
-  for (const panel of panels) assert.doesNotMatch(panel, /<small|assets\/cards/);
+  for (const panel of panels) assert.doesNotMatch(panel, /<small(?! class="bond-count")|assets\/cards/);
 });
 test('rest migration preserves open and unseen sites without regranting used beds', () => {
   const r = start({ ...short, rest: 0 });
@@ -603,7 +604,7 @@ test('version one save retains legacy coordinates, arcane faces until act change
     delete room.offsets;
   });
   const restored = resumeSave(structuredClone(r));
-  assert.equal(restored.version, 16);
+  assert.equal(restored.version, 17);
   assert.ok(validLayout(restored.rooms));
   assert.deepEqual(
     restored.rooms.map((d) => [d.x, d.y]),
@@ -615,7 +616,11 @@ test('version one save retains legacy coordinates, arcane faces until act change
   r = act(restored, 'hallucination');
   for (const dir of 'eennn') r = act(r, 'enter', dir);
   r = finish(r);
-  assert.deepEqual(r.rooms, floor(r.settings, 1));
+  assert.equal(r.rooms.filter((room) => room.gift).length, 1);
+  assert.deepEqual(
+    r.rooms.map(({ gift, ...room }) => room),
+    floor(r.settings, 1),
+  );
   assert.equal(r.utility[2].faces[0], 'Angelic');
 });
 
@@ -857,7 +862,7 @@ test('shop purchases enforce funds, stock, capacity, and unique utility IDs afte
   assert.equal(r.fractals, fractals);
   assert.equal(r.silver, 200 - cost - 30);
   assert.deepEqual(definitions(r).get('stock-Fire').faces, r.utility[2].faces);
-  assert.deepEqual(r.utility[2].faces.filter(Boolean), ['Fire', 'Fire', 'Fire']);
+  assert.deepEqual(r.utility[2].faces.filter(Boolean), ['Fire', 'Fire']);
   assert.deepEqual(
     r.utility.map((d) => d.id),
     ['utility-1', 'utility-2', 'utility-3'],
@@ -892,7 +897,7 @@ test('version four saves convert unclaimed treasures, in-progress fights and sho
   assert.equal(finish(resumeSave(r)).silver, 0);
 });
 
-test('older saves gain three symbol faces and preserve remaining Luck', () => {
+test('older saves gain two symbol faces and preserve remaining Luck', () => {
   let r = start({ loadout: ['Hammer', 'Hammer'], luck: 6 });
   r.rooms[0].hallucination = { faces: ['Dexterity', 'Hammer'], amount: 2 };
   r.pending = {
@@ -911,7 +916,7 @@ test('older saves gain three symbol faces and preserve remaining Luck', () => {
   assert.equal(saved.luck, 4);
   assert.deepEqual(
     saved.utility.map((d) => d.faces.filter(Boolean).length),
-    [3, 3],
+    [2, 2],
   );
   assert.equal(saved.pending, null);
   assert.equal(saved.rooms[0].hallucination, true);
@@ -983,7 +988,7 @@ test('version seven previews reopen and preserve usage', () => {
   const old = lobby({ party, loadout: ['Hammer'] });
   old.version = 7;
   old.utility[0].faces[5] = 'Hammer';
-  assert.equal(resumeSave(structuredClone(old)).utility[0].faces.filter(Boolean).length, 3);
+  assert.equal(resumeSave(structuredClone(old)).utility[0].faces.filter(Boolean).length, 2);
   for (const source of ['hallucination', 'silverPile']) {
     const r = act(old, 'start');
     r.metrics.utilitySpent = 2;
@@ -1025,7 +1030,7 @@ test('legacy checks reopen once at no cost across save formats', () => {
       const legacy = { faces: ['Strength', 'Hammer'], amount: 13 };
       r.pending = { type: 'check', source, ...legacy, dice: [], slots: { '4/0': 'utility-0' }, frozen: [] };
       const loaded = resumeSave(structuredClone(r));
-      assert.equal(loaded.version, 16);
+      assert.equal(loaded.version, 17);
       assert.deepEqual(loaded.utility, r.utility);
       assert.deepEqual(loaded.deck, r.deck);
       assert.equal(loaded.luck, r.luck);

@@ -1,3 +1,4 @@
+import { allHearts } from './challenge-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { actions, step, restart, resumeSave, lobby } from '../challenge/run.mjs';
@@ -55,14 +56,15 @@ test('new saves hide locked features, enforce prerequisites and retain free unlo
   assert.doesNotMatch(progression(shop, true, 'All'), /Traveling shop/);
   assert.match(progression(shop, true, 'All'), /Affliction removal/);
   assert.throws(() => grant(shop, 'shop'));
-  assert.equal(new Set(all).size, 199);
+  assert.equal(new Set(all).size, 140);
   const full = grant(r, ...all);
   assert.equal(full.fractals, 2);
   assert.equal(capacity(full), 4);
   assert.equal(full.plots.length, 4);
   assert.equal(full.settings.sanity, 5);
   assert.equal(actions(full).filter((a) => a.type === 'unlock').length, 0);
-  assert.equal(galleryKeys(full).size, 93);
+  assert.equal(galleryKeys(full).size, 73);
+  assert.equal(galleryKeys({ ...full, hearts: allHearts }).size, 93);
   assert.deepEqual(roundTrip(full), full);
   assert.deepEqual(restart(full).unlocks, full.unlocks);
   assert.deepEqual(lobby(), r);
@@ -95,7 +97,7 @@ test('all party compositions can start, including paired copies with distinct ca
       }
   assert.equal(trios, 120);
   const rewards = unlocks.filter((u) => u.reward);
-  assert.equal(rewards.filter((u) => u.reward.owners.length === 1).length, 40);
+  assert.equal(rewards.filter((u) => u.reward.owners.length === 1).length, 0);
   for (const {
     id,
     reward: { key, owners },
@@ -175,11 +177,14 @@ test('shop upgrades independently control stock, purchase price and curse remova
 });
 test('a dual die renders both symbols, slots into either choice and spends once', () => {
   const r = start('utility-2', 'utility-3');
-  assert.equal(utilityDie(lobby(), 'Hammer', 'a').faces.filter(Boolean).length, 3);
-  assert.deepEqual(utilityDie(grant(lobby(), 'utility-2'), 'Hammer', 'b').faces, Array(6).fill('Hammer'));
+  assert.equal(utilityDie(lobby(), 'Hammer', 'a').faces.filter(Boolean).length, 2);
+  assert.deepEqual(
+    utilityDie(grant(lobby(), 'utility-2'), 'Hammer', 'b').faces.filter(Boolean),
+    Array(4).fill('Hammer'),
+  );
   for (const pair of pairs) {
     const d = utilityDie(r, pair.split('/')[0], 'utility-0');
-    assert.ok(faceTiles(d).every((i) => symbols[i] === pair));
+    assert.equal(faceTiles(d).filter((i) => symbols[i] === pair).length, 5);
     assert.ok(pair.split('/').every((need) => matches(pair, need)));
   }
   r.settings.autoSlot = false;
@@ -212,12 +217,13 @@ test('all ten Character Dice add two repeats and then two Arcane faces', () => {
   for (const [i, name] of classmates.entries()) {
     const r = starters.includes(name) ? lobby() : grant(lobby(), 'join-' + name);
     const [a, b] = character(name, r).faces;
-    const second = grant(r, name + '-2'),
-      third = grant(second, name + '-3');
+    const second = { ...r, hearts: { [name]: 4 } },
+      third = { ...r, hearts: { [name]: 9 } };
     assert.deepEqual(character(name, second).faces, [a, b, a, b, null, null]);
     assert.deepEqual(character(name, third).faces, [a, b, a, b, arcane[i], arcane[i]]);
   }
-  const run = start('Stasi-2', 'Stasi-3');
+  const run = start();
+  run.hearts.Stasi = 9;
   assert.deepEqual(owned(run)[0], character('Stasi', run));
 });
 test('plots grow only on first visits and respect inventory limits', () => {

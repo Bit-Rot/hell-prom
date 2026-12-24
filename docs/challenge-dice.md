@@ -6,29 +6,56 @@ The question for this build is whether one more room is worth the risk. Explorin
 
 ## First run
 
-1. Click the floor to walk and drag to pan. Each scroll or pinch moves one step between the far, default and close views. Wait for the camera to settle before taking another step. Tap a resident for a placeholder line.
+1. Click the floor to walk and drag to pan. Each scroll or pinch moves one step between the far, default and close views. Wait for the camera to settle before taking another step. Tap a classmate to see their heart rewards and starter choices.
 2. Visit the **Vendor**. Start with 2 Fractals and one Utility Die slot. Each die costs 1 Fractal. Unused dice survive a victory. Death, abandonment and restarting clear the kit.
 3. Choose **Depart** and select three different portraits. Stasi, Mirlande and Hunter start available. Tap a selected portrait again to deselect it. **Start run** adds your Character Dice and Sanity Dice to the HUD.
 4. Hover, focus with the keyboard or press and hold a die to inspect the other three faces. Release to return to the preview. Reduced motion follows your device setting.
-5. Follow arrows into unknown rooms. Zoom out to see the floor you have explored. Click any cleared floor, exit, Hallucination, Silver Pile, treasure chest or bed to walk there through open doors. Revisits are free. Walls stay in place when you change rooms. Resolve mandatory encounters before moving on.
+5. Follow arrows into unknown rooms. Zoom out to see the floor you have explored. Click any cleared floor, exit, Hallucination, Gift, Silver Pile, treasure chest or bed to walk there through open doors. Revisits are free. Walls stay in place when you change rooms. Resolve mandatory encounters before moving on.
 6. Find the crowned door at least five crossings from the entrance. Each new ordinary room reduces the Sanity target by one, down to zero. Attempt the door whenever you like.
 7. Beat the boss to enter the next act. HP, Luck, collected resources and remaining dice carry over. Finish Act III to win. Losing all HP or all Sanity Dice ends the run.
 
-The top left shows HP, Luck and Silver during a run. Fractals appear on the right. The Deck button sits immediately left of the menu throughout the run. Older runs may still show previously collected Reagent, Greenery and Indulgence.
+The top left shows HP, Luck and Silver during a run. Fractals, Gifts and Boss Essence appear on the right. The Deck button sits immediately left of the menu throughout the run. Older runs may still show previously collected Reagent, Greenery and Indulgence.
 
 ## Permanent progression
 
-Visit **Unlocks** in the lobby. All choices are free. Filter by category or use **Hide unlocked**. Later tiers appear when you unlock the previous tier. Each classmate reveals their own die and card upgrades. Pair cards require both classmates. A new save starts with two Sanity dice and one Utility slot. The respective limits grow to five and four.
+Visit **Unlocks** in the lobby. All choices are free. Filter by category or use **Hide unlocked**. Later tiers appear when you unlock the previous tier. Recruit classmates here. Pair cards require both classmates. Personal cards and die upgrades come from hearts. A new save starts with two Sanity dice and one Utility slot. The respective limits grow to five and four.
 
 **Seeds** appears after unlocking the first of four plots. Plant for free in the lobby. Each newly explored ordinary room counts once. After five rooms, harvest the displayed Utility Die between encounters or back in the lobby, subject to your carry limit. Plots persist between runs. Simulated exploration also advances growth.
 
-Keep your Fractal balance across wins, deaths, abandonment, seed changes and tuning resets. **☰ → Reset all progress** requires confirmation and clears only Challenge Dice, including your current run, loadout, plots and unlocks. It restores the original seed and 2 Fractals.
+Fractals, Gifts, Boss Essence, hearts and starter choices persist across wins, deaths, abandonment, seed changes and tuning resets. **☰ → Reset all progress** requires confirmation and clears only Challenge Dice, including your current run, loadout, plots and unlocks. It restores the original seed and 2 Fractals.
+
+## Gifts and hearts
+
+Every Act II map places one wrapped Gift in a room on every route to the boss. Pick it up for a choice of teammates or **Keep gift**. Tap the Gift counter between encounters to spend banked Gifts on current party members. A Gift awards one permanent heart immediately. Classmates stop appearing in the picker at ten hearts. Unlock **Gift exchange** to trade one Gift for five Fractals at **Exchange** in the lobby.
+
+| Hearts | Reward |
+| --- | --- |
+| 1, 3, 6, 8 | Add the next personal card to this classmate’s reward pool |
+| 2, 4 | Repeat the first, then the second mundane symbol on their die |
+| 5 | Choose a starter by talking to this classmate in the lobby |
+| 7, 9 | Add one Arcane face each time |
+| 10 | Activate a personal relic at the start of each fight with this classmate |
+
+| Classmate | Alternate starter | Relic | Opening effect |
+| --- | --- | --- | --- |
+| Stasi | Bellows Guard | Brass Knuckles | +1 Strength on turn one |
+| Mirlande | Hammer Time | Loaded Six | First die shows 6 |
+| Hunter | Quick Strike | Spare Ticket | +1 reroll on turn one |
+| Ryan | Set Stance | Letter Jacket | +2 Block |
+| Talia | Fuse Strike | Pocket Watch | Extra die showing 2 |
+| Holleigh | Hilt Check | Cracked Mirror | 1 Vulnerable on the first enemy |
+| Wendy | Furnace Guard | Hush Charm | 1 Weak on the first enemy |
+| Nidal | Dash | Marked Coin | First reroll on turn one gives at least 4 |
+| Shaun | Shield Hook | Studded Cuff | +1 Thorns |
+| Caleb | Buckler | Dancing Shoes | +1 Dexterity on turn one |
+
+Enemy Artifact can absorb a relic debuff. Each boss defeat adds one Boss Essence to both the available balance and the lifetime total. Spending and unlock requirements are still open design decisions.
 
 ## Simulate a run
 
 Choose **Simulate** in the lobby to model a win or a death at the boss of Act I, II or III. Each simulation adds Fractals to your current balance and clears all Utility Dice, even on a simulated win. It leaves your selected party and settings in place.
 
-The estimate assumes you collect every Hallucination through the act you reach, using the current seed, floor settings and normal pickup rolls. Only bosses you defeat count for victory rewards. Bosses currently drop nothing, so a win and an Act III boss death pay the same. Silver stays in real runs.
+The estimate assumes you collect every Hallucination through the act you reach, using the current seed, floor settings and normal pickup rolls. Reaching Act II grants a Gift. A full party gets the same recipient choice. Otherwise the Gift goes into the bank. Deaths at the three bosses grant 0, 1 or 2 Boss Essence respectively. A win grants 3. Silver stays in real runs.
 
 ## Card battles
 
@@ -47,7 +74,7 @@ Every deck starts with three Strikes, three Defends and one starter per classmat
 | Shaun | Block | Square Up | Boot, Fire |
 | Caleb | Countdown | Wind Up | Pick, Fire |
 
-Each Character Die begins with its two listed symbols and four blanks. Tier 2 repeats both symbols. Tier 3 fills both remaining faces with the character’s Arcane symbol. Holleigh and Wendy gain Illusion, Stasi and Ryan Enchantment, Mirlande and Shaun Angelic, Hunter and Caleb Demonic, Nidal and Talia Divination.
+Each Character Die begins with its two listed symbols and four blanks. Hearts repeat each symbol once and fill both remaining faces with the character’s Arcane symbol. Holleigh and Wendy gain Illusion, Stasi and Ryan Enchantment, Mirlande and Shaun Angelic, Hunter and Caleb Demonic, Nidal and Talia Divination.
 
 1. Read the intent icons above the enemy and the status icons below each HP bar. Hover over a fighter to see their name. Blinkfang repeats three moves in order. It attacks for 6, gains 6 Block, then gains 4 Strength. Strength stacks, so the next two attacks hit for 10 and 14 before modifiers. Bell Ringer uses the same moves and HP range in every act.
 2. Start each turn with three combat dice and one reroll. Pick a die, then a glowing socket, or drag it into place. Drag a die to **↻** to reroll it, or select the die and then the button. Your exploration dice and Luck stay separate.
@@ -83,7 +110,7 @@ Dice that can help with a skill check roll automatically. The other dice bounce 
 
 Auto-slotting is on by default. Each roll fills matching open slots from top to bottom, using Character Dice first and then purchased Utility Dice. A die can fill only one slot. You can move the dice yourself before accepting a result. The game never accepts a result for you.
 
-New Utility Dice from either shop or the garden use the highest unlocked tier. Tier 1 has three matching faces and three blanks. Tier 2 has six matching faces. Every Tier 3 face matches either symbol in its pair. The five pairs are Hammer/Fire, Boot/Sneak, Eye/Ear, Rope/Pick and Heal/Mask. Each physical die can fill one socket at a time. The first roll is free.
+New Utility Dice from either shop or the garden use the highest unlocked tier. Tier 1 has two matching faces and four blanks. Tier 2 has four matching faces and two blanks. Tier 3 has one blank and five faces that each match either symbol in a pair. The five pairs are Hammer/Fire, Boot/Sneak, Eye/Ear, Rope/Pick and Heal/Mask. Each physical die can fill one socket at a time. The first roll is free.
 
 Drag a die onto a matching symbol, or select the die and then the slot by tap, click or keyboard. Tap a slotted die to return it or drag it to another matching slot. The test dummy allows just one roll. At other checks, rerolling costs 1 Luck. Dice in slots keep their faces for free. If you raise the freeze allowance above zero in the menu, **Hold** also lets you keep loose dice.
 
@@ -101,7 +128,7 @@ At the Campfire and the Forge, slot the displayed face to enable its action. A n
 
 ## Silver and shops
 
-Fights and bosses pay no currency. Silver Piles fund shop purchases. Silver and Fractals carry over between acts. Returning to the lobby clears only the Silver balance.
+Ordinary fights pay no currency. Bosses grant one Boss Essence. Silver Piles fund shop purchases. Silver and Fractals carry over between acts. Returning to the lobby clears only the Silver balance.
 
 - Unlock the traveling merchant to encounter the flaming horse and cart. The shop offers three cards for 50–75 Silver apiece. Independent upgrades add a fourth offer and put one card on sale for half price, rounded down. Prices and feature rewards are seeded and stay the same on reload. Buying a card spends Silver and marks it sold at that shop. Each purchase adds a separate copy to the deck.
 - Utility Dice cost 15 Silver. The shop sells Hammer, Fire and Heal until Tier 3, when the three offers become Hammer/Fire, Rope/Pick and Heal/Mask. The same Utility Die capacity applies.
@@ -126,13 +153,14 @@ Leave Silver Piles blank to match the number of ordinary combats in each act. En
 
 ## Reproduction and tests
 
-Use Node 22. The browser and CLI share the same rules. The browser stores its own versioned save under `hell-prom.experiments.challenge.v1`. Version 16 adds the progression inventory and retains active parties and balances from older saves. Version 15 preserves Campfire rolls and moves slotted dice to their new rows. Version 14 moves saved Forge dice into the corresponding new sockets. If a pending card choice has changed, the Forge reopens without spending a die. Version 13 returns unfinished pickup checks to the map for collection and preserves claimed pickups. Existing deck changes, floor progress, balances, numeric checks and battles carry over. The campaign save stays separate.
+Use Node 22. The browser and CLI share the same rules. The browser stores its own versioned save under `hell-prom.experiments.challenge.v1`. Version 17 adds hearts, Gifts and Boss Essence. It keeps previously unlocked personal cards and die faces while starting all heart tracks at zero. It also updates held Utility Dice at their original purchase tier. Version 16 adds the progression inventory and retains active parties and balances from older saves. Version 15 preserves Campfire rolls and moves slotted dice to their new rows. Version 14 moves saved Forge dice into the corresponding new sockets. If a pending card choice has changed, the Forge reopens without spending a die. Version 13 returns unfinished pickup checks to the map for collection and preserves claimed pickups. Existing deck changes, floor progress, balances, numeric checks and battles carry over. The campaign save stays separate.
 
 ```sh
 node tools/playtest.mjs play --experiment challenge --seed first-bell --party Stasi,Mirlande,Hunter --trace out/playtest/challenge.json
 node tools/playtest.mjs replay out/playtest/challenge.json
 node --test test/challenge*.test.mjs
 node test/challenge-unlocks-browser.mjs
+node test/challenge-hearts-browser.mjs
 node test/challenge-combat-browser.mjs
 node test/challenge-browser.mjs
 ```
@@ -141,7 +169,7 @@ The default entrance lasts 1,662 ms. The camera zooms for 840 ms. Scenery starts
 
 The HUD uses seven illustrations in `assets/challenge/hud.webp`. The 3D dice and matching slots share `assets/challenge/marks.png`. Each 128-pixel cell in the mask sheet corresponds to an entry in `challenge/atlas.mjs`. The atlas adds the numeric row at runtime, with a common pip radius and a clear zero face.
 
-Use `richText('Gain 1 [Fractal]')` in the challenge UI to embed icons alongside text. The formatter accepts HUD icons such as `[Silver]`, `[HP]` and `[Luck]` and every named symbol in the die atlas, including `[Boot]`, `[Wisdom]` and `[Arcane]`. It escapes text, leaves unknown tokens intact and provides an accessible name for each icon.
+Use `richText('Gain 1 [Fractal]')` in the challenge UI to embed icons alongside text. The formatter accepts HUD icons such as `[Silver]`, `[HP]`, `[Gift]`, `[Essence]` and `[Luck]` and every named symbol in the die atlas, including `[Boot]`, `[Wisdom]` and `[Arcane]`. It escapes text, leaves unknown tokens intact and provides an accessible name for each icon.
 
 Use the [direct playtest protocol](playtest.md). Choose individual actions from each response. For example, send `{"op":"act","seq":0,"action":{"type":"buy","value":"Fire"}}` from a fresh lobby. The CLI accepts optional `--party Hunter,Stasi,Mirlande` and `--settings '{"loadout":["Hammer"],"freeze":1}'`. Browser tests use the existing Chromium harness with `CHROME_BIN` and `PLAYWRIGHT_CORE` as needed. Fixed test routes exercise functionality only.
 

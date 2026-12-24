@@ -2,7 +2,7 @@ import { cardLayer } from './card-layer.mjs';
 import * as T from '../isometric/three.mjs';
 import { puff } from './dust.mjs';
 import { parkOffset, rollPath, smooth } from './framing.mjs';
-import { locked, matches } from './dice.mjs?v=41';
+import { locked, matches } from './dice.mjs?v=49';
 import { dieFactory, faceRotation } from './die-material.mjs?v=41';
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)');

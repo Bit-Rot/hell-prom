@@ -9,11 +9,11 @@ import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
 import { arc, composition, dialogueScale, entrance, smooth, squash } from './framing.mjs?v=4';
 import { tuning, ease, timing } from './tuning.mjs?v=4';
 import { loadEnvironment } from './environment.mjs?v=3';
-import { foeFor } from './combat.mjs?v=42';
+import { foeFor } from './combat.mjs?v=49';
 import { directions } from './floor.mjs?v=41';
-import { available, classmates } from './unlocks.mjs';
-import { cast, inWorld } from './dice.mjs?v=41';
-import { doors, destination } from './run.mjs?v=42';
+import { available, classmates, hearts, has } from './unlocks.mjs?v=49';
+import { cast, inWorld } from './dice.mjs?v=49';
+import { doors, destination } from './run.mjs?v=49';
 
 const vec = (x = 0, z = 0, y = 0) => new T.Vector3(x, y, z);
 const toward = vec(1, 1).normalize(),
@@ -33,6 +33,7 @@ const bed = {
   placements: [{ id: 'Rest site', group: 'Bed', at: [0, 0.055, 0] }],
 };
 const features = {
+  gift: 'Gift',
   hallucination: 'Hallucination',
   silverPile: 'Silver Pile',
   treasure: 'Treasure chest',
@@ -40,7 +41,9 @@ const features = {
   dummy: 'Test dummy',
 };
 function featureModel(model, source) {
-  const name = { treasure: 'treasure', silverPile: 'silverPile', boss: 'portal' }[source] ?? features[source];
+  const name =
+    { treasure: 'treasure', silverPile: 'silverPile', gift: 'gift', boss: 'portal' }[source] ??
+    features[source];
   return name && model.getObjectByName(name);
 }
 const crate = {
@@ -155,7 +158,9 @@ export async function createScene(canvas, overlay, handle, world) {
       const x = i < 5 ? [0, -10, 10, -20, 20][i] : (i - 7) * 10;
       const pos = spot(x, i < 5 ? -21 + Math.abs(x) * 0.55 : -3 + Math.abs(x) * 0.32);
       actor('isometric/riso/cast/' + cast[name][1], pos, 4.15);
-      mark(pos, 'person', name, 'talk', name, { html: name });
+      mark(pos, 'person', name, 'talk', name, {
+        html: name + '<small class="bond-count" aria-hidden="true">' + hearts(state, name) + '</small>',
+      });
     });
     const npc = (u, v, file, op, label, glyph, aria = label) => {
       const pos = spot(u, v);
@@ -165,8 +170,12 @@ export async function createScene(canvas, overlay, handle, world) {
     npc(-12, 14, mannequin, 'vendor', 'Vendor', 'pack', 'Utility vendor');
     npc(12, 14, 'isometric/riso/cast/hue', 'simulator', 'Simulate', 'scout', 'Simulate a run');
     npc(0, 10, 'isometric/riso/cast/briar', 'unlocks', 'Unlocks', 'key');
+    const shop = has(state, 'exchange');
+    if (shop) npc(-6, 20, 'isometric/riso/cast/rina', 'exchange', 'Exchange', 'fund', 'Gift exchange');
     if (state.plots.length)
-      mark(spot(0, 17), 'person garden', 'Magic Seeds', 'garden', '', { html: icon('supplies') + 'Seeds' });
+      mark(spot(shop ? 6 : 0, shop ? 20 : 17), 'person garden', 'Magic Seeds', 'garden', '', {
+        html: icon('supplies') + 'Seeds',
+      });
     mark(spot(0, 27.5), 'departure witch primary', 'Depart', 'depart', '', { html: icon('door') + 'Depart' });
   }
   // Active trim can change on a crossing. Keep every wall in place.
@@ -176,12 +185,13 @@ export async function createScene(canvas, overlay, handle, world) {
     const exits = doors(r, id),
       open = exits.filter((d) => d.seen).map((d) => d.dir);
     const active = id === focusId,
+      gift = !!r.rooms[id].gift,
       lost = !!r.rooms[id].treasure,
       hallucination = !!r.rooms[id].hallucination,
       pile = !!r.rooms[id].silverPile,
       dummy = !!r.rooms[id].dummy,
       rest = !!r.rooms[id].rest;
-    const key = [active, lost, hallucination, pile, rest, dummy, ...open].join('/');
+    const key = [active, lost, hallucination, pile, rest, gift, dummy, ...open].join('/');
     const old = models.get(id);
     if (old?.key === key) return old.model;
     if (old) dispose(old.model);
@@ -204,6 +214,18 @@ export async function createScene(canvas, overlay, handle, world) {
       mesh.position.set(-2.05, 0, 0.15);
       model.add(mesh);
       model.userData.dummy = mesh.position.clone().setY(target.position.y);
+    }
+    if (gift) {
+      const parcel = sprite('challenge/gift', 1.55, invalidate, true);
+      parcel.name = features.gift;
+      parcel.scale.set(1.58, 1.55, 1);
+      parcel.position.y = 0.06;
+      const group = new T.Group();
+      group.name = 'gift';
+      group.position.set(-1.48, 0, -1.35);
+      group.add(shadow(0.8), parcel);
+      model.add(group);
+      model.userData.gift = group.position.clone().setY(1.6);
     }
     if (pile) {
       const coins = sprite('challenge/silver-pile', 1.08, invalidate, true);
@@ -405,7 +427,9 @@ export async function createScene(canvas, overlay, handle, world) {
       old &&
       !r.rooms &&
       !old.rooms &&
-      (old.plots.length !== r.plots.length || classmates.some((n) => available(old, n) !== available(r, n)));
+      (has(old, 'exchange') !== has(r, 'exchange') ||
+        old.plots.length !== r.plots.length ||
+        classmates.some((n) => available(old, n) !== available(r, n) || hearts(old, n) !== hearts(r, n)));
     const fresh = !old || old.act !== r.act || lobbyChange;
     if (fresh) {
       walk = arriving = null;
@@ -684,6 +708,7 @@ export async function createScene(canvas, overlay, handle, world) {
     const offset = {
       dummy: vec(1.52, 0.12),
       rest: vec(-0.7, 1.85),
+      gift: vec(1.15, 0.45),
       hallucination: vec(1.46, -0.6),
       silverPile: vec(-1.35, 0.65),
       treasure: vec(-0.55, 1.65),

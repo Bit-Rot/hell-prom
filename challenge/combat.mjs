@@ -1,7 +1,8 @@
+import { bonds } from './bonds.mjs';
 import { formationFor, profiles } from './formations.mjs';
 import { cards } from '../content.mjs';
 import { gameData } from '../game-data.mjs';
-import { content, sourceId, classmates } from './unlocks.mjs';
+import { content, sourceId, classmates, earned, maxHearts } from './unlocks.mjs?v=49';
 import { cardRarityWeights } from '../progression.mjs';
 import { enemyIntent, standaloneCombat, combatSnapshot, seededRandom, canUpgrade } from '../game.mjs';
 import { applyCombatMove, combatMoves, battleObservation } from '../combat-actions.mjs';
@@ -50,7 +51,7 @@ export function offers(r, source, count = 3) {
 }
 export function combatGame(r) {
   const { foe, kind, combat } = r.pending;
-  return standaloneCombat({
+  const game = standaloneCombat({
     party: ids(r),
     deck: r.deck,
     hp: r.hp,
@@ -61,6 +62,11 @@ export function combatGame(r) {
     seed: stream(r, 'combat'),
     saved: combat,
   });
+  // The opening snapshot already includes these effects on every subsequent load.
+  if (!combat) {
+    for (const name of r.party) if (earned(r, name, maxHearts)) bonds[name].open(game);
+  }
+  return game;
 }
 export const foeFor = (kind) => (kind === 'boss' ? 'bell-ringer' : 'blinkfang');
 export function beginFight(r, kind) {

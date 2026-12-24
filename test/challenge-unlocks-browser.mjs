@@ -55,8 +55,7 @@ try {
       'join-Wendy',
       'join-Shaun',
       'join-Holleigh',
-      'Holleigh-2',
-      'Holleigh-3',
+      'exchange',
     ])
       await click('unlock', id);
     await page.locator('#unlock-group').selectOption({ label: 'Glue cards' });

@@ -1,10 +1,27 @@
 import { icon } from '../isometric/sprites.mjs';
-import { has, available, classmates, offered, sanityLimit, tier, capacity } from './unlocks.mjs';
-import { smithable, curses } from './combat.mjs?v=42';
-import { combatPanel, card, btn, esc } from './card-ui.mjs?v=42';
+import { cards } from '../content.mjs';
+import { bonds } from './bonds.mjs';
+import {
+  hearts,
+  maxHearts,
+  cardHearts,
+  soloCards,
+  normalStarter,
+  earned,
+  has,
+  available,
+  classmates,
+  offered,
+  sanityLimit,
+  tier,
+  capacity,
+} from './unlocks.mjs?v=49';
+import { smithable, curses } from './combat.mjs?v=49';
+import { combatPanel, card, btn, esc } from './card-ui.mjs?v=49';
 export { btn, esc };
 import {
   cast,
+  magic,
   checkOptions,
   owned,
   inWorld,
@@ -13,9 +30,9 @@ import {
   character,
   utilityDie,
   socketOf,
-} from './dice.mjs?v=41';
+} from './dice.mjs?v=49';
 import { globalFields, actFields, rules, emptyCount } from './floor.mjs?v=41';
-import { maskPosition } from './atlas.mjs?v=41';
+import { maskPosition } from './atlas.mjs?v=49';
 import {
   canRestore,
   healing,
@@ -26,7 +43,9 @@ import {
   simulations,
   vendorDice,
   growth,
-} from './run.mjs?v=42';
+  recipients,
+  giftPrice,
+} from './run.mjs?v=49';
 
 const symbol = (op, id, label) =>
   btn(icon(id), op, '', 'square', false, 'aria-label="' + label + '" title="' + label + '"');
@@ -49,6 +68,8 @@ const hudIcons = {
   HP: 'heart',
   Luck: 'luck',
   Silver: 'silver',
+  Gift: 'gifts',
+  Essence: 'essence',
   Fractal: 'fractals',
   Fractals: 'fractals',
   Reagent: 'Reagent',
@@ -90,7 +111,12 @@ export function hud(r) {
   const collected = Object.entries(r.resources)
     .map(([name, n]) => counter(name, name, n))
     .join('');
-  const resources = `<div class="resources" aria-label="Resources" aria-live="polite">${counter('fractals', 'Fractals', r.fractals)}${collected}</div>`;
+  const bank = counter('gifts', 'Gifts', r.gifts);
+  const gift =
+    r.status === 'playing' && recipients(r).length
+      ? btn(bank, 'gifts', '', 'gift-bank', false, 'aria-label="Give a gift"')
+      : bank;
+  const resources = `<div class="resources" aria-label="Resources" aria-live="polite">${counter('fractals', 'Fractals', r.fractals)}${gift}${counter('essence', 'Boss Essence', r.bossEssence)}${collected}</div>`;
   // Leave gaps for dice in play so all other dice slide straight down and back.
   const active = new Set(
     park ? (r.pending.dice ?? (r.pending.type === 'check' ? pool(r) : [])).map((d) => d.id) : [],
@@ -261,7 +287,9 @@ export function depart(r) {
             slot(d, 'roster') +
             '<b>' +
             n +
-            '</b><span class="pair">' +
+            '</b><small class="bond-count">' +
+            hearts(r, n) +
+            '</small><span class="pair">' +
             richText([...new Set(d.faces.filter(Boolean))].map((face) => '[' + face + ']').join(' ')) +
             '</span>',
           'select',
@@ -284,17 +312,102 @@ export function depart(r) {
     )
   );
 }
-export function talk(name) {
+export function heartReward(name, rank) {
+  if (cardHearts.includes(rank)) return 'Card · ' + cards[soloCards(name)[cardHearts.indexOf(rank)]].name;
+  if (rank === 5) return 'Starter · ' + cards[bonds[name].starter].name;
+  if (rank === 10) return bonds[name].relic + ' · ' + bonds[name].description;
+  const face = rank === 2 ? cast[name][0][0] : rank === 4 ? cast[name][0][1] : magic[name];
+  return 'Die · +1 [' + face + '] ' + face;
+}
+export function talk(name, r = {}) {
+  const level = hearts(r, name);
+  const choices =
+    level >= 5
+      ? '<div class="starter-options">' +
+        [normalStarter(name), bonds[name].starter]
+          .map((key, i) => {
+            const chosen = Boolean(r.alternate[name]) === !!i;
+            return btn(
+              esc(cards[key].name),
+              'starter',
+              name,
+              chosen ? 'chosen' : '',
+              chosen,
+              'aria-pressed="' + chosen + '"',
+            );
+          })
+          .join('') +
+        '</div>'
+      : '';
+  const rows = Array.from({ length: maxHearts }, (_, i) => {
+    const rank = i + 1;
+    return (
+      '<li class="' +
+      (earned(r, name, rank) ? 'reached' : rank === level + 1 ? 'next' : '') +
+      '"><strong>' +
+      rank +
+      '</strong><span>' +
+      richText(heartReward(name, rank)) +
+      '</span></li>'
+    );
+  }).join('');
   return (
-    '<div class="conversation"><img alt="" src="' +
+    '<div class="bond-profile"><img src="' +
     portrait(name) +
-    '"><div>' +
+    '" alt=""><div>' +
     head(name) +
-    '<p>[PLACEHOLDER] ' +
-    cast[name][2] +
-    '</p>' +
-    btn('Continue', 'close', '', 'witch primary') +
-    '</div></div>'
+    '<p>' +
+    esc(cast[name][2]) +
+    '</p><div class="bond-meter" aria-label="' +
+    level +
+    ' hearts">' +
+    Array.from(
+      { length: maxHearts },
+      (_, i) => '<i class="hud-icon glyph-heart ' + (i < level ? 'filled' : '') + '"></i>',
+    ).join('') +
+    '</div></div></div>' +
+    choices +
+    '<ol class="bond-path">' +
+    rows +
+    '</ol>'
+  );
+}
+export function giveGift(r) {
+  return (
+    head('Give a gift') +
+    '<div class="recipients">' +
+    recipients(r)
+      .map((name) => {
+        const level = hearts(r, name);
+        return btn(
+          '<img alt="" src="' +
+            portrait(name) +
+            '"><span><b>' +
+            name +
+            '</b><small>' +
+            richText(heartReward(name, level + 1)) +
+            '</small></span><strong class="bond-count">' +
+            level +
+            ' → ' +
+            (level + 1) +
+            '</strong>',
+          'give',
+          name,
+          'gift-option',
+        );
+      })
+      .join('') +
+    '</div>' +
+    group(btn('Keep gift', 'close'))
+  );
+}
+export function exchange(r) {
+  return (
+    head('Gift exchange') +
+    '<div class="trade">' +
+    richText('1 [Gift] → ' + giftPrice + ' [Fractals]') +
+    '</div>' +
+    group(btn('Trade', 'exchangeGift', '', 'witch primary', !r.gifts))
   );
 }
 function socket(p, face, key) {
@@ -413,7 +526,11 @@ export function encounterPanel(r) {
     case 'check':
       return checkView(r);
     case 'result':
-      return '<div class="choices">' + btn(esc(p.message) + '<span>Continue</span>', 'continue', '', 'witch primary') + '</div>';
+      return (
+        '<div class="choices">' +
+        btn(esc(p.message) + '<span>Continue</span>', 'continue', '', 'witch primary') +
+        '</div>'
+      );
     case 'fight':
       return combatPanel(r);
     case 'rest': {

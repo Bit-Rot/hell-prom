@@ -1,16 +1,17 @@
 import { dialogueFrames } from './dialogue-frames.mjs';
 import { installTuning } from './tuning.mjs?v=4';
-import { createScene } from './scene.mjs?v=42';
-import { inWorld } from './dice.mjs?v=41';
-import { placement } from './placement.mjs?v=41';
-import { diceLayer } from './dice-layer.mjs?v=41';
-import { sanityLimit, has } from './unlocks.mjs';
-import { lobby, restart, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=42';
+import { createScene } from './scene.mjs?v=49';
+import { inWorld } from './dice.mjs?v=49';
+import { placement } from './placement.mjs?v=49';
+import { diceLayer } from './dice-layer.mjs?v=49';
+import { sanityLimit, has } from './unlocks.mjs?v=49';
+import { recipients, lobby, restart, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=49';
 import { configure, defaults, rules, emptyCount } from './floor.mjs?v=41';
-import * as ui from './ui.mjs?v=42';
+import * as ui from './ui.mjs?v=49';
 import { autoTurn, autoBattle } from '../combat-ai.mjs';
 import { targeting } from './targeting.mjs?v=3';
-import { gallery, combatInput } from './card-ui.mjs?v=42';
+import { gallery, combatInput } from './card-ui.mjs?v=49';
+let speaker;
 let hideEarned = false,
   category = 'All';
 let upgraded = false,
@@ -153,6 +154,12 @@ function showPanel() {
       return dialog(gallery(state, page, upgraded), 'wide collection');
     case 'depart':
       return dialog(ui.depart(state), 'wide selection');
+    case 'talk':
+      return dialog(ui.talk(speaker, state), 'relationships');
+    case 'gifts':
+      return dialog(ui.giveGift(state), 'gifting');
+    case 'exchange':
+      return dialog(ui.exchange(state), 'exchange-panel');
     case 'unlocks':
       return dialog(ui.progression(state, hideEarned, category), 'wide progression');
     case 'garden':
@@ -175,8 +182,8 @@ function reset(settings, wipe = false) {
   if (
     !confirm(
       wipe
-        ? 'Reset all progress? All unlocks, dice, plots and the current run will be lost. You will start with 2 Fractals.'
-        : 'Restart with an empty loadout? Your Fractals and unlocks will be kept.',
+        ? 'Reset all progress? All hearts, resources, unlocks, dice, plots and the current run will be lost. You will start with 2 Fractals.'
+        : 'Restart with an empty loadout? Your permanent progress will be kept.',
     )
   )
     return;
@@ -207,12 +214,19 @@ async function handle(op, value = '', target) {
       'depart',
       'vendor',
       'simulator',
+      'gifts',
+      'exchange',
       'unlocks',
       'garden',
       'settings',
       'close',
     ].includes(op)
   ) {
+    if (op === 'gifts' && page === 'gifts') return;
+    if (state.simulatedGift && page === 'gifts') {
+      state = step(state, { type: 'bank' });
+      save();
+    }
     page = op === 'close' ? '' : op;
     upgraded = false;
     render();
@@ -224,8 +238,9 @@ async function handle(op, value = '', target) {
     case 'mainMenu':
       return location.assign('./index.html');
     case 'talk':
-      dialog(ui.talk(value), 'talk');
-      return frameChoices();
+      speaker = value;
+      page = 'talk';
+      return render();
     case 'defaults':
       dialog(ui.settingsView({ ...defaults, sanity: sanityLimit(state) }, state), 'wide');
       return frameChoices();
@@ -239,6 +254,7 @@ async function handle(op, value = '', target) {
   const action = { type: op };
   if (value !== '')
     action.value = [
+      'gift',
       'hallucination',
       'silverPile',
       'rest',
@@ -322,7 +338,7 @@ async function handle(op, value = '', target) {
     }
   }
   if (
-    ['enter', 'travel', 'hallucination', 'silverPile', 'rest', 'treasure', 'dummy'].includes(op) ||
+    ['enter', 'travel', 'gift', 'hallucination', 'silverPile', 'rest', 'treasure', 'dummy'].includes(op) ||
     (op === 'accept' && next.current !== state.current)
   ) {
     if (op === 'accept') {
@@ -333,6 +349,7 @@ async function handle(op, value = '', target) {
       layer.sync(ui.definitions(next));
     }
     await stage.travel(action, next, target);
+    if (op === 'gift') stage.collect(next.current, op, ui.richText('+1 [Gift]'));
     if (op === 'silverPile' || op === 'hallucination') {
       const silver = op === 'silverPile';
       const amount = silver ? next.silver - old.silver : next.fractals - old.fractals;
@@ -341,19 +358,33 @@ async function handle(op, value = '', target) {
   }
   state = next;
   if (op === 'start' || op === 'lobby') notify('');
-  if (!['buy', 'select', 'unlock', 'plant', 'harvest'].includes(op)) page = '';
+  if (!['buy', 'select', 'unlock', 'plant', 'harvest', 'starter', 'exchangeGift'].includes(op)) page = '';
+  if ((op === 'gift' || next.simulatedGift) && recipients(next).length) page = 'gifts';
   save();
   render(
     op === 'buy' ? state.utility.at(-1) : null,
     !!state.pending?.dice?.length && (old.rolls !== state.rolls || old.practiceRolls !== state.practiceRolls),
     op === 'reroll' ? old.pending.slots : {},
   );
-  if (op === 'accept' || op === 'card' || op === 'simulate') {
+  if (op === 'give') notify(value + ' ♥ ' + next.hearts[value]);
+  if (
+    op === 'accept' ||
+    op === 'card' ||
+    op === 'simulate' ||
+    op === 'exchangeGift' ||
+    next.bossEssence > old.bossEssence
+  ) {
     const silver = state.silver - old.silver;
     const fractals = state.fractals - old.fractals;
+    const essence = next.bossEssence - old.bossEssence;
+    const gifts = next.gifts - old.gifts;
     if (silver) notify('+' + silver + ' [Silver]');
-    if (fractals || op === 'simulate')
-      notify('+' + fractals + (fractals === 1 ? ' [Fractal]' : ' [Fractals]'));
+    const gains = [
+      fractals || op === 'simulate' ? '+' + fractals + ' [Fractals]' : '',
+      gifts > 0 ? '+' + gifts + ' [Gift]' : '',
+      essence ? '+' + essence + ' [Essence]' : '',
+    ].filter(Boolean);
+    if (gains.length) notify(gains.join('  '));
   }
 }
 document.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -422,6 +453,7 @@ try {
   window.addEventListener('resize', layout);
   notice.textContent = '';
   state = resume();
+  if (state.simulatedGift) page = 'gifts';
   if (new URLSearchParams(location.search).has('setup')) {
     page = 'settings';
     history.replaceState(null, '', location.pathname);

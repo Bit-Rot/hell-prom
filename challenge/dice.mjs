@@ -1,8 +1,8 @@
-import { curses, smithable } from './combat.mjs?v=41';
+import { curses, smithable } from './combat.mjs?v=49';
 import { arcane, mundane, random } from './floor.mjs?v=41';
 
-import { tier } from './unlocks.mjs';
-const magic = {
+import { earned, tier } from './unlocks.mjs?v=49';
+export const magic = {
   Holleigh: 'Illusion',
   Wendy: 'Illusion',
   Stasi: 'Enchantment',
@@ -31,21 +31,31 @@ export const names = Object.keys(cast);
 export const tierOne = [0, 0, 1, 1, 2, 2];
 // The first two slots are opposite faces. Rolling samples the definition,
 // never the renderer's orientation or the result of a previous throw.
-export function die(family, label, id, level = 1) {
+export function die(family, label, id, level = 1, progress) {
   let faces;
   if (family === 'sanity') faces = [...tierOne];
   else if (family === 'character') {
     const [a, b] = cast[label][0],
-      c = level === 3 ? magic[label] : null;
-    faces = [a, b, level >= 2 ? a : null, level >= 2 ? b : null, c, c];
+      c = magic[label];
+    faces = [
+      a,
+      b,
+      earned(progress, label, 2) ? a : null,
+      earned(progress, label, 4) ? b : null,
+      earned(progress, label, 7) ? c : null,
+      earned(progress, label, 9) ? c : null,
+    ];
   } else if (!mundane.includes(label)) faces = [label, null, null, null, null, null];
-  else if (level === 1) faces = [label, null, label, null, null, label];
-  else faces = Array(6).fill(level === 3 ? pairs.find((p) => p.split('/').includes(label)) : label);
+  else if (level === 1) faces = [label, null, label, null, null, null];
+  else if (level === 2) faces = [label, null, label, null, label, label];
+  else {
+    const both = pairs.find((p) => p.split('/').includes(label));
+    faces = [both, null, both, both, both, both];
+  }
   return { id, family, label, faces };
 }
 export const utilityDie = (r, label, id) => die('utility', label, id, tier(r, 'utility'));
-export const character = (name, r) =>
-  die('character', name, 'character-' + name, r?.unlocks ? tier(r, name) : 1);
+export const character = (name, r) => die('character', name, 'character-' + name, 1, r);
 export const sanityDie = (i) => die('sanity', 'Sanity ' + (i + 1), 'sanity-' + i);
 export function owned(r) {
   if (r.status === 'lobby') return r.utility;

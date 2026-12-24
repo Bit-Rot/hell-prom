@@ -145,7 +145,7 @@ try {
     await click('close');
     for (const name of names) {
       await click('talk', name);
-      assert.ok((await page.locator('dialog p').innerText()).startsWith('[PLACEHOLDER]'));
+      assert.equal(await page.locator('.bond-path li').count(), 10);
       await click('close');
     }
     await click('vendor');
@@ -416,8 +416,8 @@ try {
     assert.ok(simulated.fractals > kit.fractals);
     assert.equal(await page.locator('footer .piece').count(), 0);
     assert.equal(
-      (await page.locator('output').innerText()).trim(),
-      '+' + (simulated.fractals - kit.fractals),
+      (await page.locator('output').innerText()).trim().replace(/\s+/g, ' '),
+      '+' + (simulated.fractals - kit.fractals) + ' +1 +3',
     );
     await page.reload();
     await page.locator('#markers .simulator').waitFor();

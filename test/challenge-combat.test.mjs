@@ -19,10 +19,11 @@ import { needsEnemy } from '../challenge/card-ui.mjs';
 import { prints } from '../challenge/illustrations.mjs';
 import { ExperimentSession, replayExperiment } from '../tools/playtest-experiments.mjs';
 
-import { catalogue } from './challenge-fixture.mjs';
+import { allHearts, catalogue } from './challenge-fixture.mjs';
 const party = ['Stasi', 'Ryan', 'Talia'];
 const act = (r, type, value) => step(r, { type, value });
-const start = (names = party) => act(lobby({ unlocks: catalogue, party: names }), 'start');
+const start = (names = party) =>
+  act({ ...lobby({ unlocks: catalogue, party: names }), hearts: allHearts }, 'start');
 const combat = (r, value) => act(r, 'combat', value);
 const roundTrip = (r) => resumeSave(JSON.parse(JSON.stringify(r)));
 const all = buildRunContent(playableIds, unlockCardIds);
