@@ -240,7 +240,7 @@ try {
       await source.dragTo(target);
       await target.dragTo(page.locator('[data-socket="0/0"]'));
       assert.deepEqual((await saved()).pending.slots, { '1/0': 'utility-0' });
-      assert.match(await world.innerText(), /Spends Utility Die/);
+      assert.doesNotMatch(await world.innerText(), /Spends Utility Die/i);
       await target.press('Enter');
       await source.press('Enter');
       await target.press('Enter');

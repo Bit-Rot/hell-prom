@@ -7,7 +7,7 @@ import { diceLayer } from './dice-layer.mjs?v=49';
 import { sanityLimit, has } from './unlocks.mjs?v=49';
 import { recipients, lobby, restart, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=51';
 import { configure, defaults, rules, emptyCount } from './floor.mjs?v=50';
-import * as ui from './ui.mjs?v=52';
+import * as ui from './ui.mjs?v=55';
 import { autoTurn } from '../combat-ai.mjs';
 import { endFight } from './combat.mjs?v=52';
 import { targeting } from './targeting.mjs?v=3';

@@ -682,6 +682,7 @@ test('Forge requires a slotted roll for both card actions and keeps the chosen p
   const placed = act(r, 'slot', '0/0/utility-0');
   assert.equal(report(placed).outcomes[0].consumes, 'utility-0');
   const pending = act(placed, 'accept', 0);
+  for (const state of [placed, pending]) assert.doesNotMatch(encounterPanel(state), /Spends Utility Die/i);
   const visible = report(pending).pending;
   assert.equal(visible.choice.effect.method, 'reforge');
   assert.ok(visible.cards.every((c) => c.name && c.id !== 1));

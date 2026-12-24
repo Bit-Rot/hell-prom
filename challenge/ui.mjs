@@ -458,12 +458,9 @@ function effectText(e) {
     .filter(Boolean)
     .join(' · ');
 }
-function expense(o) {
-  const warning = o.lethal ? 'Lethal' : o.consumes ? 'Spends Utility Die' : '';
-  return warning ? '<b class="expense">' + warning + '</b>' : '';
-}
 function effectLabel(o) {
-  return '<span class="requires">' + richText(effectText(o.effect)) + expense(o) + '</span>';
+  const warning = o.lethal ? '<b class="expense">Lethal</b>' : '';
+  return '<span class="requires">' + richText(effectText(o.effect)) + warning + '</span>';
 }
 function choice(p, o, i) {
   const { name, needs, used, blocked, effect } = o;
@@ -588,7 +585,7 @@ export function encounterPanel(r) {
       return (
         '<div class="picker">' +
         head(upgrade ? 'Reforge a card' : 'Choose a card to melt') +
-        (upgrade ? expense(approach) : effectLabel(approach)) +
+        (upgrade ? '' : effectLabel(approach)) +
         '<div class="forge-controls">' +
         btn('Back', 'back') +
         (upgrade ? '<label><input type="checkbox" id="view-upgrades">View upgrades</label>' : '') +
