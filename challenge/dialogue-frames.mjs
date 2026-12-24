@@ -26,12 +26,13 @@ export function dialogueFrames(world) {
       const cut = style.getPropertyValue('--cut');
       const rim = style.getPropertyValue('--rim');
       const paper = style.getPropertyValue('--paper');
-      const key = [cut, w, h, rim, paper, devicePixelRatio].join('|');
+      const border = parseFloat(style.getPropertyValue('--rim-width')) || 5;
+      const key = [cut, w, h, rim, paper, border, devicePixelRatio].join('|');
       if (frame.key === key) continue;
       try {
         draw ??= createRenderer(surface, true);
         const tail = box.parentElement.classList.contains('speech');
-        draw(cut, w, h, rim, 5, { variation: 0.85, fixed: true, tail, paper });
+        draw(cut, w, h, rim, border, { variation: 0.85, fixed: true, tail, paper });
         canvas.width = surface.width;
         canvas.height = surface.height;
         canvas.getContext('2d').drawImage(surface, 0, 0);

@@ -344,7 +344,7 @@ try {
     createScene(find('main canvas'), find('#markers'), handle, world),
   ]);
   const clearDice = combatInput(world, handle, layer.refresh);
-  const clearAim = targeting(world, handle, clearDice);
+  const clearAim = targeting(world, handle, clearDice, layer.refresh);
   resetCombat = () => {
     clearAim();
     clearDice();

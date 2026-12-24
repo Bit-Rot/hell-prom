@@ -103,7 +103,7 @@ try {
       await click('start');
       assert.equal((await saved()).luck, 3);
       assert.equal(await page.locator('output').textContent(), '');
-      assert.equal(await page.locator('.stats .hud-icon').count(), 2);
+      assert.equal(await page.locator('.stats .hud-icon').count(), 3);
       assert.equal(await page.locator('footer [data-die=character-Hunter]').getAttribute('data-mesh'), mesh);
       assert.equal(await page.locator('footer .character').count(), 3);
     };
@@ -160,7 +160,7 @@ try {
     assert.equal(await page.locator('dialog[open]').count(), 0);
     assert.equal(await page.locator('footer.parked').count(), 1);
     assert.equal(await page.locator('footer .piece').count(), 9);
-    assert.equal(await page.locator('.stats > span').count(), 2);
+    assert.equal(await page.locator('.stats > span').count(), 3);
     assert.equal(await page.locator('.resources .fractals').innerText(), '0');
     assert.doesNotMatch(await page.locator('header').innerText(), /HP|Luck|Fractals/i);
     await finish();
@@ -330,7 +330,7 @@ try {
     await page.evaluate(([key, r]) => localStorage.setItem(key, JSON.stringify(r)), [storage, shop]);
     await page.reload();
     await dialog.locator('.offers').waitFor();
-    assert.equal(await page.locator('.resources .silver').innerText(), String(shop.silver));
+    assert.equal(await page.locator('.stats .silver').innerText(), String(shop.silver));
     assert.equal(await dialog.locator('.stock .price').count(), 3);
     assert.equal(await dialog.locator('.offers [data-op=buyCard]').count(), 4);
     assert.equal(await dialog.locator('.stock strong').count(), 0);
@@ -638,7 +638,7 @@ async function motionChecks() {
   assert.equal(await page.locator('[data-op=silverPile]').count(), 0);
   assert.equal(await page.locator('[data-op=rest]').count(), 1);
   await page.reload();
-  await page.locator('.resources .silver').waitFor();
+  await page.locator('.stats .silver').waitFor();
   assert.equal((await saved()).silver, 15);
   for (const [width, height] of [
     [960, 640],

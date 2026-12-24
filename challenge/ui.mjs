@@ -62,14 +62,19 @@ function counter(id, label, value) {
 }
 export function hud(r) {
   const park = inWorld(r.pending);
-  const stats =
+  const vitals =
     r.status === 'playing'
-      ? `<div class="stats" aria-label="Run">${counter('heart', 'HP', r.hp + '/' + r.settings.hp)}${counter('luck', 'Luck', r.luck)}</div>`
+      ? counter('heart', 'HP', r.hp + '/' + r.settings.hp) + counter('luck', 'Luck', r.luck)
       : '';
+  const stats =
+    r.status === 'lobby'
+      ? ''
+      : `<div class="stats" aria-label="Run" aria-live="polite">${vitals}${counter('silver', 'Silver', r.silver)}</div>`;
+  const deck = r.deck ? symbol('deck', 'deck', 'Deck') : '';
   const collected = Object.entries(r.resources)
     .map(([name, n]) => counter(name, name, n))
     .join('');
-  const resources = `<div class="resources" aria-label="Resources" aria-live="polite">${r.status === 'lobby' ? '' : counter('silver', 'Silver', r.silver)}${counter('fractals', 'Fractals', r.fractals)}${collected}</div>`;
+  const resources = `<div class="resources" aria-label="Resources" aria-live="polite">${counter('fractals', 'Fractals', r.fractals)}${collected}</div>`;
   // Leave gaps for dice in play so all other dice slide straight down and back.
   const active = new Set(
     park ? (r.pending.dice ?? (r.pending.type === 'check' ? pool(r) : [])).map((d) => d.id) : [],
@@ -82,7 +87,7 @@ export function hud(r) {
       return `<button class="piece ${d.family}" aria-label="${esc(title)}" title="${esc(title)}">${slot(d, park ? 'park' : 'hud')}</button>`;
     })
     .join('');
-  return `<header>${stats}${resources}${menuButton()}</header><footer${park ? ' inert class="parked" aria-hidden="true"' : ''}>${dice}</footer>`;
+  return `<header>${stats}${resources}${deck}${menuButton()}</header><footer${park ? ' inert class="parked" aria-hidden="true"' : ''}>${dice}</footer>`;
 }
 function diceStock(r, labels, cost, currency) {
   return (

@@ -38,3 +38,35 @@
     stroke-dashoffset: -23;
   }
 }
+
+/* The field sits behind the fighters, dice and controls. A stationary press
+   on a field card also works as select, then click or tap to cast. */
+.duel .cast-zone {
+  display: none;
+  position: absolute;
+  inset: var(--safe) 0 calc(var(--base) - 10px);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+  cursor: pointer;
+}
+.casting .cast-zone {
+  display: block;
+  background: linear-gradient(transparent 80%, #8de9c916);
+}
+.casting.on-target .cast-zone {
+  box-shadow: inset 0 -3px 0 #8de9c97a;
+}
+.combat-hand .portrait.carrying,
+.combat-hand .portrait.carrying button {
+  pointer-events: none;
+  transition: none;
+  translate: none;
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .duel .cast-zone {
+    top: 42px;
+  }
+}

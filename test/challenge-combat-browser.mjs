@@ -87,7 +87,32 @@ try {
       ),
       'control overflow at ' + width,
     );
+    assert.equal(await page.locator('.piles [data-op=deck],.resources .silver').count(), 0);
+    assert.equal(await page.locator('header > [data-op=deck] + [data-op=menu]').count(), 1);
+    assert.equal(await page.locator('.stats .silver').innerText(), String(run.silver));
+    assert.ok(
+      await page.locator('.combat-tools').evaluate((el) => {
+        const end = el.lastElementChild;
+        const paper = getComputedStyle(end).getPropertyValue('--paper').trim();
+        return (
+          paper === '#e42540' &&
+          [...el.children].slice(0, -1).every((b) => {
+            const css = getComputedStyle(b);
+            return (
+              b.offsetWidth < end.offsetWidth &&
+              b.offsetHeight < end.offsetHeight &&
+              parseFloat(css.fontSize) < parseFloat(getComputedStyle(end).fontSize) &&
+              css.getPropertyValue('--rim').trim() === '#d0cdd2' &&
+              css.getPropertyValue('--paper').trim() !== paper
+            );
+          })
+        );
+      }),
+    );
     await capture('opening');
+    await click('deck');
+    assert.equal(await page.locator('dialog .portrait').count(), run.deck.length);
+    await click('close');
     await click('draw');
     assert.equal(await page.locator('dialog .portrait').count(), 5);
     assert.ok(await portraits.first().isVisible());
@@ -170,8 +195,63 @@ try {
     assert.equal(await portraits.nth(1).getAttribute('data-mesh'), mesh);
     await capture('socket');
     const snapshot = await saved();
-    await page.reload();
+    // Fixed, fully socketed fixtures isolate drop targets from random draws.
+    // Keep the starting trace intact for the enemy-targeted cast below.
+    const emptyPoint = { x: Math.round(width * 0.48), y: Math.round(height * 0.27) };
+    const fieldDrop = async (to) => {
+      const rect = await cast.boundingBox();
+      const from = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(to.x, to.y, { steps: 6 });
+      await page.mouse.up();
+    };
+    if (width === 1280 || width === 390 || width === 740) {
+      for (const key of ['defend', 'bump']) {
+        const fixture = structuredClone(snapshot);
+        const b = fixture.pending.combat.battle;
+        b.hand.find((c) => c?.id === 1).key = key;
+        fixture.deck.find((c) => c.id === 1).key = key;
+        await load(fixture);
+        await cast.waitFor();
+        assert.equal(await cast.getAttribute('data-cast'), 'field');
+        await page.locator('#encounter.fight:not([data-framing])').waitFor();
+        await activate(page, cast);
+        await page.locator('.cast-zone').waitFor();
+        assert.equal(await page.locator('.targeting-arrow').count(), 0);
+        await page.keyboard.press('Escape');
+        await fieldDrop({ x: width / 2, y: height - 2 });
+        assert.deepEqual(await saved(), fixture);
+        if (width === 740) {
+          await cast.press('Enter');
+          assert.ok(await page.locator('.cast-zone').evaluate((el) => el === document.activeElement));
+          await page.keyboard.press('Enter');
+        } else if (width === 390 && key === 'bump') {
+          await cast.tap();
+          await page.touchscreen.tap(emptyPoint.x, emptyPoint.y);
+        } else if (width === 390) {
+          const session = await page.context().newCDPSession(page);
+          const { x, y, width: w, height: h } = await cast.boundingBox();
+          const touch = (type, ...touchPoints) =>
+            session.send('Input.dispatchTouchEvent', { type, touchPoints });
+          await touch('touchStart', { x: x + w / 2, y: y + h / 2 });
+          await touch('touchMove', emptyPoint);
+          await touch('touchEnd');
+          await session.detach();
+        } else {
+          await fieldDrop(emptyPoint);
+        }
+        await cast.waitFor({ state: 'detached' });
+        const after = (await saved()).pending.combat.battle;
+        assert.equal(after.enemies[0].hp, b.enemies[0].hp);
+        if (key === 'defend') assert.ok(after.block > b.block);
+        else assert.equal(after.dice.length, b.dice.length + 1);
+      }
+      await load(snapshot);
+    } else await page.reload();
     await cast.waitFor();
+    await fieldDrop(emptyPoint);
+    assert.equal(await cast.getAttribute('data-cast'), 'enemy');
     assert.deepEqual(await saved(), snapshot);
     await activate(page, cast);
     await page.locator('.targeting-arrow').waitFor();

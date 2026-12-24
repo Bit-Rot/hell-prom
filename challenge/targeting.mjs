@@ -1,5 +1,6 @@
 const source = '.combat-hand .portrait[data-ready]';
 const enemy = '[data-enemy]:enabled';
+const field = '.cast-zone, .fighter .actor-hit';
 
 // An inked arc whose point follows the tangent at the end of the curve.
 function makeArrow() {
@@ -21,24 +22,34 @@ function makeArrow() {
   return svg;
 }
 
-export function targeting(world, handle, clearDice = () => {}) {
+export function targeting(world, handle, clearDice, refresh) {
   let card, arrow, drag, point, frame;
   const hit = (e) => document.elementFromPoint(e.clientX, e.clientY);
 
-  function reset() {
+  const onField = () => card.querySelector('.aim-hit').dataset.cast === 'field';
+  const valid = (el) => el?.closest(onField() ? field : enemy);
+
+  function reset(played) {
     if (!card) return;
     cancelAnimationFrame(frame);
-    world.classList.remove('targeting', 'on-target');
-    card.classList.remove('aiming');
+    world.classList.remove('targeting', 'casting', 'on-target');
+    card.classList.remove('aiming', 'carrying');
+    if (card !== played) card.style.removeProperty('transform');
     card.querySelector('.aim-hit').setAttribute('aria-pressed', 'false');
-    arrow.remove();
+    arrow?.remove();
+    refresh();
     if (drag && world.hasPointerCapture(drag.id)) world.releasePointerCapture(drag.id);
     card = arrow = drag = point = null;
   }
 
   function draw() {
+    if (world.inert || world.hidden || !card.isConnected) return reset();
+    if (onField()) {
+      world.classList.toggle('on-target', !!point && !!valid(hit(point)));
+      return;
+    }
     const target = world.querySelector(enemy);
-    if (world.inert || world.hidden || !card.isConnected || !target) return reset();
+    if (!target) return reset();
     const from = card.getBoundingClientRect();
     const to = target.getBoundingClientRect();
     const hover = point && hit(point);
@@ -69,17 +80,24 @@ export function targeting(world, handle, clearDice = () => {}) {
     reset();
     clearDice();
     card = el;
-    world.classList.add('targeting');
+    world.classList.add(onField() ? 'casting' : 'targeting');
     card.classList.add('aiming');
     card.querySelector('.aim-hit').setAttribute('aria-pressed', 'true');
-    arrow = makeArrow();
+    if (!onField()) arrow = makeArrow();
     draw();
   }
 
-  function cast() {
-    const id = card.dataset.ready;
-    reset();
-    handle('combat', 'play:' + id);
+  async function cast() {
+    // Keep the dropped card and its dice together at the release point
+    // until the cast animation finishes. A cancelled drag returns at once.
+    const played = card;
+    reset(played);
+    try {
+      await handle('combat', 'play:' + played.dataset.ready);
+    } finally {
+      played.style.removeProperty('transform');
+      refresh();
+    }
   }
 
   // Capture on the stationary encounter so dragging far from the card doesn't
@@ -87,7 +105,7 @@ export function targeting(world, handle, clearDice = () => {}) {
   document.addEventListener('pointerdown', (e) => {
     if (!e.isPrimary) return;
     if (e.button) return reset();
-    if (card && e.target.closest(enemy)) return;
+    if (card && valid(e.target)) return;
     const el = e.target.closest(source);
     if (!el || e.target.closest('.socket-hit:enabled')) return reset();
     const repeat = card === el;
@@ -102,6 +120,13 @@ export function targeting(world, handle, clearDice = () => {}) {
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
       drag.moving = true;
     }
+    // Move the existing portrait and its seated dice together. The carried
+    // card must not intercept the battlefield hit test under the pointer.
+    if (drag && onField()) {
+      card.classList.add('carrying');
+      card.style.transform = `translate(${e.clientX - drag.x}px, ${e.clientY - drag.y}px)`;
+      refresh();
+    }
     point = e;
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(draw);
@@ -110,7 +135,7 @@ export function targeting(world, handle, clearDice = () => {}) {
     if (drag?.id !== e.pointerId) return;
     const { moving, repeat } = drag;
     drag = null;
-    if (moving && hit(e)?.closest(enemy)) cast();
+    if (moving && valid(hit(e))) cast();
     else if (moving || repeat) reset();
   });
   for (const type of ['pointercancel', 'lostpointercapture'])
@@ -119,13 +144,13 @@ export function targeting(world, handle, clearDice = () => {}) {
     });
 
   world.addEventListener('click', (e) => {
-    if (card && e.target.closest(enemy)) return cast();
+    if (card && valid(e.target)) return cast();
     // Native keyboard and assistive activations don't generate pointer events.
     if (e.detail || e.target.closest('.socket-hit:enabled')) return;
     const el = e.target.closest(source);
     if (!el || el === card) return reset();
-    world.querySelector(enemy)?.focus({ preventScroll: true });
     aim(el);
+    if (card) world.querySelector(onField() ? '.cast-zone' : enemy)?.focus({ preventScroll: true });
   });
   document.addEventListener(
     'keydown',

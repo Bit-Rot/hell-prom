@@ -14,6 +14,7 @@ import {
 import { playableCharacters, pairUnlocks, buildRunContent, playableIds, unlockCardIds } from '../roster.mjs';
 import { lobby, step, report, actions, resumeSave } from '../challenge/run.mjs';
 import { beginFight, combatGame, offers, smithable } from '../challenge/combat.mjs';
+import { needsEnemy } from '../challenge/card-ui.mjs';
 import { prints } from '../challenge/illustrations.mjs';
 import { ExperimentSession, replayExperiment } from '../tools/playtest-experiments.mjs';
 
@@ -245,4 +246,22 @@ test('v9 preserves completed checks and defers replacement until a deck is neede
   assert.equal(boss.hp, 23);
   assert.equal(boss.pending.foe, 'bell-ringer');
   assert.ok(!actions(boss).some((a) => a.type === 'fight'));
+});
+
+test('only casts that affect a chosen enemy require an enemy drop', () => {
+  for (const key of [
+    'defend',
+    'bump',
+    'flint-wheel',
+    'pressure-bell',
+    'whirlwind',
+    'chisel-burst',
+    'pressure-release',
+    'wide-arc',
+  ])
+    assert.equal(needsEnemy(key, 1), false, key);
+  for (const key of ['strike', 'shield-bash', 'weight-shift', 'blight'])
+    assert.equal(needsEnemy(key, 1), true, key);
+  assert.equal(needsEnemy('crescent-moon-blade', 1), false);
+  assert.equal(needsEnemy('crescent-moon-blade', 2), true);
 });

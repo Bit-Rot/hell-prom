@@ -855,6 +855,38 @@ output:not(:empty) {
 [data-rolling] .sum {
   visibility: hidden;
 }
+/* Keep the two independent HUD actions together as the run counters grow. */
+@media (max-width: 760px) {
+  header:has(.stats) {
+    gap: 5px;
+    padding: 8px;
+  }
+  header:has(.stats) :is(.stats, .resources) {
+    font-size: 13px;
+    padding: 5px 6px;
+    gap: 6px;
+  }
+  header:has(.stats) .hud-icon {
+    width: 24px;
+    height: 24px;
+    margin-right: 2px;
+  }
+}
+@media (max-width: 570px) {
+  header:has(.stats) :is(.stats, .resources:has(:nth-child(3))) {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 2px 7px;
+    padding-block: 3px;
+  }
+  header .stats .heart {
+    grid-column: 1 / -1;
+  }
+  header:has(.stats) .hud-icon {
+    width: 21px;
+    height: 21px;
+  }
+}
 @media (max-width: 365px) {
   .market h2 {
     font-size: 26px;
@@ -895,6 +927,24 @@ output:not(:empty) {
   header {
     padding: 9px 6px;
     gap: 4px;
+  }
+  header:has(.stats) {
+    padding: 7px 4px;
+    gap: 3px;
+  }
+  header:has(.stats) .square {
+    min-height: 36px;
+    width: 36px;
+    height: 36px;
+  }
+  header:has(.stats) :is(.stats, .resources) {
+    font-size: 12px;
+    gap: 2px 4px;
+    padding: 3px;
+  }
+  header:has(.stats) .hud-icon {
+    width: 18px;
+    height: 18px;
   }
   .stats,
   .resources {
@@ -1065,13 +1115,6 @@ output:not(:empty) {
   }
 }
 @media (max-width: 480px) {
-  .resources:has(:nth-child(5)) {
-    grid-template-columns: auto auto auto;
-    column-gap: 5px;
-  }
-  .resources:has(:nth-child(5)) .silver {
-    grid-row: 1 / 3;
-  }
   .offer {
     font-size: 14px;
     padding: 10px;

@@ -46,7 +46,16 @@ export function describe(copy) {
   return { title, text, slots, detail };
 }
 
-export function card(copy, action = '', handMoves = null) {
+// Targeting follows the cast itself. A buff that triggers on a later reroll
+// or Countdown does not choose a victim when it enters play.
+const areaAttacks = new Set(['immolate', 'whirlwind', 'chisel-burst', 'pressure-release', 'wide-arc']);
+export function needsEnemy(key, turn) {
+  if (key === 'crescent-moon-blade') return turn % 2 === 0;
+  if (key === 'weight-shift' || key === 'blight') return true;
+  return cards[key].type === 'attack' && !areaAttacks.has(key);
+}
+
+export function card(copy, action = '', handMoves = null, turn) {
   if (!copy) return '<div class="card-space"></div>';
   const { title, text, slots, detail } = describe(copy);
   const json = esc(JSON.stringify(copy));
@@ -67,9 +76,10 @@ export function card(copy, action = '', handMoves = null) {
         .join('')
     : '';
   const ready = handMoves?.includes('play:' + copy.id);
+  const targeted = ready && needsEnemy(copy.key, turn);
   const name = esc(title + ' · ' + text + ' ' + detail);
   return `<article class="print"><div class="portrait" data-print="${json}" ${ready ? 'data-ready="' + copy.id + '"' : 'role="group" aria-label="' + name + '"'}>
-    ${ready ? `<button class="aim-hit" aria-label="Aim ${name}" aria-pressed="false"></button>` : ''}
+    ${ready ? `<button class="aim-hit" data-cast="${targeted ? 'enemy' : 'field'}" aria-label="${targeted ? 'Aim' : 'Cast'} ${name}" aria-pressed="false"></button>` : ''}
     ${sockets}</div>${action}</article>`;
 }
 function dieAttrs(d) {
@@ -114,7 +124,7 @@ export function combatPanel(r) {
             'aria-pressed="' + selected + '"',
           )
         : '';
-      return card(c, action, legal);
+      return card(c, action, legal, b.turn);
     })
     .join('');
   const dice = b.loose
@@ -124,6 +134,7 @@ export function combatPanel(r) {
     )
     .join('');
   return `<div class="duel">
+    <button class="cast-zone" aria-label="Cast in the battle area"></button>
     ${combatants(r, b)}
     <span class="battle-status" role="status">${esc(b.line || b.notice || '')}</span>
     <div class="combat-dice">${
@@ -140,7 +151,7 @@ export function combatPanel(r) {
           b.rerolls +
           '</button>'
     }</div>
-    <div class="piles">${btn('Draw · ' + b.drawCount, 'draw', '', 'witch')}${btn('Deck', 'deck', '', 'witch')}${btn('Discard · ' + b.discardCount, 'discardPile', '', 'witch')}</div>
+    <div class="piles">${btn('Draw · ' + b.drawCount, 'draw', '', 'witch')}${btn('Discard · ' + b.discardCount, 'discardPile', '', 'witch')}</div>
     <div class="combat-hand">${hand}</div>
     <div class="combat-tools">${btn('Auto Turn', 'autoTurn', '', 'witch')}${btn('Auto Battle', 'autoBattle', '', 'witch')}${btn('Win Fight', 'winFight', '', 'witch')}${command('End Turn', 'end-turn', !!b.discard)}</div></div>`;
 }
