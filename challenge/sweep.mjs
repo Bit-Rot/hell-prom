@@ -51,20 +51,22 @@ function mask(material, uniforms) {
 // Install once, before a room's first render. Each mesh has its own switch
 // because a prop (including the boss door) can become the next subject.
 export function sphericalSweep(brush) {
-  const switches = new WeakMap();
-  const uniforms = {
-    sweepBrush: { value: brush },
-    sweepCenter: { value: new Vector3() },
-    sweepRadius: { value: 0 },
-    sweepTile: { value: 0 },
-    sweepWidth: { value: 0 },
-  };
+  // A collected prop can still be dissolving as another pickup or room
+  // reveal begins. Keep the mask parameters independent for each material.
+  const masks = new WeakMap();
   function prepare(model) {
     model.traverse(({ material }) => {
-      if (!material || switches.has(material)) return;
-      const sweepActive = { value: false };
-      switches.set(material, sweepActive);
-      mask(material, { ...uniforms, sweepActive });
+      if (!material || masks.has(material)) return;
+      const uniforms = {
+        sweepActive: { value: false },
+        sweepBrush: { value: brush },
+        sweepCenter: { value: new Vector3() },
+        sweepRadius: { value: 0 },
+        sweepTile: { value: 0 },
+        sweepWidth: { value: 0 },
+      };
+      masks.set(material, uniforms);
+      mask(material, uniforms);
     });
   }
 
@@ -74,19 +76,23 @@ export function sphericalSweep(brush) {
     return sweep({ ...context, origin });
   }
 
-  function sweep({ parts, markers = [], origin, room, tuning }) {
+  function sweep({ parts, markers = [], origin, room, tuning, radius }) {
     const { brushSize, sweepWidth } = tuning;
-    const center = uniforms.sweepCenter.value.copy(origin);
+    const center = origin.clone();
     let roomRadius = room ? Math.hypot(room.width, room.depth) * 0.5 + center.distanceTo(room.center) : 0;
-    uniforms.sweepTile.value = brushSize;
-    uniforms.sweepWidth.value = sweepWidth;
     const enabled = [];
     let reach = roomRadius;
     for (const part of parts) {
       part.updateWorldMatrix(true, true);
       part.traverseVisible((mesh) => {
         if (!mesh.material) return;
-        enabled.push(switches.get(mesh.material));
+        const uniforms = masks.get(mesh.material);
+        uniforms.sweepCenter.value.copy(center);
+        uniforms.sweepTile.value = brushSize;
+        uniforms.sweepWidth.value = sweepWidth;
+        uniforms.sweepActive.value = true;
+        enabled.push(uniforms);
+        if (radius != null) return;
         const geometry = mesh.geometry;
         if (!geometry.boundingSphere) geometry.computeBoundingSphere();
         const bounds = geometry.boundingSphere.clone().applyMatrix4(mesh.matrixWorld);
@@ -98,17 +104,18 @@ export function sphericalSweep(brush) {
     }
     const local = roomRadius + sweepWidth * 0.5;
     const outer = reach + sweepWidth;
-    for (const flag of enabled) flag.value = true;
     function apply(progress) {
       // Clear distant rooms quickly even on a fully explored floor. Spend
       // most of the shot sweeping across the room containing the subjects.
       const left = 1 - progress;
-      uniforms.sweepRadius.value = local * left + (outer - local) * left ** 12;
+      const size =
+        radius == null ? local * left + (outer - local) * left ** 12 : (radius + sweepWidth) * left;
+      for (const uniforms of enabled) uniforms.sweepRadius.value = size;
       for (const part of parts) part.visible = progress < 1;
       for (const { node } of markers) node.style.opacity = String(Math.max(0, 1 - progress * 4));
     }
     function dispose() {
-      for (const flag of enabled) flag.value = false;
+      for (const uniforms of enabled) uniforms.sweepActive.value = false;
       for (const part of parts) part.visible = true;
       for (const { node } of markers) node.style.opacity = '';
     }

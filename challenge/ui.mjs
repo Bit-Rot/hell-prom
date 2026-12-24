@@ -15,10 +15,10 @@ import {
   die,
   shopDie,
   socketOf,
-} from './dice.mjs?v=15';
+} from './dice.mjs?v=16';
 import { mundane, globalFields, actFields, rules, emptyCount } from './floor.mjs?v=15';
 import { maskPosition } from './atlas.mjs';
-import { canRestore, healing, canBuy, price, cleanseCost, dieCost, shopDice } from './run.mjs?v=15';
+import { canRestore, healing, canBuy, price, cleanseCost, dieCost, shopDice } from './run.mjs?v=16';
 
 const symbol = (op, id, label) =>
   btn(icon(id), op, '', 'square', false, 'aria-label="' + label + '" title="' + label + '"');
@@ -297,7 +297,7 @@ export function checkView(r) {
       ? ''
       : btn('Reroll<span>(-1 Luck)</span>', 'reroll', '', 'reroll', !canReroll);
   return (
-    (choices.length > 4 ? '<div class="choices paired">' : choicesOpen) +
+    (choices.length >= 4 ? '<div class="choices paired">' : choicesOpen) +
     choices.map((o, i) => choice(p, o, i)).join('') +
     '</div><div class="tabletop">' +
     hint +

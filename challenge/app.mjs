@@ -1,12 +1,12 @@
 import { dialogueFrames } from './dialogue-frames.mjs';
 import { installTuning } from './tuning.mjs?v=3';
-import { createScene } from './scene.mjs?v=17';
-import { inWorld } from './dice.mjs?v=15';
+import { createScene } from './scene.mjs?v=18';
+import { inWorld } from './dice.mjs?v=16';
 import { placement } from './placement.mjs';
 import { diceLayer } from './dice-layer.mjs';
-import { lobby, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=15';
+import { lobby, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=16';
 import { configure, defaults, rules, emptyCount } from './floor.mjs?v=15';
-import * as ui from './ui.mjs?v=15';
+import * as ui from './ui.mjs?v=16';
 import { autoTurn, autoBattle } from '../combat-ai.mjs';
 import { targeting } from './targeting.mjs?v=2';
 import { gallery, combatInput } from './card-ui.mjs';
@@ -288,6 +288,11 @@ async function handle(op, value = '', point) {
       layer.sync(ui.definitions(next));
     }
     await stage.travel(action, next, point);
+    if (op === 'silverPile' || op === 'hallucination') {
+      const silver = op === 'silverPile';
+      const amount = silver ? next.silver - old.silver : next.fractals - old.fractals;
+      stage.collect(next.current, op, ui.richText('+' + amount + (silver ? ' [Silver]' : ' [Fractal]')));
+    }
   }
   state = next;
   if (op === 'start' || op === 'lobby') notify('');
@@ -298,7 +303,7 @@ async function handle(op, value = '', point) {
     !!state.pending?.dice?.length && (old.rolls !== state.rolls || old.practiceRolls !== state.practiceRolls),
     op === 'reroll' ? old.pending.slots : {},
   );
-  if (['accept', 'card', 'hallucination', 'silverPile'].includes(op)) {
+  if (op === 'accept' || op === 'card') {
     const silver = state.silver - old.silver;
     const fractals = state.fractals - old.fractals;
     if (silver) notify('+' + silver + ' [Silver]');

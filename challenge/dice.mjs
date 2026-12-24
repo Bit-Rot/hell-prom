@@ -130,9 +130,7 @@ export function outcomes(p) {
   if (p.source === 'forge')
     return [
       { name: 'Reforge a card', needs: ['Hammer'], effect: { method: 'reforge' } },
-      { name: 'Reforge by hand', needs: [], requires: 'Hammer', effect: { method: 'reforge', hp: -6 } },
-      { name: 'Salvage a card', needs: ['Fire'], effect: { method: 'melt', silver: 20 } },
-      { name: 'Melt a card', needs: [], requires: 'Fire', effect: { method: 'melt' } },
+      { name: 'Melt a card', needs: ['Fire'], effect: { method: 'melt' } },
       { name: 'Fish something shiny out', needs: ['Rope'], effect: { silver: 15 } },
       { name: 'Reach into the flames', needs: [], effect: { silver: 15, hp: -8 } },
     ];

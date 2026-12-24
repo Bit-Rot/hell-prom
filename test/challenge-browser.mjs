@@ -134,7 +134,7 @@ try {
     await activate(page, page.getByRole('button', { name: 'About Utility Dice' }));
     assert.equal(
       await page.locator('#utility-help p').textContent(),
-      'Each die unlocks actions, even on a blank! Slot it and take the bonus to spend it. Win to keep unused dice. Die or quit and you lose them.',
+      'Match a symbol and slot the die to use it. Some actions, like patching a shelter, only need you to own the symbol. Win to keep unused dice. Die or quit and you lose them.',
     );
     await capture('help');
     await activate(page, page.getByRole('button', { name: 'Got it' }));
@@ -294,22 +294,21 @@ try {
     await assertPanels(page);
     assert.ok(await fits());
     assert.equal(await world.locator('.story,[data-op=leave],[data-op=smith]').count(), 0);
-    assert.equal(await world.locator('.finish').count(), 6);
+    assert.equal(await world.locator('.finish').count(), 4);
+    assert.equal(await world.locator('[data-need=Fire]').count(), 1);
+    assert.doesNotMatch(await world.innerText(), /Salvage a card|Reforge by hand/);
     assert.ok(await world.getByText('Fish something shiny out').isVisible());
     assert.ok(await world.getByText('Reach into the flames').isVisible());
-    await click('accept', 1);
-    await capture('deck');
-    assert.equal(await page.locator('[data-op=card]').count(), 9);
-    await click('back');
-    await click('accept', 1);
-    await click('card', '1');
-    assert.equal((await saved()).deck[0].up, true);
+    assert.equal(await world.locator('.socket').count(), 3);
+    await click('accept', 3);
+    assert.equal((await saved()).silver, collected.silver + 15);
+    assert.equal((await saved()).hp, collected.hp - 8);
     await click('enter', '5/e');
     await finish();
     await click('enter', 'e');
     const shop = await saved();
-    assert.equal(shop.silver, 0);
-    assert.equal(await dialog.locator('.stock .piece:enabled').count(), 0);
+    assert.equal(shop.silver, 15);
+    assert.equal(await dialog.locator('.stock .piece:enabled').count(), 3);
     shop.silver = 44;
     shop.deck[2].obstruction = 'curse';
     await page.evaluate(([key, r]) => localStorage.setItem(key, JSON.stringify(r)), [storage, shop]);
@@ -686,7 +685,19 @@ async function motionChecks() {
     assert.equal(after.luck, before.luck);
     assert.deepEqual(after.utility, before.utility);
     assert.equal(await page.locator('footer:not(.parked) [data-die=utility-0]').count(), 1);
-    assert.equal(await page.locator('output .glyph-' + currency).count(), 1);
+    assert.equal(await page.locator('output').innerText(), '');
+    const gain = page.locator('.pickup-gain').filter({ has: page.locator('.glyph-' + currency) });
+    await gain.waitFor();
+    assert.equal((await gain.innerText()).trim(), '+' + delta);
+    const startY = (await gain.boundingBox()).y;
+    await page.waitForFunction((c) => {
+      const n = document.querySelector('.pickup-gain .glyph-' + c);
+      return n && n.getBoundingClientRect().y < window.innerHeight * 0.8;
+    }, currency);
+    await page.waitForTimeout(90);
+    assert.ok((await gain.boundingBox()).y < startY);
+    if (process.env.EXPERIMENTS_EVIDENCE)
+      await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/gain-' + source + '.png' });
     assert.equal(await page.locator('#hud .' + currency).innerText(), String(after[currency]));
   }
   assert.deepEqual(await page.evaluate(() => window.pickupTransitions), []);
@@ -770,6 +781,9 @@ async function motionChecks() {
   assert.deepEqual(rerolled.slots, placed.slots);
   if (process.env.EXPERIMENTS_EVIDENCE)
     await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/hammer.png' });
+  await click('accept', 0);
+  assert.equal(await page.locator('[data-op=card]').count(), 9);
+  await click('back');
   await click('accept', 0);
   assert.deepEqual((await saved()).utility, smith.utility);
   await click('card', '1');

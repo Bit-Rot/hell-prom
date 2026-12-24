@@ -570,6 +570,23 @@ dt {
 dd {
   color: var(--amber);
 }
+.pickup-gain {
+  position: absolute;
+  pointer-events: none;
+  white-space: nowrap;
+  font: clamp(26px, 4.3vh, 42px)/1 Bangers, sans-serif;
+  letter-spacing: 0.04em;
+  color: #fff2cb;
+  -webkit-text-stroke: 0.14em #170e22;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 3px 0 #170e22) drop-shadow(0 0 4px #170e22aa);
+}
+.pickup-gain .inline-icon {
+  width: 1.12em;
+  height: 1.12em;
+  margin: 0;
+  vertical-align: -0.18em;
+}
 body:has(dialog[open]) output {
   display: none;
 }

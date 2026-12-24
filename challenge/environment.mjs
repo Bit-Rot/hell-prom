@@ -1,6 +1,6 @@
 import { squash } from './framing.mjs?v=2';
 import { defaults } from './tuning.mjs?v=2';
-import { loadSweep } from './sweep.mjs?v=2';
+import { loadSweep } from './sweep.mjs?v=3';
 
 export async function loadEnvironment() {
   const brush = await loadSweep();

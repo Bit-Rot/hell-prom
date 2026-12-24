@@ -8,10 +8,10 @@ import { ward } from '../isometric/ward.mjs';
 import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
 import { arc, composition, dialogueScale, entrance, smooth, squash } from './framing.mjs?v=2';
 import { tuning, ease, timing } from './tuning.mjs?v=3';
-import { loadEnvironment } from './environment.mjs?v=2';
+import { loadEnvironment } from './environment.mjs?v=3';
 import { directions } from './floor.mjs?v=15';
-import { names, cast, inWorld } from './dice.mjs?v=15';
-import { doors, destination } from './run.mjs?v=15';
+import { names, cast, inWorld } from './dice.mjs?v=16';
+import { doors, destination } from './run.mjs?v=16';
 
 const vec = (x = 0, z = 0, y = 0) => new T.Vector3(x, y, z);
 const toward = vec(1, 1).normalize(),
@@ -136,14 +136,10 @@ export async function createScene(canvas, overlay, handle, world) {
     mark(vendor, 'person vendor', 'Utility vendor', 'vendor', '', { html: icon('pack') + 'Vendor' });
     mark(vec(6.9, 2.65, 0.45), 'departure', 'Depart', 'depart', '', { html: icon('door') + 'Depart' });
   }
-  // Only adjacent cutaways, active trim and changes to a room's contents
-  // invalidate a shell. Panels, rolls and combat never clear the scene.
+  // Active trim can change on a crossing. Keep every wall in place.
   function reveal(r, id, focusId) {
-    const plan = roomPlan(r, id),
-      [x, y, w, h] = plan.rect;
-    const focus = roomPlan(r, focusId).rect;
-    const [fx, fy, fw, fh] = focus;
-    const cut = (x === fx + fw && y < fy + fh && y + h > fy) || (y === fy + fh && x < fx + fw && x + w > fx);
+    const plan = roomPlan(r, id);
+    const w = plan.rect[2];
     const exits = doors(r, id),
       open = exits.filter((d) => d.seen).map((d) => d.dir);
     const active = id === focusId,
@@ -152,7 +148,7 @@ export async function createScene(canvas, overlay, handle, world) {
       pile = !!r.rooms[id].silverPile,
       dummy = !!r.rooms[id].dummy,
       rest = !!r.rooms[id].rest;
-    const key = [active, lost, hallucination, pile, rest, dummy, cut ? focusId : '', ...open].join('/');
+    const key = [active, lost, hallucination, pile, rest, dummy, ...open].join('/');
     const old = models.get(id);
     if (old?.key === key) return old.model;
     if (old) dispose(old.model);
@@ -162,7 +158,6 @@ export async function createScene(canvas, overlay, handle, world) {
       doors: exits,
       open,
       lost,
-      focus,
       separate: true,
     });
     if (lost) model.userData.treasure = model.userData.lost;
@@ -207,6 +202,67 @@ export async function createScene(canvas, overlay, handle, world) {
     scene.add(model);
     models.set(id, { model, key });
     return model;
+  }
+  // Detach only the claimed prop before reveal() rebuilds the room. The
+  // reward follows its world position even if the camera is still moving.
+  const pickups = new Set();
+  function collect(id, source, label) {
+    const { model } = models.get(id);
+    const anchor = model.localToWorld(model.userData[source].clone());
+    const node = document.createElement('span');
+    node.className = 'pickup-gain';
+    node.innerHTML = label;
+    node.setAttribute('aria-hidden', 'true');
+    node.hidden = true;
+    canvas.parentElement.append(node);
+    const drop = { node, anchor, start: performance.now() };
+    if (!reduced()) {
+      const prop = featureModel(model, source);
+      scene.attach(prop);
+      const coins = source === 'silverPile';
+      const origin = prop.position.clone().setY(coins ? 0.55 : 0.7);
+      drop.prop = prop;
+      drop.effect = environment.sweep({
+        parts: [prop],
+        origin,
+        radius: coins ? 1.1 : 1.55,
+        tuning: { brushSize: tuning.brushSize * 0.35, sweepWidth: tuning.sweepWidth * 0.25 },
+      });
+      drop.effect.apply(0);
+    }
+    pickups.add(drop);
+    invalidate();
+  }
+  function finishDrop(drop) {
+    if (!drop.prop) return;
+    drop.effect.dispose();
+    dispose(drop.prop);
+    drop.prop = drop.effect = null;
+  }
+  function paintPickups(now, w, h) {
+    for (const drop of pickups) {
+      const age = Math.max(0, now - drop.start);
+      if (drop.prop) {
+        if (age >= 360 || reduced()) finishDrop(drop);
+        else drop.effect.apply(age / 360);
+      }
+      const { node, anchor } = drop;
+      if (age >= 1050) {
+        node.remove();
+        pickups.delete(drop);
+        continue;
+      }
+      const p = anchor.clone().project(camera);
+      const t = age / 1050;
+      const rise = reduced() ? 0 : Math.min(94, h * 0.13) * (1 - (1 - t) ** 2);
+      const pop = reduced() ? 1 : 1 + 0.23 * Math.sin(Math.min(1, age / 260) * Math.PI);
+      node.hidden = p.z < 0 || p.z > 1;
+      node.style.left = ((p.x + 1) * w) / 2 + 'px';
+      node.style.top = ((1 - p.y) * h) / 2 - rise + 'px';
+      node.style.transform = 'translate(-50%, -100%) scale(' + pop + ')';
+      node.style.opacity = String(Math.min(1, (1 - t) * 3.6));
+      invalidate();
+    }
   }
   function pins(r) {
     canvas.style.cursor = '';
@@ -288,6 +344,13 @@ export async function createScene(canvas, overlay, handle, world) {
     done?.();
   }
   function show(r, startDice) {
+    if (state && (state.act !== r.act || inWorld(r.pending))) {
+      for (const drop of pickups) {
+        finishDrop(drop);
+        drop.node.remove();
+      }
+      pickups.clear();
+    }
     if (state && state.act !== r.act && !reduced()) {
       sweepLevel('out', () => {
         display(r);
@@ -710,6 +773,7 @@ export async function createScene(canvas, overlay, handle, world) {
       }
     }
     overlay.style.setProperty('--scale', Math.min(1, Math.max(0.55, (h / dist) * 0.078)));
+    paintPickups(now, w, h);
     renderer.render(scene, camera);
   }
   function resize() {
@@ -812,5 +876,5 @@ export async function createScene(canvas, overlay, handle, world) {
         if (e.type === 'pointerup' && drag && !drag.moved && !busy) pick(e);
         drag = null;
       };
-  return { show, travel, busy: () => busy || !!world.dataset.framing };
+  return { show, travel, collect, busy: () => busy || !!world.dataset.framing };
 }
