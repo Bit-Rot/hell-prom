@@ -30,7 +30,7 @@ export function buildDeck(r) {
   for (const key of content(r).starters) addCard(r, key);
   // Only carry over sample edits that correspond to actual starter copies.
   for (const [name, state] of Object.entries(r.forged ?? {})) {
-    const copy = smithable(r,'reforge').find((c) => cards[c.key].name === name);
+    const copy = smithable(r, 'reforge').find((c) => cards[c.key].name === name);
     if (copy && state === 'Cursed') copy.obstruction = 'curse';
     if (copy && state === 'Upgraded') copy.up = true;
   }
@@ -62,8 +62,9 @@ export function combatGame(r) {
     saved: combat,
   });
 }
+export const foeFor = (kind) => (kind === 'boss' ? 'bell-ringer' : 'blinkfang');
 export function beginFight(r, kind) {
-  r.pending = { type: 'fight', kind, foe: kind === 'boss' ? 'bell-ringer' : 'blinkfang' };
+  r.pending = { type: 'fight', kind, foe: foeFor(kind) };
   r.pending.combat = combatSnapshot(combatGame(r));
 }
 export const moves = (r) => combatMoves(combatGame(r)).map((move) => move.join(':'));

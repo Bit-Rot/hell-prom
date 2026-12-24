@@ -1,6 +1,6 @@
 import { dialogueFrames } from './dialogue-frames.mjs';
 import { installTuning } from './tuning.mjs?v=3';
-import { createScene } from './scene.mjs?v=18';
+import { createScene } from './scene.mjs?v=19';
 import { inWorld } from './dice.mjs?v=16';
 import { placement } from './placement.mjs';
 import { diceLayer } from './dice-layer.mjs';
@@ -231,13 +231,22 @@ async function handle(op, value = '', point) {
   if (op === 'card' && state.pending?.type === 'smith') action.value = Number(value);
   const old = state;
   const next = Object.hasOwn(shortcuts, op) ? resolveCombat(state, shortcuts[op]) : step(state, action);
-  if (
-    (op === 'combat' || state.pending?.type === 'reward') &&
-    !matchMedia('(prefers-reduced-motion: reduce)').matches
-  ) {
+  const victory =
+    old.pending?.type === 'fight' &&
+    (next.pending?.type === 'reward' || next.act !== old.act || next.status === 'won');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const defeat = victory && stage.defeat();
+  if ((victory || op === 'combat' || state.pending?.type === 'reward') && !reduced) {
     const before = state.pending.combat?.battle.hand ?? [],
       after = next.pending?.combat?.battle.hand ?? [];
     const animations = [];
+    if (victory) {
+      animations.push(defeat);
+      for (const el of world.querySelectorAll('.fighter,.battle-status'))
+        animations.push(
+          el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' }).finished,
+        );
+    }
     for (const [index, c] of before.entries()) {
       if (!c) continue;
       const cast = value === 'play:' + c.id;
@@ -252,10 +261,13 @@ async function handle(op, value = '', point) {
       );
     }
     if (next.pending?.type !== 'fight') {
-      for (const el of world.querySelectorAll('.piles,.combat-tools,.combat-dice,.picker'))
+      for (const el of world.querySelectorAll('.piles,.combat-tools,.combat-dice,.combat-hand,.picker'))
         animations.push(
-          el.animate([{ translate: '0 0' }, { translate: '0 105vh' }], { duration: 190, easing: 'ease-in' })
-            .finished,
+          el.animate([{ translate: '0 0' }, { translate: '0 105vh' }], {
+            duration: 190,
+            easing: 'ease-in',
+            fill: 'forwards',
+          }).finished,
         );
     }
     if (animations.length) {

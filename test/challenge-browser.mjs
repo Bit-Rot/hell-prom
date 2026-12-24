@@ -490,7 +490,7 @@ async function levelChecks() {
   await finishFixture(page, run);
   await ready('.exit');
   assert.equal((await saved()).act, 1);
-  assert.deepEqual(await phases(), ['level-out', 'level-in']);
+  assert.deepEqual(await phases(), ['defeat', 'level-out', 'level-in']);
   await page.keyboard.press('Escape');
   await click('quit');
   await click('lobby');
@@ -744,6 +744,19 @@ async function motionChecks() {
   Object.assign(smith.rooms[1], { kind: 'mystery', event: 'forge' });
   await page.evaluate(([key, r]) => localStorage.setItem(key, JSON.stringify(r)), [storage, smith]);
   await page.reload();
+  // Track rendered sprites so a late spawn or a second copy during framing fails.
+  await page.evaluate(async () => {
+    const { Sprite } = await import('./isometric/three.mjs');
+    const draw = Sprite.prototype.onBeforeRender;
+    window.forgeFrames = [];
+    Sprite.prototype.onBeforeRender = function (...args) {
+      if (this.material.map?.image?.src?.endsWith('/challenge/forge.webp')) {
+        const encounter = document.querySelector('#encounter');
+        window.forgeFrames.push({ id: this.id, room: encounter.hidden, height: this.scale.y });
+      }
+      return draw.apply(this, args);
+    };
+  });
   await click('enter', 'e');
   const rolling = page.locator('#encounter[data-rolling]');
   await rolling.waitFor();
@@ -752,6 +765,9 @@ async function motionChecks() {
     await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/toss.png' });
   }
   await rolling.waitFor({ state: 'detached' });
+  const forgeFrames = await page.evaluate(() => window.forgeFrames);
+  assert.ok(forgeFrames[0].room && !forgeFrames.at(-1).room);
+  assert.ok(forgeFrames.every(({ id, height }) => id === forgeFrames[0].id && height > 0));
   const beforeSmith = await saved();
   assert.equal(beforeSmith.pending.type, 'check');
   assert.equal((await saved()).rolls, beforeSmith.rolls);
