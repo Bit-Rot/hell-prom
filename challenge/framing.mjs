@@ -1,5 +1,5 @@
 import { framing } from '../isometric/camera.mjs';
-import { defaults, ease, timing } from './tuning.mjs?v=5';
+import { defaults, ease, timing } from './tuning.mjs?v=2';
 
 const clamp = (v) => Math.max(0, Math.min(1, v));
 export const smooth = (v) => v * v * (3 - 2 * v);
@@ -21,15 +21,14 @@ export function parkOffset(t, distance, rise) {
   return rise - (rise + distance) * ((t - peak) / (1 - peak)) ** 2;
 }
 
-// Framed checks overlap the throw and slot motion. Pickups specify a breakpoint
-// so the roll finishes in the tray before the die travels into the slot.
-export function rollPath(t, auto, slotAt) {
-  const roll = auto ? Math.min(1, t / (slotAt ?? 0.78)) : t;
-  const start = slotAt ?? 0.55;
+// Overlap the end of the throw with the trip into the socket. Both blends
+// have zero slope at their endpoints, so the die never stops in the tray.
+export function rollPath(t, auto) {
+  const roll = auto ? Math.min(1, t / 0.78) : t;
   return {
     roll,
     travel: smooth(Math.min(1, roll / 0.86)),
-    slot: auto ? smooth(clamp((t - start) / (1 - start))) : 0,
+    slot: auto ? smooth(clamp((t - 0.55) / 0.45)) : 0,
   };
 }
 

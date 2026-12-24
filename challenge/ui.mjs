@@ -10,16 +10,15 @@ import {
   owned,
   inWorld,
   singleRoll,
-  quickPickup,
   pool,
   character,
   die,
   shopDie,
   socketOf,
-} from './dice.mjs?v=13';
+} from './dice.mjs';
 import { mundane, globalFields, actFields, rules, emptyCount } from './floor.mjs';
 import { maskPosition } from './atlas.mjs';
-import { canRestore, healing, canBuy, price, cleanseCost, dieCost, shopDice } from './run.mjs?v=13';
+import { canRestore, healing, canBuy, price, cleanseCost, dieCost, shopDice } from './run.mjs';
 
 const symbol = (op, id, label) =>
   btn(icon(id), op, '', 'square', false, 'aria-label="' + label + '" title="' + label + '"');
@@ -62,7 +61,7 @@ function counter(id, label, value) {
   return `<span role="img" class="${id}" title="${label}" aria-label="${label} ${value}">${glyph}${value}</span>`;
 }
 export function hud(r) {
-  const park = inWorld(r.pending) && !quickPickup(r.pending);
+  const park = inWorld(r.pending);
   const vitals =
     r.status === 'playing'
       ? counter('heart', 'HP', r.hp + '/' + r.settings.hp) + counter('luck', 'Luck', r.luck)
@@ -78,9 +77,7 @@ export function hud(r) {
   const resources = `<div class="resources" aria-label="Resources" aria-live="polite">${counter('fractals', 'Fractals', r.fractals)}${collected}</div>`;
   // Leave gaps for dice in play so all other dice slide straight down and back.
   const active = new Set(
-    park || quickPickup(r.pending)
-      ? (r.pending.dice ?? (r.pending.type === 'check' ? pool(r) : [])).map((d) => d.id)
-      : [],
+    park ? (r.pending.dice ?? (r.pending.type === 'check' ? pool(r) : [])).map((d) => d.id) : [],
   );
   const dice = owned(r)
     .map((d) => {
@@ -292,9 +289,6 @@ function tray(r, previewOnly = false) {
   return '<div class="tray" style="--count:' + dice.length + '">' + items + '</div>';
 }
 const choicesOpen = '<div class="choices">';
-export function pickupView(r) {
-  return '<div class="pickup-stack">' + checkView(r) + '</div>';
-}
 export function checkView(r) {
   const p = r.pending;
   const { choices, canReroll } = checkOptions(r);
