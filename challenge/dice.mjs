@@ -1,4 +1,4 @@
-import { curses, smithable } from './combat.mjs?v=49';
+import { curses, smithable } from './combat.mjs?v=50';
 import { arcane, mundane, random } from './floor.mjs?v=41';
 
 import { earned, tier } from './unlocks.mjs?v=49';

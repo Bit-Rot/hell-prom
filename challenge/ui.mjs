@@ -16,8 +16,8 @@ import {
   tier,
   capacity,
 } from './unlocks.mjs?v=49';
-import { smithable, curses } from './combat.mjs?v=49';
-import { combatPanel, card, btn, esc } from './card-ui.mjs?v=49';
+import { smithable, curses } from './combat.mjs?v=50';
+import { combatPanel, card, btn, esc } from './card-ui.mjs?v=50';
 export { btn, esc };
 import {
   cast,
@@ -45,7 +45,7 @@ import {
   growth,
   recipients,
   giftPrice,
-} from './run.mjs?v=49';
+} from './run.mjs?v=50';
 
 const symbol = (op, id, label) =>
   btn(icon(id), op, '', 'square', false, 'aria-label="' + label + '" title="' + label + '"');

@@ -4,7 +4,7 @@ import { prints } from './illustrations.mjs';
 import { combatants, mark as statusIcon } from './combatants.mjs?v=2';
 import { esc } from './escape.mjs';
 import { slotRules, countdownCost, reuseCount } from '../game.mjs';
-import { battleView, moves, preview } from './combat.mjs?v=49';
+import { battleView, moves, preview } from './combat.mjs?v=50';
 
 export { esc };
 export const btn = (text, op, v = '', style = 'witch', disabled = false, attr = '') =>

@@ -1,16 +1,16 @@
 import { dialogueFrames } from './dialogue-frames.mjs';
 import { installTuning } from './tuning.mjs?v=4';
-import { createScene } from './scene.mjs?v=49';
+import { createScene } from './scene.mjs?v=50';
 import { inWorld } from './dice.mjs?v=49';
 import { placement } from './placement.mjs?v=49';
 import { diceLayer } from './dice-layer.mjs?v=49';
 import { sanityLimit, has } from './unlocks.mjs?v=49';
-import { recipients, lobby, restart, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=49';
+import { recipients, lobby, restart, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=50';
 import { configure, defaults, rules, emptyCount } from './floor.mjs?v=41';
-import * as ui from './ui.mjs?v=49';
+import * as ui from './ui.mjs?v=50';
 import { autoTurn, autoBattle } from '../combat-ai.mjs';
 import { targeting } from './targeting.mjs?v=3';
-import { gallery, combatInput } from './card-ui.mjs?v=49';
+import { gallery, combatInput } from './card-ui.mjs?v=50';
 let speaker;
 let hideEarned = false,
   category = 'All';

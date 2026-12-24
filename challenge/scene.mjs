@@ -9,11 +9,11 @@ import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
 import { arc, composition, dialogueScale, entrance, smooth, squash } from './framing.mjs?v=4';
 import { tuning, ease, timing } from './tuning.mjs?v=4';
 import { loadEnvironment } from './environment.mjs?v=3';
-import { foeFor } from './combat.mjs?v=49';
+import { foeFor } from './combat.mjs?v=50';
 import { directions } from './floor.mjs?v=41';
 import { available, classmates, hearts, has } from './unlocks.mjs?v=49';
 import { cast, inWorld } from './dice.mjs?v=49';
-import { doors, destination } from './run.mjs?v=49';
+import { doors, destination } from './run.mjs?v=50';
 
 const vec = (x = 0, z = 0, y = 0) => new T.Vector3(x, y, z);
 const toward = vec(1, 1).normalize(),
