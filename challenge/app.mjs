@@ -3,7 +3,7 @@ import { installTuning } from './tuning.mjs?v=3';
 import { createScene } from './scene.mjs?v=19';
 import { inWorld } from './dice.mjs?v=16';
 import { placement } from './placement.mjs';
-import { diceLayer } from './dice-layer.mjs';
+import { diceLayer } from './dice-layer.mjs?v=2';
 import { lobby, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=16';
 import { configure, defaults, rules, emptyCount } from './floor.mjs?v=15';
 import * as ui from './ui.mjs?v=16';

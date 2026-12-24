@@ -2,7 +2,7 @@ import { cardLayer } from './card-layer.mjs';
 import * as T from '../isometric/three.mjs';
 import { puff } from './dust.mjs';
 import { parkOffset, rollPath, smooth } from './framing.mjs';
-import { locked } from './dice.mjs';
+import { locked, matches } from './dice.mjs?v=16';
 import { dieFactory, faceRotation } from './die-material.mjs';
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -218,7 +218,7 @@ export async function diceLayer(canvas, panel, world) {
     item.inspect = false;
     item.slot = null;
   }
-  function move(die, name, selected = false, result, toss = false) {
+  function move(die, name, selected, result, toss, relevant) {
     const el = slots.get(name);
     const preview = panel.contains(el);
     let item = live.get(die.id);
@@ -246,7 +246,7 @@ export async function diceLayer(canvas, panel, world) {
       else animate(item, 'flight', 490);
     } else if (item.selected !== selected) animate(item, 'pop', 270);
     else if (item.animation?.kind === 'remove') animate(item, 'appear', 260);
-    item.relevant = !!result?.value;
+    item.relevant = relevant;
     item.landing = result ? faceRotation(die, result) : null;
     if (toss && !motion.matches) {
       const tray = el.closest('.incoming') && world.querySelector('[data-return="' + die.id + '"]');
@@ -266,6 +266,12 @@ export async function diceLayer(canvas, panel, world) {
   // Rebind a newly rendered interface without interrupting in-flight dice.
   function sync(definitions, purchase, check, toss = false, previousSlots = {}) {
     const before = toss && check ? { ...check, slots: previousSlots } : check;
+    // A character die can enter the tray for one face and land on its other one.
+    // Only enabled outcomes count, including a die's own auto-filled slot.
+    const sockets = Array.from(
+      world.querySelectorAll('.outcome:not(.impossible) [data-socket]'),
+      (el) => el.dataset,
+    );
     slots.clear();
     if (purchase) transfer('stock-' + purchase.label, purchase.id);
     const wanted = new Set();
@@ -276,12 +282,19 @@ export async function diceLayer(canvas, panel, world) {
       register(name, el);
       wanted.add(id);
       const index = check?.dice.findIndex((d) => d.id === id) ?? -1;
+      const result = check?.dice[index];
+      const relevant =
+        !!result &&
+        (check.target != null
+          ? result.value > 0
+          : sockets.some(({ roll, need }) => (!roll || roll === id) && matches(result.value, need)));
       move(
         definitions.get(id),
         name,
         el.closest('.roster [aria-pressed=true]') !== null,
-        check?.dice[index],
+        result,
         toss && index >= 0 && !locked(before, index),
+        relevant,
       );
     }
     for (const [id, item] of live)
@@ -375,9 +388,9 @@ export async function diceLayer(canvas, panel, world) {
         else body.quaternion.slerp(orientation, motion.matches ? 1 : 1 - Math.exp(-dt * 0.014));
       }
       group.userData.active =
-        !!item.landing &&
+        item.relevant &&
         (item.dragging || id === selection || item.el.closest('button')?.matches(':focus-visible'));
-      item.halo.visible = !!(group.userData.active || item.relevant) && !item.animation;
+      item.halo.visible = item.relevant && !item.animation;
       const lifted = item.dragging || ['flight', 'roll', 'remove', 'shift', 'destroy'].includes(a?.kind);
       const scene = item.preview && !lifted ? previews : foreground;
       if (group.parent !== scene) scene.add(group);

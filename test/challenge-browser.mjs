@@ -41,6 +41,7 @@ const storage = 'hell-prom.experiments.challenge.v1';
 try {
   await levelChecks();
   await tuningChecks();
+  await glowChecks();
   await motionChecks();
   for (const [width, height] of [
     [1280, 800],
@@ -812,6 +813,64 @@ async function motionChecks() {
   console.log(
     'Animated purchase, zoom, pan, floor picking, remote gate, Sanity loss and touch smithing passed',
   );
+}
+
+async function glowChecks() {
+  const { lobby, step } = await import('../challenge/run.mjs');
+  const page = await browser.newPage({ viewport: { width: 1100, height: 720 }, reducedMotion: 'reduce' });
+  page.setDefaultTimeout(12000);
+  page.on('pageerror', (e) => errors.push(e.message));
+  const run = step(
+    lobby({
+      party: ['Talia', 'Hunter', 'Stasi'],
+      seed: 'first-bell',
+      loadout: ['Heal', 'Fire'],
+      autoSlot: false,
+    }),
+    { type: 'start' },
+  );
+  Object.assign(run.rooms[1], { kind: 'mystery', event: 'campfire' });
+  run.hp = 20;
+  run.rolls = 86; // Sneak, Hammer, Heal, Fire. Only Hammer has a usable slot.
+  await page.addInitScript(([key, r]) => localStorage.setItem(key, JSON.stringify(r)), [storage, run]);
+  await page.goto(base + 'isometric-challenge.html');
+  await page.evaluate(async () => {
+    const { Scene } = await import('./isometric/three.mjs');
+    const draw = Scene.prototype.onAfterRender;
+    Scene.prototype.onAfterRender = function (renderer, ...args) {
+      if (renderer.domElement.id === 'dice-layer') window.diceScene = this;
+      return draw.call(this, renderer, ...args);
+    };
+  });
+  await page.locator('[data-op=enter][data-value=e]').click();
+  const sneak = page.locator('.rolled[data-roll=character-Talia]');
+  await sneak.waitFor();
+  assert.match(await sneak.getAttribute('aria-label'), /Sneak/);
+  const glows = () =>
+    page.evaluate(async () => {
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      return Object.fromEntries(
+        Array.from(document.querySelectorAll('#encounter [data-mesh][data-die]'), (el) => {
+          const body = window.diceScene.getObjectById(Number(el.dataset.mesh));
+          const halo = body.parent.children.find((mesh) => mesh !== body && mesh.material.uniforms.activeDie);
+          return [el.dataset.die, halo.visible || !!body.parent.userData.active];
+        }),
+      );
+    });
+  const expected = {
+    'character-Talia': false,
+    'character-Hunter': true,
+    'utility-0': false,
+    'utility-1': false,
+  };
+  assert.deepEqual(await glows(), expected);
+  await sneak.click();
+  assert.deepEqual(await glows(), expected);
+  await page.locator('.rolled[data-roll=character-Hunter]').click();
+  await page.locator('[data-socket="0/0"]').click();
+  assert.deepEqual(await glows(), expected);
+  await page.close();
+  console.log('Campfire only highlights usable rolled faces, including after selection and placement');
 }
 
 async function tuningChecks() {
