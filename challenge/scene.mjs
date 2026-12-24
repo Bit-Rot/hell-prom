@@ -1018,13 +1018,15 @@ export async function createScene(canvas, overlay, handle, world) {
     const [a, b] = contacts.values();
     return Math.hypot(a.x - b.x, a.y - b.y);
   };
-  canvas.onpointerdown = (e) => {
-    if (e.button !== 0 || busy || shot || level) return;
+  canvas.parentElement.addEventListener('pointerdown', (e) => {
+    // Right drags may start over a map pin. Leave its primary click to the button.
+    if (busy || shot || level) return;
+    if (e.button !== 2 && (e.button !== 0 || e.target !== canvas)) return;
     canvas.setPointerCapture(e.pointerId);
     contacts.set(e.pointerId, e);
-    drag = { x: e.x, y: e.y, at: target.clone(), moved: contacts.size > 1 };
+    drag = { x: e.x, y: e.y, at: target.clone(), moved: contacts.size > 1, button: e.button };
     if (contacts.size === 2) span = distance();
-  };
+  });
   canvas.onpointermove = (e) => {
     if (!drag || !contacts.has(e.pointerId)) {
       if (e.pointerType === 'mouse' && !busy && !shot && state)
@@ -1059,7 +1061,8 @@ export async function createScene(canvas, overlay, handle, world) {
     canvas.onpointercancel =
       (e) => {
         if (!contacts.delete(e.pointerId)) return;
-        if (e.type === 'pointerup' && drag && !drag.moved && !busy && !shot && !level) pick(e);
+        const primaryClick = e.type === 'pointerup' && drag?.button === 0 && e.button === 0 && !drag.moved;
+        if (primaryClick && !busy && !shot && !level) pick(e);
         drag = null;
       };
   return {

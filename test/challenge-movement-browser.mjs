@@ -43,6 +43,30 @@ try {
   run.rooms[1].kind = 'mystery';
   run.rooms[1].event = 'forge';
   await load(run);
+  const door = pin('enter');
+  const doorX = () => door.evaluate((node) => parseFloat(node.style.left));
+  const startX = await doorX();
+  const pan = async (button, x, y, dx) => {
+    await page.mouse.move(x, y);
+    await page.mouse.down({ button });
+    await page.mouse.move(x + dx, y + Math.sign(dx) * 20, { steps: 4 });
+    await page.mouse.up({ button });
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    );
+  };
+  await pan('right', 480, 330, 70);
+  const shifted = await doorX();
+  assert.ok(shifted > startX + 50);
+  await page.mouse.click(480, 330, { button: 'right' });
+  await page.waitForTimeout(550);
+  assert.equal(await doorX(), shifted);
+  const box = await door.boundingBox();
+  await pan('right', box.x + box.width / 2, box.y + box.height / 2, -70);
+  assert.ok(Math.abs((await doorX()) - startX) < 5, JSON.stringify([startX, shifted, await doorX()]));
+  await pan('left', 480, 330, 45);
+  assert.ok((await doorX()) > startX + 30);
+  assert.deepEqual(await saved(), run);
   await pin('enter').click();
   await page.mouse.click(480, 338);
   await page.waitForTimeout(900);
@@ -70,7 +94,7 @@ try {
   assert.equal(end.rooms[4].hallucination, true);
   assert.equal(end.pending, null);
   assert.deepEqual(errors, []);
-  console.log('Lobby, door, floor and cross-room redirects passed');
+  console.log('Left and right panning, lobby, door, floor and cross-room redirects passed');
 } finally {
   await browser.close();
   server.close();
