@@ -250,3 +250,31 @@ h2 {
     order: 2;
   }
 }
+
+.painting {
+  min-width: 0;
+  text-align: center;
+  scroll-snap-align: center;
+}
+.painting button {
+  width: 100%;
+}
+.painting a {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 14px;
+}
+#options .painting .stack {
+  max-width: 308px;
+}
+#paintings:not([hidden]) + #compare {
+  margin-left: 0;
+}
+@media (max-width: 700px) {
+  #layers:has(#paintings:not([hidden])) a {
+    order: 3;
+  }
+  .painting button {
+    scroll-snap-align: none !important;
+  }
+}

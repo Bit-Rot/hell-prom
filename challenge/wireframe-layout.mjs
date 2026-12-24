@@ -70,7 +70,73 @@ layouts.push(
     gem: 'M17 161 L26 181 L41 190 L25 186Z M21 7 L33 8 L38 13Z',
   },
 );
+// The title and footer cuts are measured on the source paintings in card
+// coordinates. Stretch only the open middle and the blank paper on long cards.
+const paintings = [
+  { name: 'Ember Ticket', file: 'ember', titleY: 32, titleWidth: 158, cap: 62, split: 244, tone: '#522539' },
+  { name: 'Moonlit Dance', file: 'moon', titleY: 31, titleWidth: 182, cap: 62, split: 244, tone: '#17424e' },
+  { name: 'Briarwood', file: 'thorn', titleY: 37, titleWidth: 188, cap: 70, split: 241, tone: '#642339' },
+].map((spec) => ({
+  ...notch,
+  ...spec,
+  picture: spec.cap - 16,
+  inset: 17,
+  src: './assets/challenge/studies/b0-' + spec.file + '.webp',
+}));
+layouts.push(...paintings);
 export { layouts };
+
+// Follow the actual alpha silhouette of each hand-painted edge. The art
+// extends just under the ink, never beyond it onto the page.
+export async function loadPaintings() {
+  await Promise.all(
+    paintings.map(async (layout) => {
+      const image = new Image();
+      image.src = layout.src;
+      await image.decode();
+      const scan = document.createElement('canvas');
+      scan.width = 500;
+      scan.height = 700;
+      const ctx = scan.getContext('2d');
+      ctx.drawImage(image, 0, 0, 500, 700);
+      const { data } = ctx.getImageData(0, 0, 500, 700);
+      const edge = (x, y, step) => {
+        while (x >= 0 && x < 500 && data[(500 * y + x) * 4 + 3] < 192) x += step;
+        return x / 2 + (step === 1 ? 1.5 : -1);
+      };
+      const left = [],
+        right = [];
+      for (let y = layout.picture * 2; y <= (layout.split + 7) * 2; y++) {
+        left.push(edge(0, y, 1));
+        right.push(edge(499, y, -1));
+      }
+      Object.assign(layout, { image, left, right });
+    }),
+  );
+}
+
+function paintB0(c, layout, split) {
+  const { image, cap, left, right, picture } = layout;
+  const seam = layout.split - 10;
+  const end = split - 10;
+  const scale = image.height / 350;
+  const strip = (a, b, y, bottom) =>
+    c.drawImage(image, 0, a * scale, image.width, (b - a) * scale, 0, y, 250, bottom - y);
+  strip(0, cap, 0, cap);
+  strip(cap, seam, cap, end);
+  strip(seam, 350, end, 350);
+  const clip = new Path2D();
+  const row = (i) => {
+    const y = picture + i / 2;
+    if (y < cap) return y;
+    if (y < seam) return cap + ((y - cap) * (end - cap)) / (seam - cap);
+    return end + ((y - seam) * (350 - end)) / (350 - seam);
+  };
+  left.forEach((x, i) => clip.lineTo(x, row(i)));
+  for (let i = right.length - 1; i >= 0; i--) clip.lineTo(right[i], row(i));
+  clip.closePath();
+  return clip;
+}
 
 function fill(c, path, color, stroke = ink, width = 3) {
   const shape = typeof path === 'string' ? new Path2D(path) : path;
@@ -96,8 +162,8 @@ function round(x, y, w, h, r) {
 // Keep a fixed reading order. Allocate the writing
 // area before placing the image so the slots never shift with rule length.
 function fit(c, text, index) {
-  const limit = index === 0 ? 99 : index === 2 ? 96 : 119;
-  const width = 199;
+  const limit = index === 0 ? 99 : index === 2 ? 96 : layouts[index].src ? 112 : 119;
+  const width = layouts[index].src ? 188 : 199;
   for (let size = 23; size >= 10; size -= 0.5) {
     c.font = 'bold ' + size + 'px Hand';
     const lines = [''];
@@ -209,7 +275,7 @@ function paintFrame(c, layout, index, split, start, shape, guide) {
   c.stroke(shape);
 }
 
-function paintSlots(c, index, slots, targets, guide, shape) {
+function paintSlots(c, index, slots, targets, guide, shape, tone = border) {
   c.clip(shape);
   if (index !== 0 && index !== 2) {
     const a = slots.length === 2 ? 50 : 84;
@@ -218,7 +284,7 @@ function paintSlots(c, index, slots, targets, guide, shape) {
     fill(
       c,
       `M${b + 16} 49 Q${b} 51 ${b} 71 L${b - 3} ${bottom - 9} Q${b - 5} ${bottom} ${b - 18} ${bottom} H${a + 18} Q${a + 4} ${bottom} ${a + 3} ${bottom - 10} L${a} 71 Q${a} 51 ${a - 16} 49 Q125 54 ${b + 16} 49Z`,
-      border,
+      tone,
       ink,
       3,
     );
@@ -243,8 +309,8 @@ function paintSlots(c, index, slots, targets, guide, shape) {
   }
 }
 
-function paintRules(c, guide, { split, lines, size, width }) {
-  const center = (split + 334) / 2;
+function paintRules(c, guide, { split, lines, size, width }, painted) {
+  const center = (split + (painted ? 348 : 334)) / 2;
   if (guide) {
     type(c, 'Rules text', center - 13, '22px Bangers', ink, 180);
     for (const [dy, length] of [
@@ -260,7 +326,8 @@ function paintRules(c, guide, { split, lines, size, width }) {
         center + (i - (lines.length - 1) / 2) * size * 1.08,
         'bold ' + size + 'px Hand',
         ink,
-        width,
+        // The painted corners curl into the last line.
+        painted && i === lines.length - 1 ? 165 : width,
       ),
     );
   }
@@ -296,15 +363,16 @@ export function draw(stack, copy, index, guide, art) {
   const slotLayer = layer('slots');
   const rulesLayer = layer('rules');
   const metrics = fit(rulesLayer, text, index);
-  const split = Math.min(layout.split, Math.floor(323 - metrics.height));
+  const split = Math.min(layout.split, Math.floor((layout.src ? 312 : 323) - metrics.height));
   const targets = slots.map((_, i) =>
     index === 2 ? (i ? 196 : 54) : 125 + (i - (slots.length - 1) / 2) * 73,
   );
+  const painted = !!layout.src;
   const shape = new Path2D(layout.shape);
   const start = index === 0 && !slots.length ? 88 : layout.picture;
-  const safeTop = Math.max(start, slots.length ? 119 : 88);
-  const height = split + 5 - start;
-  pictureLayer.clip(shape);
+  const safeTop = Math.max(start, slots.length ? 119 : 88) + (painted ? layout.cap - 60 : 0);
+  const height = split + (painted ? 8 : 5) - start;
+  pictureLayer.clip(painted ? paintB0(frameLayer, layout, split) : shape);
   pictureLayer.beginPath();
   pictureLayer.rect(0, start, 250, height);
   pictureLayer.clip();
@@ -315,17 +383,18 @@ export function draw(stack, copy, index, guide, art) {
   } else {
     picture(pictureLayer, copy.key, art, 0, start, 250, height, safeTop, layout.inset ?? 12);
   }
-  paintFrame(frameLayer, layout, index, split, start, shape, guide);
+  if (!painted) paintFrame(frameLayer, layout, index, split, start, shape, guide);
   type(
     titleLayer,
     guide ? 'Card title' : title,
-    29,
+    layout.titleY ?? 29,
     '31px Bangers',
-    guide ? ink : copy.up ? '#ffd266' : paper,
-    203,
+    guide && !painted ? ink : copy.up ? '#ffd266' : paper,
+    layout.titleWidth ?? 203,
   );
-  paintSlots(slotLayer, index, slots, targets, guide, shape);
-  paintRules(rulesLayer, guide, { ...metrics, split });
+  if (painted) slotLayer.translate(0, layout.cap - 60);
+  paintSlots(slotLayer, index, slots, targets, guide, shape, layout.tone);
+  paintRules(rulesLayer, guide, { ...metrics, split }, painted);
   stack.setAttribute(
     'aria-label',
     guide

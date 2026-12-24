@@ -2,7 +2,7 @@ import { variants, subjects } from './study-sheets.mjs';
 import { cards } from '../content.mjs';
 import { prints } from './illustrations.mjs';
 import { describe } from './card-ui.mjs';
-import { draw, layouts } from './wireframe-layout.mjs';
+import { draw, layouts, loadPaintings } from './wireframe-layout.mjs';
 
 const find = (selector) => document.querySelector(selector);
 const chooser = find('#card'),
@@ -11,8 +11,15 @@ const chooser = find('#card'),
 const params = new URLSearchParams(location.search);
 const original =
   params.get('set') === 'original' || (!params.has('set') && ['0', '1', '2'].includes(params.get('layout')));
-const indices = original ? [0, 1, 2] : [1, 3, 4, 5];
+const painted = params.get('set') === 'painted';
+const indices = painted ? [6, 7, 8] : original ? [0, 1, 2] : [1, 3, 4, 5];
 const checks = [...document.querySelectorAll('#layers input')];
+if (painted) {
+  find('h1').textContent = 'Painted B0';
+  document.title = 'Painted B0 · Challenge Dice · Hell Prom';
+  find('#compare').textContent = 'Side borders →';
+  find('#paintings').hidden = true;
+}
 if (original) {
   find('h1').textContent = 'Card wireframes';
   find('#compare').textContent = 'Center notch borders →';
@@ -44,16 +51,18 @@ let view = params.get('view') === 'guide' ? 'guide' : 'live';
 let active =
   params.has('layout') && indices.includes(Number(params.get('layout')))
     ? Number(params.get('layout'))
-    : original
-      ? 1
-      : 4;
+    : painted
+      ? 6
+      : original
+        ? 1
+        : 4;
 const scenes = new Map();
 function option(index, position) {
   const layout = layouts[index];
   const button = document.createElement('button');
   button.innerHTML =
     '<span class="label"><b>' +
-    (original ? String.fromCharCode(65 + index) : 'B' + position) +
+    (painted ? '0' + (position + 1) : original ? String.fromCharCode(65 + index) : 'B' + position) +
     '</b> ' +
     (index === 1 && !original ? 'Open sides' : layout.name) +
     '</span><span class="stack" role="img"></span><span class="hint">' +
@@ -64,7 +73,18 @@ function option(index, position) {
     render();
     centerSelection();
   });
-  find('#options').append(button);
+  if (painted) {
+    button.querySelector('.hint').remove();
+    const column = document.createElement('div');
+    column.className = 'painting';
+    const link = document.createElement('a');
+    link.href = layout.src;
+    link.download = 'b0-' + layout.file + '.webp';
+    link.textContent = 'Download frame ↓';
+    link.setAttribute('aria-label', 'Download ' + layout.name + ' frame');
+    column.append(button, link);
+    find('#options').append(column);
+  } else find('#options').append(button);
   return button;
 }
 const options = indices.map(option);
@@ -113,16 +133,18 @@ function applyLayers() {
   const url = new URL(location.href);
   if (visible.length === checks.length) url.searchParams.delete('layers');
   else url.searchParams.set('layers', visible.join(','));
-  url.searchParams.set('set', original ? 'original' : 'borders');
+  url.searchParams.set('set', painted ? 'painted' : original ? 'original' : 'borders');
   url.searchParams.set('card', chooser.value);
   url.searchParams.set('layout', active);
   url.searchParams.set('view', view);
   if (upgrade.checked) url.searchParams.set('up', '1');
   else url.searchParams.delete('up');
   history.replaceState(null, '', url);
-  url.searchParams.set('set', original ? 'borders' : 'original');
+  url.searchParams.set('set', original || painted ? 'borders' : 'original');
   url.searchParams.delete('layout');
   find('#compare').href = url.href;
+  url.searchParams.set('set', 'painted');
+  find('#paintings').href = url.href;
 }
 function setLayers(values) {
   for (const box of checks) box.checked = values.includes(box.value);
@@ -148,6 +170,7 @@ await Promise.all([
   document.fonts.load('bold 23px Hand'),
   document.fonts.load('31px Bangers'),
   sheet.decode(),
+  painted && loadPaintings(),
 ]);
 const cuts = variants.find((v) => v.file === 'ink').cuts;
 for (const [i, key] of subjects.entries()) {

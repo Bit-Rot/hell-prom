@@ -62,6 +62,13 @@ try {
   await page.locator('#hand button').nth(1).focus();
   assert.match(await page.locator('#reading').textContent(), /^Strike \+/);
 
+  await page.locator('#paintings').click();
+  await page.waitForSelector('#hand .stack');
+  assert.equal(await page.locator('#options a[download]').count(), 3);
+  assert.match(await page.locator('#scale').textContent(), /Ember Ticket/);
+  await page.click('#isolate');
+  assert.equal(await page.locator('canvas:visible').count(), 7);
+  await page.click('#all');
   const results = await page.evaluate(async () => {
     const { draw, layouts } = await import('./challenge/wireframe-layout.mjs');
     const { describe } = await import('./challenge/card-ui.mjs');
@@ -77,6 +84,22 @@ try {
         const { text, slots } = describe(copy);
         for (const [i, layout] of layouts.entries()) {
           const { size, lines, height, width, split, targets } = draw(stack, copy, i, false);
+          if (layout.src) {
+            // Every visible rule glyph must be on paper, clear of the ink and folded corners.
+            const pixels = (layer) =>
+              stack
+                .querySelector('[data-layer=' + layer + ']')
+                .getContext('2d')
+                .getImageData(0, split * 2, 500, 700 - split * 2).data;
+            const frame = pixels('frame'),
+              rule = pixels('rules');
+            for (let j = 0; j < rule.length; j += 4) {
+              if (rule[j + 3] > 100 && (frame[j] < 165 || frame[j + 1] < 135 || frame[j + 3] < 230)) {
+                failures.push({ key, up, layout: layout.name, issue: 'rules outside paper' });
+                break;
+              }
+            }
+          }
           ctx.font = 'bold ' + size + 'px Hand';
           if (
             lines.join(' ') !== text ||
@@ -95,7 +118,7 @@ try {
     return { count, failures };
   });
   assert.deepEqual(results.failures, []);
-  assert.equal(results.count, 1116);
+  assert.equal(results.count, 1674);
   await page.locator('#options button').nth(1).click();
   for (const width of [740, 390, 320, 1280]) {
     await page.setViewportSize({ width, height: 844 });
@@ -106,6 +129,9 @@ try {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     assert.equal(overflow, 0, 'Page overflow at ' + width + 'px');
   }
+  await page.locator('#compare').click();
+  await page.waitForSelector('#hand .stack');
+  assert.equal(await page.locator('#options .stack').count(), 4);
   await page.locator('#compare').click();
   await page.waitForSelector('#hand .stack');
   assert.equal(await page.locator('#options .stack').count(), 3);
