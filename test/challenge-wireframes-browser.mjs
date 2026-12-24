@@ -9,22 +9,55 @@ try {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto((process.env.EXPERIMENTS_URL ?? base) + 'challenge-frames.html');
   await page.locator('a[href="./challenge-wireframes.html"]').click();
-  await page.waitForSelector('#hand canvas');
-  assert.equal(await page.locator('#options canvas').count(), 3);
-  assert.equal(await page.locator('#hand canvas').count(), 4);
+  await page.waitForSelector('#hand .stack');
+  assert.equal(await page.locator('#options .stack').count(), 4);
+  assert.equal(await page.locator('#hand .stack').count(), 4);
   assert.equal(await page.locator('#card option').count(), 93);
+  // The top title field and bottom rules panel are blank on the frame.
+  // Both the art window and the area behind the dice must be transparent.
+  for (const stack of await page.locator('#options .stack').all()) {
+    const layers = await stack.evaluate((el) =>
+      [...el.children].map((c) => {
+        const ctx = c.getContext('2d');
+        const alpha = (x, y) => ctx.getImageData(x * 2, y * 2, 1, 1).data[3];
+        return [c.dataset.layer, alpha(90, 80), alpha(125, 170)];
+      }),
+    );
+    assert.deepEqual(layers, [
+      ['art', 255, 255],
+      ['frame', 0, 0],
+      ['title', 0, 0],
+      ['slots', 255, 0],
+      ['rules', 0, 0],
+    ]);
+  }
+  await page.click('#isolate');
+  await page.reload();
+  await page.waitForSelector('#hand .stack');
+  assert.equal(await page.locator('canvas:visible').count(), 8);
+  assert.equal(await page.locator('[data-layer=frame]:visible').count(), 8);
+  await page.click('#all');
+  for (const name of ['title', 'rules', 'frame', 'art', 'slots']) {
+    const input = page.locator('#layers input[value=' + name + ']');
+    await input.uncheck();
+    assert.equal(await page.locator('canvas:visible').count(), 32);
+    assert.equal(await page.locator('[data-layer=' + name + ']:visible').count(), 0);
+    await input.check();
+  }
+  await page.click('[data-view=guide]');
+  assert.match(await page.locator('#options .stack').first().getAttribute('aria-label'), /2 dice slots/);
   await page.locator('[data-view="live"]').click();
   await page.selectOption('#card', 'calibration-press');
   await page.check('#up');
   await page.locator('#options button').last().click();
-  const selected = page.locator('#options [aria-pressed=true] canvas');
+  const selected = page.locator('#options [aria-pressed=true] .stack');
   assert.match(await selected.getAttribute('aria-label'), /^Calibration Press \+ · Even, Odd/);
   await page.reload();
-  await page.waitForSelector('#hand canvas');
-  assert.match(await page.locator('#scale').textContent(), /Corner tabs/);
+  await page.waitForSelector('#hand .stack');
+  assert.match(await page.locator('#scale').textContent(), /Bat wings/);
   assert.equal(
     await selected.getAttribute('aria-label'),
-    await page.locator('#hand canvas').first().getAttribute('aria-label'),
+    await page.locator('#hand .stack').first().getAttribute('aria-label'),
   );
   await page.locator('#hand button').nth(1).focus();
   assert.match(await page.locator('#reading').textContent(), /^Strike \+/);
@@ -33,6 +66,7 @@ try {
     const { draw, layouts } = await import('./challenge/wireframe-layout.mjs');
     const { describe } = await import('./challenge/card-ui.mjs');
     const { prints } = await import('./challenge/illustrations.mjs');
+    const stack = document.createElement('span');
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     const failures = [];
@@ -42,7 +76,7 @@ try {
         const copy = { key, up };
         const { text, slots } = describe(copy);
         for (const [i, layout] of layouts.entries()) {
-          const { size, lines, height, width, split, targets } = draw(canvas, copy, i, false);
+          const { size, lines, height, width, split, targets } = draw(stack, copy, i, false);
           ctx.font = 'bold ' + size + 'px Hand';
           if (
             lines.join(' ') !== text ||
@@ -61,17 +95,24 @@ try {
     return { count, failures };
   });
   assert.deepEqual(results.failures, []);
-  assert.equal(results.count, 558);
+  assert.equal(results.count, 1116);
   await page.locator('#options button').nth(1).click();
   for (const width of [740, 390, 320, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     await page.waitForFunction(() => {
-      const rect = document.querySelector('#options [aria-pressed=true] canvas').getBoundingClientRect();
+      const rect = document.querySelector('#options [aria-pressed=true] .stack').getBoundingClientRect();
       return rect.left >= 0 && rect.right <= innerWidth;
     });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     assert.equal(overflow, 0, 'Page overflow at ' + width + 'px');
   }
+  await page.locator('#compare').click();
+  await page.waitForSelector('#hand .stack');
+  assert.equal(await page.locator('#options .stack').count(), 3);
+  assert.match(await page.locator('#scale').textContent(), /Center notch/);
+  await page.locator('#compare').click();
+  await page.waitForSelector('#hand .stack');
+  assert.equal(await page.locator('#options .stack').count(), 4);
   assert.deepEqual(errors, []);
   console.log(
     'Verified ' +

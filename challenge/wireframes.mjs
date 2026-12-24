@@ -9,6 +9,15 @@ const chooser = find('#card'),
   upgrade = find('#up'),
   hand = find('#hand');
 const params = new URLSearchParams(location.search);
+const original =
+  params.get('set') === 'original' || (!params.has('set') && ['0', '1', '2'].includes(params.get('layout')));
+const indices = original ? [0, 1, 2] : [1, 3, 4, 5];
+const checks = [...document.querySelectorAll('#layers input')];
+if (original) {
+  find('h1').textContent = 'Card wireframes';
+  find('#compare').textContent = 'Center notch borders →';
+}
+find('#options').style.setProperty('--columns', indices.length);
 const focusCards = [
   'strike',
   'brace',
@@ -31,18 +40,24 @@ for (const [label, group] of [
 }
 chooser.value = keys.includes(params.get('card')) ? params.get('card') : 'brace';
 upgrade.checked = params.has('up');
-let view = params.get('view') === 'live' ? 'live' : 'guide';
-let active = ['0', '1', '2'].includes(params.get('layout')) ? Number(params.get('layout')) : 1;
+let view = params.get('view') === 'guide' ? 'guide' : 'live';
+let active =
+  params.has('layout') && indices.includes(Number(params.get('layout')))
+    ? Number(params.get('layout'))
+    : original
+      ? 1
+      : 4;
 const scenes = new Map();
-function option(layout, index) {
+function option(index, position) {
+  const layout = layouts[index];
   const button = document.createElement('button');
   button.innerHTML =
     '<span class="label"><b>' +
-    String.fromCharCode(65 + index) +
+    (original ? String.fromCharCode(65 + index) : 'B' + position) +
     '</b> ' +
-    layout.name +
-    '</span><canvas role="img"></canvas><span class="hint">' +
-    layout.hint +
+    (index === 1 && !original ? 'Open sides' : layout.name) +
+    '</span><span class="stack" role="img"></span><span class="hint">' +
+    (index === 1 && !original ? 'The illustration reaches the outer edge on both sides.' : layout.hint) +
     '</span>';
   button.addEventListener('click', () => {
     active = index;
@@ -52,7 +67,7 @@ function option(layout, index) {
   find('#options').append(button);
   return button;
 }
-const options = layouts.map(option);
+const options = indices.map(option);
 function read(copy, button) {
   if (button.getAttribute('aria-pressed') === 'true') return;
   for (const item of hand.children) item.setAttribute('aria-pressed', String(item === button));
@@ -66,8 +81,8 @@ function render() {
   for (const el of document.querySelectorAll('[data-view]'))
     el.setAttribute('aria-pressed', String(el.dataset.view === view));
   options.forEach((button, i) => {
-    button.setAttribute('aria-pressed', String(active === i));
-    draw(button.querySelector('canvas'), copy, i, view === 'guide', scenes.get(copy.key));
+    button.setAttribute('aria-pressed', String(active === indices[i]));
+    draw(button.querySelector('.stack'), copy, indices[i], view === 'guide', scenes.get(copy.key));
   });
   const handKeys = Array.from(
     new Set([copy.key, 'strike', 'wind-up', 'calibration-press', 'tension-bar']),
@@ -75,26 +90,54 @@ function render() {
   hand.replaceChildren();
   for (const key of handKeys) {
     const button = document.createElement('button');
-    const canvas = document.createElement('canvas');
-    canvas.setAttribute('role', 'img');
+    const stack = document.createElement('span');
+    stack.className = 'stack';
+    stack.setAttribute('role', 'img');
     const example = { key, up: copy.up };
-    draw(canvas, example, active, false, scenes.get(key));
-    button.append(canvas);
+    draw(stack, example, active, false, scenes.get(key));
+    button.append(stack);
     button.onclick = button.onfocus = button.onpointermove = () => read(example, button);
     hand.append(button);
   }
   read(copy, hand.firstElementChild);
+  measure();
+  applyLayers();
+}
+function applyLayers() {
+  const visible = checks.filter((box) => box.checked).map((box) => box.value);
+  for (const canvas of document.querySelectorAll('[data-layer]')) {
+    canvas.hidden = !visible.includes(canvas.dataset.layer);
+  }
+  find('#all').disabled = visible.length === checks.length;
+  find('#isolate').disabled = visible.length === 1 && visible[0] === 'frame';
   const url = new URL(location.href);
-  url.searchParams.set('card', copy.key);
+  if (visible.length === checks.length) url.searchParams.delete('layers');
+  else url.searchParams.set('layers', visible.join(','));
+  url.searchParams.set('set', original ? 'original' : 'borders');
+  url.searchParams.set('card', chooser.value);
   url.searchParams.set('layout', active);
   url.searchParams.set('view', view);
-  if (copy.up) url.searchParams.set('up', '1');
+  if (upgrade.checked) url.searchParams.set('up', '1');
   else url.searchParams.delete('up');
   history.replaceState(null, '', url);
-  measure();
+  url.searchParams.set('set', original ? 'borders' : 'original');
+  url.searchParams.delete('layout');
+  find('#compare').href = url.href;
 }
+function setLayers(values) {
+  for (const box of checks) box.checked = values.includes(box.value);
+  applyLayers();
+}
+if (params.has('layers')) {
+  const initial = params.get('layers').split(',');
+  for (const box of checks) box.checked = initial.includes(box.value);
+}
+find('#isolate').onclick = () => setLayers(['frame']);
+find('#all').onclick = () => setLayers(checks.map((box) => box.value));
+find('#layers').onchange = applyLayers;
+
 function measure() {
-  const bounds = hand.querySelector('canvas')?.getBoundingClientRect();
+  const bounds = hand.querySelector('.stack')?.getBoundingClientRect();
   if (bounds)
     find('#scale').textContent =
       layouts[active].name + ' · ' + Math.round(bounds.width) + ' × ' + Math.round(bounds.height) + ' px';
@@ -124,7 +167,7 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 function centerSelection() {
   const strip = find('#options');
   if (strip.scrollWidth <= strip.clientWidth) return;
-  const box = options[active].getBoundingClientRect();
+  const box = options[indices.indexOf(active)].getBoundingClientRect();
   strip.scrollLeft += box.left - strip.getBoundingClientRect().left + (box.width - strip.clientWidth) / 2;
 }
 window.addEventListener('resize', () => {

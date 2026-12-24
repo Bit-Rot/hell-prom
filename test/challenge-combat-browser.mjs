@@ -57,7 +57,7 @@ try {
     assert.equal(await portraits.count(), 4);
     assert.equal(
       await portraits.first().getAttribute('data-layers'),
-      'stock background subject frame lettering sockets',
+      'stock background subject frame title rules sockets',
     );
     assert.ok(
       await portraits.evaluateAll((els) =>

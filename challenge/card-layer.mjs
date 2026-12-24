@@ -67,8 +67,7 @@ export function wrapEffect(c, text) {
   }
   throw Error('Effect exceeds card area: ' + text);
 }
-function lettering(c, { title, text }, copy) {
-  label(c, title, 28, 32, 193, copy.up ? gold : cream);
+function rules(c, text) {
   const { lines, size } = wrapEffect(c, text);
   c.fillStyle = cream;
   lines.forEach((line, i) => c.fillText(line, 125, 232 + (i - (lines.length - 1) / 2) * size * 1.1, 210));
@@ -158,7 +157,8 @@ export function cardLayer(invalidate, root) {
         illustration(c, key, front);
       });
     layer('frame', [spec.type, spec.rarity, up, obstruction, ready], 8, (c) => frame(c, spec, copy));
-    layer('lettering', [view.title, view.text], 9, (c) => lettering(c, view, copy));
+    layer('title', [view.title, up], 9, (c) => label(c, view.title, 28, 32, 193, up ? gold : cream));
+    layer('rules', view.text, 9, (c) => rules(c, view.text));
     layer('sockets', JSON.stringify([view.slots, obstruction, copy.ratchetBlock]), 10, (c) =>
       sockets(c, view.slots, copy),
     );
@@ -297,7 +297,7 @@ export function cardLayer(invalidate, root) {
     document.addEventListener(event, invalidate, true);
   document.fonts.addEventListener('loadingdone', () => {
     for (const [k, t] of cache)
-      if (k.startsWith('lettering') || k.startsWith('sockets')) {
+      if (/^(title|rules|sockets)-/.test(k)) {
         t.dispose();
         cache.delete(k);
       }

@@ -27,7 +27,7 @@
         </svg>
         <div>
           <p class="eyebrow">Hell Prom &nbsp; / &nbsp; Challenge Dice</p>
-          <h1>Card wireframes</h1>
+          <h1>Center notch</h1>
         </div>
         <a href="./challenge-frames.html">Frame gallery →</a>
       </header>
@@ -42,12 +42,23 @@
           <button data-view="live" aria-pressed="false">With artwork</button>
         </div>
       </nav>
+      <div id="layers" role="group" aria-label="Visible layers">
+        <strong>Layers</strong>
+        <label><input type="checkbox" value="frame" checked />Frame</label>
+        <label><input type="checkbox" value="title" checked />Title</label>
+        <label><input type="checkbox" value="slots" checked />Dice slots</label>
+        <label><input type="checkbox" value="art" checked />Illustration</label>
+        <label><input type="checkbox" value="rules" checked />Rules</label>
+        <button id="isolate">Frame only</button>
+        <button id="all">Show all</button>
+        <a id="compare" href="?set=original">Original layouts →</a>
+      </div>
       <div id="options" role="group" aria-label="Choose a layout for the hand"></div>
       <div class="subhead">
         <h2>Battle hand</h2>
         <output id="scale"></output>
       </div>
-      <p id="hint">Choose a layout above to see it at battle size. Select a card below to read its rules.</p>
+      <p id="hint">Choose a frame above to see it at battle size. Select a card below to read its rules.</p>
       <div id="hand" class="duel" role="group" aria-label="Battle hand preview"></div>
       <p id="reading" role="status"></p>
     </main>

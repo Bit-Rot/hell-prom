@@ -33,6 +33,43 @@ const layouts = [
     split: 223,
   },
 ];
+// Each opening is traced in a 250 × 200 box between the title and the rules.
+// Only the side treatment changes across the four center-notch studies.
+const notch = layouts[1];
+layouts.push(
+  {
+    ...notch,
+    name: 'Fine edge',
+    hint: 'A narrow ink border follows the art from top to bottom.',
+    opening:
+      'M31 -8 Q22 8 25 25 Q30 56 23 92 Q20 135 25 190 L35 208 H216 Q228 197 226 162 Q230 92 222 43 Q220 7 211 -8Z',
+    inset: 26,
+    trim: 'M14 2 Q18 42 13 88 Q11 144 17 199 L21 191 Q12 136 18 83 Q24 43 19 13Z',
+    color: '#fac780',
+  },
+  {
+    ...notch,
+    name: 'Arch',
+    hint: 'Wide shoulders taper into slim sides and curve back around the picture.',
+    opening:
+      'M93 -9 C31 5 27 25 24 77 Q16 167 34 183 Q44 199 89 209 H161 Q224 198 227 156 Q234 89 222 42 Q215 10 151 -9Z',
+    inset: 30,
+    trim: 'M15 6 Q24 10 52 5 Q19 20 18 61 Q17 28 15 6Z M14 128 Q18 181 51 199 L21 195 Q14 167 14 128Z',
+    color: '#ffc777',
+    gem: 'M24 15 Q26 25 31 26 Q24 30 22 42 Q21 30 16 28 Q23 23 24 15Z',
+  },
+  {
+    ...notch,
+    name: 'Bat wings',
+    hint: 'Pointed folds wrap around the corners and open up near the center.',
+    opening:
+      'M41 -6 L57 29 Q28 16 34 65 L21 54 Q13 92 20 124 L31 112 Q23 147 40 160 L29 159 Q32 189 55 185 L43 208 H204 L192 187 Q223 182 218 154 L211 157 Q227 122 219 104 L232 119 Q231 72 218 51 L212 66 Q214 25 191 32 L206 -6Z',
+    inset: 37,
+    trim: 'M11 1 L35 4 L48 21 Q22 10 29 49 Q17 30 11 1Z M14 10 L22 48 L15 41Z M13 131 L21 123 Q13 178 42 192 L35 198 L22 192 Q16 177 13 131Z M19 64 Q11 75 14 108Z',
+    color: '#fb7466',
+    gem: 'M17 161 L26 181 L41 190 L25 186Z M21 7 L33 8 L38 13Z',
+  },
+);
 export { layouts };
 
 function fill(c, path, color, stroke = ink, width = 3) {
@@ -59,7 +96,7 @@ function round(x, y, w, h, r) {
 // Keep a fixed reading order. Allocate the writing
 // area before placing the image so the slots never shift with rule length.
 function fit(c, text, index) {
-  const limit = [99, 119, 96][index];
+  const limit = index === 0 ? 99 : index === 2 ? 96 : 119;
   const width = 199;
   for (let size = 23; size >= 10; size -= 0.5) {
     c.font = 'bold ' + size + 'px Hand';
@@ -105,13 +142,14 @@ function guideArt(c, top, bottom) {
   type(c, 'Illustration', mid + 19, 'bold 16px Hand', '#484253', 150);
 }
 
-function picture(c, key, art, x, y, w, h, safeTop) {
+function picture(c, key, art, x, y, w, h, safeTop, inset) {
   const usable = h + y - safeTop - 10;
+  const safeWidth = w - inset * 2;
   if (art) {
     // Center the uncut illustration in the area clear of the sockets.
     c.fillStyle = '#fff';
     c.fillRect(x, y, w, h);
-    const scale = Math.min((w - 4) / art.width, (usable - 4) / art.height);
+    const scale = Math.min((safeWidth - 4) / art.width, (usable - 4) / art.height);
     c.drawImage(
       art,
       x + (w - art.width * scale) / 2,
@@ -123,7 +161,7 @@ function picture(c, key, art, x, y, w, h, safeTop) {
   }
   for (const front of [false, true]) {
     c.save();
-    const s = front ? Math.min(w / 240, usable / 140) : Math.max(w / 240, h / 140);
+    const s = front ? Math.min(safeWidth / 240, usable / 140) : Math.max(w / 240, h / 140);
     const mid = front ? safeTop + usable / 2 : y + h / 2;
     c.translate(x + (w - 240 * s) / 2, mid - 70 * s);
     c.scale(s, s);
@@ -132,50 +170,54 @@ function picture(c, key, art, x, y, w, h, safeTop) {
   }
 }
 
-export function draw(canvas, copy, index, guide, art) {
-  const c = canvas.getContext('2d');
-  const layout = layouts[index];
-  const { title, text, slots } = describe(copy);
-  canvas.width = 750;
-  canvas.height = 1050;
-  c.scale(3, 3);
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  c.lineJoin = 'round';
-  c.lineCap = 'round';
-  const { size, lines, height, width } = fit(c, text, index);
-  const split = Math.min(layout.split, Math.floor(323 - height));
-  const shape = new Path2D(layout.shape);
-  fill(c, shape, border, ink, 6);
-  c.clip(shape);
-
-  // The window extends under the header. Only the background can go
-  // under the slots. Each full illustration has a protected region below.
-  const start = index === 0 && !slots.length ? 88 : layout.picture;
-  const floor = split + 5;
-  const safeTop = Math.max(start, slots.length ? 116 : 86);
+function paintFrame(c, layout, index, split, start, shape, guide) {
+  fill(c, shape, border, null);
   c.save();
-  c.beginPath();
-  c.rect(12, start, 226, floor - start);
-  c.clip();
-  if (guide) {
-    c.fillStyle = '#dfdce3';
-    c.fillRect(12, start, 226, floor - start);
-    guideArt(c, slots.length ? 116 : 91, split);
-  } else {
-    picture(c, copy.key, art, 12, start, 226, floor - start, safeTop);
+  c.clip(shape);
+  // Cut a transparent window through the stock itself. No matte or keyed edges.
+  const opening = new Path2D();
+  const scale = (split - start) / 200;
+  if (layout.opening) opening.addPath(new Path2D(layout.opening), new DOMMatrix([1, 0, 0, scale, 0, start]));
+  else opening.rect(0, start, 250, split - start + 6);
+  c.globalCompositeOperation = 'destination-out';
+  c.fill(opening);
+  c.globalCompositeOperation = 'source-over';
+  if (layout.trim) {
+    c.strokeStyle = ink;
+    c.lineWidth = 3.5;
+    c.stroke(opening);
+    for (const right of [false, true]) {
+      c.save();
+      c.translate(right ? 250 : 0, start);
+      c.scale(right ? -1 : 1, scale);
+      fill(c, layout.trim, guide ? '#a9a1af' : layout.color, null);
+      if (layout.gem) fill(c, layout.gem, guide ? '#ece9e6' : '#fff0b5', null);
+      c.restore();
+    }
   }
+  const edge = index === 0 ? 'Q124 -5 250 0' : index === 2 ? 'Q123 -13 250 0' : 'Q62 5 125 -1 Q181 -6 250 2';
+  c.save();
+  c.translate(0, split);
+  fill(c, 'M0 0 ' + edge + ' V150H0Z', guide ? '#f7f3eb' : paper, ink, 4);
   c.restore();
+  if (index === 0)
+    fill(c, start === 88 ? 'M0 35H250V86Q125 95 0 86Z' : 'M0 35H250V115Q125 125 0 115Z', '#635b72', ink, 4);
+  fill(c, layout.header + ' L260 -10H-10Z', guide ? '#fff9eb' : '#352b46', ink, 4);
+  c.restore();
+  c.lineWidth = 6;
+  c.strokeStyle = ink;
+  c.stroke(shape);
+}
 
-  // A notch joins the socket housing to the nameplate. Corner tabs
-  // leave the middle free for the background to meet the title.
-  if (index === 1) {
+function paintSlots(c, index, slots, targets, guide, shape) {
+  c.clip(shape);
+  if (index !== 0 && index !== 2) {
     const a = slots.length === 2 ? 50 : 84;
     const b = 250 - a;
     const bottom = slots.length ? 117 : 85;
     fill(
       c,
-      `M0 34H250V58 Q${b} 59 ${b} 78 L${b - 3} ${bottom - 9} Q${b - 5} ${bottom} ${b - 18} ${bottom} H${a + 18} Q${a + 4} ${bottom} ${a + 3} ${bottom - 10} L${a} 77 Q${a} 60 0 58Z`,
+      `M${b + 16} 49 Q${b} 51 ${b} 71 L${b - 3} ${bottom - 9} Q${b - 5} ${bottom} ${b - 18} ${bottom} H${a + 18} Q${a + 4} ${bottom} ${a + 3} ${bottom - 10} L${a} 71 Q${a} 51 ${a - 16} 49 Q125 54 ${b + 16} 49Z`,
       border,
       ink,
       3,
@@ -192,26 +234,16 @@ export function draw(canvas, copy, index, guide, art) {
       c.restore();
     }
   }
-  const edge = index === 0 ? 'Q124 -5 250 0' : index === 1 ? 'Q62 5 125 -1 Q181 -6 250 2' : 'Q123 -13 250 0';
-  c.save();
-  c.translate(0, split);
-  fill(c, 'M0 0 ' + edge + ' V150H0Z', guide ? '#f7f3eb' : paper, ink, 4);
-  c.restore();
-
-  if (index === 0)
-    fill(c, slots.length ? 'M0 35H250V115Q125 125 0 115Z' : 'M0 35H250V86Q125 95 0 86Z', '#635b72', ink, 4);
-  fill(c, layout.header + ' L260 -10H-10Z', guide ? '#fff9eb' : '#352b46', ink, 4);
-  type(c, guide ? 'Card title' : title, 29, '31px Bangers', guide ? ink : copy.up ? '#ffd266' : paper, 203);
-
-  const targets = slots.map(({ label }, i) => {
-    const x = index === 2 ? (i ? 196 : 54) : 125 + (i - (slots.length - 1) / 2) * 73;
-    die(c, x, guide ? 'Die' : label, guide);
-    return x;
+  slots.forEach(({ label }, i) => {
+    die(c, targets[i], guide ? 'Die' : label, guide);
   });
   if (!slots.length) {
     fill(c, round(86, 53, 78, 31, 10), ink, null);
     type(c, 'Free', 69, '20px Bangers', '#c1f7eb', 68);
   }
+}
+
+function paintRules(c, guide, { split, lines, size, width }) {
   const center = (split + 334) / 2;
   if (guide) {
     type(c, 'Rules text', center - 13, '22px Bangers', ink, 180);
@@ -232,11 +264,73 @@ export function draw(canvas, copy, index, guide, art) {
       ),
     );
   }
-  canvas.setAttribute(
+}
+
+// The review uses the same 250 × 350 coordinate space as combat. Each
+// layer has its own transparent surface and can be inspected independently.
+export function draw(stack, copy, index, guide, art) {
+  const layout = layouts[index];
+  const { title, text, slots } = describe(copy);
+  const layer = (name) => {
+    let canvas = stack.querySelector('[data-layer="' + name + '"]');
+    if (!canvas) {
+      canvas = document.createElement('canvas');
+      canvas.dataset.layer = name;
+      canvas.setAttribute('aria-hidden', 'true');
+      canvas.width = 500;
+      canvas.height = 700;
+      stack.append(canvas);
+    }
+    const c = canvas.getContext('2d');
+    c.reset();
+    c.scale(2, 2);
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+    return c;
+  };
+  const pictureLayer = layer('art');
+  const frameLayer = layer('frame');
+  const titleLayer = layer('title');
+  const slotLayer = layer('slots');
+  const rulesLayer = layer('rules');
+  const metrics = fit(rulesLayer, text, index);
+  const split = Math.min(layout.split, Math.floor(323 - metrics.height));
+  const targets = slots.map((_, i) =>
+    index === 2 ? (i ? 196 : 54) : 125 + (i - (slots.length - 1) / 2) * 73,
+  );
+  const shape = new Path2D(layout.shape);
+  const start = index === 0 && !slots.length ? 88 : layout.picture;
+  const safeTop = Math.max(start, slots.length ? 119 : 88);
+  const height = split + 5 - start;
+  pictureLayer.clip(shape);
+  pictureLayer.beginPath();
+  pictureLayer.rect(0, start, 250, height);
+  pictureLayer.clip();
+  if (guide) {
+    pictureLayer.fillStyle = '#dfdce3';
+    pictureLayer.fillRect(0, start, 250, height);
+    guideArt(pictureLayer, safeTop, split);
+  } else {
+    picture(pictureLayer, copy.key, art, 0, start, 250, height, safeTop, layout.inset ?? 12);
+  }
+  paintFrame(frameLayer, layout, index, split, start, shape, guide);
+  type(
+    titleLayer,
+    guide ? 'Card title' : title,
+    29,
+    '31px Bangers',
+    guide ? ink : copy.up ? '#ffd266' : paper,
+    203,
+  );
+  paintSlots(slotLayer, index, slots, targets, guide, shape);
+  paintRules(rulesLayer, guide, { ...metrics, split });
+  stack.setAttribute(
     'aria-label',
     guide
       ? layout.name + ' · Title, ' + slots.length + ' dice slots, illustration, rules text'
       : title + ' · ' + (slots.map((s) => s.label).join(', ') || 'Free') + ' · ' + text,
   );
-  return { size, lines, height, width, split, targets };
+  return { ...metrics, split, targets };
 }
