@@ -6,8 +6,9 @@ import { sprite, shadow, icon, Steps } from '../isometric/sprites.mjs';
 import { props } from '../isometric/prop-data.mjs';
 import { ward } from '../isometric/ward.mjs';
 import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
-import { arc, composition, dialogueScale, entrance, scenery, smooth, squash } from './framing.mjs';
-import { tuning, ease, timing } from './tuning.mjs';
+import { arc, composition, dialogueScale, entrance, smooth, squash } from './framing.mjs?v=2';
+import { tuning, ease, timing } from './tuning.mjs?v=2';
+import { loadEnvironment } from './environment.mjs';
 import { directions } from './floor.mjs';
 import { names, cast, inWorld } from './dice.mjs';
 import { doors, destination } from './run.mjs';
@@ -65,10 +66,11 @@ function dispose(model) {
   });
 }
 export async function createScene(canvas, overlay, handle, world) {
-  const [maps, bedMaps, crateMaps] = await Promise.all([
+  const [maps, bedMaps, crateMaps, environment] = await Promise.all([
     loadHallway(),
     projectedTextures(bed),
     projectedTextures(crate),
+    loadEnvironment(),
   ]);
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
   const camera = new T.PerspectiveCamera(34, 1, 0.1, 600),
@@ -196,6 +198,7 @@ export async function createScene(canvas, overlay, handle, world) {
       model.add(mesh);
       model.userData.rest = mesh.position.clone().setY(1.08);
     }
+    environment.prepare?.(model);
     model.position.copy(point(plan));
     scene.add(model);
     models.set(id, { model, key });
@@ -251,6 +254,7 @@ export async function createScene(canvas, overlay, handle, world) {
     const fresh = !old || old.act !== r.act;
     if (fresh) {
       walk = null;
+      shot?.environment.dispose();
       for (const { model } of models.values()) dispose(model);
       models.clear();
       for (const body of actors.keys()) removeActor(body);
@@ -325,6 +329,7 @@ export async function createScene(canvas, overlay, handle, world) {
     if (shell) model.add(subject);
     tween = null;
     const starts = timing(tuning);
+    const { w, h } = r.rooms[r.current];
     shot = {
       tuning,
       starts,
@@ -335,7 +340,14 @@ export async function createScene(canvas, overlay, handle, world) {
       combat: ['fight', 'reward'].includes(p.type),
       playerStart: hero.position.clone(),
       objectStart: subject.position.clone(),
-      scatter: scenery(models, subject, markers, tuning),
+      environment: environment.begin({
+        models,
+        markers,
+        hero,
+        subject,
+        tuning,
+        room: { center: model.position, width: w * unit, depth: h * unit },
+      }),
       start: performance.now(),
       duration: fresh || reduced() ? 0 : Math.max(starts.dialogue + tuning.dialogueMs, starts.dice),
       progress: 0,
@@ -364,7 +376,7 @@ export async function createScene(canvas, overlay, handle, world) {
     shot.progress = phase.camera;
     shot.motion = phase.subjects;
     if (phase.room !== shot.lastRoom) {
-      shot.scatter(phase.room);
+      shot.environment.apply(phase.room);
       shot.lastRoom = phase.room;
     }
     if (!shot.done && t * shot.duration >= shot.starts.dialogue && t < 1) {
@@ -379,6 +391,7 @@ export async function createScene(canvas, overlay, handle, world) {
     if (t < 1) invalidate();
     else if (shot.done) {
       const { subject, spawned, objectStart, playerStart, done } = shot;
+      shot.environment.dispose();
       if (spawned) removeActor(subject);
       else {
         shot.shell?.add(subject);

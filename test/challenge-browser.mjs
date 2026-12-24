@@ -770,6 +770,9 @@ async function tuningChecks() {
   await panel.locator('summary').click();
   assert.ok(await copy.isDisabled());
   await panel.locator('#t-popMs').fill('900');
+  await panel.locator('#t-sweepWidth').fill('3.5');
+  assert.equal(await panel.locator('#t-brushSize').inputValue(), '5');
+  assert.equal(await panel.locator('#t-staggerPercent,#t-propsPercent').count(), 0);
   await panel.locator('#t-moveEase').selectOption('Linear');
   await panel.locator('#t-moveMs').fill('640');
   await panel.locator('#t-moveMs').fill('570');
@@ -784,7 +787,7 @@ async function tuningChecks() {
   await panel.getByText('Copied!', { exact: true }).waitFor();
   assert.equal(
     await page.evaluate(() => navigator.clipboard.readText()),
-    'Environment Transition\nPop-out duration  720 ms → 900 ms\nTravel easing  Smooth → Linear',
+    'Environment Transition\nSweep duration  720 ms → 900 ms\nBrush edge width  2 → 3.5\nTravel easing  Smooth → Linear',
   );
   await toggle();
   await panel.waitFor({ state: 'detached' });
@@ -792,6 +795,7 @@ async function tuningChecks() {
   await dummy.waitFor();
   await toggle();
   assert.equal(await panel.locator('#t-popMs').inputValue(), '900');
+  assert.equal(await panel.locator('#t-sweepWidth').inputValue(), '3.5');
   await page.keyboard.press('Escape');
   await panel.waitFor({ state: 'detached' });
   assert.equal(await page.locator('dialog[open]').count(), 0);

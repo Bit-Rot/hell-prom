@@ -9,16 +9,17 @@ const curves = {
 export const ease = (curve, t) => curves[curve](t);
 const fields = {
   cameraMs: ['Camera duration', 840, 60, 2400, 'ms'],
-  popStart: ['Pop-out during camera', 15, 0, 100, '%'],
-  popMs: ['Pop-out duration', 720, 60, 2400, 'ms'],
-  propsPercent: ['Props phase', 50, 5, 95, '%'],
-  staggerPercent: ['Stagger', 37, 0, 90, '%'],
+  // Keep the saved timing keys across changes of scenery effect.
+  popStart: ['Sweep during camera', 15, 0, 100, '%'],
+  popMs: ['Sweep duration', 720, 60, 2400, 'ms'],
+  sweepWidth: ['Brush edge width', 2, 0, 6, '', 0.1],
+  brushSize: ['Brush tile size', 5, 0.5, 16, '', 0.1],
   stretch: ['Stretch', 22, 0, 70, '%'],
   peak: ['Stretch peak', 60, 5, 95, '%'],
   riseEase: ['Stretch easing', 'Smooth'],
   fallEase: ['Snap easing', 'Ease in'],
   cameraEase: ['Camera easing', 'Smooth'],
-  moveStart: ['Start during pop-out', 80, 0, 100, '%'],
+  moveStart: ['Start during sweep', 80, 0, 100, '%'],
   moveMs: ['Travel time', 570, 40, 2000, 'ms'],
   moveEase: ['Travel easing', 'Smooth'],
   playerArc: ['Player arc', 1.65, 0, 3, '', 0.05],
@@ -32,8 +33,9 @@ const fields = {
   returnEase: ['Return easing', 'Linear'],
 };
 const groups = {
-  'Room & camera': ['cameraMs', 'cameraEase', 'popStart', 'popMs', 'propsPercent', 'staggerPercent'],
-  'Squash & stretch': ['stretch', 'peak', 'riseEase', 'fallEase'],
+  Camera: ['cameraMs', 'cameraEase'],
+  'Spherical sweep': ['popStart', 'popMs', 'sweepWidth', 'brushSize'],
+  'Subject squash & stretch': ['stretch', 'peak', 'riseEase', 'fallEase'],
   'Character & object': ['moveStart', 'moveMs', 'moveEase', 'playerArc', 'objectArc'],
   'Dialogue & dice': ['dialogueMs', 'dialogueEase', 'overshoot', 'apex', 'diceDelay'],
   'Return to map': ['returnMs', 'returnEase'],

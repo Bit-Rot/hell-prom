@@ -43,9 +43,9 @@ import {
   rollPath,
   entrance,
   squash,
-  stagger,
-  scenery,
 } from '../challenge/framing.mjs';
+import { beginTransition, stagger, staggeredPop } from '../challenge/environment.mjs';
+import { sphericalSweep } from '../challenge/sweep.mjs';
 import { defaults as transition, changes, settings, ease, timing } from '../challenge/tuning.mjs';
 import { hallwayModel } from '../isometric/hallway.mjs';
 import { framing } from '../isometric/camera.mjs';
@@ -921,6 +921,7 @@ test('a single stretch leads straight to zero height without a horizontal collap
 });
 
 test('randomized staggering stays within the same fixed window at every asset count', () => {
+  assert.equal(stagger([1, 2], () => 0, { staggerPercent: 20 })[1].delay, 0.2);
   for (const count of [1, 2, 12, 400, 1200]) {
     const parts = Array.from({ length: count }, (_, i) => i);
     const order = stagger(parts, () => 0);
@@ -963,14 +964,14 @@ test('props finish before each room moves as one piece and the selected prop sta
   prop.scale.set(2, 1.2, 0.5);
   const marker = { node: { style: {} }, prop };
   const oldMarker = { node: { style: {} }, prop: original };
-  const pop = scenery(
-    new Map([
+  const { apply: pop } = beginTransition(staggeredPop, {
+    models: new Map([
       [0, { model }],
       [1, { model: other }],
     ]),
-    treasure,
-    [marker, oldMarker],
-  );
+    subject: treasure,
+    markers: [marker, oldMarker],
+  });
   pop(0.24);
   assert.ok(prop.scale.y > 1.2);
   const [width, height] = marker.node.style.scale.split(' ').map(Number);
@@ -998,6 +999,66 @@ test('props finish before each room moves as one piece and the selected prop sta
       .getWorldPosition(new Vector3())
       .distanceTo(original.getObjectByName('0/n').getWorldPosition(new Vector3())) < 1e-6,
   );
+});
+
+test('the sweep clips the same world on entry and return and can switch subjects next time', () => {
+  const model = hallwayModel(
+    { id: '0', rect: [0, 0, 1, 1], exits: { n: { offset: 0.5, to: 'bell' } } },
+    8,
+    {},
+    { separate: true, active: true, cleared: true, doors: [], lost: true },
+  );
+  const shell = model.getObjectByName('shell');
+  const chest = model.getObjectByName('treasure');
+  const portal = model.getObjectByName('portal');
+  const effect = sphericalSweep({});
+  effect.prepare(model);
+  function uniforms(mesh) {
+    const shader = { uniforms: {}, vertexShader: '', fragmentShader: '' };
+    mesh.material.onBeforeCompile(shader);
+    return shader.uniforms;
+  }
+  const floor = uniforms(model.getObjectByName('floor'));
+  const loot = uniforms(chest.children.find((part) => part.material));
+  const boss = uniforms(portal.children.find((part) => part.material));
+  const node = { style: {} };
+  const context = {
+    models: new Map([[0, { model }]]),
+    markers: [{ node }],
+    hero: { position: new Vector3(1, 0, 2) },
+    room: { center: model.position, width: 8, depth: 8 },
+    tuning: transition,
+  };
+  const shot = beginTransition(effect, { ...context, subject: chest });
+  shot.apply(0);
+  const reach = floor.sweepRadius.value;
+  assert.ok(reach >= Math.hypot(4, 4) + transition.sweepWidth);
+  shot.apply(0.5);
+  const halfway = floor.sweepRadius.value;
+  assert.ok(halfway > 0 && halfway < reach);
+  assert.equal(node.style.opacity, '0');
+  assert.equal(floor.sweepActive.value, true);
+  assert.equal(boss.sweepActive.value, true);
+  assert.equal(loot.sweepActive.value, false);
+  assert.deepEqual(floor.sweepCenter.value, chest.position.clone().lerp(context.hero.position, 0.5));
+  assert.deepEqual(shell.scale.toArray(), [1, 1, 1]);
+  shot.apply(1);
+  assert.equal(floor.sweepRadius.value, 0);
+  assert.ok(!shell.visible && chest.visible);
+  shot.apply(0.5);
+  assert.equal(floor.sweepRadius.value, halfway);
+  assert.ok(shell.visible);
+  shot.apply(0);
+  shot.dispose();
+  assert.ok(!floor.sweepActive.value && !boss.sweepActive.value);
+  assert.equal(node.style.opacity, '');
+  model.add(portal);
+  const next = beginTransition(effect, { ...context, subject: portal });
+  next.apply(1);
+  assert.ok(!boss.sweepActive.value && loot.sweepActive.value);
+  assert.ok(!chest.visible && portal.visible);
+  next.dispose();
+  assert.ok(shell.visible && chest.visible && !loot.sweepActive.value);
 });
 
 test('camera-relative placement keeps the player left and the subject right on resize', () => {
@@ -1169,15 +1230,15 @@ test('practice rolls the owned die, including blanks, independently of other enc
 test('transition tuning ignores bad inputs and only exports deviations from defaults', () => {
   assert.equal(changes(settings(null)), '');
   assert.deepEqual(settings({ popMs: -200, moveEase: 'junk', apex: 100, noise: 'unknown' }), transition);
-  const edited = settings({ propsPercent: 65, moveEase: 'Ease in', playerArc: 1.65, diceDelay: 100 });
+  const edited = settings({ sweepWidth: 3.5, moveEase: 'Ease in', playerArc: 1.65, diceDelay: 100 });
   assert.equal(
     changes(edited),
-    'Environment Transition\nProps phase  50% → 65%\nTravel easing  Smooth → Ease in\nDelay from dialogue start  0 ms → 100 ms',
+    'Environment Transition\nBrush edge width  2 → 3.5\nTravel easing  Smooth → Ease in\nDelay from dialogue start  0 ms → 100 ms',
   );
-  assert.equal(changes(settings({ ...edited, propsPercent: 50, moveEase: 'Smooth', diceDelay: 0 })), '');
+  assert.equal(changes(settings({ ...edited, sweepWidth: 2, moveEase: 'Smooth', diceDelay: 0 })), '');
 });
 
-test('tuned timing, easing, stagger and bounce drive the actual transition', () => {
+test('tuned timing, easing and bounce drive the actual transition', () => {
   const p = settings({
     popMs: 1000,
     popStart: 0,
@@ -1195,7 +1256,6 @@ test('tuned timing, easing, stagger and bounce drive the actual transition', () 
     peak: 50,
     riseEase: 'Linear',
     fallEase: 'Linear',
-    staggerPercent: 20,
   });
   assert.deepEqual(entrance(800, p), { camera: 1, room: 0.8, subjects: 0.5, dialogue: 0 });
   assert.equal(entrance(1300, p).dialogue, 0.5);
@@ -1206,5 +1266,4 @@ test('tuned timing, easing, stagger and bounce drive the actual transition', () 
   assert.equal(dialogueScale(0.25, p), 0.6);
   assert.equal(squash(0.25, p)[0], 1.2);
   assert.equal(squash(0.75, p)[0], 0.7);
-  assert.equal(stagger([1, 2], () => 0, p)[1].delay, 0.2);
 });

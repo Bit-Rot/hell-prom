@@ -38,7 +38,7 @@ Pick three classmates. Every deck starts with three Strikes, three Defends and o
 
 ## Tuning the transition
 
-Press **T** to open or dismiss **Tuning**. Expand **Environment Transition** and adjust a slider, type a value or choose a curve. Changes persist in this browser and apply on the next interaction. The props percentage splits the pop-out between props and rooms. Stagger spreads their start times within each phase. The character and object start time is a percentage of the whole pop-out. The two arc values set how far the paths bend toward and away from the camera. **Start times** shows the delay from the start of the interaction to each step, in milliseconds.
+Press **T** to open or dismiss **Tuning**. Expand **Environment Transition** and adjust a slider, type a value or choose a curve. Changes persist in this browser and apply on the next interaction. Under **Spherical sweep**, the start is a percentage of the camera move. **Brush edge width** sets how far the brush breaks up the sphere in world units. Set it to zero for a clean cut. **Brush tile size** sets the world distance before the pattern repeats. The character and object start time is a percentage of the sweep duration. The two arc values set how far the paths bend toward and away from the camera. **Start times** shows the delay from the start of the interaction to each step, in milliseconds.
 
 **Copy changes** puts only modified settings on the clipboard, with each default followed by the current value. **Reset defaults** clears the animation overrides without resetting the run.
 
@@ -52,7 +52,7 @@ The [dialogue box lab](../challenge-dialogue.html) opens with those settings. Ch
 
 ## Reading a check
 
-Mysteries, room features and the boss door frame your character on the left and the other subject on the right. As the room folds away, your character arcs toward the camera and the other subject arcs away. Choices bounce in between the two subjects, or above them on phones. Dice start moving as the choices appear. The room springs back when you finish. Reduced motion skips these transitions.
+Mysteries, room features and the boss door frame your character on the left and the other subject on the right. A sphere shrinks around the midpoint between them. A world-aligned dry-brush texture breaks up its edge across the floor, walls and other props. As the room disappears, your character arcs toward the camera and the other subject arcs away. Choices bounce in between the two subjects, or above them on phones. Dice start moving as the choices appear. The same sphere expands to reveal the map when you finish. Reduced motion skips these transitions.
 
 Dice that can help with a skill check roll automatically. The other dice bounce up once and snap below the screen until the interaction ends. The dummy says “The task feels impossible” when you lack both symbols. Pickups always offer a base reward. The boss door still lets you preview the check and walk away.
 

@@ -1,5 +1,5 @@
 import { framing } from '../isometric/camera.mjs';
-import { defaults, ease, timing } from './tuning.mjs';
+import { defaults, ease, timing } from './tuning.mjs?v=2';
 
 const clamp = (v) => Math.max(0, Math.min(1, v));
 export const smooth = (v) => v * v * (3 - 2 * v);
@@ -57,62 +57,6 @@ export function squash(time, p = defaults) {
       ? 1 + extra * ease(p.riseEase, t / peak)
       : (1 + extra) * (1 - ease(p.fallEase, (t - peak) / (1 - peak)));
   return [height, 1 / Math.sqrt(Math.max(0.8, height))];
-}
-
-// A shuffled rank within a fixed window, independent of floor generation
-// and the seeded dice sequence. Reverse the same choreography on return.
-export function stagger(parts, random = Math.random, p = defaults) {
-  const spread = p.staggerPercent / 100;
-  const ordered = [...parts];
-  for (let i = ordered.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [ordered[i], ordered[j]] = [ordered[j], ordered[i]];
-  }
-  return ordered.map((part, i) => ({
-    part,
-    delay: ordered.length === 1 ? 0 : (spread * i) / (ordered.length - 1),
-    duration: ordered.length === 1 ? 1 : 1 - spread,
-  }));
-}
-
-export function scenery(models, subject, markers, p = defaults) {
-  const props = [];
-  const rooms = [];
-  for (const { model } of models.values()) {
-    for (const child of model.children) {
-      if (child === subject) continue;
-      if (child.name === 'shell') rooms.push(child);
-      else props.push(child);
-    }
-  }
-  const pins = new Map();
-  for (const { node, prop } of markers) {
-    // Travel may rebuild a room before its old markers are dismissed.
-    if (prop && props.includes(prop)) pins.set(prop, node);
-    else props.push(node);
-  }
-  const first = stagger(props, Math.random, p);
-  const second = stagger(rooms, Math.random, p);
-  const split = p.propsPercent / 100;
-  for (const entry of [...first, ...second]) {
-    if (entry.part.isObject3D) entry.original = entry.part.scale.clone();
-  }
-  function apply(schedule, t) {
-    for (const { part, delay, duration, original } of schedule) {
-      const [height, width] = squash(t >= 1 ? 1 : (t - delay) / duration, p);
-      if (original) {
-        part.scale.set(width, height, width).multiply(original);
-        // The floor and contact shadows are already horizontal at impact.
-        part.visible = height > 0;
-      }
-      const pin = original ? pins.get(part) : part;
-      if (pin) pin.style.scale = width + ' ' + height;
-    }
-  }
-  return (time) => {
-    apply(first, time / split);
-    apply(second, first.length ? (time - split) / (1 - split) : time);
-  };
 }
 
 // Place both ground pivots on the plane through the look target, using
