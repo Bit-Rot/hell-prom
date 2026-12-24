@@ -5,13 +5,15 @@ import { describe } from './card-ui.mjs';
 
 const cream = '#ffefd3',
   ink = '#1c1029',
+  trim = '#88858f',
+  silver = '#bfbcc3',
   mint = '#86ffce',
   gold = '#ffca58';
 const cut = 'M17 3H233L247 19V332L232 347H18L3 331V19Z';
 const frames = {
-  attack: ['#ff5365', 'M5 89L20 66L11 29L43 52L27 57L18 80L28 73L6 127ZM5 160L35 174L21 181L45 194H12Z'],
-  skill: ['#54d9de', 'M7 125L4 51Q6 30 41 39L27 52L13 55L24 70ZM6 150Q12 185 51 177L35 194H9Z'],
-  power: ['#d893ff', 'M3 112L21 78L8 54L32 56L47 23L10 35ZM8 132L38 167L23 165L57 193H8Z'],
+  attack: 'M5 89L20 66L11 29L43 52L27 57L18 80L28 73L6 127ZM5 160L35 174L21 181L45 194H12Z',
+  skill: 'M7 125L4 51Q6 30 41 39L27 52L13 55L24 70ZM6 150Q12 185 51 177L35 194H9Z',
+  power: 'M3 112L21 78L8 54L32 56L47 23L10 35ZM8 132L38 167L23 165L57 193H8Z',
 };
 function path(c, d, color, width = 4, edge = ink) {
   const shape = new Path2D(d);
@@ -26,8 +28,7 @@ function path(c, d, color, width = 4, edge = ink) {
   }
 }
 function frame(c, spec, copy) {
-  const [tone, filigree] = frames[spec.type];
-  const trim = copy.obstruction ? '#b47dd5' : copy.ready ? mint : copy.up ? gold : tone;
+  const filigree = frames[spec.type];
   path(c, cut, null, 6, trim);
   path(c, 'M12 49H238V184H12Z', null, 6);
   path(c, 'M16 188H234', null, 3, trim);
@@ -42,9 +43,9 @@ function frame(c, spec, copy) {
     const gems = { basic: 0, common: 1, uncommon: 2, rare: 3 }[spec.rarity];
     for (let i = 0; i < gems; i++) {
       c.translate(0, 15);
-      path(c, 'M13 185L20 193L13 201L6 193Z', gems === 3 ? gold : gems === 2 ? '#cf99ff' : cream, 2);
+      path(c, 'M13 185L20 193L13 201L6 193Z', silver, 2);
     }
-    if (copy.up) path(c, 'M10 18H15V12H20V18H26V23H20V29H15V23H10Z', gold, 1);
+    if (copy.up) path(c, 'M10 18H15V12H20V18H26V23H20V29H15V23H10Z', silver, 1);
     if (copy.obstruction) path(c, 'M11 51L27 47L239 172L226 185Z', '#741b53', 5);
     c.restore();
   }
@@ -131,7 +132,7 @@ export function cardLayer(invalidate, root) {
   function construct(group, copy) {
     const spec = cards[copy.key],
       view = describe(copy);
-    const { key, up, obstruction, ready } = copy;
+    const { key, up, obstruction } = copy;
     let n = 0;
     function layer(name, variant, z, paint) {
       const map = texture(name + '-' + variant, paint);
@@ -156,7 +157,7 @@ export function cardLayer(invalidate, root) {
         c.clip();
         illustration(c, key, front);
       });
-    layer('frame', [spec.type, spec.rarity, up, obstruction, ready], 8, (c) => frame(c, spec, copy));
+    layer('frame', [spec.type, spec.rarity, up, obstruction], 8, (c) => frame(c, spec, copy));
     layer('title', [view.title, up], 9, (c) => label(c, view.title, 28, 32, 193, up ? gold : cream));
     layer('rules', view.text, 9, (c) => rules(c, view.text));
     layer('sockets', JSON.stringify([view.slots, obstruction, copy.ratchetBlock]), 10, (c) =>

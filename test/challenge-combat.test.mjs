@@ -14,6 +14,7 @@ import {
 import { playableCharacters, pairUnlocks, buildRunContent, playableIds, unlockCardIds } from '../roster.mjs';
 import { lobby, step, report, actions, resumeSave } from '../challenge/run.mjs';
 import { beginFight, combatGame, offers, smithable } from '../challenge/combat.mjs';
+import { combatants, mark } from '../challenge/combatants.mjs';
 import { needsEnemy } from '../challenge/card-ui.mjs';
 import { prints } from '../challenge/illustrations.mjs';
 import { ExperimentSession, replayExperiment } from '../tools/playtest-experiments.mjs';
@@ -153,6 +154,22 @@ test('Blinkfang cycles through Attack, Block and stacking Strength across saves 
   turn({ strength: 4 }, 32, 6, 4);
   turn({ damage: 14 }, 32, 0, 8);
   assert.equal(r.hp, 18);
+});
+
+test('buff and debuff intents share directional glyphs while retaining effect names and counts', () => {
+  const r = act(start(), 'enter', 'e');
+  const glyph = (html) => html.match(/<svg.*?<\/svg>/)[0];
+  const intent = (label) => {
+    const html = combatants(r, report(r).pending.battle);
+    return glyph(html.split(`aria-label="${label}"`)[1]);
+  };
+  r.pending.combat.battle.enemies[0].next = 2;
+  assert.equal(intent('Strength 4'), glyph(mark('buff')));
+  assert.notEqual(intent('Strength 4'), glyph(mark('strength')));
+  beginFight(r, 'boss');
+  r.pending.combat.battle.enemies[0].next = 2;
+  assert.equal(intent('Stunned 3'), glyph(mark('debuff')));
+  assert.notEqual(glyph(mark('buff')), glyph(mark('debuff')));
 });
 
 test('old Blinkfang saves reveal loose and committed dice without rerolling them', () => {

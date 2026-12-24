@@ -8,7 +8,11 @@ const eye =
   '<path fill="#ffe1f0" d="M2 13Q12 -1 22 11Q12 25 2 13Z"/><circle cx="12" cy="12" r="5" fill="#d485ff"/><circle cx="12" cy="12" r="2"/>';
 const burn =
   '<path fill="#ff5442" d="M3 14Q3 10 8 6L8 11Q14 6 11 1Q18 4 17 11L20 8Q24 20 13 23Q3 23 3 14Z"/><path fill="#ffec7b" stroke="none" d="M9 18Q9 15 13 12Q13 15 16 17Q17 21 12 21Q9 21 9 18Z"/>';
+const arrow = (fill, shade) =>
+  `<path fill="${fill}" d="M12 1 23 13H17L18 22H6L7 13H1Z"/><path fill="${shade}" stroke="none" d="M12 5 19 11H15L16 20H12Z"/>`;
 const art = {
+  buff: arrow('#9cf5b3', '#41b68c'),
+  debuff: '<g transform="rotate(180 12 12)">' + arrow('#ff9689', '#e54a64') + '</g>',
   illusion: eye,
   blind: eye + '<path fill="#ff547a" d="M2 20 19 1 22 4 5 23Z"/>',
   frozen:
@@ -63,11 +67,11 @@ const label = (key) =>
   playerDebuffs[key]?.[0] ??
   key.replace(/[A-Z]/g, (m) => ' ' + m).replace(/^./, (m) => m.toUpperCase());
 
-export function mark(key, value = true, tone = '') {
+export function mark(key, value = true, tone = '', glyphKey = key) {
   const count = value === true ? '' : esc(value);
-  const glyph = art[key]
-    ? `<svg viewBox="0 0 24 24" stroke="#21122d" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">${art[key]}</svg>`
-    : icon(symbols[key] ?? (tone === 'harm' ? 'debuff' : 'buff'));
+  const glyph = art[glyphKey]
+    ? `<svg viewBox="0 0 24 24" stroke="#21122d" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">${art[glyphKey]}</svg>`
+    : icon(symbols[glyphKey] ?? (tone === 'harm' ? 'debuff' : 'buff'));
   const name = esc(label(key)) + (count ? ' ' + count : '');
   return `<span class="battle-mark ${tone}" role="img" aria-label="${name}">
     ${glyph}${count ? '<b>' + count + '</b>' : ''}
@@ -79,8 +83,8 @@ function intent(move) {
   const actions = [
     move.damage != null && mark('attack', move.damage + hits),
     move.block && mark('block', move.block),
-    move.strength && mark('strength', move.strength),
-    ...moveStatuses(move).map(({ id, count }) => mark(id, count)),
+    move.strength && mark('strength', move.strength, '', 'buff'),
+    ...moveStatuses(move).map(({ id, count }) => mark(id, count, 'harm', 'debuff')),
     ...move.kinds
       .filter((k) => !['block', 'card-status', 'dice-status'].includes(k) && !(k === 'buff' && move.strength))
       .map((k) => mark(k, true, k === 'debuff' ? 'harm' : '')),

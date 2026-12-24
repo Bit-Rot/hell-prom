@@ -8,7 +8,7 @@
   translate: 0 -4%;
 }
 .combat-hand .portrait.aiming:not(.carrying) {
-  box-shadow: 0 0 24px #86ffce88;
+  box-shadow: 0 0 24px #bfbcc366;
 }
 #encounter.targeting,
 #encounter.targeting [data-enemy] {
