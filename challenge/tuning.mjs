@@ -93,7 +93,7 @@ function control(key) {
   return `<div class="knob" data-key="${key}"><label for="t-${key}">${name}</label>${input}</div>`;
 }
 
-export function installTuning() {
+export function installTuning(frameChoices) {
   try {
     tuning = settings(JSON.parse(localStorage.getItem(storage)));
   } catch {
@@ -109,7 +109,7 @@ export function installTuning() {
     Object.entries(groups)
       .map(([title, keys]) => '<section><h3>' + title + '</h3>' + keys.map(control).join('') + '</section>')
       .join('') +
-    '<section><h3>Start times</h3><div class="tune-times"></div></section></div></details></div><div class="tune-actions"><button class="reset">Reset defaults</button><span role="status"></span><button class="primary" title="Copy changes to clipboard">Copy changes</button></div>';
+    '<section><h3>Start times</h3><div class="tune-times"></div></section></div></details></div><div class="tune-actions"><button class="witch reset">Reset defaults</button><span role="status"></span><button class="witch primary" title="Copy changes to clipboard">Copy changes</button></div>';
   const status = panel.querySelector('[role=status]');
   const copy = panel.querySelector('.primary');
   const reset = panel.querySelector('.reset');
@@ -189,6 +189,7 @@ export function installTuning() {
         document.body.append(panel);
         refresh();
         panel.showModal();
+        frameChoices();
       }
     },
     true,

@@ -153,7 +153,7 @@ function shopView(r) {
   return `<div class="wares">
     <div class="offers">${offers}</div>
     ${diceStock(r, p.diceStock, dieCost, 'Silver')}
-    <div class="services">${service}${btn('Leave shop', 'continue', '', 'witch major')}</div>
+    <div class="services">${service}${btn('Leave shop', 'continue', '', 'witch primary')}</div>
   </div>`;
 }
 export function depart(r) {
@@ -188,7 +188,7 @@ export function depart(r) {
         r.pending ? 'Continue' : 'Start run',
         r.pending ? 'resume' : 'start',
         '',
-        'primary',
+        'witch primary',
         r.party.length !== 3,
       ),
     )
@@ -203,7 +203,7 @@ export function talk(name) {
     '<p>[PLACEHOLDER] ' +
     cast[name][2] +
     '</p>' +
-    btn('Continue', 'close', '', 'primary') +
+    btn('Continue', 'close', '', 'witch primary') +
     '</div></div>'
   );
 }
@@ -234,7 +234,7 @@ function trayDie(r, d, i) {
           held ? 'Held' : 'Hold',
           'freeze',
           i,
-          'pin',
+          'witch pin',
           !held && p.frozen.length >= r.settings.freeze,
           'aria-pressed="' + held + '"',
         )
@@ -271,7 +271,7 @@ function choice(p, o, i) {
   const title = esc(name);
   const note = effect ? effectLabel(o) : detail;
   const content = `<span><strong>${title}</strong>${note}${blocked ? '<span class="blocked">' + esc(blocked) + '</span>' : ''}</span>`;
-  return `<div class="outcome${needs.length && !sanity && !used ? ' unfilled' : ''}${blocked ? ' impossible' : ''}">${btn(content, 'accept', i, 'finish' + (used && (!effect || used.length) ? ' match' : ''), !used)}${sockets ? '<div class="sockets">' + sockets + '</div>' : ''}</div>`;
+  return `<div class="outcome${needs.length && !sanity && !used ? ' unfilled' : ''}${blocked ? ' impossible' : ''}">${btn(content, 'accept', i, 'finish' + (used && (sanity || used.length) ? ' match' : ''), !used)}${sockets ? '<div class="sockets">' + sockets + '</div>' : ''}</div>`;
 }
 function tray(r, previewOnly = false) {
   const p = r.pending;
@@ -303,10 +303,10 @@ export function checkView(r) {
         (p.dice ? ' · <strong class="sum">Rolled ' + sum + '</strong>' : '') +
         '</p>';
   const controls = !p.dice
-    ? group(btn('Walk away', 'leave') + btn('Try the door', 'roll', '', 'primary', !pool(r).length))
+    ? group(btn('Walk away', 'leave') + btn('Try the door', 'roll', '', 'witch primary', !pool(r).length))
     : !p.dice.length || singleRoll(p)
       ? ''
-      : btn('Reroll<span>(-1 Luck)</span>', 'reroll', '', 'reroll', !canReroll);
+      : btn('Reroll<span>(-1 Luck)</span>', 'reroll', '', 'witch reroll', !canReroll);
   return (
     (choices.length >= 4 ? '<div class="choices paired">' : choicesOpen) +
     choices.map((o, i) => choice(p, o, i)).join('') +
@@ -323,7 +323,7 @@ export function encounterPanel(r) {
     case 'check':
       return checkView(r);
     case 'result':
-      return '<div class="choices">' + btn(esc(p.message) + '<span>Continue</span>', 'continue') + '</div>';
+      return '<div class="choices">' + btn(esc(p.message) + '<span>Continue</span>', 'continue', '', 'witch primary') + '</div>';
     case 'fight':
       return combatPanel(r);
     case 'rest': {
@@ -335,7 +335,7 @@ export function encounterPanel(r) {
           (gain ? 'Recover ' + gain + ' HP' : 'HP full') + ' · ' + r.hp + ' / ' + r.settings.hp,
           'restore',
           'hp',
-          '',
+          'witch',
           !canRestore(r, 'hp'),
         ) +
         btn(
@@ -346,7 +346,7 @@ export function encounterPanel(r) {
             r.settings.sanity,
           'restore',
           'sanity',
-          '',
+          'witch',
           !canRestore(r, 'sanity'),
         ) +
         (bed ? btn('Walk away', 'leave') : '') +
@@ -377,7 +377,7 @@ export function encounterPanel(r) {
         '<div class="picker">' +
         head(p.type === 'reward' ? 'Victory · Choose a card' : 'Treasure') +
         '<div class="catalogue">' +
-        p.cards.map((key) => card({ key }, btn('Take', 'card', key, 'primary'))).join('') +
+        p.cards.map((key) => card({ key }, btn('Take', 'card', key, 'witch primary'))).join('') +
         '</div>' +
         (p.type === 'reward' ? btn('Skip', 'skip') : btn('Walk away', 'leave')) +
         '</div>'
@@ -408,7 +408,7 @@ export function summary(r) {
       .map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>')
       .join('') +
     '</dl>' +
-    group(btn('Return to lobby', 'lobby', '', 'primary'))
+    group(btn('Return to lobby', 'lobby', '', 'witch primary'))
   );
 }
 export function settingsView(s) {
@@ -459,7 +459,7 @@ export function settingsView(s) {
           '</div></details>',
       )
       .join('') +
-    '<p class="error" role="alert"></p><div class="actions"><button type="button" data-op="defaults">Restore defaults</button><button class="primary" type="submit">Apply & reset</button></div></form>'
+    '<p class="error" role="alert"></p><div class="actions"><button class="witch" type="button" data-op="defaults">Restore defaults</button><button class="witch primary" type="submit">Apply & reset</button></div></form>'
   );
 }
 export function readSettings(form) {

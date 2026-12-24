@@ -1,12 +1,12 @@
 import { dialogueFrames } from './dialogue-frames.mjs';
-import { installTuning } from './tuning.mjs?v=3';
-import { createScene } from './scene.mjs?v=23';
+import { installTuning } from './tuning.mjs?v=4';
+import { createScene } from './scene.mjs?v=24';
 import { inWorld } from './dice.mjs?v=18';
 import { placement } from './placement.mjs';
 import { diceLayer } from './dice-layer.mjs?v=4';
 import { lobby, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=19';
 import { configure, defaults, rules, emptyCount } from './floor.mjs?v=15';
-import * as ui from './ui.mjs?v=19';
+import * as ui from './ui.mjs?v=20';
 import { autoTurn, autoBattle } from '../combat-ai.mjs';
 import { targeting } from './targeting.mjs?v=2';
 import { gallery, combatInput } from './card-ui.mjs';
@@ -21,7 +21,7 @@ const panel = find('dialog'),
   hud = find('#hud'),
   world = find('#encounter'),
   notice = find('output');
-const frameChoices = dialogueFrames(world);
+const frameChoices = dialogueFrames(document.body);
 let stage,
   layer,
   slots,
@@ -120,7 +120,7 @@ function render(purchase, toss = false, previousSlots = {}) {
       if (!held && !previousSlots[socket.dataset.socket]) socket.classList.add('incoming');
     }
   }
-  if (!keepTable) frameChoices();
+  frameChoices();
   resetCombat();
   if (restore?.[0])
     [...world.querySelectorAll('[data-op]')]
@@ -200,9 +200,11 @@ async function handle(op, value = '', point) {
     case 'mainMenu':
       return location.assign('./index.html');
     case 'talk':
-      return dialog(ui.talk(value), 'talk');
+      dialog(ui.talk(value), 'talk');
+      return frameChoices();
     case 'defaults':
-      return dialog(ui.settingsView(defaults), 'wide');
+      dialog(ui.settingsView(defaults), 'wide');
+      return frameChoices();
     case 'reset':
       return reset(state.settings);
     case 'new':
@@ -350,10 +352,10 @@ document.addEventListener('keydown', (e) => {
   }
 });
 try {
-  installTuning();
+  installTuning(frameChoices);
   [layer, stage] = await Promise.all([
     diceLayer(find('#dice-layer'), panel, world),
-    createScene(find('main canvas'), find('#markers'), handle, world),
+    createScene(find('main > canvas'), find('#markers'), handle, world),
   ]);
   const clearDice = combatInput(world, handle, layer.refresh);
   const clearAim = targeting(world, handle, clearDice, layer.refresh);

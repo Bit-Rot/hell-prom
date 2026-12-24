@@ -95,15 +95,16 @@ try {
         const end = el.lastElementChild;
         const paper = getComputedStyle(end).getPropertyValue('--paper').trim();
         return (
-          paper === '#e42540' &&
+          paper === '#38303b' &&
+          getComputedStyle(end).getPropertyValue('--rim').trim() === '#ff4d66' &&
           [...el.children].slice(0, -1).every((b) => {
             const css = getComputedStyle(b);
             return (
               b.offsetWidth < end.offsetWidth &&
               b.offsetHeight < end.offsetHeight &&
               parseFloat(css.fontSize) < parseFloat(getComputedStyle(end).fontSize) &&
-              css.getPropertyValue('--rim').trim() === '#d0cdd2' &&
-              css.getPropertyValue('--paper').trim() !== paper
+              css.getPropertyValue('--rim').trim() === '#dedbe1' &&
+              css.getPropertyValue('--paper').trim() === '#34333c'
             );
           })
         );
@@ -142,7 +143,12 @@ try {
         );
       }),
     );
-    assert.equal(await page.locator('dialog nav button').count(), 6);
+    assert.equal(await page.locator('dialog nav button.witch.painted').count(), 6);
+    assert.ok(
+      await page.locator('.duel .witch').evaluateAll((buttons) =>
+        buttons.every((b) => b.querySelectorAll('.dialogue-frame').length === 1),
+      ),
+    );
     assert.equal(await page.locator('dialog [data-op=deck],dialog nav a').count(), 0);
     await click('gallery');
     assert.equal(await page.locator('dialog .portrait').count(), 93);
@@ -190,7 +196,11 @@ try {
       await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 });
       await page.mouse.up();
     } else if (width === 740) {
+      const reroll = page.locator('[data-roll-again]');
+      const widthBefore = await reroll.evaluate((el) => el.offsetWidth);
       await die.press('Enter');
+      assert.ok(await reroll.isEnabled());
+      assert.equal(await reroll.evaluate((el) => el.offsetWidth), widthBefore);
       await slot.press('Enter');
     } else {
       await die.tap();

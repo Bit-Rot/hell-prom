@@ -91,10 +91,18 @@ try {
       );
       await click('select', 'Hunter');
       await click('select', 'Hunter');
-      assert.ok(await page.locator('[data-op=start]').isDisabled());
+      const start = page.locator('[data-op=start]');
+      assert.ok(await start.isDisabled());
+      const startStyle = () =>
+        start.evaluate((b) => [
+          getComputedStyle(b).getPropertyValue('--rim').trim(),
+          getComputedStyle(b, '::before').maskImage !== 'none',
+        ]);
+      assert.deepEqual(await startStyle(), ['#68616b', true]);
       if (!(await saved()).utility.length) assert.equal(await page.locator('footer .piece').count(), 0);
       const mesh = await page.locator('[data-die=character-Hunter]').getAttribute('data-mesh');
       for (const name of ['Talia', 'Hunter', 'Stasi']) await click('select', name);
+      assert.deepEqual(await startStyle(), ['#ff4d66', false]);
       if ((await saved()).utility.length) await capture('roster');
       await click('start');
       assert.equal((await saved()).luck, 3);
@@ -596,7 +604,7 @@ async function motionChecks() {
   // Tiny and large deltas each move one stop. Bursts in either direction
   // during the ease must not redirect the lens or queue another step.
   const scroll = async (...deltas) => {
-    await page.locator('main canvas').evaluate((canvas, values) => {
+    await page.locator('main > canvas').evaluate((canvas, values) => {
       for (const deltaY of values)
         canvas.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }));
     }, deltas);

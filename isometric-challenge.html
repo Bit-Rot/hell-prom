@@ -11,8 +11,9 @@
     <link rel="preload" as="image" href="./assets/challenge/campfire.webp" crossorigin />
     <link rel="preload" as="image" href="./assets/challenge/blinkfang.webp" crossorigin />
     <link rel="preload" as="image" href="./assets/challenge/bell-ringer.webp" crossorigin />
-    <link rel="stylesheet" href="./challenge/game.css?v=22" />
-    <link rel="stylesheet" href="./challenge/cards.css?v=14" />
+    <link rel="stylesheet" href="./challenge/buttons.css" />
+    <link rel="stylesheet" href="./challenge/game.css?v=23" />
+    <link rel="stylesheet" href="./challenge/cards.css?v=15" />
     <link rel="stylesheet" href="./challenge/targeting.css?v=4" />
     <link rel="stylesheet" href="./challenge/combatants.css" />
   </head>
@@ -29,10 +30,10 @@
     <section id="utility-help" popover aria-labelledby="help-title" role="dialog">
       <h2 id="help-title">Utility Dice</h2>
       <p>Match a symbol and slot the die to use it. Some actions, like patching a shelter, only need you to own the symbol. Win to keep unused dice. Die or quit and you lose them.</p>
-      <button class="primary" popovertarget="utility-help" popovertargetaction="hide" autofocus>Got it</button>
+      <button class="witch primary" popovertarget="utility-help" popovertargetaction="hide" autofocus>Got it</button>
     </section>
     <canvas id="dice-layer" aria-hidden="true"></canvas>
     <output role="status">Opening the lobby…</output>
-    <script type="module" src="./challenge/app.mjs?v=30"></script>
+    <script type="module" src="./challenge/app.mjs?v=31"></script>
   </body>
 </html>

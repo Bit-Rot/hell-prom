@@ -92,12 +92,12 @@ button:disabled {
   cursor: default;
   opacity: 0.46;
 }
-button:enabled:hover:not(#markers button, .rolled, .unrolled, .piece, .socket[data-roll]),
+button:enabled:hover:not(#markers button, .witch, .finish, .rolled, .unrolled, .piece, .socket[data-roll]),
 a:hover {
   filter: brightness(1.18);
 }
 a:focus-visible,
-button:focus-visible:not(.rolled, .unrolled, .piece, .socket[data-roll]),
+button:focus-visible:not(.witch, .finish, .rolled, .unrolled, .piece, .socket[data-roll]),
 summary:focus-visible {
   outline: 2px solid var(--mint);
   outline-offset: 2px;
@@ -108,15 +108,6 @@ svg {
   width: 21px;
   flex: none;
   vertical-align: middle;
-}
-.primary,
-.departure {
-  background: var(--amber);
-  border-color: #ffdead;
-  color: var(--ink);
-  box-shadow:
-    0 4px 0 #a04358,
-    0 6px 10px #12091966;
 }
 #markers,
 #hud,
@@ -157,11 +148,11 @@ a {
   padding: 2px 9px 3px;
   box-shadow: 0 2px 5px #170d21;
 }
-#markers button:enabled:hover {
+#markers button:not(.witch):enabled:hover {
   outline: none;
   filter: brightness(1.18) drop-shadow(0 0 5px #8de9c988);
 }
-#markers button:focus-visible {
+#markers button:not(.witch):focus-visible {
   outline: 2px solid var(--mint);
   border-radius: 50%;
 }
@@ -176,7 +167,7 @@ a {
   border-color: #cafde9;
 }
 #markers .departure {
-  padding: 5px 11px;
+  padding: 8px 22px;
 }
 #markers .exit {
   width: 46px;
@@ -423,6 +414,11 @@ p {
   justify-content: end;
   margin-top: 20px;
 }
+@media (min-height: 531px) {
+  .experiment-menu {
+    width: min(428px, 94vw);
+  }
+}
 nav {
   display: grid;
   gap: 10px;
@@ -445,6 +441,8 @@ nav {
     grid-template-rows: repeat(2, auto);
   }
   .experiment-menu nav button {
+    padding-inline: 15px;
+    font-size: clamp(14px, 2.3vw, 18px);
     min-height: clamp(36px, 11.25dvh, 45px);
     padding-block: 6px;
   }
@@ -661,8 +659,8 @@ output:not(:empty) {
 @media (max-width: 600px), (max-height: 530px) {
   #markers .departure {
     min-height: 32px;
-    padding: 4px 7px;
-    font-size: 12px;
+    padding: 6px 16px;
+    font-size: 17px;
   }
 }
 @media (max-height: 530px) {
@@ -809,8 +807,8 @@ output:not(:empty) {
   border: 1px dashed var(--edge);
 }
 .pin {
-  font-size: 12px;
-  padding: 2px 6px;
+  font-size: 14px;
+  padding: 2px 12px;
   min-height: 26px;
 }
 .reroll {
@@ -818,13 +816,9 @@ output:not(:empty) {
   gap: 0;
   padding: 6px 24px;
   line-height: 1.1;
-  background: #24152b;
-  border-color: #ce8d65;
-  color: var(--amber);
 }
 .reroll span {
   font-size: 13px;
-  color: var(--cream);
 }
 .sockets {
   display: flex;
@@ -1130,24 +1124,11 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   color: #fbecc8;
   border-color: #fbecc899;
 }
-.reroll:disabled {
-  opacity: 0.75;
-  filter: grayscale(0.8);
-}
 .choices:not(.deck) > * {
-  position: relative;
   flex-shrink: 0;
-  isolation: isolate;
-  color: #f9e3b5;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  background: none;
   margin: 0;
-  font:
-    800 clamp(16px, min(2.1vw, 2.7vh), 22px) / 1.18 'Trebuchet MS',
-    system-ui,
-    sans-serif;
+  font-size: clamp(18px, min(2.1vw, 2.9vh), 24px);
+  line-height: 1.1;
   padding: clamp(15px, 2.6vh, 26px) 10%;
   min-height: clamp(60px, 10vh, 94px);
   display: flex;
@@ -1158,10 +1139,7 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
 .choices:not(.deck) > *,
 .witch {
   --cut: var(--panel-cut);
-  --paper: #2c2b32;
-  --rim: #e64166;
-  transform: rotate(-1.6deg);
-  filter: drop-shadow(5px 6px 0 #190924) drop-shadow(-2px -2px 0 #190924);
+  transform: rotate(-1deg);
   --panel-cut: polygon(
     2% 7%,
     13% 1%,
@@ -1328,8 +1306,8 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
 .witch:not(.painted)::after,
 .choices:not(.deck) > :not(.painted)::after {
   z-index: -1;
-  inset: 5px 9px 5px 5px;
-  background: repeating-linear-gradient(-60deg, #ffffff0d 0 6px, transparent 6px 16px), var(--paper);
+  inset: var(--rim-width, 5px);
+  background: repeating-linear-gradient(-60deg, #ffffff0d 0 6px, transparent 6px 16px), var(--paper, #2c2b32);
 }
 .witch .dialogue-frame,
 .choices .dialogue-frame {
@@ -1340,7 +1318,7 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   width: 100%;
   height: 100%;
 }
-.choices:not(.deck) > button {
+.choices:not(.deck) > button:has(span) {
   flex-direction: column;
   gap: 3px;
 }
@@ -1371,6 +1349,10 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   display: block;
   font-weight: inherit;
 }
+.finish.match strong {
+  font-family: Bangers, sans-serif;
+  letter-spacing: .04em;
+}
 .requires {
   font-size: 0.8em;
   display: block;
@@ -1379,30 +1361,8 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
 .choices .finish:disabled {
   opacity: 1;
 }
-.choices:not(.deck) > :is(.impossible, button:disabled) {
-  --rim: #716c79;
-  --paper: #242229;
-  color: #b3aeb8;
-  filter: drop-shadow(4px 4px 0 #190924);
-  opacity: 1;
-}
-.choices:not(.deck) > .outcome:has(.match, .available):not(:has(.incoming)) {
-  --rim: var(--mint);
-}
-#encounter .choices:not(.deck) button:is(:hover:enabled, :focus-visible):not(.socket) {
+.choices .finish:is(:hover, :focus-visible) {
   filter: none;
-  outline: none;
-}
-#encounter
-  .choices:not(.deck)
-  > :is(
-    button:enabled:hover,
-    button:focus-visible,
-    .outcome:has(.finish:enabled:hover, .finish:focus-visible)
-  ) {
-  --rim: var(--amber);
-  --paper: #39373f;
-  filter: drop-shadow(5px 6px 0 #e64166) drop-shadow(-2px -2px 0 #190924);
 }
 .choices .sockets b {
   width: 1.08em;
@@ -1789,11 +1749,6 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
 }
 .paired .finish { min-width: 0; }
 .paired .blocked { font-size: .8em; }
-.choices .unfilled:not(:has(.available)) {
-  --rim: #716c79;
-  --paper: #242229;
-  color: #c5bdc9;
-}
 @media (max-width: 679px) and (orientation: portrait) {
   .choices.paired {
     width: 97vw;

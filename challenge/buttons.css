@@ -1,0 +1,85 @@
+/* Shared striped actions. Individual layouts control size and spacing. */
+.witch,
+.outcome {
+  position: relative;
+  isolation: isolate;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  --paper: #34333c;
+  --rim: #dedbe1;
+  --rim-width: 2px;
+  --shadow: #110b19;
+  --depth: 3px;
+  color: #fff8ef;
+  font:
+    400 clamp(18px, 2.7dvh, 23px) / 1 Hand,
+    sans-serif;
+  letter-spacing: 0.4px;
+  text-shadow: 0 2px 1px #160e20;
+  padding: 9px 26px;
+  filter: drop-shadow(1px var(--depth) 0 var(--shadow)) drop-shadow(0 2px 1px #0e061da6);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.witch.primary {
+  font-size: clamp(21px, 3.5dvh, 32px);
+  padding: 11px 30px;
+}
+.witch.primary:enabled,
+.outcome:has(.finish.match:enabled) {
+  --rim: #ff4d66;
+  --shadow: #9a163e;
+  --paper: #38303b;
+  --rim-width: 4px;
+  --depth: 4px;
+  text-shadow:
+    1px 2px #130c1b,
+    2px 3px #a31642;
+}
+.witch.primary:enabled {
+  font-family: Bangers, sans-serif;
+  letter-spacing: 0.035em;
+}
+.witch:disabled,
+.outcome:has(.finish:disabled) {
+  cursor: not-allowed;
+  opacity: 1;
+  text-shadow: none;
+  --depth: 0px;
+  --rim: #68616b;
+  --paper: #302c35;
+  color: #bcb1be;
+  --rim-width: 2.5px;
+}
+.witch.painted:disabled::before,
+.finish:disabled strong::before {
+  content: '';
+  display: inline-block;
+  flex: none;
+  width: 0.65em;
+  height: 0.84em;
+  vertical-align: baseline;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 16'%3E%3Cpath d='M2 7V5a4 4 0 0 1 8 0v2h1v8H1V7Zm2 0h4V5a2 2 0 0 0-4 0Z' fill-rule='evenodd'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.finish:disabled strong::before {
+  margin-right: 0.35em;
+}
+.witch:enabled:is(:hover, :focus-visible, [aria-pressed='true']),
+.outcome:has(.finish:enabled:is(:hover, :focus-visible)) {
+  --paper: #504b59;
+  translate: 0 -2px;
+  filter: brightness(1.18) drop-shadow(1px 5px 0 var(--shadow)) drop-shadow(0 3px 2px #0e061d);
+}
+.witch:enabled:active,
+.outcome:has(.finish:enabled:active) {
+  filter: brightness(0.87) drop-shadow(0 1px 0 var(--shadow));
+  translate: 0 3px;
+}
+.witch:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+}

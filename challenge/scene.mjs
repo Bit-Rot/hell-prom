@@ -7,7 +7,7 @@ import { props } from '../isometric/prop-data.mjs';
 import { ward } from '../isometric/ward.mjs';
 import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
 import { arc, composition, dialogueScale, entrance, smooth, squash } from './framing.mjs?v=3';
-import { tuning, ease, timing } from './tuning.mjs?v=3';
+import { tuning, ease, timing } from './tuning.mjs?v=4';
 import { loadEnvironment } from './environment.mjs?v=3';
 import { foeFor } from './combat.mjs?v=2';
 import { directions } from './floor.mjs?v=15';
@@ -157,7 +157,7 @@ export async function createScene(canvas, overlay, handle, world) {
     mark(simulator, 'person simulator', 'Simulate a run', 'simulator', '', {
       html: icon('scout') + 'Simulate',
     });
-    mark(vec(6.85, 6.85), 'departure', 'Depart', 'depart', '', { html: icon('door') + 'Depart' });
+    mark(vec(6.85, 6.85), 'departure witch primary', 'Depart', 'depart', '', { html: icon('door') + 'Depart' });
   }
   // Active trim can change on a crossing. Keep every wall in place.
   function reveal(r, id, focusId) {

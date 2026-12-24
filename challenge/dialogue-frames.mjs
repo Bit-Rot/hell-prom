@@ -6,6 +6,7 @@ export function dialogueFrames(world) {
   const surface = document.createElement('canvas');
   let draw;
   let frames = [];
+  const retained = new WeakMap();
   let scheduled = false;
   const sizes = new ResizeObserver(paint);
   const states = new MutationObserver(schedule);
@@ -58,13 +59,17 @@ export function dialogueFrames(world) {
     sizes.disconnect();
     states.disconnect();
     frames = Array.from(world.querySelectorAll('.choices:not(.deck) > *, .witch'), (box) => {
+      // A modal can open over an existing battle without replacing its buttons.
+      if (retained.has(box)) return retained.get(box);
       const canvas = document.createElement('canvas');
       canvas.className = 'dialogue-frame';
       canvas.setAttribute('aria-hidden', 'true');
       box.append(canvas);
-      sizes.observe(box);
-      return { box, canvas };
+      const frame = { box, canvas };
+      retained.set(box, frame);
+      return frame;
     });
+    for (const { box } of frames) sizes.observe(box);
     paint();
     if (frames.length)
       states.observe(world, { attributes: true, subtree: true, attributeFilter: ['class', 'disabled'] });

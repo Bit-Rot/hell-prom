@@ -6,7 +6,7 @@ import { slotRules, countdownCost, reuseCount } from '../game.mjs';
 import { battleView, moves, preview } from './combat.mjs';
 
 export { esc };
-export const btn = (text, op, v = '', style = '', disabled = false, attr = '') =>
+export const btn = (text, op, v = '', style = 'witch', disabled = false, attr = '') =>
   `<button data-op="${op}" data-value="${esc(v)}" class="${style}" ${disabled ? 'disabled' : ''} ${attr}>${text}</button>`;
 
 const ruleName = (rule) =>
@@ -108,7 +108,14 @@ export function gallery(r, kind, upgraded = false) {
   );
 }
 const command = (label, name, disabled = false, attr = '') =>
-  btn(label, 'combat', name, 'witch', disabled, attr);
+  btn(
+    label,
+    'combat',
+    name,
+    ['end-turn', 'confirm-discard'].includes(name) ? 'witch primary' : 'witch',
+    disabled,
+    attr,
+  );
 export function combatPanel(r) {
   const b = battleView(r),
     legal = moves(r);
