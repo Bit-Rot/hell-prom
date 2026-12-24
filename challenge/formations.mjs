@@ -6,7 +6,7 @@ const pattern = (hp, ...moves) => ({ hp: [hp, hp], moves, unscaledAttack: true }
 export const profiles = {
   blinkfang: { ...foes.blinkfang, hp: [35, 35] },
   'rivet-ram': pattern(21, { damage: 13 }, { block: 4 }),
-  'rime-lantern': pattern(21, { damage: 8, status: { id: 'frozen', count: 1 } }, { damage: 10 }),
+  'rime-lantern': pattern(21, { damage: 9, status: { id: 'frozen', count: 1 } }, { damage: 11 }),
   'amber-darter': pattern(8, { damage: 3, times: 2 }),
   'slate-hewn': pattern(13, { damage: 8 }, { damage: 11 }),
   'hearth-sentinel': pattern(16, { damage: 4, times: 2 }),
