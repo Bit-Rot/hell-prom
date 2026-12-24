@@ -389,17 +389,38 @@ test('the Ram pauses to guard, while the Lantern spoils a roll before a stronger
   assert.equal(slam.hp, 35);
   assert.equal(battleView(slam).enemies[0].block, 4);
   assert.equal(battleView(slam).enemies[0].intent.damage, 13);
-  const frozen = combat(duel(4), 'end-turn');
-  assert.equal(frozen.hp, 43);
-  assert.equal(battleView(frozen).enemies[0].intent.damage, 7);
+  const lantern = duel(4);
+  assert.equal(battleView(lantern).enemies[0].intent.damage, 9);
+  const frozen = combat(lantern, 'end-turn');
+  assert.equal(frozen.hp, 39);
+  assert.equal(battleView(frozen).enemies[0].intent.damage, 12);
   const dice = frozen.pending.combat.battle.dice;
   assert.deepEqual(
     dice.filter((d) => d.statuses.includes('frozen')).map((d) => d.value),
     [1],
   );
   const thawed = combat(frozen, 'end-turn');
-  assert.equal(thawed.hp, 36);
+  assert.equal(thawed.hp, 27);
   assert.equal(battleView(thawed).enemies[0].intent.status.id, 'frozen');
+});
+
+test('the starter hand can block the Lantern with two dice and still strike before Freeze', () => {
+  let run = duel(4);
+  // Spend the 6 and 3 on Defend, keeping the 5 for Strike.
+  for (const [die, card] of [[10, 4], [12, 6], [11, 2]]) {
+    run = combat(run, `place:${die}:${card}:0`);
+    run = combat(run, 'play:' + card);
+  }
+  const before = battleView(run);
+  assert.equal(before.block, 9);
+  assert.equal(before.enemies[0].hp, 16);
+  assert.equal(before.loose.length, 0);
+  const next = roundTrip(combat(run, 'end-turn'));
+  assert.equal(next.hp, 48);
+  const after = battleView(next);
+  assert.equal(after.block, 0);
+  assert.equal(after.enemies[0].intent.damage, 12);
+  assert.equal(after.loose.filter((die) => die.statuses.includes('frozen')).length, 1);
 });
 
 test('paired damage, escalating hits and interruptible party strength match the telegraphs', () => {

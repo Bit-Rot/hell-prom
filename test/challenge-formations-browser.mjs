@@ -118,7 +118,12 @@ try {
       await page.reload();
       await get('#encounter.reward').waitFor();
       await load(fight(4));
+      await get('.opponent .intent [aria-label="Attack 9"]').waitFor();
+      await get('.opponent .intent .harm').waitFor();
       await capture('lantern');
+      await activate(page, get('[data-op="combat"][data-value="end-turn"]'));
+      await get('.opponent .intent [aria-label="Attack 12"]').waitFor();
+      assert.equal(await get('.opponent .intent .battle-mark').count(), 1);
       await load(fight(9));
       await capture('ram');
     }
