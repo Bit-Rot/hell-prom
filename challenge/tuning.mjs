@@ -10,8 +10,11 @@ export const ease = (curve, t) => curves[curve](t);
 const choices = { autoCollect: ['On', 'Off'], roomReveal: ['Off', 'Doorway', 'Room center'] };
 const quickFields = {
   autoCollect: ['Auto-collect free rewards', 'On'],
-  quickRollMs: ['Dice roll', 400, 120, 1000, 'ms'],
-  quickOpenMs: ['Option pop-in', 180, 0, 600, 'ms'],
+  quickOpenMs: ['Option pop-in', 200, 0, 600, 'ms'],
+  quickRollMs: ['Dice roll', 600, 120, 1500, 'ms'],
+  quickSlotMs: ['Auto-slot', 200, 40, 800, 'ms'],
+  quickHoldMs: ['Result emphasis', 400, 100, 1600, 'ms'],
+  quickExitMs: ['Option exit', 150, 0, 600, 'ms'],
   quickReturnMs: ['Dice return', 150, 40, 600, 'ms'],
   quickRewardMs: ['Reward flight', 440, 100, 1000, 'ms'],
 };

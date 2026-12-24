@@ -1,8 +1,8 @@
-import { tuning } from './tuning.mjs?v=4';
+import { tuning } from './tuning.mjs?v=5';
 import { cardLayer } from './card-layer.mjs';
 import * as T from '../isometric/three.mjs';
 import { puff } from './dust.mjs';
-import { parkOffset, rollPath, smooth } from './framing.mjs';
+import { parkOffset, rollPath, smooth } from './framing.mjs?v=3';
 import { locked } from './dice.mjs?v=13';
 import { dieFactory, faceRotation } from './die-material.mjs';
 
@@ -17,7 +17,8 @@ const position = (box, scale = 0.65) =>
 // Both the angular offset and the bounce height vanish exactly at landing.
 function tumble(item, a, progress) {
   const { pos, target, body, landing, phase } = item;
-  const { roll: t, travel, slot } = rollPath(progress, !!a.tray);
+  // Pickups land face-up in the tray before a separate trip to the winning socket.
+  const { roll: t, travel, slot } = rollPath(progress, !!a.tray, a.slotAt);
   const table = a.tray ?? target;
   const spin = 1 - (1 - t) ** 2;
   const hop = (begin, end) => {
@@ -266,14 +267,15 @@ export async function diceLayer(canvas, panel, world) {
     item.landing = result ? faceRotation(die, result) : null;
     if (toss && !motion.matches) {
       const tray = el.closest('.incoming') && world.querySelector('[data-return="' + die.id + '"]');
-      animate(
-        item,
-        'roll',
-        world.classList.contains('quick')
-          ? tuning.quickRollMs
-          : (tray ? 1080 : 820) + 80 * Math.sin(item.phase),
-      );
-      if (tray) item.animation.tray = position(tray.getBoundingClientRect(), 0.8);
+      const quick = world.classList.contains('quick');
+      const duration = quick
+        ? tuning.quickRollMs + (tray ? tuning.quickSlotMs : 0)
+        : (tray ? 1080 : 820) + 80 * Math.sin(item.phase);
+      animate(item, 'roll', duration);
+      if (tray) {
+        item.animation.tray = position(tray.getBoundingClientRect(), 0.8);
+        if (quick) item.animation.slotAt = tuning.quickRollMs / duration;
+      }
       block(true);
     }
     item.selected = selected;

@@ -1913,13 +1913,33 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   background: #110a213d;
   --socket: clamp(32px, 5.5vh, 49px);
 }
-#encounter.quick.collecting { background: #110a211c; }
+#encounter.quick.approaching .tabletop,
+.quick:is(.collecting, .resolved) .return { visibility: hidden; }
+/* Neither the precomputed match nor a blank should give away the roll. */
+#encounter.quick:is(.approaching, [data-rolling]) .choices > .outcome {
+  --rim: #e64166;
+  --paper: #2c2b32;
+  opacity: 1;
+  color: #f9e3b5;
+}
+#encounter.quick .socket.incoming { border-color: #7d495b; }
+.quick:is(.approaching, [data-rolling], .collecting) .blocked { display: none; }
+#encounter.quick .outcome.winner:first-child {
+  --rim: var(--mint);
+  --paper: #1b443c;
+  color: #c5ffe1;
+}
+#encounter.quick .outcome.winner:last-child {
+  --rim: var(--amber);
+  --paper: #493024;
+  color: #ffe8a8;
+}
 .pickup-stack {
   position: absolute;
   width: min(92vw, 350px);
   /* Leave room for the second panel’s offset, rotation and shadow. */
   left: clamp(15px, calc(var(--pin-x) - min(46vw, 175px)), calc(100% - min(92vw, 350px) - 10px));
-  top: clamp(66px, calc(var(--pin-y) - var(--stack-height) - 14px), calc(100% - var(--bottom) - var(--stack-height)));
+  top: clamp(var(--pickup-top), calc(var(--pin-y) - var(--stack-height) - 14px), calc(100% - var(--bottom) - var(--stack-height)));
 }
 .quick .choices {
   width: 100%;

@@ -6,8 +6,8 @@ import { sprite, shadow, icon, Steps } from '../isometric/sprites.mjs';
 import { props } from '../isometric/prop-data.mjs';
 import { ward } from '../isometric/ward.mjs';
 import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
-import { arc, composition, dialogueScale, entrance, smooth, squash } from './framing.mjs?v=2';
-import { tuning, ease, timing } from './tuning.mjs?v=4';
+import { arc, composition, dialogueScale, entrance, smooth, squash } from './framing.mjs?v=3';
+import { tuning, ease, timing } from './tuning.mjs?v=5';
 import { loadEnvironment } from './environment.mjs?v=2';
 import { directions } from './floor.mjs';
 import { names, cast, inWorld, quickPickup } from './dice.mjs?v=13';
@@ -87,6 +87,7 @@ export async function createScene(canvas, overlay, handle, world) {
     level,
     frame,
     walk,
+    approaching,
     tween,
     zoom = 0,
     busy = false;
@@ -522,8 +523,8 @@ export async function createScene(canvas, overlay, handle, world) {
     const model = models.get(id).model;
     return model.userData[source].clone().add(model.position).project(camera);
   }
-  function positionPickup() {
-    const p = pickupPosition(state.current, state.pending.source);
+  function positionPickup(r = state) {
+    const p = pickupPosition(r.current, r.pending.source);
     world.style.setProperty('--pin-x', ((p.x + 1) * canvas.clientWidth) / 2 + 'px');
     world.style.setProperty('--pin-y', ((1 - p.y) * canvas.clientHeight) / 2 + 'px');
   }
@@ -649,7 +650,13 @@ export async function createScene(canvas, overlay, handle, world) {
       points.push(at ?? center.add(offset));
     }
     const pickup = quickPickup(next.pending) ? pickupPosition(next.current, action.type) : null;
+    if (pickup) {
+      approaching = next;
+      positionPickup(next);
+      pins(next);
+    }
     await walkTo(points, events, pickup);
+    approaching = null;
     overlay.inert = false;
     busy = false;
   }
@@ -705,7 +712,7 @@ export async function createScene(canvas, overlay, handle, world) {
     camera.setViewOffset(w, h, 0, shot ? h * (0.5 - layout.baseline) * mix : 0, w, h);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    if (quickPickup(state.pending)) positionPickup();
+    if (approaching || quickPickup(state.pending)) positionPickup(approaching ?? state);
     canvas.parentElement.style.setProperty('--isolate', mix);
     for (const [body, { h }] of actors) {
       const image = body.material.map.image;

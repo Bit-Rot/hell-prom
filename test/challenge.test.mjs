@@ -1243,6 +1243,15 @@ test('HUD dice rise once then accelerate away, auto-slotted dice overlap travel 
   assert.deepEqual(rollPath(1, true), { roll: 1, travel: 1, slot: 1 });
 });
 
+test('quick pickup dice land before sliding to their matching slot', () => {
+  const { quickRollMs, quickSlotMs } = transition;
+  const duration = quickRollMs + quickSlotMs;
+  const at = (ms) => rollPath(ms / duration, true, quickRollMs / duration);
+  assert.deepEqual(at(600), { roll: 1, travel: 1, slot: 0 });
+  assert.deepEqual(at(700), { roll: 1, travel: 1, slot: 0.5 });
+  assert.deepEqual(at(800), { roll: 1, travel: 1, slot: 1 });
+});
+
 test('the player and object bend in opposite camera-relative directions on the ground', () => {
   const toward = new Vector3(1, 0, 1).normalize();
   const left = new Vector3(-3, 0, 3);
@@ -1342,7 +1351,7 @@ test('transition tuning ignores bad inputs and only exports deviations from defa
   assert.equal(changes(settings(null)), '');
   assert.equal(
     changes(settings({ autoCollect: 'Off', quickRollMs: 500 })),
-    'Quick Interactions\nAuto-collect free rewards  On → Off\nDice roll  400 ms → 500 ms',
+    'Quick Interactions\nAuto-collect free rewards  On → Off\nDice roll  600 ms → 500 ms',
   );
   assert.deepEqual(settings({ popMs: -200, moveEase: 'junk', apex: 100, noise: 'unknown' }), transition);
   const edited = settings({ sweepWidth: 3.5, moveEase: 'Ease in', playerArc: 1.65, diceDelay: 100 });

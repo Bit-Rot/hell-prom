@@ -292,8 +292,8 @@ function tray(r, previewOnly = false) {
   return '<div class="tray" style="--count:' + dice.length + '">' + items + '</div>';
 }
 const choicesOpen = '<div class="choices">';
-export function pickupView(r, automatic) {
-  return '<div class="pickup-stack">' + (automatic ? tray(r, true) : checkView(r)) + '</div>';
+export function pickupView(r) {
+  return '<div class="pickup-stack">' + checkView(r) + '</div>';
 }
 export function checkView(r) {
   const p = r.pending;

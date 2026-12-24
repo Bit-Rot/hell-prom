@@ -669,15 +669,23 @@ async function motionChecks() {
     const world = document.querySelector('#encounter');
     new MutationObserver(() => {
       if (world.dataset.framing) window.framesSeen.push(world.dataset.framing);
+      if (world.classList.contains('approaching')) {
+        window.previewSeen =
+          world.inert &&
+          world.querySelectorAll('.socket:not([data-roll])').length === 2 &&
+          !world.hasAttribute('data-rolling') &&
+          !window.rollStart;
+      }
       if (world.hasAttribute('data-rolling')) window.rollStart ??= performance.now();
       else if (window.rollStart) window.rollEnd ??= performance.now();
-    }).observe(world, { attributes: true, attributeFilter: ['data-framing', 'data-rolling'] });
+    }).observe(world, { attributes: true, attributeFilter: ['data-framing', 'data-rolling', 'class'] });
   });
   await click('hallucination');
   await page.locator('#encounter.quick[data-rolling]').waitFor();
   await page.locator('#encounter[data-rolling]').waitFor({ state: 'detached' });
   assert.deepEqual(await page.evaluate(() => window.framesSeen), []);
-  assert.ok(await page.evaluate(() => window.rollEnd - window.rollStart < 800));
+  assert.ok(await page.evaluate(() => window.previewSeen));
+  assert.ok(await page.evaluate(() => window.rollEnd - window.rollStart >= 550));
   assert.equal(await page.locator('footer.parked').count(), 0);
   assert.equal(await page.locator('footer .piece').count(), 6);
   assert.equal((await saved()).rolls, 1);
@@ -695,6 +703,8 @@ async function motionChecks() {
   assert.equal(await page.locator('.reroll,.pin').count(), 0);
   await tool.dragTo(page.locator('[data-socket="0/1"]'));
   await click('accept', 0);
+  await page.locator('#encounter .winner:first-child').waitFor();
+  await page.locator('#encounter').waitFor({ state: 'hidden' });
   assert.equal(await page.locator('dialog').isVisible(), false);
   assert.equal(await page.locator('#encounter[data-destroying]').count(), 0);
   assert.deepEqual((await saved()).utility, []);
@@ -707,7 +717,11 @@ async function motionChecks() {
   await click('silverPile');
   await page.locator('#encounter.collecting[data-rolling]').waitFor();
   assert.equal((await saved()).rolls, 2);
-  assert.equal(await page.locator('.choices').count(), 0);
+  assert.equal(await page.locator('.choices > .outcome').count(), 2);
+  assert.equal(await page.locator('.choices .socket').count(), 2);
+  await page.waitForFunction(() =>
+    document.querySelector('#encounter[inert] .winner:first-child .socket[data-roll^=character-]'),
+  );
   assert.equal((await saved()).silver, 15);
   await page.locator('#encounter').waitFor({ state: 'hidden' });
   assert.deepEqual(await page.evaluate(() => window.framesSeen), []);
@@ -727,6 +741,19 @@ async function motionChecks() {
       await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/' + width + '-loot.png' });
   }
   await page.setViewportSize({ width: 960, height: 640 });
+  const miss = structuredClone(loot);
+  miss.rooms[0].hallucination = { faces: ['Boot', 'Rope'], amount: 3 };
+  await page.evaluate(([key, r]) => localStorage.setItem(key, JSON.stringify(r)), [storage, miss]);
+  await page.reload();
+  await click('hallucination');
+  await page.locator('#encounter.collecting[data-rolling]').waitFor();
+  await page.waitForFunction(
+    () =>
+      document.querySelector('#encounter[inert] .winner:last-child') &&
+      document.querySelectorAll('.impossible .socket:not([data-roll])').length === 2,
+  );
+  assert.equal((await saved()).fractals, miss.fractals + 1);
+  await page.locator('#encounter').waitFor({ state: 'hidden' });
   loot.silver = 150;
   loot.rooms[1].kind = 'shop';
   const shop = step(loot, { type: 'enter', value: 'e' });
