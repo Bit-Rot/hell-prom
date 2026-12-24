@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" data-look="tape">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0608">
+  <link rel="icon" href="./assets/favicon.png">
+  <title>Chris Aesthetic Experiment 2 (horror) · Hell Prom</title>
+  <link rel="stylesheet" href="./isometric/game.css">
+  <link rel="stylesheet" href="./dialogue.css">
+  <link rel="stylesheet" href="./isometric/riso.css">
+  <link rel="stylesheet" href="./isometric/tape.css">
+</head>
+<body>
+  <main id="game" hidden>
+    <canvas aria-label="School diorama. Click the floor to walk. Drag to pan and scroll to zoom." tabindex="0"></canvas>
+    <canvas id="tape" aria-hidden="true"></canvas>
+    <div id="osd" aria-hidden="true"></div>
+    <div id="markers"></div>
+    <div id="hud"></div>
+  </main>
+  <section id="dialogue" aria-label="Dialogue" hidden>
+    <h2 class="dialogue-room"></h2>
+    <div class="dialogue-stage" aria-hidden="true"></div>
+    <div class="dialogue-panel">
+      <p class="dialogue-speaker" hidden></p>
+      <p class="dialogue-line" aria-hidden="true"></p>
+      <h3 class="decision-title">What do we do?</h3>
+      <div class="dialogue-choices" role="group" aria-label="Choose a response" hidden></div>
+      <button type="button" class="button primary dialogue-next" data-action="dialogue-advance" data-value="">Continue</button>
+    </div>
+    <span class="dialogue-announcement sr-only" role="status"></span>
+  </section>
+  <section id="setup" hidden></section>
+  <dialog id="panel"></dialog>
+  <output id="notice" role="status"></output>
+  <script type="module" src="./isometric/main.mjs"></script>
+</body>
+</html>
