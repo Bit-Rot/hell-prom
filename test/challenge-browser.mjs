@@ -279,20 +279,16 @@ try {
     const before = await saved();
     await click('hallucination', 4);
     await capture('hallucination');
-    await assertPanels(page);
-    const check = await saved();
-    assert.equal(check.current, 4);
-    assert.equal(check.rolls, before.rolls + Number(!!check.pending.dice.length));
-    assert.equal(check.luck, before.luck);
-    assert.ok(await fits());
-    assert.equal(await world.locator('.finish:enabled').count(), 1);
-    assert.equal(await world.locator('.socket').count(), 2);
-    assert.ok(await world.locator('.finish .glyph-fractals').count());
-    assert.equal(await world.locator('[data-op=roll],[data-op=leave]').count(), 0);
-    assert.doesNotMatch(await world.innerText(), /No dice needed|first roll|Fractal|Missing .* die/i);
-    await click('accept', 1);
+    const collected = await saved();
+    assert.equal(collected.current, 4);
+    assert.equal(collected.pending, null);
+    assert.equal(collected.rolls, before.rolls);
+    assert.equal(collected.luck, before.luck);
+    assert.deepEqual(collected.utility, before.utility);
+    assert.ok(collected.fractals - before.fractals >= 1 && collected.fractals - before.fractals <= 3);
+    assert.equal(await world.isVisible(), false);
     assert.equal(await dialog.isVisible(), false);
-    assert.ok(!(await saved()).rooms[4].hallucination);
+    assert.ok(!collected.rooms[4].hallucination);
     await click('enter', 'w');
     await capture('forge');
     await assertPanels(page);
@@ -648,8 +644,8 @@ async function motionChecks() {
   const loot = step(lobby({ party: ['Stasi', 'Hunter', 'Ryan'], loadout: ['Hammer'], seed: 'first-bell' }), {
     type: 'start',
   });
-  loot.rooms[0].hallucination = { faces: ['Fire', 'Hammer'], amount: 2 };
-  loot.rooms[0].silverPile = { faces: ['Sneak', 'Eye'], amount: 15 };
+  loot.rooms[0].hallucination = true;
+  loot.rooms[0].silverPile = true;
   loot.rooms[0].rest = true;
   loot.rooms[0].treasure = true;
   loot.resources = { Greenery: 2, Indulgence: 1 };
@@ -661,74 +657,45 @@ async function motionChecks() {
     await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/all-features.png' });
   }
   await page.evaluate(() => {
-    window.framesSeen = [];
+    window.pickupTransitions = [];
     const world = document.querySelector('#encounter');
-    new MutationObserver(() => {
-      if (world.dataset.framing === 'enter' || world.dataset.framing === 'dialogue') {
-        window.framesSeen.push([
-          world.dataset.framing,
-          world.hasAttribute('data-rolling'),
-          getComputedStyle(world.querySelector('.choices')).visibility,
-          !!document.querySelector('footer:not(.parked) [data-die=utility-0]'),
-        ]);
+    new MutationObserver((records) => {
+      for (const record of records) {
+        // Normal HUD refreshes reapply hidden even when it never changed.
+        if (record.attributeName === 'hidden' && record.oldValue != null && world.hidden) continue;
+        window.pickupTransitions.push(record.attributeName);
       }
-    }).observe(world, { attributes: true, attributeFilter: ['data-framing'] });
+    }).observe(world, {
+      attributes: true,
+      attributeOldValue: true,
+      attributeFilter: ['data-framing', 'data-rolling', 'hidden'],
+    });
   });
-  await click('hallucination');
-  await page.locator('#encounter[data-rolling]').waitFor();
-  assert.deepEqual(await page.evaluate(() => window.framesSeen), [
-    ['enter', false, 'hidden', true],
-    ['dialogue', true, 'visible', false],
-  ]);
-  assert.equal(await page.locator('footer.parked').count(), 1);
-  assert.equal((await saved()).rolls, 1);
-  assert.equal(await page.locator('[data-op=roll],[data-op=leave]').count(), 0);
-  await page.locator('#encounter[data-rolling]').waitFor({ state: 'detached' });
-  assert.equal(await page.locator('#encounter[data-framing]').count(), 0);
-  assert.equal(await page.locator('.choices').evaluate((el) => el.style.scale), '');
-  assert.equal(await page.locator('.incoming').count(), 0);
-  assert.equal(await page.locator('#markers button').count(), 0);
-  assert.ok(await page.locator('.choices').isVisible());
-  const tool = page.locator('[data-roll=utility-0]');
-  assert.ok(await tool.locator('.anchor').getAttribute('data-mesh'));
-  assert.deepEqual((await saved()).pending.slots, {});
-  assert.equal(await page.locator('.outcome').count(), 2);
-  assert.equal(await page.locator('.finish:enabled').count(), 1);
-  assert.equal(await page.locator('.sockets b').innerText(), 'OR');
-  assert.equal(await page.locator('.reroll,.pin').count(), 0);
-  assert.ok(
-    await page.locator('footer.parked').evaluate((el) => el.getBoundingClientRect().top > innerHeight),
-  );
-  await tool.dragTo(page.locator('[data-socket="0/1"]'));
-  await click('accept', 0);
-  assert.equal(await page.locator('dialog').isVisible(), false);
-  await destruction('utility');
-  assert.deepEqual((await saved()).utility, []);
-  assert.equal(await page.locator('.resources .fractals').innerText(), '4');
-  assert.equal(await page.locator('output .glyph-fractals').count(), 1);
-  await click('menu');
-  await click('autoSlot');
-  assert.equal((await saved()).settings.autoSlot, false);
-  await page.keyboard.press('Escape');
-  await click('silverPile');
-  await page.locator('#encounter[data-rolling]').waitFor();
-  assert.equal((await saved()).rolls, 2);
-  assert.equal(await page.locator('[data-op=roll],[data-op=leave]').count(), 0);
-  assert.equal(await page.locator('.finish .glyph-silver').count(), 2);
-  await page.locator('#encounter[data-rolling]').waitFor({ state: 'detached' });
-  if (process.env.EXPERIMENTS_EVIDENCE)
-    await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/silver.png' });
-  await assertPanels(page);
-  await page.locator('[data-roll=character-Stasi]').click();
-  await page.locator('[data-socket="0/0"]').click();
-  await click('accept', 0);
-  assert.equal((await saved()).silver, 15);
-  await page.locator('#encounter[data-framing]').waitFor({ state: 'detached' });
-  assert.equal(await page.locator('[data-op=silverPile]').count(), 0);
+  for (const [source, currency, low, high] of [
+    ['hallucination', 'fractals', 1, 3],
+    ['silverPile', 'silver', 12, 18],
+  ]) {
+    const before = await saved();
+    await click(source);
+    await page.locator('[data-op=' + source + ']').waitFor({ state: 'detached' });
+    const after = await saved();
+    const delta = after[currency] - before[currency];
+    assert.ok(delta >= low && delta <= high);
+    assert.equal(after.pending, null);
+    assert.equal(after.rolls, before.rolls);
+    assert.equal(after.luck, before.luck);
+    assert.deepEqual(after.utility, before.utility);
+    assert.equal(await page.locator('footer:not(.parked) [data-die=utility-0]').count(), 1);
+    assert.equal(await page.locator('output .glyph-' + currency).count(), 1);
+    assert.equal(await page.locator('#hud .' + currency).innerText(), String(after[currency]));
+  }
+  assert.deepEqual(await page.evaluate(() => window.pickupTransitions), []);
   assert.equal(await page.locator('[data-op=rest]').count(), 1);
+  const paid = await saved();
   await page.reload();
   await page.locator('.stats .silver').waitFor();
-  assert.equal((await saved()).silver, 15);
+  assert.deepEqual(await saved(), paid);
+  assert.equal(await page.locator('[data-op=hallucination],[data-op=silverPile]').count(), 0);
   for (const [width, height] of [
     [960, 640],
     [320, 568],

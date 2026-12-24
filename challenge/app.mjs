@@ -1,12 +1,12 @@
 import { dialogueFrames } from './dialogue-frames.mjs';
 import { installTuning } from './tuning.mjs?v=3';
-import { createScene } from './scene.mjs?v=14';
-import { inWorld } from './dice.mjs';
+import { createScene } from './scene.mjs?v=17';
+import { inWorld } from './dice.mjs?v=15';
 import { placement } from './placement.mjs';
 import { diceLayer } from './dice-layer.mjs';
-import { lobby, resolveCombat, step, resumeSave, saveVersion } from './run.mjs';
-import { configure, defaults, rules, emptyCount } from './floor.mjs';
-import * as ui from './ui.mjs';
+import { lobby, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=15';
+import { configure, defaults, rules, emptyCount } from './floor.mjs?v=15';
+import * as ui from './ui.mjs?v=15';
 import { autoTurn, autoBattle } from '../combat-ai.mjs';
 import { targeting } from './targeting.mjs?v=2';
 import { gallery, combatInput } from './card-ui.mjs';
@@ -298,7 +298,7 @@ async function handle(op, value = '', point) {
     !!state.pending?.dice?.length && (old.rolls !== state.rolls || old.practiceRolls !== state.practiceRolls),
     op === 'reroll' ? old.pending.slots : {},
   );
-  if (op === 'accept' || op === 'card') {
+  if (['accept', 'card', 'hallucination', 'silverPile'].includes(op)) {
     const silver = state.silver - old.silver;
     const fractals = state.fractals - old.fractals;
     if (silver) notify('+' + silver + ' [Silver]');

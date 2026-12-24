@@ -306,9 +306,9 @@ export function floor(settings, act) {
     if (r.kind === 'mystery') r.event = events.pop();
   }
   for (const r of shuffle([...ordinary]).slice(0, s.hallucinations))
-    r.hallucination = featureCheck(s, act, r.id, 'hallucination');
+    r.hallucination = true;
   for (const r of shuffle([...ordinary]).slice(0, s.silverPiles))
-    r.silverPile = featureCheck(s, act, r.id, 'silverPile');
+    r.silverPile = true;
   for (const [key, count] of [
     ['rest', beds],
     ['treasure', chests],
@@ -317,15 +317,4 @@ export function floor(settings, act) {
       for (const room of shuffle(ordinary.filter((r) => !r[key])).slice(0, s[key] - count)) room[key] = true;
   }
   return rooms;
-}
-
-// The payout and requirements stay fixed if the player walks away or reloads.
-export function featureCheck(s, act, id, source) {
-  const rand = random([s.seed, act, id, source].join('/'));
-  const first = mundane[rand(mundane.length)];
-  const other = mundane.filter(face => face !== first);
-  return {
-    faces: [first, other[rand(other.length)]],
-    amount: source === 'silverPile' ? 15 : 2 + rand(2),
-  };
 }

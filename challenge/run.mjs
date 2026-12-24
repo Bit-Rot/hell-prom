@@ -14,7 +14,7 @@ import {
   battleView,
   preview,
 } from './combat.mjs';
-import { configure, defaults, featureCheck, floor, arcane, mundane, rules, route, random } from './floor.mjs';
+import { configure, defaults, floor, arcane, mundane, rules, route, random } from './floor.mjs?v=15';
 import {
   names,
   checkOptions,
@@ -30,10 +30,10 @@ import {
   locked,
   socketOf,
   place,
-} from './dice.mjs';
+} from './dice.mjs?v=15';
 
 export const utility = [...mundane, ...arcane];
-export const saveVersion = 12;
+export const saveVersion = 13;
 export const price = 1;
 const startingFractals = 2;
 export const shopDice = ['Hammer', 'Fire', 'Heal'];
@@ -85,7 +85,7 @@ export function lobby(input = {}) {
 }
 export function resumeSave(r) {
   if (
-    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, saveVersion].includes(r.version) ||
+    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, saveVersion].includes(r.version) ||
     !['lobby', 'playing', 'hp', 'sanity', 'abandoned', 'won'].includes(r.status)
   )
     throw Error('Unknown save format.');
@@ -174,7 +174,7 @@ export function resumeSave(r) {
       const generated = floor(r.settings, r.act);
       for (const room of r.rooms) {
         if (room.crate || (!r.visited.includes(room.id) && generated[room.id]?.hallucination))
-          room.hallucination = featureCheck(r.settings, r.act, room.id, 'hallucination');
+          room.hallucination = true;
         delete room.crate;
         if (generated[room.id]?.silverPile) room.silverPile = generated[room.id].silverPile;
       }
@@ -195,11 +195,18 @@ export function resumeSave(r) {
     if (r.status === 'lobby') r.party = r.party.filter(eligible);
     if (r.status === 'playing') prepareDeck(r);
   }
-  if (r.version < 11) {
+  if (r.version < 13) {
+    // Put unfinished pickup checks back on the map. Keep the player's dice
+    // and balances intact, and never regenerate already claimed pickups.
     for (const room of r.rooms ?? []) {
-      for (const key of ['hallucination', 'silverPile'])
-        if (room[key]) room[key] = featureCheck(r.settings, r.act, room.id, key);
+      for (const key of ['hallucination', 'silverPile']) if (room[key]) room[key] = true;
     }
+    if (r.pending?.type === 'check' && ['hallucination', 'silverPile'].includes(r.pending.source)) {
+      r.rooms[r.current][r.pending.source] = true;
+      r.pending = null;
+    }
+  }
+  if (r.version < 11) {
     if (['abandoned', 'hp', 'sanity'].includes(r.status)) r.utility = [];
     const p = r.pending;
     // Leave combat, resolved outcomes and numeric checks untouched.
@@ -207,11 +214,7 @@ export function resumeSave(r) {
     else if (['forge', 'smith'].includes(p?.type) || (p?.type === 'check' && p.source === 'forge'))
       r.pending = { type: 'forge', source: 'forge', slots: {}, frozen: [] };
     else if (p?.type === 'campfire' || (p?.type === 'check' && p.target == null))
-      check(
-        r,
-        p.source ?? 'campfire',
-        ['silverPile', 'hallucination'].includes(p.source) ? r.rooms[r.current][p.source] : {},
-      );
+      check(r, p.source ?? 'campfire');
   }
   if (r.version < 12) {
     const p = r.pending?.type === 'replace' ? r.pending.resume : r.pending;
@@ -234,8 +237,8 @@ export function resumeSave(r) {
         Object.entries(p.slots).map(([key, id]) => [Number(key.split('/')[0]) * 2 + '/0', id]),
       );
     }
-    r.version = 12;
   }
+  r.version = saveVersion;
   // Older Blinkfang fights can have Blind on a loose or already slotted die.
   // Keep the rolled values and the player's placements when resuming.
   const battle = r.pending?.combat?.battle;
@@ -342,7 +345,6 @@ function accept(r, index) {
     } else if (p.source === 'boss') arrive(r, p.to);
     else result(r, p.source, 'Kept your nerve', 'Your Sanity dice are safe.');
   } else {
-    if (singleRoll(p)) delete r.rooms[r.current][p.source];
     resolveEffect(r, choice);
   }
 }
@@ -536,11 +538,18 @@ export function step(state, action) {
       r.pending = { type: 'rest', source: 'bed' };
       break;
     case 'dummy':
-    case 'hallucination':
-    case 'silverPile':
       if (value != null) r.current = value;
-      check(r, type, type === 'dummy' ? {} : r.rooms[r.current][type]);
+      check(r, type);
       break;
+    case 'hallucination':
+    case 'silverPile': {
+      if (value != null) r.current = value;
+      const rand = random([r.settings.seed, r.act, r.current, type].join('/'));
+      if (type === 'silverPile') r.silver += 12 + rand(7);
+      else r.fractals += 1 + rand(3);
+      delete r.rooms[r.current][type];
+      break;
+    }
     case 'back':
       p.type = 'check';
       delete p.row;

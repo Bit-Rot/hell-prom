@@ -1,5 +1,5 @@
 import { curses, smithable } from './combat.mjs';
-import { arcane, mundane, random } from './floor.mjs';
+import { arcane, mundane, random } from './floor.mjs?v=15';
 
 export const cast = {
   Holleigh: [['Rope', 'Boot'], 'bo', 'Save me a seat when you get back.'],
@@ -48,7 +48,7 @@ export function inWorld(p) {
   return !!p && !['shop', 'replace'].includes(p.type);
 }
 export function singleRoll(p) {
-  return ['hallucination', 'silverPile', 'dummy'].includes(p.source);
+  return p.source === 'dummy';
 }
 export function hudDice(r) {
   if (inWorld(r.pending)) return [];
@@ -95,10 +95,7 @@ export function socketOf(p, id) {
 export function place(p, id, socket) {
   const previous = socketOf(p, id);
   if (previous) delete p.slots[previous];
-  if (socket) {
-    if (p.source === 'hallucination' || p.source === 'silverPile') p.slots = {};
-    p.slots[socket] = id;
-  }
+  if (socket) p.slots[socket] = id;
 }
 export function outcomes(p) {
   const dice = p.dice ?? [];
@@ -139,12 +136,7 @@ export function outcomes(p) {
       { name: 'Fish something shiny out', needs: ['Rope'], effect: { silver: 15 } },
       { name: 'Reach into the flames', needs: [], effect: { silver: 15, hp: -8 } },
     ];
-  const silver = p.source === 'silverPile';
-  const currency = silver ? 'silver' : 'fractals';
-  return [
-    { name: 'Gain', needs: p.faces, either: true, effect: { [currency]: p.amount } },
-    { name: 'Gain', needs: [], effect: { [currency]: silver ? 6 : 1 } },
-  ];
+  return [];
 }
 
 // Each choice has one fixed effect. A capability unlocks a base action

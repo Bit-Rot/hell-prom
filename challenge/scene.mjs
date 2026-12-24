@@ -9,9 +9,9 @@ import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
 import { arc, composition, dialogueScale, entrance, smooth, squash } from './framing.mjs?v=2';
 import { tuning, ease, timing } from './tuning.mjs?v=3';
 import { loadEnvironment } from './environment.mjs?v=2';
-import { directions } from './floor.mjs';
-import { names, cast, inWorld } from './dice.mjs';
-import { doors, destination } from './run.mjs';
+import { directions } from './floor.mjs?v=15';
+import { names, cast, inWorld } from './dice.mjs?v=15';
+import { doors, destination } from './run.mjs?v=15';
 
 const vec = (x = 0, z = 0, y = 0) => new T.Vector3(x, y, z);
 const toward = vec(1, 1).normalize(),
@@ -330,18 +330,14 @@ export async function createScene(canvas, overlay, handle, world) {
       focus(center, 0);
     }
     if (r.rooms) {
-      if (
+      const changed =
         fresh ||
         r.current !== old.current ||
-        Object.keys(features).some((k) => !!r.rooms[r.current][k] !== !!old.rooms[r.current][k])
-      )
-        for (const id of r.visited) reveal(r, id, r.current);
+        Object.keys(features).some((k) => !!r.rooms[r.current][k] !== !!old.rooms[r.current][k]);
+      if (changed) for (const id of r.visited) reveal(r, id, r.current);
       if (
         !inWorld(r.pending) &&
-        (fresh ||
-          old.current !== r.current ||
-          old.pending?.type !== r.pending?.type ||
-          r.status !== old.status)
+        (changed || old.pending?.type !== r.pending?.type || r.status !== old.status)
       )
         pins(r);
       if (inWorld(r.pending) && !shot) {
@@ -480,11 +476,9 @@ export async function createScene(canvas, overlay, handle, world) {
     arc(subject.position, objectStart, object, toward, -shot.tuning.objectArc * scale, mix);
     const width = spawned
       ? subject.scale.x
-      : { dummy: dummyWidth, rest: 3.95, treasure: 2.1, hallucination: 2.15, silverPile: 1.58, boss: 6.7 }[
-          source
-        ];
+      : { dummy: dummyWidth, rest: 3.95, treasure: 2.1, boss: 6.7 }[source];
     const size = Math.min(
-      scale * ({ boss: 0.39, silverPile: 1.25 }[source] ?? 1),
+      scale * (source === 'boss' ? 0.39 : 1),
       maxWidth / width,
       layout.maxHeight / subject.scale.y,
     );

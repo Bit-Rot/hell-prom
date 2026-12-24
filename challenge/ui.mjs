@@ -15,10 +15,10 @@ import {
   die,
   shopDie,
   socketOf,
-} from './dice.mjs';
-import { mundane, globalFields, actFields, rules, emptyCount } from './floor.mjs';
+} from './dice.mjs?v=15';
+import { mundane, globalFields, actFields, rules, emptyCount } from './floor.mjs?v=15';
 import { maskPosition } from './atlas.mjs';
-import { canRestore, healing, canBuy, price, cleanseCost, dieCost, shopDice } from './run.mjs';
+import { canRestore, healing, canBuy, price, cleanseCost, dieCost, shopDice } from './run.mjs?v=15';
 
 const symbol = (op, id, label) =>
   btn(icon(id), op, '', 'square', false, 'aria-label="' + label + '" title="' + label + '"');
@@ -249,21 +249,12 @@ function effectLabel(o) {
   );
 }
 function choice(p, o, i) {
-  const { name, needs, used, blocked, either, effect } = o;
+  const { name, needs, used, blocked, effect } = o;
   const sanity = p.target != null;
-  const sockets = sanity
-    ? ''
-    : needs.map((face, j) => socket(p, face, i + '/' + j)).join(either ? '<b>OR</b>' : '');
+  const sockets = sanity ? '' : needs.map((face, j) => socket(p, face, i + '/' + j)).join('');
   const detail = sanity ? '<span class="requires">' + esc(needs[0]) + '</span>' : '';
-  const loot = singleRoll(p) && p.source !== 'dummy';
-  const title = loot ? richText('Gain ' + effectText(effect).slice(1)) : esc(name);
-  const note = loot
-    ? o.consumes
-      ? '<b class="expense">Spends Utility Die</b>'
-      : ''
-    : effect
-      ? effectLabel(o)
-      : detail;
+  const title = esc(name);
+  const note = effect ? effectLabel(o) : detail;
   const reason =
     blocked === 'Missing required faces' && o.requires
       ? richText('Needs [' + o.requires + ']')

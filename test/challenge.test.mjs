@@ -311,25 +311,32 @@ test('Campfire base actions, free access on blanks, manual bonuses and locked re
   assert.throws(() => act(r, 'accept', 2));
   assert.equal(act(act(r, 'slot', '4/0/character-Talia'), 'accept', 4).deck[0].obstruction, undefined);
 });
-test('Hallucination automatically rolls once and only consumes a manually committed bonus', () => {
-  const r = start({ loadout: ['Hammer', 'Hammer'] });
-  r.rooms[0].hallucination = { faces: ['Fire', 'Hammer'], amount: 3 };
-  const check = act(r, 'hallucination');
-  assert.deepEqual(check.pending.slots, {});
-  assert.throws(() => act(check, 'reroll'));
-  assert.throws(() => act(check, 'leave'));
-  const placed = act(check, 'slot', '0/1/utility-0');
-  assert.match(encounterPanel(placed), /Spends Utility Die/);
-  assert.throws(() => act(check, 'accept', 0));
-  assert.throws(() => act(act(placed, 'unslot', 'utility-0'), 'accept', 0));
-  const base = act(placed, 'accept', 1);
-  assert.equal(base.fractals, 3);
-  assert.deepEqual(base.utility, r.utility);
-  const bonus = act(resumeSave(structuredClone(placed)), 'accept', 0);
-  assert.equal(bonus.fractals, 5);
-  assert.deepEqual(bonus.utility, [r.utility[1]]);
-  assert.equal(bonus.metrics.utilityUsed, 1);
-  assert.throws(() => act(bonus, 'hallucination'));
+test('pickups pay the full seeded ranges once, with no dice, Luck or extra actions', () => {
+  const silver = new Set(),
+    fractals = new Set();
+  for (let i = 0; i < 60; i++) {
+    const r = start({ ...short, seed: 'pickup-' + i, loadout: i % 2 ? ['Hammer', 'Fire'] : [] });
+    r.rooms[0].hallucination = r.rooms[0].silverPile = true;
+    const first = act(r, 'silverPile');
+    const second = act(first, 'hallucination');
+    assert.equal(first.fractals, r.fractals);
+    assert.equal(second.silver, first.silver);
+    silver.add(first.silver - r.silver);
+    fractals.add(second.fractals - first.fractals);
+    assert.equal(first.pending, null);
+    assert.equal(second.pending, null);
+    assert.deepEqual(second.utility, r.utility);
+    assert.equal(second.luck, r.luck);
+    assert.equal(second.rolls, r.rolls);
+    assert.deepEqual(second.metrics, r.metrics);
+    assert.deepEqual(report(second).hud, report(r).hud);
+    assert.deepEqual(second, act(act(r, 'hallucination'), 'silverPile'));
+    const resumed = resumeSave(structuredClone(second));
+    assert.throws(() => act(resumed, 'hallucination'));
+    assert.throws(() => act(resumed, 'silverPile'));
+  }
+  assert.deepEqual([...silver].sort(), [12, 13, 14, 15, 16, 17, 18]);
+  assert.deepEqual([...fractals].sort(), [1, 2, 3]);
 });
 test('rest sites are optional, reachable across rooms and independent of hallucinations and encounters', () => {
   let r = start({ ...short, rest: 4, combat: 4, hallucinations: 4 });
@@ -483,11 +490,12 @@ test('all supported room budgets, shortest explored routes and mandatory stops',
     { from: 2, dir: 's', to: 1 },
     { from: 1, dir: 'w', to: 0 },
   ]);
-  r.rooms[0].hallucination = { faces: ['Dexterity', 'Eye'], amount: 2 };
+  r.rooms[0].hallucination = true;
   const hallucination = act(r, 'hallucination', 0);
   assert.equal(hallucination.current, 0);
-  assert.equal(hallucination.pending.source, 'hallucination');
-  assert.throws(() => act(hallucination, 'enter', 'n'));
+  assert.equal(hallucination.pending, null);
+  assert.ok(!hallucination.rooms[0].hallucination);
+  assert.equal(act(hallucination, 'enter', 'e').current, 1);
   assert.equal(act(r, 'enter', '1/e').current, 14);
   assert.equal(act(r, 'travel', 0).visited.length, 3);
   assert.deepEqual(owned(act(r, 'abandon')), []);
@@ -496,15 +504,17 @@ test('all supported room budgets, shortest explored routes and mandatory stops',
 test('version one save retains legacy coordinates, arcane faces until act change', () => {
   let r = start({ ...short, loadout: ['Eye', 'Eye', 'Angelic'], freeze: 1 });
   r.rooms[0].hallucination = { faces: ['Dexterity', 'Eye'], amount: 2 };
-  r = act(r, 'hallucination');
-  r.pending.dice[0].value = null;
-  r.pending.dice[1].value = null;
-  r.pending.dice.unshift(...party.map((label) => ({ label, value: null })));
-  r.pending.frozen = [3];
+  r.pending = {
+    type: 'check',
+    source: 'hallucination',
+    ...r.rooms[0].hallucination,
+    dice: [...party, 'Eye', 'Eye'].map((label) => ({ label, value: null })),
+    slots: {},
+    frozen: [3],
+  };
   r.version = 1;
   r.sanity = r.sanity.length;
   r.utility = r.utility.map((d) => d.label);
-  r.pending.dice.forEach((d) => delete d.id);
   const coords = [
     [0, 0],
     [1, 0],
@@ -520,37 +530,22 @@ test('version one save retains legacy coordinates, arcane faces until act change
     delete room.offsets;
   });
   const restored = resumeSave(structuredClone(r));
-  assert.equal(restored.version, 12);
+  assert.equal(restored.version, 13);
   assert.ok(validLayout(restored.rooms));
   assert.deepEqual(
     restored.rooms.map((d) => [d.x, d.y]),
     coords,
   );
-  assert.ok(restored.pending.faces.every((face) => mundane.includes(face)));
-  assert.throws(() => act(restored, 'reroll'));
+  assert.equal(restored.pending, null);
+  assert.equal(restored.rooms[0].hallucination, true);
   assert.deepEqual(resumeSave(structuredClone(restored)), restored);
-  assert.deepEqual(restored.pending.frozen, []);
-  r = act(restored, 'accept', 1);
+  r = act(restored, 'hallucination');
   for (const dir of 'eennn') r = act(r, 'enter', dir);
   r = finish(r);
   assert.deepEqual(r.rooms, floor(r.settings, 1));
   assert.equal(r.utility[2].faces[0], 'Angelic');
 });
 
-test('Silver Pile OR accepts one die and prefers reusable dice', () => {
-  const r = start({ loadout: ['Fire'] });
-  r.rooms[0].silverPile = { faces: ['Pick', 'Fire'], amount: 15 };
-  const check = act(r, 'silverPile');
-  assert.deepEqual(check.pending.slots, { '0/0': 'character-Stasi' });
-  const free = act(check, 'accept', 0);
-  assert.equal(free.silver, 15);
-  assert.deepEqual(free.utility, r.utility);
-  const swap = act(check, 'slot', '0/1/utility-0');
-  assert.deepEqual(swap.pending.slots, { '0/1': 'utility-0' });
-  assert.equal(act(swap, 'accept', 0).utility.length, 0);
-  r.settings.autoSlot = false;
-  assert.deepEqual(act(r, 'silverPile').pending.slots, {});
-});
 test('Forge preserves placements until card commitment, melts cursed or upgraded copies and warns about death', () => {
   const r = mystery('forge');
   for (const d of r.pending.dice) if (d.index != null) d.value = d.label;
@@ -688,9 +683,8 @@ test('treasure shares rooms, survives walking away and can be taken exactly once
   assert.throws(() => act(r, 'treasure'));
 });
 
-test('silver bonuses are fixed and card prices use the full seeded range and survive reloads', () => {
-  const rewards = new Set(),
-    costs = new Set();
+test('combat pays no Silver and card prices use the full seeded range and survive reloads', () => {
+  const costs = new Set();
   for (let i = 0; i < 180; i++) {
     let r = start({ ...short, seed: 'test-silver-' + i });
     const dir = Object.keys(r.rooms[0].exits)[0],
@@ -700,10 +694,7 @@ test('silver bonuses are fixed and card prices use the full seeded range and sur
     const win = finish(fight);
     assert.equal(win.silver, 0);
     assert.ok(!('silver' in fight.pending));
-    const amount = start({ ...short, seed: 'silver-' + i, silverPiles: 4 }).rooms[1].silverPile.amount;
-    assert.equal(amount, 15);
     assert.deepEqual(finish(resumeSave(structuredClone(fight))), win);
-    rewards.add(amount);
     fight.hp = 1;
     assert.equal(finish(fight).silver, 0);
     r.rooms[next].kind = 'shop';
@@ -716,7 +707,6 @@ test('silver bonuses are fixed and card prices use the full seeded range and sur
     assert.throws(() => act(store, 'buy', 'Fire'));
     assert.throws(() => act(store, 'buyCard', 'Defend'));
   }
-  assert.equal(rewards.size, 1);
   assert.equal(costs.size, 26);
 });
 
@@ -777,8 +767,13 @@ test('version four saves convert unclaimed treasures, in-progress fights and sho
 test('older saves gain two symbol faces and preserve remaining Luck', () => {
   let r = start({ loadout: ['Hammer', 'Hammer'], luck: 6 });
   r.rooms[0].hallucination = { faces: ['Dexterity', 'Hammer'], amount: 2 };
-  r = act(r, 'hallucination');
-  r.pending.slots = { '1/0': 'utility-0' };
+  r.pending = {
+    type: 'check',
+    source: 'hallucination',
+    ...r.rooms[0].hallucination,
+    dice: r.utility.map((d) => ({ id: d.id, face: 0, value: d.label })),
+    slots: { '1/0': 'utility-0' },
+  };
   r.version = 5;
   r.luck = 4;
   for (const d of r.utility) d.faces = [d.label, null, null, null, null, null];
@@ -790,21 +785,18 @@ test('older saves gain two symbol faces and preserve remaining Luck', () => {
     saved.utility.map((d) => d.faces.filter(Boolean).length),
     [2, 2],
   );
-  assert.equal(
-    saved.pending.faces.every((face) => mundane.includes(face)),
-    true,
-  );
+  assert.equal(saved.pending, null);
+  assert.equal(saved.rooms[0].hallucination, true);
   const custom = lobby({ luck: 8 });
   custom.version = 5;
   assert.equal(resumeSave(custom).settings.luck, 8);
   assert.equal(resumeSave(lobby({ luck: 6 })).settings.luck, 6);
 });
 
-test('feature counts follow act overrides and requirements use distinct mundane symbols', () => {
+test('pickup counts follow act overrides and require no dice', () => {
   const settings = configure({
     acts: [{ combat: 2 }, { combat: 0 }, { combat: 4, silverPiles: 7, hallucinations: 2 }],
   });
-  const payouts = new Set();
   for (const actIndex of [0, 1, 2]) {
     const rooms = floor(settings, actIndex);
     assert.equal(rooms.filter((room) => room.silverPile).length, [2, 0, 7][actIndex]);
@@ -814,35 +806,12 @@ test('feature counts follow act overrides and requirements use distinct mundane 
         const check = room[key];
         if (!check) continue;
         assert.ok(!['entrance', 'boss'].includes(room.kind));
-        assert.equal(check.faces.length, 2);
-        assert.ok(mundane.includes(check.faces[0]));
-        assert.notEqual(check.faces[0], check.faces[1]);
-        assert.ok(mundane.includes(check.faces[1]));
-        if (key === 'hallucination') payouts.add(check.amount);
-        else assert.equal(check.amount, 15);
+        assert.equal(check, true);
       }
     }
   }
-  assert.deepEqual([...payouts].sort(), [2, 3]);
   assert.throws(() => configure({ silverPiles: 16 }));
   assert.equal(floor(configure({ silverPiles: 0 }), 0).filter((room) => room.silverPile).length, 0);
-});
-
-test('empty checks move dice off the HUD and require the fallback without spending Luck', () => {
-  const r = start({ loadout: ['Boot'] });
-  r.rooms[0].silverPile = { faces: ['Eye', 'Fire'], amount: 15 };
-  const check = act(r, 'silverPile');
-  assert.equal(report(check).hud.length, 0);
-  assert.doesNotMatch(encounterPanel(check), /The task feels impossible/);
-  assert.throws(() => act(check, 'roll'));
-  assert.throws(() => act(check, 'leave'));
-  assert.throws(() => act(check, 'reroll'));
-  assert.deepEqual(check.pending.dice, []);
-  assert.throws(() => act(check, 'accept', 0));
-  const done = act(check, 'accept', 1);
-  assert.equal(done.luck, r.luck);
-  assert.equal(done.silver, 6);
-  assert.equal(done.rooms[0].silverPile, undefined);
 });
 
 test('version six preserves currencies and inventory when reopening a crate', () => {
@@ -872,12 +841,11 @@ test('version six preserves currencies and inventory when reopening a crate', ()
   assert.equal(loaded.silver, 71);
   assert.equal(loaded.fractals, 1);
   assert.equal(loaded.settings.hallucinations, 10);
-  assert.equal(loaded.pending.source, 'hallucination');
+  assert.equal(loaded.pending, null);
   assert.equal(loaded.utility.length, 2);
-  assert.deepEqual(loaded.pending.frozen, []);
   assert.ok(!('gold' in loaded || 'supplies' in loaded));
-  const result = act(loaded, 'accept', 1);
-  assert.equal(result.fractals, 2);
+  const result = act(loaded, 'hallucination');
+  assert.ok(result.fractals >= 2 && result.fractals <= 4);
   assert.deepEqual(result.utility, loaded.utility);
   assert.equal(result.silver, 71);
   assert.deepEqual(resumeSave(structuredClone(result)), result);
@@ -898,7 +866,7 @@ test('version seven previews reopen and preserve usage', () => {
     assert.equal(resumed.metrics.utilityUsed, 2);
     assert.throws(() => act(resumed, 'leave'));
     assert.deepEqual(resumeSave(structuredClone(resumed)), resumed);
-    assert.equal(act(resumed, 'accept', 1).metrics.utilityUsed, 2);
+    assert.equal(act(resumed, source).metrics.utilityUsed, 2);
   }
 });
 
@@ -923,14 +891,13 @@ test('rich text safely represents each HUD icon and symbolic die face', () => {
 
 test('legacy checks reopen once at no cost across save formats', () => {
   for (const version of [8, 9, 10])
-    for (const source of ['forge', 'campfire', 'hallucination', 'silverPile', 'dummy']) {
+    for (const source of ['forge', 'campfire', 'dummy']) {
       const r = start({ loadout: ['Hammer'] });
       r.version = version;
       const legacy = { faces: ['Strength', 'Hammer'], amount: 13 };
-      if (['hallucination', 'silverPile'].includes(source)) r.rooms[0][source] = legacy;
       r.pending = { type: 'check', source, ...legacy, dice: [], slots: { '0/0': 'utility-0' }, frozen: [] };
       const loaded = resumeSave(structuredClone(r));
-      assert.equal(loaded.version, 12);
+      assert.equal(loaded.version, 13);
       assert.deepEqual(loaded.utility, r.utility);
       assert.deepEqual(loaded.deck, r.deck);
       assert.equal(loaded.luck, r.luck);
@@ -938,6 +905,32 @@ test('legacy checks reopen once at no cost across save formats', () => {
       assert.ok(!Object.values(loaded.pending.slots).includes('utility-0'));
       assert.deepEqual(resumeSave(structuredClone(loaded)), loaded);
     }
+});
+test('unfinished checks return to the map without refunding claimed pickups or spending slotted dice', () => {
+  for (const version of [8, 9, 10, 11, 12]) {
+    for (const source of ['hallucination', 'silverPile']) {
+      const r = start({ loadout: ['Fire'] });
+      r.version = version;
+      r.rooms[0][source] = { faces: ['Fire', 'Boot'], amount: 15 };
+      r.pending = {
+        type: 'check',
+        source,
+        ...r.rooms[0][source],
+        slots: { '0/0': 'utility-0' },
+        frozen: [],
+        dice: [],
+      };
+      const saved = resumeSave(structuredClone(r));
+      assert.equal(saved.pending, null);
+      assert.equal(saved.rooms[0][source], true);
+      assert.deepEqual(saved.utility, r.utility);
+      assert.equal(saved.silver, r.silver);
+      assert.equal(saved.fractals, r.fractals);
+      assert.equal(saved.rolls, r.rolls);
+      const paid = act(saved, source);
+      assert.throws(() => act(resumeSave(paid), source));
+    }
+  }
 });
 test('dummy practice never spends a purchased Boot', () => {
   const r = start({ loadout: ['Boot'] });
