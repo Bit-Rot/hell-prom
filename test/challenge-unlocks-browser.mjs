@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { lobby, step } from '../challenge/run.mjs';
+import { starters } from '../challenge/unlocks.mjs';
 import { openHarness } from '../tools/browser-harness.mjs';
 const { browser, server, base } = await openHarness();
 const url = (process.env.EXPERIMENTS_URL ?? base) + 'isometric-challenge.html';
@@ -87,6 +89,17 @@ try {
     assert.equal((await saved()).fractals, 1);
     await click('depart');
     await capture('party');
+    assert.ok(
+      await page.locator('.roster .pair').evaluateAll((rows) =>
+        rows.every((row) => {
+          const box = row.closest('button').getBoundingClientRect();
+          return [...row.children].every((icon) => {
+            const bounds = icon.getBoundingClientRect();
+            return bounds.left >= box.left && bounds.right <= box.right;
+          });
+        }),
+      ),
+    );
     for (const n of ['Stasi', 'Holleigh', 'Wendy']) await click('select', n);
     await click('start');
     await click('enter', 'e');
@@ -111,6 +124,25 @@ try {
     assert.equal(state.fractals, 2);
     assert.deepEqual([state.unlocks, state.plots, state.utility], [[], [], []]);
     assert.equal(await page.locator('[data-op=talk]').count(), 3);
+    const shopRun = step(
+      lobby({ party: starters, unlocks: ['shop', 'shop-discount', 'utility-2', 'utility-3'] }),
+      { type: 'start' },
+    );
+    shopRun.rooms[1].kind = 'shop';
+    shopRun.silver = 100;
+    await page.evaluate(
+      (r) => localStorage.setItem('hell-prom.experiments.challenge.v1', JSON.stringify(r)),
+      shopRun,
+    );
+    await page.reload();
+    await click('enter', 'e');
+    await page.locator('.offers s').waitFor();
+    assert.equal(await page.locator('[data-op=buyCard]').count(), 3);
+    assert.equal(await page.locator('[data-op=cleanse]').count(), 0);
+    await capture('sale');
+    const sale = (await saved()).pending.offers.find((o) => o.original);
+    await click('buyCard', sale.key);
+    assert.equal((await saved()).silver, 100 - sale.cost);
     assert.deepEqual(errors, []);
     await page.close();
     console.log('Unlocks, duplicate pools, harvest, save and reset passed', width, height);

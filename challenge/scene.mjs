@@ -419,7 +419,7 @@ export async function createScene(canvas, overlay, handle, world) {
       const center = point(room(r.current));
       hero = actor(
         mannequin,
-        r.rooms ? center.clone().add(vec(0.4, 0.4)) : vec(-3, -8.5),
+        r.rooms ? center.clone().add(vec(0.4, 0.4)) : vec(-1.25, -5.75),
         r.rooms ? 2.15 : 3.65,
       );
       focus(center, 0);

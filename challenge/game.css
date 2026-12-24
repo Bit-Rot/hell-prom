@@ -1714,6 +1714,9 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
   }
 }
 
+.roster .pair:has(i:nth-child(3)) {
+  font-size: min(2.85vw, 18px);
+}
 .roster .pair {
   display: flex;
   justify-content: center;
