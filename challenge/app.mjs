@@ -8,7 +8,7 @@ import { lobby, resolveCombat, step, resumeSave, saveVersion } from './run.mjs';
 import { configure, defaults, rules, emptyCount } from './floor.mjs';
 import * as ui from './ui.mjs';
 import { autoTurn, autoBattle } from '../combat-ai.mjs';
-import { targeting } from './targeting.mjs';
+import { targeting } from './targeting.mjs?v=2';
 import { gallery, combatInput } from './card-ui.mjs';
 let upgraded = false,
   resetCombat,

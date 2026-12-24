@@ -44,21 +44,17 @@ export function targeting(world, handle, clearDice, refresh) {
 
   function draw() {
     if (world.inert || world.hidden || !card.isConnected) return reset();
-    if (onField()) {
-      world.classList.toggle('on-target', !!point && !!valid(hit(point)));
-      return;
-    }
     const target = world.querySelector(enemy);
     if (!target) return reset();
     const from = card.getBoundingClientRect();
     const to = target.getBoundingClientRect();
-    const hover = point && hit(point);
-    const locked = point ? !!hover?.closest(enemy) : target.matches(':focus-visible');
-    const preview = !point || card.contains(hover);
+    // Pointer capture keeps events on the encounter, so test the actual
+    // pointer position. Only keyboard activation starts without a pointer.
+    const locked = point ? !!hit(point)?.closest(enemy) : target.matches(':focus-visible');
     const x = from.left + from.width / 2,
       y = from.top - 2;
-    const endX = locked || preview ? to.left + to.width / 2 : point.clientX;
-    const endY = locked || preview ? to.top + to.height / 2 : point.clientY;
+    const endX = locked || !point ? to.left + to.width / 2 : point.clientX;
+    const endY = locked || !point ? to.top + to.height / 2 : point.clientY;
     const side = x > to.left + to.width / 2 ? -1 : 1;
     const cx = (x + endX) / 2 + side * (endY - y) * 0.3;
     const cy = (y + endY) / 2 - Math.abs(endX - x) * 0.36;
@@ -76,14 +72,17 @@ export function targeting(world, handle, clearDice, refresh) {
     if (card.getAnimations().length) frame = requestAnimationFrame(draw);
   }
 
-  function aim(el) {
+  function aim(el, pointer) {
     reset();
     clearDice();
     card = el;
     world.classList.add(onField() ? 'casting' : 'targeting');
     card.classList.add('aiming');
     card.querySelector('.aim-hit').setAttribute('aria-pressed', 'true');
-    if (!onField()) arrow = makeArrow();
+    if (!pointer) world.querySelector(onField() ? '.cast-zone' : enemy)?.focus({ preventScroll: true });
+    if (onField()) return;
+    point = pointer;
+    arrow = makeArrow();
     draw();
   }
 
@@ -109,23 +108,22 @@ export function targeting(world, handle, clearDice, refresh) {
     const el = e.target.closest(source);
     if (!el || e.target.closest('.socket-hit:enabled')) return reset();
     const repeat = card === el;
-    if (!repeat) aim(el);
+    if (!repeat) aim(el, e);
     if (!card) return;
     world.setPointerCapture(e.pointerId);
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, repeat };
   });
   document.addEventListener('pointermove', (e) => {
     if (!card || !e.isPrimary || (drag && drag.id !== e.pointerId)) return;
-    if (drag && !drag.moving) {
-      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
-      drag.moving = true;
-    }
+    if (drag && !drag.moving) drag.moving = Math.hypot(e.clientX - drag.x, e.clientY - drag.y) >= 6;
     // Move the existing portrait and its seated dice together. The carried
     // card must not intercept the battlefield hit test under the pointer.
-    if (drag && onField()) {
+    if (onField()) {
+      if (!drag?.moving) return;
       card.classList.add('carrying');
       card.style.transform = `translate(${e.clientX - drag.x}px, ${e.clientY - drag.y}px)`;
       refresh();
+      return;
     }
     point = e;
     cancelAnimationFrame(frame);
@@ -150,7 +148,6 @@ export function targeting(world, handle, clearDice, refresh) {
     const el = e.target.closest(source);
     if (!el || el === card) return reset();
     aim(el);
-    if (card) world.querySelector(onField() ? '.cast-zone' : enemy)?.focus({ preventScroll: true });
   });
   document.addEventListener(
     'keydown',

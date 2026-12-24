@@ -204,6 +204,18 @@ try {
       await page.mouse.move(from.x, from.y);
       await page.mouse.down();
       await page.mouse.move(to.x, to.y, { steps: 6 });
+      if (to === emptyPoint && (await cast.getAttribute('data-cast')) === 'field') {
+        assert.ok(
+          await page.locator('.cast-zone').evaluate((el) => {
+            const style = getComputedStyle(el);
+            return (
+              style.backgroundImage === 'none' &&
+              style.boxShadow === 'none' &&
+              style.backgroundColor === 'rgba(0, 0, 0, 0)'
+            );
+          }),
+        );
+      }
       await page.mouse.up();
     };
     if (width === 1280 || width === 390 || width === 740) {
@@ -253,7 +265,35 @@ try {
     await fieldDrop(emptyPoint);
     assert.equal(await cast.getAttribute('data-cast'), 'enemy');
     assert.deepEqual(await saved(), snapshot);
-    await activate(page, cast);
+    if (width === 1280) {
+      // Check the rendered arrowhead, including the very first press over the card.
+      const tip = (x, y, locked = false) =>
+        page.waitForFunction(
+          ({ x, y, locked }) => {
+            const svg = document.querySelector('.targeting-arrow');
+            if (!svg || svg.classList.contains('locked') !== locked) return false;
+            const { e, f } = svg.lastElementChild.transform.baseVal.getItem(0).matrix;
+            return Math.hypot(e - x, f - y) < 1;
+          },
+          { x, y, locked },
+        );
+      const box = await cast.boundingBox();
+      const x = Math.round(box.x + box.width / 2),
+        y = Math.round(box.y + box.height / 2);
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await tip(x, y);
+      await page.mouse.move(x + 3, y);
+      await tip(x + 3, y);
+      await page.mouse.up();
+      await page.mouse.move(x + 20, y);
+      await tip(x + 20, y);
+      const foe = await enemy.boundingBox();
+      await page.mouse.move(foe.x + foe.width / 4, foe.y + foe.height / 2);
+      await tip(foe.x + foe.width / 2, foe.y + foe.height / 2, true);
+      await page.mouse.move(emptyPoint.x, emptyPoint.y);
+      await tip(emptyPoint.x, emptyPoint.y);
+    } else await activate(page, cast);
     await page.locator('.targeting-arrow').waitFor();
     await capture('targeting');
     await page.keyboard.press('Escape');
