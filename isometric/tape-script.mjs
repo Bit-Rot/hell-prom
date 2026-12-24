@@ -288,7 +288,7 @@ export const rooms = {
       ['smarts', 'A room that has not changed is either safe or patient. Use it either way.']],
     beats: [{ id: 'cot', at: [-0.5, -0.4, 0.7], label: 'Lie down for one minute', needs: 'light', async run(a) {
       await a.show('', 'One minute. Shoes on. The ceiling tiles have the same water stain they have had since ninth grade, the one shaped like Ohio.');
-      await a.show('charm', 'You are allowed to be seventeen for sixty seconds. Go.');
+      await a.show('charm', 'You are allowed to be nobody in charge of anything for sixty seconds. Go.');
       const n = await a.ask('', 'A rest. It will mend one thing, not both.', [{ label: 'Rest the body.', note: '+10 HP' }, { label: 'Rest the head.', note: 'mends three steps of MIND' }]);
       if (n === 0) a.heal(10); else a.mind(3, 'sixty seconds');
       a.done('cot');
@@ -391,7 +391,7 @@ export async function intro(a) {
   a.S.flags.cardUp = true;
   a.card('HELMSLEY HIGH SCHOOL<br><small>MAY 22, 2004 · PROM NIGHT · 7:40 PM</small>');
   await a.scene([
-    N('The gym doors are propped open with a chair, and the prom is leaking out of them: a slow song, a rented light, four hundred people being seventeen at once.'),
+    N('The gym doors are propped open with a chair, and the prom is leaking out of them: a slow song, a rented light, four hundred people pretending tonight is the last one.'),
     N("Sofia Kravchenko has come out for air. The air out here is floor wax and somebody else's cucumber-melon body spray."),
     N('There is a red light in the heating vent by the trophy case. There is, faintly, chanting. It is not the DJ.'),
     ['smarts', 'Heating vents do not chant. It is in the handbook, or it should be.'],

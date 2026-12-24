@@ -110,7 +110,7 @@ export const talk2 = {
         a.give('caleb', { guard: 3, hit: 2 }, 'Somebody Stood There');
       } else a.hurt(2);
     } else if (n === 1) {
-      if (await a.check('charm', 'hard', ['He opens his mouth for the comeback and it is not there. Something else is, for a second, and he is nine years old.', 'He has a comeback for that. He has had it ready for years.'])) {
+      if (await a.check('charm', 'hard', ['He opens his mouth for the comeback and it is not there. Something else is, for a second, and it is much older than the jacket.', 'He has a comeback for that. He has had it ready for years.'])) {
         await a.show('ryan:sad', "...Shut up. Nobody. Shut UP.");
         a.S.flags.ryanDown = true;
         a.mind(1, 'the right question');
