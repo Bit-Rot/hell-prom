@@ -47,6 +47,8 @@ const cataloguePresets = {
     'Explore all 15 West Wing rooms, the Art Classroom and Principal’s Office in the East Annex, and the Gym and Pool in the Field House. This version saves separately.'],
   'riso-1': ['Chris Aesthetic Experiment 1',
     'A riso-print school that rearranges itself every night. Dice you can open up and improve, sixteen residents who remember you and will step into a fight for you, and a dance to get through. This version saves separately.'],
+  'tape-1': ['Chris Aesthetic Experiment 2 (horror)',
+    'Two nights. Helmsley High, prom 2004, as found footage: an ordinary detention until the egg lights, dice that talk, Sanity Dice that pick up sins, six students to send three of, and something standing in the weather. With sound.'],
   ...presets,
 };
 
@@ -525,6 +527,10 @@ root.addEventListener('click', async event => {
         }
         if (value === 'riso-1') {
           location.assign('./isometric-riso.html' + (type === 'prepare' ? '?setup=1' : ''));
+          return;
+        }
+        if (value === 'tape-1') {
+          location.assign('./isometric-tape.html' + (type === 'prepare' ? '?setup=1' : ''));
           return;
         }
         if (value === 'floor') {
