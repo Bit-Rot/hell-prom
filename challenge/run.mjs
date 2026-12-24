@@ -21,6 +21,7 @@ import {
   roll,
   autoSlot,
   singleRoll,
+  quickPickup,
   pool,
   die,
   shopDie,
@@ -30,7 +31,7 @@ import {
   locked,
   socketOf,
   place,
-} from './dice.mjs';
+} from './dice.mjs?v=13';
 
 export const utility = [...mundane, ...arcane];
 export const saveVersion = 12;
@@ -465,7 +466,19 @@ function toggle(items, value) {
   if (index >= 0) items.splice(index, 1);
   else items.push(value);
 }
-export function step(state, action) {
+// A free match always wins, even with manual slotting or a matching
+// consumable. Only a player can decide to commit a purchased die.
+function collectPickup(r, onAutoRoll) {
+  const p = r.pending;
+  const hits = p.dice.filter((d) => p.faces.includes(d.value));
+  const free = hits.find((d) => d.index == null);
+  if (!free && hits.length) return;
+  if (free) place(p, free.id, '0/' + p.faces.indexOf(free.value));
+  if (onAutoRoll) onAutoRoll(structuredClone(r));
+  accept(r, free ? 0 : 1);
+}
+
+export function step(state, action, { autoCollect = true, onAutoRoll } = {}) {
   const { type, value } = action;
   if (!actions(state).some((a) => a.type === type && a.value === value)) throw Error('Action unavailable.');
   if (type === 'combat') return resolveCombat(state, (game) => takeMove(game, value));
@@ -540,6 +553,7 @@ export function step(state, action) {
     case 'silverPile':
       if (value != null) r.current = value;
       check(r, type, type === 'dummy' ? {} : r.rooms[r.current][type]);
+      if (autoCollect && quickPickup(r.pending)) collectPickup(r, onAutoRoll);
       break;
     case 'back':
       p.type = 'check';

@@ -47,10 +47,14 @@ export function pool(run) {
 export function inWorld(p) {
   return !!p && !['shop', 'replace'].includes(p.type);
 }
+export function quickPickup(p) {
+  return p?.source === 'hallucination' || p?.source === 'silverPile';
+}
 export function singleRoll(p) {
-  return ['hallucination', 'silverPile', 'dummy'].includes(p.source);
+  return quickPickup(p) || p.source === 'dummy';
 }
 export function hudDice(r) {
+  if (quickPickup(r.pending)) return owned(r).filter((d) => !r.pending.dice.some((roll) => roll.id === d.id));
   if (inWorld(r.pending)) return [];
   return owned(r);
 }

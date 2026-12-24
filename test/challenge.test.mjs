@@ -486,8 +486,9 @@ test('all supported room budgets, shortest explored routes and mandatory stops',
   r.rooms[0].hallucination = { faces: ['Dexterity', 'Eye'], amount: 2 };
   const hallucination = act(r, 'hallucination', 0);
   assert.equal(hallucination.current, 0);
-  assert.equal(hallucination.pending.source, 'hallucination');
-  assert.throws(() => act(hallucination, 'enter', 'n'));
+  assert.equal(hallucination.pending, null);
+  assert.equal(hallucination.fractals, r.fractals + 1);
+  assert.ok(!hallucination.rooms[0].hallucination);
   assert.equal(act(r, 'enter', '1/e').current, 14);
   assert.equal(act(r, 'travel', 0).visited.length, 3);
   assert.deepEqual(owned(act(r, 'abandon')), []);
@@ -537,10 +538,33 @@ test('version one save retains legacy coordinates, arcane faces until act change
   assert.equal(r.utility[2].faces[0], 'Angelic');
 });
 
+test('quick pickups pay once on blanks, including a purchased blank, with no Luck spent', () => {
+  for (const source of ['silverPile', 'hallucination']) {
+    const r = start({ loadout: ['Boot', 'Fire'] });
+    r.rooms[0][source] = { faces: ['Fire', 'Ear'], amount: source === 'silverPile' ? 15 : 3 };
+    let snapshot;
+    const collected = step(r, { type: source }, { onAutoRoll: (x) => (snapshot = x) });
+    assert.deepEqual(
+      snapshot.pending.dice.map((d) => d.value),
+      [null],
+    );
+    assert.equal(collected.rolls, 1);
+    assert.equal(collected.pending, null);
+    assert.deepEqual(collected.utility, r.utility);
+    assert.equal(collected.luck, r.luck);
+    assert.equal(collected.silver, source === 'silverPile' ? 6 : 0);
+    assert.equal(collected.fractals, source === 'hallucination' ? 3 : 2);
+    assert.throws(() => act(resumeSave(structuredClone(collected)), source));
+  }
+});
 test('Silver Pile OR accepts one die and prefers reusable dice', () => {
   const r = start({ loadout: ['Fire'] });
   r.rooms[0].silverPile = { faces: ['Pick', 'Fire'], amount: 15 };
-  const check = act(r, 'silverPile');
+  const collected = act(r, 'silverPile');
+  assert.equal(collected.pending, null);
+  assert.equal(collected.silver, 15);
+  assert.deepEqual(collected.utility, r.utility);
+  const check = step(r, { type: 'silverPile' }, { autoCollect: false });
   assert.deepEqual(check.pending.slots, { '0/0': 'character-Stasi' });
   const free = act(check, 'accept', 0);
   assert.equal(free.silver, 15);
@@ -549,7 +573,8 @@ test('Silver Pile OR accepts one die and prefers reusable dice', () => {
   assert.deepEqual(swap.pending.slots, { '0/1': 'utility-0' });
   assert.equal(act(swap, 'accept', 0).utility.length, 0);
   r.settings.autoSlot = false;
-  assert.deepEqual(act(r, 'silverPile').pending.slots, {});
+  assert.equal(act(r, 'silverPile').silver, 15);
+  assert.deepEqual(step(r, { type: 'silverPile' }, { autoCollect: false }).pending.slots, {});
 });
 test('Forge preserves placements until card commitment, melts cursed or upgraded copies and warns about death', () => {
   const r = mystery('forge');
@@ -828,11 +853,15 @@ test('feature counts follow act overrides and requirements use distinct mundane 
   assert.equal(floor(configure({ silverPiles: 0 }), 0).filter((room) => room.silverPile).length, 0);
 });
 
-test('empty checks move dice off the HUD and require the fallback without spending Luck', () => {
+test('no eligible dice collect the base payout without a roll, or stay in the HUD in manual mode', () => {
   const r = start({ loadout: ['Boot'] });
   r.rooms[0].silverPile = { faces: ['Eye', 'Fire'], amount: 15 };
-  const check = act(r, 'silverPile');
-  assert.equal(report(check).hud.length, 0);
+  const collected = act(r, 'silverPile');
+  assert.equal(collected.rolls, 0);
+  assert.equal(collected.pending, null);
+  assert.equal(collected.silver, 6);
+  const check = step(r, { type: 'silverPile' }, { autoCollect: false });
+  assert.equal(report(check).hud.length, owned(r).length);
   assert.doesNotMatch(encounterPanel(check), /The task feels impossible/);
   assert.throws(() => act(check, 'roll'));
   assert.throws(() => act(check, 'leave'));
@@ -1311,6 +1340,10 @@ test('practice rolls the owned die, including blanks, independently of other enc
 
 test('transition tuning ignores bad inputs and only exports deviations from defaults', () => {
   assert.equal(changes(settings(null)), '');
+  assert.equal(
+    changes(settings({ autoCollect: 'Off', quickRollMs: 500 })),
+    'Quick Interactions\nAuto-collect free rewards  On → Off\nDice roll  400 ms → 500 ms',
+  );
   assert.deepEqual(settings({ popMs: -200, moveEase: 'junk', apex: 100, noise: 'unknown' }), transition);
   const edited = settings({ sweepWidth: 3.5, moveEase: 'Ease in', playerArc: 1.65, diceDelay: 100 });
   assert.equal(

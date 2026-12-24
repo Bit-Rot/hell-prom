@@ -7,8 +7,16 @@ const curves = {
   'Fast out': (t) => 1 - (1 - t) ** 3,
 };
 export const ease = (curve, t) => curves[curve](t);
-const choices = { roomReveal: ['Off', 'Doorway', 'Room center'] };
+const choices = { autoCollect: ['On', 'Off'], roomReveal: ['Off', 'Doorway', 'Room center'] };
+const quickFields = {
+  autoCollect: ['Auto-collect free rewards', 'On'],
+  quickRollMs: ['Dice roll', 400, 120, 1000, 'ms'],
+  quickOpenMs: ['Option pop-in', 180, 0, 600, 'ms'],
+  quickReturnMs: ['Dice return', 150, 40, 600, 'ms'],
+  quickRewardMs: ['Reward flight', 440, 100, 1000, 'ms'],
+};
 const fields = {
+  ...quickFields,
   cameraMs: ['Camera duration', 840, 60, 2400, 'ms'],
   // Keep the saved timing keys across changes of scenery effect.
   popStart: ['Sweep during camera', 15, 0, 100, '%'],
@@ -74,12 +82,15 @@ export function settings(values) {
   return result;
 }
 export function changes(values) {
-  const rows = Object.entries(overrides(values)).map(([key, v]) => {
+  const groups = new Map();
+  for (const [key, v] of Object.entries(overrides(values))) {
+    const title = Object.hasOwn(quickFields, key) ? 'Quick Interactions' : 'Environment Transition';
+    if (!groups.has(title)) groups.set(title, [title]);
     const [name, base, , , unit = ''] = fields[key];
     const suffix = unit === 'ms' ? ' ms' : unit;
-    return name + '  ' + base + suffix + ' → ' + v + suffix;
-  });
-  return rows.length ? ['Environment Transition', ...rows].join('\n') : '';
+    groups.get(title).push(name + '  ' + base + suffix + ' → ' + v + suffix);
+  }
+  return [...groups.values()].flat().join('\n');
 }
 function control(key) {
   const [name, base, min, max, unit, step = 1] = fields[key];
@@ -109,7 +120,10 @@ export function installTuning() {
     Object.entries(groups)
       .map(([title, keys]) => '<section><h3>' + title + '</h3>' + keys.map(control).join('') + '</section>')
       .join('') +
-    '<section><h3>Start times</h3><div class="tune-times"></div></section></div></details></div><div class="tune-actions"><button class="reset">Reset defaults</button><span role="status"></span><button class="primary" title="Copy changes to clipboard">Copy changes</button></div>';
+    '<section><h3>Start times</h3><div class="tune-times"></div></section></div></details>' +
+    '<details name="tuning"><summary>Quick Interactions</summary><p>Silver Piles and Hallucinations. Turn off auto-collect to choose every payout. Purchased dice always need your approval.</p><div class="tune-grid"><section>' +
+    Object.keys(quickFields).map(control).join('') +
+    '</section></div></details></div><div class="tune-actions"><button class="reset">Reset defaults</button><span role="status"></span><button class="primary" title="Copy changes to clipboard">Copy changes</button></div>';
   const status = panel.querySelector('[role=status]');
   const copy = panel.querySelector('.primary');
   const reset = panel.querySelector('.reset');

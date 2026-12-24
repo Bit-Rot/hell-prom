@@ -276,6 +276,10 @@ try {
     await page.mouse.move(width / 2, height / 2);
     await page.mouse.wheel(0, 1200);
     await capture('floor');
+    await page.keyboard.press('t');
+    await page.getByText('Quick Interactions', { exact: true }).click();
+    await page.locator('#t-autoCollect').selectOption('Off');
+    await page.keyboard.press('Escape');
     const before = await saved();
     await click('hallucination', 4);
     await capture('hallucination');
@@ -664,31 +668,24 @@ async function motionChecks() {
     window.framesSeen = [];
     const world = document.querySelector('#encounter');
     new MutationObserver(() => {
-      if (world.dataset.framing === 'enter' || world.dataset.framing === 'dialogue') {
-        window.framesSeen.push([
-          world.dataset.framing,
-          world.hasAttribute('data-rolling'),
-          getComputedStyle(world.querySelector('.choices')).visibility,
-          !!document.querySelector('footer:not(.parked) [data-die=utility-0]'),
-        ]);
-      }
-    }).observe(world, { attributes: true, attributeFilter: ['data-framing'] });
+      if (world.dataset.framing) window.framesSeen.push(world.dataset.framing);
+      if (world.hasAttribute('data-rolling')) window.rollStart ??= performance.now();
+      else if (window.rollStart) window.rollEnd ??= performance.now();
+    }).observe(world, { attributes: true, attributeFilter: ['data-framing', 'data-rolling'] });
   });
   await click('hallucination');
-  await page.locator('#encounter[data-rolling]').waitFor();
-  assert.deepEqual(await page.evaluate(() => window.framesSeen), [
-    ['enter', false, 'hidden', true],
-    ['dialogue', true, 'visible', false],
-  ]);
-  assert.equal(await page.locator('footer.parked').count(), 1);
+  await page.locator('#encounter.quick[data-rolling]').waitFor();
+  await page.locator('#encounter[data-rolling]').waitFor({ state: 'detached' });
+  assert.deepEqual(await page.evaluate(() => window.framesSeen), []);
+  assert.ok(await page.evaluate(() => window.rollEnd - window.rollStart < 800));
+  assert.equal(await page.locator('footer.parked').count(), 0);
+  assert.equal(await page.locator('footer .piece').count(), 6);
   assert.equal((await saved()).rolls, 1);
   assert.equal(await page.locator('[data-op=roll],[data-op=leave]').count(), 0);
-  await page.locator('#encounter[data-rolling]').waitFor({ state: 'detached' });
-  assert.equal(await page.locator('#encounter[data-framing]').count(), 0);
-  assert.equal(await page.locator('.choices').evaluate((el) => el.style.scale), '');
-  assert.equal(await page.locator('.incoming').count(), 0);
   assert.equal(await page.locator('#markers button').count(), 0);
   assert.ok(await page.locator('.choices').isVisible());
+  if (process.env.EXPERIMENTS_EVIDENCE)
+    await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/manual-quick.png' });
   const tool = page.locator('[data-roll=utility-0]');
   assert.ok(await tool.locator('.anchor').getAttribute('data-mesh'));
   assert.deepEqual((await saved()).pending.slots, {});
@@ -696,34 +693,24 @@ async function motionChecks() {
   assert.equal(await page.locator('.finish:enabled').count(), 1);
   assert.equal(await page.locator('.sockets b').innerText(), 'OR');
   assert.equal(await page.locator('.reroll,.pin').count(), 0);
-  assert.ok(
-    await page.locator('footer.parked').evaluate((el) => el.getBoundingClientRect().top > innerHeight),
-  );
   await tool.dragTo(page.locator('[data-socket="0/1"]'));
   await click('accept', 0);
   assert.equal(await page.locator('dialog').isVisible(), false);
-  await destruction('utility');
+  assert.equal(await page.locator('#encounter[data-destroying]').count(), 0);
   assert.deepEqual((await saved()).utility, []);
   assert.equal(await page.locator('.resources .fractals').innerText(), '4');
-  assert.equal(await page.locator('output .glyph-fractals').count(), 1);
+  assert.ok(await page.locator('[data-op=silverPile]').isVisible());
   await click('menu');
   await click('autoSlot');
   assert.equal((await saved()).settings.autoSlot, false);
   await page.keyboard.press('Escape');
   await click('silverPile');
-  await page.locator('#encounter[data-rolling]').waitFor();
+  await page.locator('#encounter.collecting[data-rolling]').waitFor();
   assert.equal((await saved()).rolls, 2);
-  assert.equal(await page.locator('[data-op=roll],[data-op=leave]').count(), 0);
-  assert.equal(await page.locator('.finish .glyph-silver').count(), 2);
-  await page.locator('#encounter[data-rolling]').waitFor({ state: 'detached' });
-  if (process.env.EXPERIMENTS_EVIDENCE)
-    await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/silver.png' });
-  await assertPanels(page);
-  await page.locator('[data-roll=character-Stasi]').click();
-  await page.locator('[data-socket="0/0"]').click();
-  await click('accept', 0);
+  assert.equal(await page.locator('.choices').count(), 0);
   assert.equal((await saved()).silver, 15);
-  await page.locator('#encounter[data-framing]').waitFor({ state: 'detached' });
+  await page.locator('#encounter').waitFor({ state: 'hidden' });
+  assert.deepEqual(await page.evaluate(() => window.framesSeen), []);
   assert.equal(await page.locator('[data-op=silverPile]').count(), 0);
   assert.equal(await page.locator('[data-op=rest]').count(), 1);
   await page.reload();
@@ -854,9 +841,9 @@ async function tuningChecks() {
   const copy = panel.locator('.primary');
   await snap('dummy-map');
   await toggle();
-  await panel.locator('summary').click();
+  await panel.locator('summary').first().click();
   assert.ok(await panel.locator('#t-popMs').isHidden());
-  await panel.locator('summary').click();
+  await panel.locator('summary').first().click();
   assert.ok(await copy.isDisabled());
   await panel.locator('#t-popMs').fill('900');
   await panel.locator('#t-sweepWidth').fill('3.5');

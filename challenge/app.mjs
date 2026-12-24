@@ -1,12 +1,12 @@
 import { dialogueFrames } from './dialogue-frames.mjs';
-import { installTuning } from './tuning.mjs?v=3';
-import { createScene } from './scene.mjs?v=14';
-import { inWorld } from './dice.mjs';
+import { installTuning, tuning } from './tuning.mjs?v=4';
+import { createScene } from './scene.mjs?v=15';
+import { inWorld, quickPickup } from './dice.mjs?v=13';
 import { placement } from './placement.mjs';
-import { diceLayer } from './dice-layer.mjs';
-import { lobby, resolveCombat, step, resumeSave, saveVersion } from './run.mjs';
+import { diceLayer } from './dice-layer.mjs?v=2';
+import { lobby, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=13';
 import { configure, defaults, rules, emptyCount } from './floor.mjs';
-import * as ui from './ui.mjs';
+import * as ui from './ui.mjs?v=13';
 import { autoTurn, autoBattle } from '../combat-ai.mjs';
 import { targeting } from './targeting.mjs?v=2';
 import { gallery, combatInput } from './card-ui.mjs';
@@ -111,10 +111,42 @@ function dialog(content, mode = '') {
   panel.scrollTop = keepScroll ? scroll : 0;
   if (keepScroll && shelf) panel.querySelector('.catalogue').scrollTop = shelf;
 }
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function flyReward(source, amount) {
+  const silver = source === 'silverPile';
+  const label = '+' + amount + (silver ? ' [Silver]' : ' [Fractal]');
+  if (reduced()) {
+    notify(label);
+    return;
+  }
+  const target = hud
+    .querySelector(silver ? '.stats .silver' : '.resources .fractals')
+    .getBoundingClientRect();
+  const x = parseFloat(world.style.getPropertyValue('--pin-x'));
+  const y = parseFloat(world.style.getPropertyValue('--pin-y'));
+  const chip = document.createElement('div');
+  chip.className = 'pickup-reward';
+  chip.setAttribute('aria-hidden', 'true');
+  chip.innerHTML = ui.richText(label);
+  document.body.append(chip);
+  const at = (px, py, size) =>
+    'translate(' + px + 'px,' + py + 'px) translate(-50%,-50%) scale(' + size + ')';
+  const flight = chip.animate(
+    [
+      { transform: at(x, y, 0.72) },
+      { transform: at(x, y - 30, 1.1), offset: 0.36 },
+      { transform: at(target.left + target.width / 2, target.top + target.height / 2, 0.68), opacity: 0 },
+    ],
+    { duration: tuning.quickRewardMs, easing: 'ease-in' },
+  );
+  flight.onfinish = () => chip.remove();
+}
 function layout() {
+  const stack = world.querySelector('.pickup-stack');
+  if (stack) world.style.setProperty('--stack-height', stack.offsetHeight + 'px');
   document.documentElement.style.setProperty('--bottom', (find('footer')?.offsetHeight || 0) + 20 + 'px');
 }
-function render(purchase, toss = false, previousSlots = {}) {
+function render(purchase, toss = false, previousSlots = {}, automatic = false) {
   const focus = document.activeElement;
   const restore = world.contains(focus) ? [focus.dataset.op, focus.dataset.value] : null;
   const active = inWorld(state.pending);
@@ -123,17 +155,28 @@ function render(purchase, toss = false, previousSlots = {}) {
   showPanel();
   find('main').inert = active || panel.open;
   world.hidden = !active;
-  world.className = active ? state.pending.type : '';
+  const quick = quickPickup(state.pending);
+  world.className = quick ? (automatic ? 'quick collecting' : 'quick') : active ? state.pending.type : '';
   // Lay out the final sockets once. Newly assigned dice roll through the tray
   // on their way there, while previously placed dice stay locked on rerolls.
   const keepTable = active && !!page && world.hasChildNodes();
-  if (!keepTable) world.innerHTML = world.hidden ? '' : ui.encounterPanel(state);
+  if (!keepTable)
+    world.innerHTML = world.hidden ? '' : quick ? ui.pickupView(state, automatic) : ui.encounterPanel(state);
   if (toss && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     for (const socket of world.querySelectorAll('.socket[data-roll]')) {
       if (!previousSlots[socket.dataset.socket]) socket.classList.add('incoming');
     }
   }
   if (!keepTable) frameChoices();
+  if (quick && !automatic && toss && !reduced())
+    world.querySelector('.choices').animate(
+      [
+        { scale: 0.62, opacity: 0 },
+        { scale: 1.04, offset: 0.75 },
+        { scale: 1, opacity: 1 },
+      ],
+      { duration: tuning.quickOpenMs, easing: 'ease-out' },
+    );
   resetCombat();
   if (restore?.[0])
     [...world.querySelectorAll('[data-op]')]
@@ -230,7 +273,13 @@ async function handle(op, value = '', point) {
       : value;
   if (op === 'card' && state.pending?.type === 'smith') action.value = Number(value);
   const old = state;
-  const next = Object.hasOwn(shortcuts, op) ? resolveCombat(state, shortcuts[op]) : step(state, action);
+  let automatic;
+  const next = Object.hasOwn(shortcuts, op)
+    ? resolveCombat(state, shortcuts[op])
+    : step(state, action, {
+        autoCollect: tuning.autoCollect === 'On',
+        onAutoRoll: (rolled) => (automatic = rolled),
+      });
   if (
     (op === 'combat' || state.pending?.type === 'reward') &&
     !matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -273,7 +322,8 @@ async function handle(op, value = '', point) {
     if (removed.length) {
       // Save the loss before the animation so reloading cannot refund the die.
       save(next);
-      await layer.destroy(removed);
+      if (quickPickup(old.pending)) removed.forEach(layer.spend);
+      else await layer.destroy(removed);
     }
   }
   if (
@@ -287,7 +337,16 @@ async function handle(op, value = '', point) {
       hud.innerHTML = ui.hud(next);
       layer.sync(ui.definitions(next));
     }
-    await stage.travel(action, next, point);
+    await stage.travel(action, automatic ?? next, point);
+  }
+  if (automatic) {
+    // Commit once before showing the roll, including on a mid-flight reload.
+    save(next);
+    animating = true;
+    state = automatic;
+    render(null, true, {}, true);
+    await layer.afterRoll();
+    animating = false;
   }
   state = next;
   if (op === 'start' || op === 'lobby') notify('');
@@ -298,7 +357,10 @@ async function handle(op, value = '', point) {
     !!state.pending?.dice?.length && (old.rolls !== state.rolls || old.practiceRolls !== state.practiceRolls),
     op === 'reroll' ? old.pending.slots : {},
   );
-  if (op === 'accept' || op === 'card') {
+  if (automatic || (op === 'accept' && quickPickup(old.pending))) {
+    const source = (automatic ?? old).pending.source;
+    flyReward(source, source === 'silverPile' ? state.silver - old.silver : state.fractals - old.fractals);
+  } else if (op === 'accept' || op === 'card') {
     const silver = state.silver - old.silver;
     const fractals = state.fractals - old.fractals;
     if (silver) notify('+' + silver + ' [Silver]');

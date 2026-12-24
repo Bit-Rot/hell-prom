@@ -1,8 +1,9 @@
+import { tuning } from './tuning.mjs?v=4';
 import { cardLayer } from './card-layer.mjs';
 import * as T from '../isometric/three.mjs';
 import { puff } from './dust.mjs';
 import { parkOffset, rollPath, smooth } from './framing.mjs';
-import { locked } from './dice.mjs';
+import { locked } from './dice.mjs?v=13';
 import { dieFactory, faceRotation } from './die-material.mjs';
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -188,7 +189,20 @@ export async function diceLayer(canvas, panel, world) {
     }
     invalidate();
   }
-  let destruction;
+  let destruction, landed;
+  function afterRoll() {
+    if (world.hasAttribute('data-rolling')) return new Promise((resolve) => (landed = resolve));
+  }
+  // Consumables can finish bursting while play resumes. Keep the mesh
+  // under a temporary key so a new run can reuse the inventory ID.
+  function spend(id) {
+    const item = live.get(id);
+    if (!item || motion.matches) return;
+    live.delete(id);
+    live.set('spent-' + ++phase, item);
+    animate(item, 'destroy', 510);
+    item.animation.detached = true;
+  }
   function destroy(ids) {
     if (motion.matches) return;
     const items = ids.map((id) => live.get(id)).filter(Boolean);
@@ -240,7 +254,9 @@ export async function diceLayer(canvas, panel, world) {
         animate(item, 'appear', 340);
       }
     } else if (item.slot !== name) {
-      if (name.startsWith('park/')) animate(item, 'park', 390);
+      if (name.startsWith('hud/') && item.el?.closest('.pickup-stack'))
+        animate(item, 'shift', tuning.quickReturnMs);
+      else if (name.startsWith('park/')) animate(item, 'park', 390);
       else if (item.slot?.startsWith('park/')) animate(item, 'shift', 330);
       else if (item.landing && result) animate(item, 'shift', 285);
       else animate(item, 'flight', 490);
@@ -250,7 +266,13 @@ export async function diceLayer(canvas, panel, world) {
     item.landing = result ? faceRotation(die, result) : null;
     if (toss && !motion.matches) {
       const tray = el.closest('.incoming') && world.querySelector('[data-return="' + die.id + '"]');
-      animate(item, 'roll', (tray ? 1080 : 820) + 80 * Math.sin(item.phase));
+      animate(
+        item,
+        'roll',
+        world.classList.contains('quick')
+          ? tuning.quickRollMs
+          : (tray ? 1080 : 820) + 80 * Math.sin(item.phase),
+      );
       if (tray) item.animation.tray = position(tray.getBoundingClientRect(), 0.8);
       block(true);
     }
@@ -285,7 +307,7 @@ export async function diceLayer(canvas, panel, world) {
       );
     }
     for (const [id, item] of live)
-      if (!wanted.has(id)) {
+      if (!wanted.has(id) && !item.animation?.detached) {
         if (item.preview && !item.landing) discard(id, item);
         else if (item.animation?.kind !== 'remove') animate(item, 'remove', 240);
       }
@@ -303,7 +325,7 @@ export async function diceLayer(canvas, panel, world) {
       spinning = false;
     for (const [id, item] of live) {
       const { group, body, phase, pos, el } = item;
-      if ((dirty || item.animation?.tray) && item.animation?.kind !== 'remove') {
+      if ((dirty || item.animation?.tray) && item.animation?.kind !== 'remove' && !item.animation?.detached) {
         const target = position(el.getBoundingClientRect(), el.closest('.rolled') ? 0.8 : 0.65);
         if (!item.preview && !item.animation && item.target && target.distanceTo(item.target) > 1)
           animate(item, 'shift', 260);
@@ -326,6 +348,10 @@ export async function diceLayer(canvas, panel, world) {
               foreground.add(cloud);
             }
             discard(id, item);
+            if (a.detached) {
+              again = true;
+              continue;
+            }
             world.dataset.destroying = 'dust';
             destruction.burst = now;
             continue;
@@ -404,7 +430,11 @@ export async function diceLayer(canvas, panel, world) {
       block(false);
       done();
     }
-    if (!spinning && world.hasAttribute('data-rolling')) block(false);
+    if (!spinning && world.hasAttribute('data-rolling')) {
+      block(false);
+      landed?.();
+      landed = null;
+    }
     renderer.clear();
     // A dialog can have its own scrolling cards. Cache the background in
     // DOM stacking order so moving over the gallery only redraws its cards.
@@ -503,5 +533,5 @@ export async function diceLayer(canvas, panel, world) {
     selection = id;
     invalidate();
   }
-  return { cards, sync, drag, rolling, destroy, select, refresh };
+  return { cards, sync, drag, rolling, afterRoll, spend, destroy, select, refresh };
 }

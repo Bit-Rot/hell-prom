@@ -7,11 +7,11 @@ import { props } from '../isometric/prop-data.mjs';
 import { ward } from '../isometric/ward.mjs';
 import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
 import { arc, composition, dialogueScale, entrance, smooth, squash } from './framing.mjs?v=2';
-import { tuning, ease, timing } from './tuning.mjs?v=3';
+import { tuning, ease, timing } from './tuning.mjs?v=4';
 import { loadEnvironment } from './environment.mjs?v=2';
 import { directions } from './floor.mjs';
-import { names, cast, inWorld } from './dice.mjs';
-import { doors, destination } from './run.mjs';
+import { names, cast, inWorld, quickPickup } from './dice.mjs?v=13';
+import { doors, destination } from './run.mjs?v=13';
 
 const vec = (x = 0, z = 0, y = 0) => new T.Vector3(x, y, z);
 const toward = vec(1, 1).normalize(),
@@ -344,6 +344,13 @@ export async function createScene(canvas, overlay, handle, world) {
           r.status !== old.status)
       )
         pins(r);
+      if (quickPickup(r.pending)) {
+        if (fresh) hero.position.copy(approach(models.get(r.current).model, r.pending.source));
+        if (!quickPickup(old?.pending)) pins(r);
+        positionPickup();
+        invalidate();
+        return;
+      }
       if (inWorld(r.pending) && !shot) {
         frameSubjects(r, fresh);
         invalidate();
@@ -511,7 +518,16 @@ export async function createScene(canvas, overlay, handle, world) {
     node.style.setProperty('--body-width', body.scale.x * pixels + 'px');
     node.style.setProperty('--body-height', body.scale.y * pixels + 'px');
   }
-  function walkTo(points, events = []) {
+  function pickupPosition(id, source) {
+    const model = models.get(id).model;
+    return model.userData[source].clone().add(model.position).project(camera);
+  }
+  function positionPickup() {
+    const p = pickupPosition(state.current, state.pending.source);
+    world.style.setProperty('--pin-x', ((p.x + 1) * canvas.clientWidth) / 2 + 'px');
+    world.style.setProperty('--pin-y', ((1 - p.y) * canvas.clientHeight) / 2 + 'px');
+  }
+  function walkTo(points, events = [], pickup = false) {
     steps.unlock();
     const path = [hero.position.clone(), ...points];
     let total = 0;
@@ -519,7 +535,13 @@ export async function createScene(canvas, overlay, handle, world) {
       total += p.distanceTo(path[i]);
       return total;
     });
-    focus(points.at(-1), Math.min(1150, 300 + total * 35));
+    const duration = Math.min(3600, Math.max(170, total * 71));
+    if (pickup) {
+      // Keep the player's view when the pickup is on screen. For a remote
+      // walk finish tracking before the character arrives.
+      if (Math.abs(pickup.x) < 1 && Math.abs(pickup.y) < 1) tween = null;
+      else focus(points.at(-1), Math.min(duration, 850));
+    } else focus(points.at(-1), Math.min(1150, 300 + total * 35));
     if (reduced()) {
       for (const event of events) event.update(1, 1);
       hero.position.copy(points.at(-1));
@@ -532,7 +554,7 @@ export async function createScene(canvas, overlay, handle, world) {
         total,
         events,
         start: performance.now(),
-        duration: Math.min(3600, Math.max(170, total * 71)),
+        duration,
         beat: -1,
         resolve,
       };
@@ -626,7 +648,8 @@ export async function createScene(canvas, overlay, handle, world) {
       const offset = inWorld(next.pending) ? right.clone().multiplyScalar(-0.96) : vec(0.4, 0.4);
       points.push(at ?? center.add(offset));
     }
-    await walkTo(points, events);
+    const pickup = quickPickup(next.pending) ? pickupPosition(next.current, action.type) : null;
+    await walkTo(points, events, pickup);
     overlay.inert = false;
     busy = false;
   }
@@ -682,6 +705,7 @@ export async function createScene(canvas, overlay, handle, world) {
     camera.setViewOffset(w, h, 0, shot ? h * (0.5 - layout.baseline) * mix : 0, w, h);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    if (quickPickup(state.pending)) positionPickup();
     canvas.parentElement.style.setProperty('--isolate', mix);
     for (const [body, { h }] of actors) {
       const image = body.material.map.image;
