@@ -292,12 +292,13 @@ export async function fight(spec) {
         root.classList.add('singe'); await wait(260); root.classList.remove('singe');
       }
       if (!out.won && !out.lost) {
-        parts.push(out.move.dmg ? out.move.name + ' hits you for ' + out.taken + (out.move.dmg - out.taken ? ' (' + (out.move.dmg - out.taken) + ' stopped)' : '') : spec.foe.name + ' uses ' + out.move.name);
+        parts.push(out.move.dmg ? out.move.name + (document.documentElement.dataset.look === 'tape' ? ': you take ' : ' hits you for ') + out.taken + (out.move.dmg - out.taken ? ' (' + (out.move.dmg - out.taken) + ' stopped)' : '') : spec.foe.name + ' uses ' + out.move.name);
         if (out.taken) await ouch(out.taken);
         else if (out.move.dmg) { burst($('.you-bar'), 'dots', 8, { spread: 80 }); lift($('.you-bar'), 'Blocked', 'teal'); await wait(220); }
         if (out.thorned) { parts.push('thorns give ' + out.thorned + ' back'); burst($('.battle-foe img'), 'thorns', 8, { spread: 140 }); lift($('.foe-bar'), '−' + out.thorned, 'green'); }
       }
       if (out.eased) parts.push('healing eases the ache by ' + out.eased);
+      spec.onTurn?.(out, s);
       if (out.ached) { parts.push('the ache takes ' + out.ached); lift($('.you-bar'), '−' + out.ached, 'violet'); }
       if (out.aching) { parts.push('it leaves an ache of ' + out.aching); burst($('.you-bar'), 'tears', 6, { spread: 110 }); }
       if (out.jammed != null) { parts.push('your ' + s.dice[out.jammed].name + ' die sits the next turn out'); lift($('.dice'), 'Locked!', 'pink'); }

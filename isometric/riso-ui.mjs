@@ -2,7 +2,8 @@
 // described, the hover notes, and the small prom-night effects.
 import { isBlank, whole, primary, canUpgrade, maxUp } from './riso-dice.mjs';
 
-const dir = './assets/isometric/riso/dice/';
+const taped = globalThis.document?.documentElement.dataset.look === 'tape';
+const dir = taped ? './assets/isometric/tape/dice/' : './assets/isometric/riso/dice/';
 export const icon = (k, cls = '') => '<img class="ico ' + cls + '" src="' + dir + k + '.webp" alt="" draggable="false">';
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -43,10 +44,27 @@ const notes = {
   expose: (n) => 'Next turn, every one of your damage faces hits <b>' + n + '</b> harder. They are still thinking about it.',
   encore: (n) => 'Plays your best other die a second time this turn' + (n === '×2' ? '' : ', with <b>' + n + '</b> on top') + '. Does nothing alone, like most people at a dance.',
 };
+// Experiment 2 keeps the rules and changes the voice: no prom committee here,
+// only what GUTS, SMARTS and CHARM would say about each face.
+if (taped) {
+  Object.assign(titles, { hit: 'Swing', pierce: 'Where It Is Thin', guard: 'Brace', mend: 'Patch Up', daze: 'Distract', burn: 'Hex', thorn: 'Barbed', expose: 'Read It', encore: 'Again' });
+  Object.assign(words, { expose: 'opening' });
+  Object.assign(notes, {
+    hit: (n) => 'Deal <b>' + n + '</b> damage. GUTS has one idea and this is it. Their guard soaks it up before their health does.',
+    pierce: (n) => 'Deal <b>' + n + '</b> damage straight through guard. You found the place where it is thinnest.',
+    guard: (n) => 'Block <b>' + n + '</b> of whatever is coming at you this turn. It does not keep. Nothing in this building keeps.',
+    mend: (n) => 'Get <b>' + n + '</b> health back. Athletic tape, a juice box, somebody saying your name like it still means you.',
+    daze: (n) => 'Take <b>' + n + '</b> off their next attack. You gave it something else to look at.',
+    burn: (n) => 'They take <b>' + n + '</b> at the end of this turn, then one less each turn until it goes out. Ignores guard, and it stacks. Spite keeps.',
+    thorn: (n) => 'If they attack you this turn, they take <b>' + n + '</b> for it.',
+    expose: (n) => 'Next turn, every one of your damage faces hits <b>' + n + '</b> harder. You have seen how it is put together.',
+    encore: (n) => 'Plays your best other die a second time this turn' + (n === '×2' ? '' : ', with <b>' + n + '</b> on top') + '. Does nothing on its own.',
+  });
+}
 export const noteFor = (k, n) => '<b class="tip-title">' + icon(k) + titles[k] + (k === 'encore' ? '' : ' ' + n) + '</b>' + notes[k](n);
 export function faceTip(face, die) {
   const x = whole(face);
-  if (isBlank(x)) return '<b class="tip-title">Blank</b>Nothing happens. Everybody has had a date like this. A Spark turns it into a 2.';
+  if (isBlank(x)) return '<b class="tip-title">Blank</b>' + (taped ? 'Nothing. You froze. A Spark turns it into a 2.' : 'Nothing happens. Everybody has had a date like this. A Spark turns it into a 2.');
   const list = parts(x);
   const head = x.name ? '<b class="tip-title">' + icon(list[0][0]) + esc(x.name) + '</b>' : '';
   const body = list.map(([k, n]) => (x.name ? '<span class="tip-row">' + icon(k) + '<span>' + notes[k](n) + '</span></span>' : noteFor(k, n))).join('');
@@ -56,15 +74,16 @@ export function faceTip(face, die) {
   return head + body + cost + who + ups + (die ? '<i class="tip-foot">' + die.name + ' die</i>' : '');
 }
 export const tips = {
-  spark: '<b class="tip-title">' + icon('spark') + 'Spark</b>Adds 1 to any one face of any die, up to ' + maxUp + ' times a face. Earned from people who like you, bells you have silenced, and the occasional miracle. Sparks last the night.',
+  ...{},
+  spark: '<b class="tip-title">' + icon('spark') + 'Spark</b>Adds 1 to any one face of any die, up to ' + maxUp + ' times a face. ' + (taped ? 'Found in vents, bought over counters, left on the floor by things that have come apart.' : 'Earned from people who like you, bells you have silenced, and the occasional miracle. Sparks last the night.'),
   supplies: '<b class="tip-title">' + icon('ticket') + 'Supplies</b>Whatever you have pocketed tonight. The dice screen takes them in trade: a few for a +1, fewer to turn a face into something plainer.',
   reroll: '<b class="tip-title">' + icon('ball') + 'Reroll</b>Throws every die you have not locked. You get five for the whole fight, not five a turn, and they do not come back. More can be bought on the dice screen, at a price that will make you think about it.',
   foeVeil: (n) => '<b class="tip-title">Hidden ' + n + '</b>You cannot see its next move. Do <b>' + n + '</b> more damage and you can.',
-  commit: '<b class="tip-title">Commit</b>Plays the three faces showing, in one go. Then it is their turn. Nobody will tell you how it comes out beforehand. That is what the dance is for.',
+  commit: '<b class="tip-title">Commit</b>Plays the three faces showing, in one go. Then it is their turn. Nobody will tell you how it comes out beforehand.' + (taped ? '' : ' That is what the dance is for.'),
   lock: 'Click a die to lock it. Locked dice sit out the next reroll.',
-  foeGuard: (n) => '<b class="tip-title">' + icon('guard') + 'Their guard ' + n + '</b>Your damage chews through this first. Heartbreakers and slow burns go around it.',
+  foeGuard: (n) => '<b class="tip-title">' + icon('guard') + 'Their guard ' + n + '</b>Your damage chews through this first. ' + (taped ? 'Some faces go around it.' : 'Heartbreakers and slow burns go around it.'),
   foeBurn: (n) => '<b class="tip-title">' + icon('burn') + 'Smouldering ' + n + '</b>Takes <b>' + n + '</b> at the end of your turn, then one less each turn after.',
-  foeSwoon: (n) => '<b class="tip-title">' + icon('expose') + 'Swooning ' + n + '</b>Each of your damage faces hits <b>' + n + '</b> harder this turn.',
+  foeSwoon: (n) => '<b class="tip-title">' + icon('expose') + (taped ? 'Read ' : 'Swooning ') + n + '</b>Each of your damage faces hits <b>' + n + '</b> harder this turn.',
   banked: (g, d) => '<b class="tip-title">Cover</b>A friend left you ' + [g && g + ' guard', d && d + ' daze'].filter(Boolean).join(' and ') + ' for this turn.',
 };
 

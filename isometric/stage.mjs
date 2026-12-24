@@ -8,6 +8,7 @@ import { extraDecor, residents } from './riso-school.mjs';
 import { dressed, placed } from './riso-props.mjs';
 import { bridge, gambles } from './riso-chance.mjs';
 import { foeFor } from './riso-foes.mjs';
+import * as tape from './tape.mjs';
 
 const rad = Math.PI / 180,
   clamp = (x, min = 0, max = 1) => Math.max(min, Math.min(max, x));
@@ -116,7 +117,7 @@ export class Stage {
     this.move = move;
     this.inspect = inspect;
     this.audio = new Steps();
-    this.renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    this.renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: !tape.on });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.scene = new T.Scene();
     // The wider overview needs enough depth precision to separate floor trim
@@ -146,9 +147,11 @@ export class Stage {
       this.camera.aspect = innerWidth / innerHeight;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(innerWidth, innerHeight, false);
+      if (tape.on) tape.size(this.renderer);
       if (this.game) this.invalidate();
     };
     addEventListener('resize', this.resize);
+    if (tape.on) tape.mount(this);
     this.resize();
     this.bind();
   }
@@ -199,7 +202,8 @@ export class Stage {
     };
     this.canvas.onkeydown = (e) => {
       const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-      if (!step || this.busy || this.game.fighting) return;
+      // In Experiment 2 the arrows walk the party; they do not slide the camera.
+      if (!step || this.busy || this.game.fighting || tape.on) return;
       e.preventDefault();
       this.tween = null;
       this.pose.target = offset(this.pose.target, ...step.map((x) => x * this.pose.dist * 0.07));
@@ -303,6 +307,7 @@ export class Stage {
     const body = sprite(file, height, this.invalidate, !!this.art && kind === 'party'),
       disc = shadow(height * 0.3);
     if (document.documentElement.dataset.look === 'riso') ground(body, disc, kind);
+    if (tape.on) tape.cutout(body.material, uprightDepth, kind);
     body.position.copy(pos);
     body.name = kind;
     const shade = document.documentElement.dataset.look === 'riso' && kind !== 'decor' ? ghost(body) : null;
@@ -404,17 +409,20 @@ export class Stage {
       }
       if (g.fighting && !current) fadeRoom(model);
       this.world.add(model);
+      // Experiment 2 keeps a second copy of one room: the way it was earlier that evening.
+      if (tape.on && !build) tape.twin(room, model, () => roomModel(room, current, true, this.art?.mapExits ? null : exits, this.art?.seam), this.world);
       if (enemy[room.kind] && !cleared && (!g.fighting || current)) {
         const pos = offset(point(room), -2.04, -0.85);
         const body = this.actor(
           document.documentElement.dataset.look === 'riso'
             ? 'isometric/riso/foes/' + foeFor(room, g.w.layout, g.run.act)
-            : foes[id] || enemy[room.kind],
+            : tape.on ? tape.foe(room) : foes[id] || enemy[room.kind],
           room.kind === 'boss' ? 3.5 : room.kind === 'elite' ? 3 : 2.4,
           pos,
           'enemy'
         );
         body.material.color.set(current ? 0xffffff : 0xd5dbe9);
+        body.userData.room = id;
       }
       if (pending || g.run.status !== 'playing') continue;
       if (!this.art && !current) {
@@ -512,6 +520,7 @@ export class Stage {
       // in the rules so saves and routes keep working.
       const body = riso
         ? this.actor('isometric/riso/manikin', 2.1, positions[i], 'party')
+        : tape.on ? this.actor(tape.face(id), 2.04, positions[i], 'party')
         : this.actor((this.art?.partyPath ?? 'party/') + id, 2.04, positions[i], 'party');
       body.userData.flip = g.fighting;
       if (riso && i !== 1) body.visible = this.actors.at(-1).disc.visible = false;
@@ -563,6 +572,7 @@ export class Stage {
         });
       }
     }
+    if (tape.on) tape.dress(this, g, pending);
     this.canvas.dataset.room = g.current;
     this.canvas.dataset.rooms = Object.keys(g.school).filter((id) => g.known(id)).length;
     this.canvas.dataset.party = this.party.length;
@@ -763,6 +773,13 @@ export class Stage {
     this.pose.target.y = lens.height;
     this.pose.dist = this.art?.mapDistance?.(lens.dist, this.camera.aspect, this.lens.value, this.pose.scale) ?? lens.dist;
     this.pose.pitch = lens.pitch;
+    // The camcorder is held closer and lower than the diorama camera.
+    if (tape.on) {
+      // Held close in a classroom; stepped back in anything longer than it is wide.
+      const r = this.game?.school?.[this.game.current]?.rect, deep = r ? Math.max(0, r[3] - 1) * 0.3 + Math.max(0, r[2] - 1) * 0.06 : 0;
+      this.pose.dist *= this.game?.fighting ? 0.92 : Math.min(0.98, tape.state.reach + deep);
+      this.pose.pitch -= tape.state.tilt;
+    }
     if (this.walk) {
       const w = this.walk,
         t = now - w.start;
@@ -833,7 +850,9 @@ export class Stage {
       prop.scale.set(s, s, 1);
     }
     this.placeMarkers(project);
+    if (tape.on) tape.light(this, now / 1000);
     this.renderer.render(this.scene, this.camera);
+    if (tape.on) tape.capture(this.canvas);
     if (this.swing || this.walk || this.tween || zooming || dancing) this.invalidate();
   }
 }

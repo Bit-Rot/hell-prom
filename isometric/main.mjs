@@ -19,9 +19,10 @@ const art = pass === '1' ? await import('./interior.mjs')
   : pass === 'exterior-1' ? await import('./exterior.mjs') : null;
 const title = document.title.split(' · ')[0];
 const riso = document.documentElement.dataset.look === 'riso';
-const savePrefix = riso ? 'hell-prom.experiments.riso-1' : 'hell-prom.experiments' + (art ? '.' + art.saveSlot : '');
+const tapeLook = document.documentElement.dataset.look === 'tape';
+const savePrefix = riso ? 'hell-prom.experiments.riso-1' : tapeLook ? 'hell-prom.experiments.tape-1' : 'hell-prom.experiments' + (art ? '.' + art.saveSlot : '');
 // The riso school grew new wings; runs saved before that cannot resume.
-const sessionKey = savePrefix + (riso ? '.expedition.v2' : '.expedition.v1'),
+const sessionKey = savePrefix + (riso ? '.expedition.v2' : tapeLook ? '.expedition.v3' : '.expedition.v1'),
   profileKey = savePrefix + '.profile.v1';
 const read = (k) => {
   try {
@@ -31,11 +32,14 @@ const read = (k) => {
   }
 };
 const school = riso ? await import('./riso-school.mjs') : null;
+const tapeDeck = tapeLook ? await import('./tape.mjs') : null;
 const layoutsFor = (seed) => (school ? school.layouts(seed) : art?.layouts);
 let session = read(sessionKey);
 let account = session?.profile ?? read(profileKey) ?? { stash: 8, wings: 0 };
 const risoLook = document.documentElement.dataset.look === 'riso';
 let settings = configure({ ...(risoLook ? { length: 'three' } : {}), ...Object.fromEntries(params) });
+// Experiment 2 can be opened straight at its second night, which is laid out in the Field House.
+if (tapeLook && params.get('night') === '2') settings = configure({ ...settings, layout: 'field', seed: 'second-bell' });
 let bonus = ['0', '1'].includes(params.get('scoutingBonus')) ? Number(params.get('scoutingBonus')) : undefined;
 let game,
   stage,
@@ -330,7 +334,7 @@ function decision() {
   const stats = encounters[room.kind];
   const info = [
     !art && !riso && room.name,
-    riso ? '<b>' + foeData.foes[foeData.foeFor(room, game.w.layout, game.run.act)].name + '</b>' : icon('heart') + ' −' + game.damage(room.kind),
+    riso ? '<b>' + foeData.foes[foeData.foeFor(room, game.w.layout, game.run.act)].name + '</b>' : tapeLook ? '<b>' + night.foeFor(room).name + '</b>' : icon('heart') + ' −' + game.damage(room.kind),
     stats.supplies && icon('supplies') + ' +' + (stats.supplies + game.stat('supplies')),
     stats.relic && icon('relic'),
   ]
@@ -340,7 +344,7 @@ function decision() {
     '<section class="encounter"><div class="info">' +
     info +
     '</div><div class="row">' +
-    act(riso ? 'Roll for it' : 'Resolve fight', { type: boss ? 'resolve-boss' : 'resolve', choice: 0 }) +
+    act(riso || tapeLook ? 'Roll for it' : 'Resolve fight', { type: boss ? 'resolve-boss' : 'resolve', choice: 0 }) +
     '</div></section>'
   );
 }
@@ -400,7 +404,7 @@ function drawHUD() {
       ? decision()
       : '<div class="bottom">' +
         (art ? '' : '<div class="location"><span class="eyebrow">' +
-          game.layouts[w.layout].name + '</span><strong>' + game.encounter.name + '</strong></div>') +
+          game.layouts[w.layout].name + '</span><strong>' + (tapeLook ? night.roomName(game.current, game.encounter.name) : game.encounter.name) + '</strong></div>') +
         '<div class="inventory row">' +
         inventory +
         (highlight ? btn('Clear highlight', 'highlight') : '') +
@@ -415,15 +419,17 @@ function drawHUD() {
   if (art && run.status === 'cleared') {
     // The carried balance resets when each wing is banked.
     show(
-      'Expedition cleared',
+      tapeLook ? 'End of tape · Night one' : 'Expedition cleared',
       '<p>retrieved ' + run.metrics.supplies + ' supplies</p>' +
         btn('Restart Same Scenario', 'restart') +
         link('./experiments.html', 'Back to experiments'),
       false
     );
+  } else if (run.status !== 'playing' && tapeLook && !night.finished()) {
+    // Experiment 2: a cleared wing is the end of a tape, not of the game, and dying does not take.
   } else if (run.status !== 'playing') {
     show(
-      riso ? (run.status === 'cleared' ? 'You got out. It is tomorrow, which is to say tonight.' : 'Lights out') : run.status === 'cleared' ? 'Expedition cleared' : 'Expedition ended',
+      riso ? (run.status === 'cleared' ? 'You got out. It is tomorrow, which is to say tonight.' : 'Lights out') : tapeLook ? 'End of tape · Night two' : run.status === 'cleared' ? 'Expedition cleared' : 'Expedition ended',
       Object.entries(run.metrics)
         .map(
           ([key, n]) =>
@@ -595,10 +601,11 @@ async function update(action) {
     busy = false;
     main.inert = false;
   }
-  story = riso ? null : roomDialogue(game, session.dialogue);
+  story = riso || tapeLook ? null : roomDialogue(game, session.dialogue);
   if (story) $('.dialogue-room').textContent = game.encounter.name;
   dialogue.update(story, { restore: !!session.dialogue });
   if (riso) afterUpdate().catch(error);
+  if (tapeLook) night.after().catch(error);
 }
 // SCHOOL DRAFT 1 has no trio in the party, so room events are narrated to
 // the manikin and resolve through the same reward indices.
@@ -660,6 +667,7 @@ async function launch(mode) {
     await save(next);
     game = next;
     social?.newRun(next.s.seed);
+    night?.newRun();
   }
   scouting = false;
   highlight = '';
@@ -695,12 +703,19 @@ function showReward(action, reward, next) {
 async function play(action, reward) {
   if (busy) return;
   let fought = null;
-  if (riso && !action.diced && ['resolve', 'resolve-boss'].includes(action.type) && game.fighting) {
+  if ((riso || tapeLook) && !action.diced && ['resolve', 'resolve-boss'].includes(action.type) && game.fighting) {
+    if (tapeLook && night.isBusy()) return;
     action = await diceFight(action);
     fought = lastFight;
   }
   const boss = action.type === 'boss' ||
     (action.type === 'enter' && game.doors.some(d => d.id === action.door && d.to === 'bell'));
+  if (tapeLook && ['enter', 'boss'].includes(action.type) && !action.asked) {
+    if (night.isBusy()) return;
+    if (!(await night.leave())) return;
+    if (boss && !(await night.bossDoor())) return;
+    action = { ...action, asked: true };
+  }
   if (art && boss) {
     show('Boss encounter',
       '<p>Something wicked stirs behind this door - are you sure you wish to enter?</p>' +
@@ -710,7 +725,8 @@ async function play(action, reward) {
   }
   const out = await commitPlay(action, reward);
   // Whatever you have just beaten is still on the floor, and might be worth a look.
-  if (fought?.won && fought.kind !== 'boss' && game.run.status === 'playing') await social.remains(fought.id);
+  if (riso && fought?.won && fought.kind !== 'boss' && game.run.status === 'playing') await social.remains(fought.id);
+  if (tapeLook && fought && game.run.status === 'playing') await night.afterFight(fought.room, fought.won);
   return out;
 }
 
@@ -735,6 +751,30 @@ async function commitPlay(action, reward) {
 // straight to the live run, then save and redraw like any other action.
 const social = riso ? await import('./riso-social.mjs') : null;
 const foeData = riso ? await import('./riso-foes.mjs') : null;
+// Experiment 2's first night: its own people, rooms and voices over the same rules.
+const night = tapeLook ? await import('./tape-night.mjs') : null;
+night?.setup({
+  hp: () => game.run.hp,
+  maxHP: () => game.maxHP,
+  setHP: (n) => { game.run.hp = Math.max(0, Math.min(game.maxHP, n)); },
+  heal: (n) => game.heal(n),
+  supply: (n) => game.supply(n),
+  supplies: () => game.run.supplies,
+  spend: (n) => { game.run.supplies = Math.max(0, game.run.supplies - n); },
+  game: () => game,
+  play: (action) => play(action),
+  commit: async () => { await save(game, session?.dialogue); await update('social'); },
+  // A new tape: the same people and dice, a different wing outside the door.
+  begin: async (layout) => {
+    settings = configure({ ...game.s, layout, seed: layout === 'field' ? 'second-bell' : 'first-bell' });
+    const next = begin(settings, account, bonus, false, layoutsFor());
+    await save(next);
+    game = next;
+    await update('restart');
+  },
+  get auto() { return !!window.__auto; },
+});
+if (tapeLook) { window.__game = () => game; window.__redraw = () => update('restart'); }
 social?.setup({
   hp: () => game.run.hp,
   maxHP: () => game.maxHP,
@@ -766,6 +806,13 @@ if (riso) {
 let lastFight = null;
 async function diceFight(action) {
   const room = game.encounter;
+  if (tapeLook) {
+    const result = await night.battle(night.foeFor(room), { kind: room.kind });
+    lastFight = { room, won: result.won, kind: room.kind };
+    const toll = game.damage(room.kind);
+    game.run.hp = result.won ? result.hp + toll : toll;
+    return { ...action, diced: true };
+  }
   const id = foeData.foeFor(room, game.w.layout, game.run.act);
   const result = await social.battle(foeData.foes[id], './assets/isometric/riso/foes/' + id + '.webp', game.run.act, { kind: room.kind, id });
   lastFight = { id, won: result.won, kind: foeData.foes[id].kind };
@@ -784,7 +831,10 @@ markers.onclick = (e) => {
     play(action).catch(error);
   } else {
     if (scouting) return;
-    if (b.classList.contains('resident-pin')) social?.talk(b.dataset.value);
+    if (b.classList.contains('light-pin')) tapeDeck.flip(b.dataset.value);
+    else if (b.classList.contains('cast-pin')) night?.talk(b.dataset.value);
+    else if (b.classList.contains('beat-pin')) night?.touch(b.dataset.value);
+    else if (b.classList.contains('resident-pin')) social?.talk(b.dataset.value);
     else if (b.classList.contains('gamble-pin')) social?.gamble(b.dataset.value);
     else if (b.classList.contains('feature-pin')) object(b.dataset.value);
     else detail(b.dataset.value);
