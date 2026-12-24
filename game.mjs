@@ -97,7 +97,7 @@ export function enemyIntent(enemy,battle) {
   if (enemy.revive) return {wait:enemy.revive === 1 ? 'Returning' : 'Recovering'};
   if (enemy.fuse) return enemy.fuseWait ? {wait:'About to explode'} : {wait:'Explodes for ' + enemy.fuse};
   if (enemy.stun) return {wait:'Interrupted'};
-  const profile = foes[enemy.key];
+  const profile = enemy.profile ?? foes[enemy.key];
   const move = profile.moves[enemy.next];
   const {summon,summons,...intent} = move;
   const available = (summon || summons) && (move.repeatSummon || !enemy.summoned && !enemy.spawned) &&
@@ -362,10 +362,11 @@ export class Game {
   }
 
   makeEnemy(key,id,offset = 0) {
-    const spec = foes[key];
+    const profile = this.standaloneProfiles?.[key];
+    const spec = profile ?? foes[key];
     const rolledHp = spec.hp[0] + Math.floor(this.rng() * (spec.hp[1] - spec.hp[0] + 1));
-    const hp = enemyHealth(key,rolledHp);
-    return {id,key,hp,maxHp:hp,next:offset % spec.moves.length,slot:offset,block:0,strength:0,
+    const hp = profile ? rolledHp : enemyHealth(key,rolledHp);
+    return {id,key,...(profile ? {profile} : {}),hp,maxHp:hp,next:offset % spec.moves.length,slot:offset,block:0,strength:0,
       weak:0,vulnerable:0,poison:0,...spec.startingStats,effects:{...spec.effects},history:[],hpLost:0,attacked:false};
   }
 
@@ -400,8 +401,9 @@ export class Game {
       cardEffects:{angry:0,calculus:0,shields:false,flint:0,loaded:0,echo:0,watchtower:0,spillover:0}, pending:null, line:'', hit:[], lost:0,
     };
     for (const enemy of enemies) {
-      initializeMove(this,enemy,foes[enemy.key]);
-      const summoner = foes[enemy.key].summoner;
+      const profile = enemy.profile ?? foes[enemy.key];
+      initializeMove(this,enemy,profile);
+      const summoner = profile.summoner;
       const parent = summoner && enemies.find(ally => ally.key === summoner);
       if (parent) enemy.parent = parent.id;
     }
@@ -1646,7 +1648,7 @@ export class Game {
     if (effects.asleep) effects.asleep--;
     if (effects.slumber) effects.slumber--;
     if (foes[enemy.key].wake && ['SLEEP','SLEEP_MOVE_2','SNORE'].includes(move.id) && !effects.asleep && !effects.slumber) this.wakeEnemy(enemy);
-    else advanceMove(this,enemy,foes[enemy.key],move);
+    else advanceMove(this,enemy,enemy.profile ?? foes[enemy.key],move);
     enemy.weak = Math.max(0,enemy.weak - 1);
     enemy.vulnerable = Math.max(0,enemy.vulnerable - 1);
   }
@@ -2022,9 +2024,9 @@ export class Game {
 
 // A battle owns both random streams. No campaign construction, dialogue,
 // progression or reward hooks run on this path.
-export function standaloneCombat({party, deck, hp, maxHp, enemies, kind = 'normal', seed, saved}) {
+export function standaloneCombat({party, deck, hp, maxHp, enemies, profiles, kind = 'normal', seed, saved}) {
   const game = Object.assign(Object.create(Game.prototype), {
-    standalone:true, characterIds:party, deck, hp, maxHp, relics:[], stats:{}, gold:0,
+    standalone:true, standaloneProfiles:profiles, characterIds:party, deck, hp, maxHp, relics:[], stats:{}, gold:0,
     id:saved?.id ?? Math.max(0,...deck.map(card => card.id)),
     rng:saved ? randomFromState(saved.rng) : seededRandom(seed),
     enemyRng:saved ? randomFromState(saved.enemyRng) : seededRandom(seed + ':enemy-moves'),

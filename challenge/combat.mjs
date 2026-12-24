@@ -1,3 +1,4 @@
+import { formationFor, profiles } from './formations.mjs';
 import { cards } from '../content.mjs';
 import { gameData } from '../game-data.mjs';
 import { content, sourceId, classmates } from './unlocks.mjs';
@@ -54,7 +55,8 @@ export function combatGame(r) {
     deck: r.deck,
     hp: r.hp,
     maxHp: r.settings.hp,
-    enemies: [foe],
+    enemies: r.pending.foes ?? [foe],
+    profiles,
     kind: kind === 'boss' ? 'boss' : 'normal',
     seed: stream(r, 'combat'),
     saved: combat,
@@ -62,7 +64,8 @@ export function combatGame(r) {
 }
 export const foeFor = (kind) => (kind === 'boss' ? 'bell-ringer' : 'blinkfang');
 export function beginFight(r, kind) {
-  r.pending = { type: 'fight', kind, foe: foeFor(kind) };
+  const enemies = formationFor(r, kind);
+  r.pending = { type: 'fight', kind, foe: enemies[0], foes: enemies };
   r.pending.combat = combatSnapshot(combatGame(r));
 }
 export const moves = (r) => combatMoves(combatGame(r)).map((move) => move.join(':'));
@@ -92,13 +95,14 @@ export function battleView(r) {
   const game = combatGame(r);
   const b = game.battle;
   const view = battleObservation(game);
-  for (const [i, e] of view.enemies.entries()) {
+  for (const e of view.enemies) {
+    const enemy = b.enemies.find((other) => other.id === e.id);
     // Illusion can only revive a linked summon. A lone Blinkfang has no summoner.
-    if (e.effects.illusion && b.enemies[i].parent == null) {
+    if (e.effects.illusion && enemy.parent == null) {
       e.effects = { ...e.effects };
       delete e.effects.illusion;
     }
-    const { block, strength, status, statuses } = enemyIntent(b.enemies[i], b);
+    const { block, strength, status, statuses } = enemyIntent(enemy, b);
     Object.assign(e.intent, { block, strength, status, statuses });
   }
   return {

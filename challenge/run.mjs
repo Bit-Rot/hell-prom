@@ -743,10 +743,12 @@ export function step(state, action) {
 export function resolveCombat(state, perform) {
   const r = structuredClone(state);
   const game = combatGame(r);
-  const enemy = game.battle.enemies[0];
-  const before = enemy.hp;
+  const enemies = game.battle.enemies;
+  const totalHP = () => enemies.reduce((total, enemy) => total + enemy.hp, 0);
+  const before = totalHP();
   perform(game);
-  if (enemy.hp < before) game.battle.line += ' · ' + (before - enemy.hp) + ' damage';
+  const dealt = before - totalHP();
+  if (dealt > 0) game.battle.line += ' · ' + dealt + ' damage';
   r.hp = game.hp;
   if (game.phase === 'battle') r.pending.combat = combatSnapshot(game);
   else if (!r.hp) end(r, 'hp');
