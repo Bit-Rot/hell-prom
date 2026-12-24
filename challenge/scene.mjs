@@ -9,11 +9,11 @@ import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
 import { arc, composition, dialogueScale, entrance, smooth, squash } from './framing.mjs?v=4';
 import { tuning, ease, timing } from './tuning.mjs?v=4';
 import { loadEnvironment } from './environment.mjs?v=3';
-import { foeFor } from './combat.mjs?v=50';
-import { directions } from './floor.mjs?v=41';
+import { foeFor } from './combat.mjs?v=51';
+import { directions } from './floor.mjs?v=50';
 import { available, classmates, hearts, has } from './unlocks.mjs?v=49';
-import { cast, inWorld } from './dice.mjs?v=49';
-import { doors, destination } from './run.mjs?v=50';
+import { cast, inWorld } from './dice.mjs?v=51';
+import { doors, destination } from './run.mjs?v=51';
 
 const vec = (x = 0, z = 0, y = 0) => new T.Vector3(x, y, z);
 const toward = vec(1, 1).normalize(),
@@ -21,7 +21,8 @@ const toward = vec(1, 1).normalize(),
 const radial = Math.PI / 180;
 // Leave a clear gap between the horse's head and the player before the zoom.
 const encounterSpacing = (source) => (source === 'caravan' ? 1.6 : 0.96);
-const dummyHeight = 2.55,
+const lobbyScale = 1.88;
+const dummyHeight = 4.15,
   dummyWidth = dummyHeight * (497 / 600);
 const mannequin = 'challenge/mannequin';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -38,12 +39,12 @@ const features = {
   silverPile: 'Silver Pile',
   treasure: 'Treasure chest',
   rest: 'Rest site',
-  dummy: 'Test dummy',
 };
 function featureModel(model, source) {
   const name =
-    { treasure: 'treasure', silverPile: 'silverPile', gift: 'gift', boss: 'portal' }[source] ??
-    features[source];
+    { dummy: 'dummy', treasure: 'treasure', silverPile: 'silverPile', gift: 'gift', boss: 'portal' }[
+      source
+    ] ?? features[source];
   return name && model.getObjectByName(name);
 }
 const crate = {
@@ -148,7 +149,10 @@ export async function createScene(canvas, overlay, handle, world) {
   }
   function lobby() {
     const hall = hallwayModel(lobbyRoom, unit, maps, { active: true, cleared: true, doors: [] });
-    environment.prepare(hall);
+    // Keep residents and their shadows in the hall's transition, apart from the player.
+    function resident(file, pos, height) {
+      hall.add(...actorParts(actor(file, pos, height)));
+    }
     scene.add(hall);
     models.set('lobby', { model: hall });
     const spot = (u, v) => vec((u + v) / 2, (v - u) / 2);
@@ -157,14 +161,14 @@ export async function createScene(canvas, overlay, handle, world) {
       // Keep the founding party centered even as the second row fills.
       const x = i < 5 ? [0, -10, 10, -20, 20][i] : (i - 7) * 10;
       const pos = spot(x, i < 5 ? -21 + Math.abs(x) * 0.55 : -3 + Math.abs(x) * 0.32);
-      actor('isometric/riso/cast/' + cast[name][1], pos, 4.15);
+      resident('isometric/riso/cast/' + cast[name][1], pos, 4.15);
       mark(pos, 'person', name, 'talk', name, {
         html: name + '<small class="bond-count" aria-hidden="true">' + hearts(state, name) + '</small>',
       });
     });
     const npc = (u, v, file, op, label, glyph, aria = label) => {
       const pos = spot(u, v);
-      actor(file, pos, 4.25);
+      resident(file, pos, 4.25);
       mark(pos, 'person ' + op, aria, op, '', { html: icon(glyph) + label });
     };
     npc(-12, 14, mannequin, 'vendor', 'Vendor', 'pack', 'Utility vendor');
@@ -176,6 +180,16 @@ export async function createScene(canvas, overlay, handle, world) {
       mark(spot(shop ? 6 : 0, shop ? 20 : 17), 'person garden', 'Magic Seeds', 'garden', '', {
         html: icon('supplies') + 'Seeds',
       });
+    const dummy = new T.Group();
+    dummy.name = 'dummy';
+    dummy.position.copy(spot(27, 3));
+    const straw = sprite('challenge/practice-dummy', dummyHeight, invalidate, true);
+    straw.scale.set(dummyWidth, dummyHeight, 1);
+    straw.position.y = 0.05;
+    dummy.add(shadow(0.95), straw);
+    hall.add(dummy);
+    environment.prepare(hall);
+    mark(dummy.position, 'feature dummy', 'Test dummy', 'dummy', '', { prop: dummy });
     mark(spot(0, 27.5), 'departure witch primary', 'Depart', 'depart', '', { html: icon('door') + 'Depart' });
   }
   // Active trim can change on a crossing. Keep every wall in place.
@@ -189,9 +203,8 @@ export async function createScene(canvas, overlay, handle, world) {
       lost = !!r.rooms[id].treasure,
       hallucination = !!r.rooms[id].hallucination,
       pile = !!r.rooms[id].silverPile,
-      dummy = !!r.rooms[id].dummy,
       rest = !!r.rooms[id].rest;
-    const key = [active, lost, hallucination, pile, rest, gift, dummy, ...open].join('/');
+    const key = [active, lost, hallucination, pile, rest, gift, ...open].join('/');
     const old = models.get(id);
     if (old?.key === key) return old.model;
     if (old) dispose(old.model);
@@ -204,17 +217,6 @@ export async function createScene(canvas, overlay, handle, world) {
       separate: true,
     });
     if (lost) model.userData.treasure = model.userData.lost;
-    if (dummy) {
-      const target = sprite('challenge/practice-dummy', dummyHeight, invalidate, true);
-      target.scale.set(dummyWidth, dummyHeight, 1);
-      target.position.y = 0.05;
-      const mesh = new T.Group();
-      mesh.add(shadow(0.57), target);
-      mesh.name = features.dummy;
-      mesh.position.set(-2.05, 0, 0.15);
-      model.add(mesh);
-      model.userData.dummy = mesh.position.clone().setY(target.position.y);
-    }
     if (gift) {
       const parcel = sprite('challenge/gift', 1.55, invalidate, true);
       parcel.name = features.gift;
@@ -434,9 +436,9 @@ export async function createScene(canvas, overlay, handle, world) {
     if (fresh) {
       walk = arriving = null;
       shot?.environment.dispose();
+      for (const body of actors.keys()) removeActor(body);
       for (const { model } of models.values()) dispose(model);
       models.clear();
-      for (const body of actors.keys()) removeActor(body);
       shot = null;
       overlay.inert = false;
       delete world.dataset.framing;
@@ -464,15 +466,15 @@ export async function createScene(canvas, overlay, handle, world) {
         (changed || old.pending?.type !== r.pending?.type || r.status !== old.status)
       )
         pins(r);
-      if (inWorld(r.pending) && !shot) {
-        frameSubjects(r, fresh);
-        invalidate();
-        if (shot.duration) {
-          shot.startDice = startDice;
-          return true;
-        }
-        return;
+    }
+    if (inWorld(r.pending) && !shot) {
+      frameSubjects(r, fresh);
+      invalidate();
+      if (shot.duration) {
+        shot.startDice = startDice;
+        return true;
       }
+      return;
     }
     // Opening the lobby gets an entrance. Resuming a saved run is immediate.
     if (fresh && !lobbyChange && (old || !r.rooms) && !reduced()) sweepLevel('in');
@@ -487,7 +489,7 @@ export async function createScene(canvas, overlay, handle, world) {
   }
   function frameSubjects(r, fresh) {
     const p = r.pending;
-    const model = models.get(r.current).model;
+    const model = models.get(r.current ?? 'lobby').model;
     const source =
       eventSource(p) ??
       (p.source === 'bed'
@@ -626,8 +628,10 @@ export async function createScene(canvas, overlay, handle, world) {
       delete world.dataset.framing;
       done();
     } else {
-      markers.length = 0;
-      overlay.replaceChildren();
+      if (state.rooms) {
+        markers.length = 0;
+        overlay.replaceChildren();
+      }
       world.querySelector('.choices')?.style.removeProperty('scale');
       delete world.dataset.framing;
       shot.duration = 0;
@@ -706,7 +710,6 @@ export async function createScene(canvas, overlay, handle, world) {
   }
   function approach(model, type) {
     const offset = {
-      dummy: vec(1.52, 0.12),
       rest: vec(-0.7, 1.85),
       gift: vec(1.15, 0.45),
       hallucination: vec(1.46, -0.6),
@@ -849,11 +852,17 @@ export async function createScene(canvas, overlay, handle, world) {
     if (lens.tick(now)) invalidate();
     if (shot?.duration) animateFrame(now);
     if (shot?.defeat) animateDefeat(now);
-    const mix = shot ? ease(shot.tuning.cameraEase, shot.progress) : 0;
+    // The lobby spans a much wider area. Track the subjects as they move so
+    // the zoom never overtakes the dummy on the far side of the hall.
+    const mix = shot ? ease(shot.tuning.cameraEase, state.rooms ? shot.progress : shot.motion) : 0;
     const layout = shot && composition(w, h, shot.combat, shot.source === 'caravan');
     camera.aspect = w / h;
     const { dist: base, pitch, height } = framing(lens.value + (1 - lens.value) * mix, camera.aspect, 1);
-    const dist = state.rooms ? base : base * 1.88;
+    const dist = state.rooms ? base : base * lobbyScale;
+    if (layout && !state.rooms) {
+      layout.offset *= lobbyScale;
+      layout.maxWidth *= lobbyScale;
+    }
     const look = target.clone().setY(height * (1 - mix));
     camera.position.copy(look).addScaledVector(toward, dist * Math.cos(pitch * radial));
     camera.position.y += dist * Math.sin(pitch * radial);
@@ -925,6 +934,11 @@ export async function createScene(canvas, overlay, handle, world) {
   // Keep the keyboard pins and let pointer users click the model itself.
   function featureAt(e) {
     ray.setFromCamera({ x: (2 * e.x) / innerWidth - 1, y: 1 - (2 * e.y) / innerHeight }, camera);
+    if (!state.rooms) {
+      const dummy = featureModel(models.get('lobby').model, 'dummy');
+      if (ray.intersectObject(dummy).length) return { type: 'dummy' };
+      return;
+    }
     let nearest = Infinity,
       hit;
     for (const id of state.visited ?? []) {

@@ -894,11 +894,31 @@ async function motionChecks() {
   if (process.env.EXPERIMENTS_EVIDENCE)
     await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/hammer.png' });
   await click('accept', 0);
-  assert.equal(await page.locator('[data-op=card]').count(), 9);
+  const prints = page.locator('.catalogue button.portrait[data-op=card]');
+  const preview = page.getByRole('checkbox', { name: 'View upgrades' });
+  const copies = () => prints.evaluateAll((els) => els.map((el) => JSON.parse(el.dataset.print)));
+  assert.equal(await prints.count(), 9);
+  assert.equal(await preview.isChecked(), false);
+  const baseCards = await copies();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const first = await prints.first().boundingBox();
+  const third = await prints.nth(2).boundingBox();
+  assert.ok(third.y >= first.y + first.height);
+  await page.setViewportSize({ width: 960, height: 640 });
+  const choosing = await saved();
+  await preview.check();
+  assert.deepEqual(
+    await copies(),
+    baseCards.map((c) => ({ ...c, up: true })),
+  );
+  assert.deepEqual(await saved(), choosing);
+  await preview.uncheck();
+  assert.deepEqual(await copies(), baseCards);
   await click('back');
   await click('accept', 0);
   assert.deepEqual((await saved()).utility, smith.utility);
-  await click('card', '1');
+  await preview.check();
+  await prints.first().tap();
   await destruction('hammer');
   await page.reload();
   await page.locator('[data-op=menu]').waitFor();
@@ -990,10 +1010,15 @@ async function tuningChecks() {
   );
   await page.reload();
   const dummy = page.locator('[data-op=dummy]');
-  await dummy.waitFor();
+  await page.locator('#markers .exit').first().waitFor();
+  assert.equal(await dummy.count(), 0);
   const migrated = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), storage);
   assert.deepEqual(migrated.party, fixture.party);
   assert.equal(migrated.deck.length, 9);
+  const practice = lobby({ seed: 'practice1', loadout: ['Boot'] });
+  await page.evaluate(([k, r]) => localStorage.setItem(k, JSON.stringify(r)), [storage, practice]);
+  await page.reload();
+  await dummy.waitFor();
   assert.match(await dummy.getAttribute('aria-label'), /Test dummy/);
   assert.equal(await dummy.textContent(), '');
   assert.equal(await dummy.locator('span').count(), 0);
@@ -1006,7 +1031,7 @@ async function tuningChecks() {
   const toggle = () => page.keyboard.press('t');
   const panel = page.locator('#tuning');
   const copy = panel.locator('.primary');
-  await snap('dummy-map');
+  await snap('dummy-lobby');
   await toggle();
   await panel.locator('summary').click();
   assert.ok(await panel.locator('#t-popMs').isHidden());
@@ -1049,27 +1074,25 @@ async function tuningChecks() {
       if (w.hasAttribute('data-rolling')) window.delay = performance.now() - window.t0;
     }).observe(w, { attributes: true, attributeFilter: ['data-framing', 'data-rolling'] });
   });
-  for (const id of [0, 2]) {
-    if (id === 0) await dummy.click();
-    else await dummy.press('Enter');
+  for (const id of [0, 1]) {
+    const accessible = page.locator('#markers:not([inert]) [data-op=dummy]');
+    if (id === 0) await accessible.click();
+    else await accessible.press('Enter');
     const rolling = page.locator('#encounter[data-rolling]');
     await rolling.waitFor();
     if (!id) assert.ok(await page.evaluate(() => window.delay >= 1350));
     await rolling.waitFor({ state: 'detached' });
-    assert.equal(await page.locator('#encounter .finish:enabled').count(), id === 0 ? 2 : 1);
-    if (!id)
-      assert.equal(await page.locator('.socket[data-roll]').getAttribute('data-roll'), 'character-Holleigh');
-    else assert.ok(await page.locator('.impossible .socket[data-need="Boot"]:disabled').isVisible());
-    const blocked = page.locator('.outcome.impossible');
-    assert.ok(await blocked.locator('.socket[data-need="Demonic"]:disabled').isVisible());
-    assert.ok(await blocked.locator('.finish[data-value="1"]:disabled').isVisible());
+    assert.equal(await page.locator('#encounter .finish:enabled').getAttribute('data-value'), String(id));
+    assert.equal(await page.locator('.tray [data-mesh]').getAttribute('data-die'), 'sanity-0');
+    assert.equal(await page.locator('.socket, [data-op=reroll], [data-op=freeze]').count(), 0);
+    assert.match(await page.locator('.tabletop .hint').innerText(), /Target 1/);
     await assertPanels(page);
     await snap(id === 0 ? 'dummy' : 'dummy-mobile');
     await page.locator('.finish[data-value="' + id + '"]').click();
-    await dummy.waitFor();
+    await accessible.waitFor();
     assert.deepEqual(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), storage), {
-      ...migrated,
-      practiceRolls: id === 0 ? 1 : 2,
+      ...practice,
+      practiceRolls: id + 1,
     });
     if (!id) {
       await page.setViewportSize({ width: 390, height: 844 });
@@ -1081,17 +1104,8 @@ async function tuningChecks() {
       await toggle();
     }
   }
-  const noMatch = step(lobby({ party: ['Stasi', 'Hunter', 'Ryan'] }), { type: 'start' });
-  await page.evaluate(([k, r]) => localStorage.setItem(k, JSON.stringify(r)), [storage, noMatch]);
-  await page.reload();
-  await dummy.click();
-  await page.getByText('The task feels impossible', { exact: true }).waitFor();
-  assert.equal(await page.locator('.impossible .socket:disabled').count(), 2);
-  assert.equal(await page.locator('#encounter .finish:enabled').innerText(), 'Finish practice');
-  await snap('dummy-no-match');
-  await page.locator('.finish[data-value="2"]').click();
-  await dummy.waitFor();
-  assert.deepEqual(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), storage), noMatch);
+  await page.locator('[data-op=depart]').click();
+  await page.locator('.roster').first().waitFor();
   await page.close();
   console.log('Tuning toggle, changed values, clipboard, persistence and repeat practice passed');
 }

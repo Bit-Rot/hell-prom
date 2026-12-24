@@ -1,5 +1,5 @@
 import { bonds } from './bonds.mjs';
-import { formationFor, profiles } from './formations.mjs?v=50';
+import { formationFor, profiles } from './formations.mjs?v=51';
 import { cards } from '../content.mjs';
 import { gameData } from '../game-data.mjs';
 import { content, sourceId, classmates, earned, maxHearts } from './unlocks.mjs?v=49';

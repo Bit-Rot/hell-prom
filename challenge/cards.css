@@ -220,6 +220,40 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
+.forge-controls,
+.forge-controls label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.forge-controls {
+  margin: 6px auto;
+  gap: 20px;
+}
+.forge-controls label {
+  flex-direction: row;
+  color: var(--cream);
+  font: 20px Hand;
+  cursor: pointer;
+  min-height: 42px;
+}
+.forge-controls input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--mint);
+  cursor: pointer;
+}
+.smith .catalogue {
+  grid-auto-rows: max-content;
+  align-content: start;
+}
+.catalogue > button.portrait {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.catalogue > button.portrait,
 .catalogue .print {
   width: min(100%, 225px);
   justify-self: center;
@@ -349,6 +383,13 @@ dialog.collection {
   }
   .picker .catalogue {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .smith .catalogue:has(> button.portrait) {
+    grid-template-columns: repeat(auto-fit, minmax(26dvh, 1fr));
+    padding-block: 6px;
+  }
+  .smith .catalogue > button.portrait {
+    max-width: 27dvh;
   }
   .picker .print {
     max-width: 30vh;
