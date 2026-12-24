@@ -21,14 +21,17 @@ async function assertPanels(page) {
           return false;
         const ctx = frame.getContext('2d');
         const pixel = (u, v) => ctx.getImageData(frame.width * u, frame.height * v, 1, 1).data[3];
-        const prev = els[i - 1];
         return (
           frame.width >= el.offsetWidth * 2 &&
           frame.height >= el.offsetHeight * 2 &&
           pixel(0.5, 0.5) === 255 &&
           pixel(0, 0) === 0 &&
           pixel(0.91, 0.45) === 255 &&
-          (!prev || el.getBoundingClientRect().top >= prev.getBoundingClientRect().bottom - 1)
+          els.slice(0, i).every((other) => {
+            const a = el.getBoundingClientRect(),
+              b = other.getBoundingClientRect();
+            return a.top >= b.bottom - 1 || a.left >= b.right - 1 || a.right <= b.left + 1;
+          })
         );
       }),
     ),
@@ -200,7 +203,7 @@ try {
     assert.deepEqual((await saved()).pending.slots, {});
     assert.equal(await page.locator('.tray .rolled').count(), 4);
     const source = page.locator('[data-roll=utility-0]'),
-      target = page.locator('[data-socket="1/0"]');
+      target = page.locator('[data-socket="2/0"]');
     assert.equal(await source.locator('.anchor').getAttribute('data-mesh'), fire);
     assert.equal(await page.locator('[data-op=leave]').count(), 0);
     assert.equal(await page.locator('[data-op=accept]:enabled').count(), 4);
@@ -212,11 +215,11 @@ try {
     await activate(page, source);
     // Drag onto the wrong socket, then a matching one. Tap works too.
     if (width === 1280) {
-      await source.dragTo(page.locator('[data-socket="2/0"]'));
+      await source.dragTo(page.locator('[data-socket="4/0"]'));
       assert.deepEqual((await saved()).pending.slots, {});
       await source.dragTo(target);
       await target.dragTo(page.locator('[data-socket="0/0"]'));
-      assert.deepEqual((await saved()).pending.slots, { '1/0': 'utility-0' });
+      assert.deepEqual((await saved()).pending.slots, { '2/0': 'utility-0' });
       assert.match(await world.innerText(), /Spends Utility Die/);
       await target.press('Enter');
       await source.press('Enter');
@@ -227,7 +230,7 @@ try {
     }
     assert.equal(await target.locator('.anchor').getAttribute('data-mesh'), fire);
     await capture('placed');
-    assert.equal(await page.locator('[data-op=accept]:enabled').count(), 4);
+    assert.equal(await page.locator('[data-op=accept]:enabled').count(), 5);
     const rolled = await saved();
     await page.reload();
     await target.locator('.anchor').waitFor();
@@ -236,15 +239,15 @@ try {
     assert.equal((await saved()).luck, 2);
     assert.deepEqual((await saved()).pending.dice[2], rolled.pending.dice[2]);
     await activate(page, target);
-    assert.ok(!(await saved()).pending.slots['1/0']);
-    await click('accept', 3);
+    assert.ok(!(await saved()).pending.slots['2/0']);
+    await click('accept', 6);
     await capture('sanity');
     await assertPanels(page);
     await page.locator('#encounter .finish.match').click();
     await click('continue');
     await click('enter', 'n');
 
-    await click('accept', 3);
+    await click('accept', 6);
     await page.locator('#encounter .finish.match').click();
     await click('continue');
     const hallucination = page.locator('[data-op=hallucination][data-value=""]');
@@ -295,28 +298,22 @@ try {
     assert.ok(await world.locator('.finish .glyph-fractals').count());
     assert.equal(await world.locator('[data-op=roll],[data-op=leave]').count(), 0);
     assert.doesNotMatch(await world.innerText(), /No dice needed|first roll|Fractal|Missing .* die/i);
-    await click('accept', 0);
+    await click('accept', 1);
     assert.equal(await dialog.isVisible(), false);
     assert.ok(!(await saved()).rooms[4].hallucination);
     await click('enter', 'w');
     await capture('forge');
     await assertPanels(page);
     assert.ok(await fits());
-    assert.equal(
-      await world.locator('.story').innerText(),
-      'You encounter a forge pulsating with impossibly vibrant purple flame. It looks almost alive. What do you do?',
-    );
-    assert.equal(await page.locator('#encounter button').count(), 2);
-    await click('smith');
-    await capture('smith');
-    await assertPanels(page);
-    assert.ok(await fits());
-    assert.equal(await world.locator('.finish').count(), 3);
-    await click('accept', 0);
+    assert.equal(await world.locator('.story,[data-op=leave],[data-op=smith]').count(), 0);
+    assert.equal(await world.locator('.finish').count(), 6);
+    assert.ok(await world.getByText('Fish something shiny out').isVisible());
+    assert.ok(await world.getByText('Reach into the flames').isVisible());
+    await click('accept', 1);
     await capture('deck');
     assert.equal(await page.locator('[data-op=card]').count(), 9);
     await click('back');
-    await click('accept', 0);
+    await click('accept', 1);
     await click('card', '1');
     assert.equal((await saved()).deck[0].up, true);
     await click('enter', '5/e');
@@ -604,7 +601,8 @@ async function motionChecks() {
   const tool = page.locator('[data-roll=utility-0]');
   assert.ok(await tool.locator('.anchor').getAttribute('data-mesh'));
   assert.deepEqual((await saved()).pending.slots, {});
-  assert.equal(await page.locator('.outcome').count(), 1);
+  assert.equal(await page.locator('.outcome').count(), 2);
+  assert.equal(await page.locator('.finish:enabled').count(), 1);
   assert.equal(await page.locator('.sockets b').innerText(), 'OR');
   assert.equal(await page.locator('.reroll,.pin').count(), 0);
   assert.ok(
@@ -686,11 +684,11 @@ async function motionChecks() {
   }
   await rolling.waitFor({ state: 'detached' });
   const beforeSmith = await saved();
-  await click('smith');
+  assert.equal(beforeSmith.pending.type, 'check');
   assert.equal((await saved()).rolls, beforeSmith.rolls);
   assert.deepEqual((await saved()).pending.dice, beforeSmith.pending.dice);
   const upgrade = page.locator('[data-op="accept"][data-value="0"]');
-  assert.ok(await upgrade.isEnabled());
+  assert.ok(await upgrade.isDisabled());
   const input = await page.context().newCDPSession(page);
   const center = async (locator) => {
     const { x, y, width, height } = await locator.boundingBox();

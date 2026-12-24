@@ -33,7 +33,7 @@ import {
 } from './dice.mjs';
 
 export const utility = [...mundane, ...arcane];
-export const saveVersion = 11;
+export const saveVersion = 12;
 export const price = 1;
 const startingFractals = 2;
 export const shopDice = ['Hammer', 'Fire', 'Heal'];
@@ -85,7 +85,7 @@ export function lobby(input = {}) {
 }
 export function resumeSave(r) {
   if (
-    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, saveVersion].includes(r.version) ||
+    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, saveVersion].includes(r.version) ||
     !['lobby', 'playing', 'hp', 'sanity', 'abandoned', 'won'].includes(r.status)
   )
     throw Error('Unknown save format.');
@@ -196,7 +196,6 @@ export function resumeSave(r) {
     if (r.status === 'playing') prepareDeck(r);
   }
   if (r.version < 11) {
-    r.version = 11;
     for (const room of r.rooms ?? []) {
       for (const key of ['hallucination', 'silverPile'])
         if (room[key]) room[key] = featureCheck(r.settings, r.act, room.id, key);
@@ -205,13 +204,37 @@ export function resumeSave(r) {
     const p = r.pending;
     // Leave combat, resolved outcomes and numeric checks untouched.
     if (p?.type === 'replace' && p.resume?.source === 'forge') p.resume = { type: 'forge', source: 'forge' };
-    else if (['forge', 'smith'].includes(p?.type) || (p?.type === 'check' && p.source === 'forge')) forge(r);
+    else if (['forge', 'smith'].includes(p?.type) || (p?.type === 'check' && p.source === 'forge'))
+      r.pending = { type: 'forge', source: 'forge', slots: {}, frozen: [] };
     else if (p?.type === 'campfire' || (p?.type === 'check' && p.target == null))
       check(
         r,
         p.source ?? 'campfire',
         ['silverPile', 'hallucination'].includes(p.source) ? r.rooms[r.current][p.source] : {},
       );
+  }
+  if (r.version < 12) {
+    const p = r.pending?.type === 'replace' ? r.pending.resume : r.pending;
+    // Old single rows mapped each tool to one socket. Keep every roll
+    // and move a pending card selection to the exact price it showed.
+    if (p?.type === 'forge') {
+      p.type = 'check';
+      if (p === r.pending) {
+        if (p.dice) autoSlot(r);
+        else check(r, 'forge');
+      }
+    } else if (
+      r.version === 11 &&
+      p?.target == null &&
+      ['check', 'smith'].includes(p?.type) &&
+      ['forge', 'campfire'].includes(p.source)
+    ) {
+      if (p.type === 'smith') p.row = p.row * 2 + (p.slots[p.row + '/0'] ? 0 : 1);
+      p.slots = Object.fromEntries(
+        Object.entries(p.slots).map(([key, id]) => [Number(key.split('/')[0]) * 2 + '/0', id]),
+      );
+    }
+    r.version = 12;
   }
   if (r.act === 0 && r.rooms) r.rooms[0].dummy = true;
   return r;
@@ -255,7 +278,7 @@ function prepareDeck(r) {
   if (p?.type === 'fight' && !p.combat) beginFight(r, p.kind);
   if (p?.type === 'shop' && !p.offers?.[0]?.key) r.pending = shop(r, p);
   if (p?.type === 'treasure') p.cards = offers(r, 'treasure');
-  if (r.version >= 11 && p?.type === 'forge' && !p.dice) forge(r);
+  if (r.version >= 12 && p?.source === 'forge' && !p.dice) check(r, 'forge');
 }
 export const healing = (r) => Math.ceil(r.settings.hp / 3);
 function end(r, status) {
@@ -275,14 +298,9 @@ function arrive(r, id) {
   if (['boss', 'combat'].includes(room.kind)) r.pending = { type: 'fight', kind: room.kind };
   else if (room.kind === 'shop') r.pending = { type: 'shop' };
   else if (room.event === 'campfire') check(r, 'campfire');
-  else if (room.event === 'forge') forge(r);
+  else if (room.event === 'forge') r.pending = { type: 'check', source: 'forge' };
   else if (room.kind !== 'empty') r.pending = { type: room.event ?? room.kind };
   prepareDeck(r);
-}
-// All Forge approaches share the arrival roll.
-function forge(r) {
-  r.pending = { type: 'forge', source: 'forge', frozen: [], slots: {} };
-  roll(r);
 }
 function check(r, source, details = {}) {
   r.pending = { type: 'check', source, frozen: [], slots: {}, ...details };
@@ -380,7 +398,6 @@ export function actions(r) {
           if (p.source === 'boss') add('leave');
         } else {
           const { choices, canReroll } = checkOptions(r);
-          if (p.source === 'forge') add('leave');
           if (canReroll) add('reroll');
           if (r.luck > 0 && !singleRoll(p)) {
             p.dice.forEach((_, i) => {
@@ -389,8 +406,8 @@ export function actions(r) {
             });
           }
           if (p.target == null) for (const d of p.dice) if (socketOf(p, d.id)) add('unslot', d.id);
-          choices.forEach(({ used, needs, blocked, bonusAvailable }, i) => {
-            if (p.target == null && !blocked && bonusAvailable !== false)
+          choices.forEach(({ used, needs, blocked }, i) => {
+            if (p.target == null && !blocked)
               needs.forEach((face, j) => {
                 const key = i + '/' + j;
                 if (!p.slots[key])
@@ -399,10 +416,6 @@ export function actions(r) {
             if (used) add('accept', i);
           });
         }
-        break;
-      case 'forge':
-        add('leave');
-        add('smith');
         break;
       case 'smith': {
         const available = smithable(r, checkOptions(r).choices[p.row].effect.method);
@@ -520,10 +533,6 @@ export function step(state, action) {
     case 'silverPile':
       if (value != null) r.current = value;
       check(r, type, type === 'dummy' ? {} : r.rooms[r.current][type]);
-      break;
-    case 'smith':
-      p.type = 'check';
-      autoSlot(r);
       break;
     case 'back':
       p.type = 'check';

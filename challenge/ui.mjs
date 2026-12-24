@@ -239,42 +239,37 @@ function effectText(e) {
     .filter(Boolean)
     .join(' · ');
 }
-function effectLabel(o, committed = false) {
-  const success = o.used?.length;
-  const preview = !committed && !success && o.bonusAvailable && !o.blocked;
-  const upside =
-    o.base.hp < 0
-      ? 'No damage'
-      : o.bonus?.method === 'melt'
-        ? effectText({ silver: o.bonus.silver })
-        : o.bonus?.cleanse
-          ? 'Lift Affliction'
-          : o.bonus && effectText(o.bonus);
-  const info = preview ? ' → ' + upside : '';
-  const cost =
-    o.bonusOnly && !o.blocked && !success
-      ? '<b class="expense">Slot to cleanse</b>'
-      : o.consumes
-        ? '<b class="expense">Spends Utility Die</b>'
-        : '';
+function effectLabel(o) {
+  const warning = o.lethal ? 'Lethal' : o.consumes ? 'Spends Utility Die' : '';
   return (
     '<span class="requires">' +
-    richText(effectText(o.effect) + info) +
-    (o.lethal ? ' <b class="expense">Lethal</b>' : '') +
-    cost +
+    richText(effectText(o.effect)) +
+    (warning ? '<b class="expense">' + warning + '</b>' : '') +
     '</span>'
   );
 }
 function choice(p, o, i) {
-  const { name, needs, used, blocked, either, base } = o;
+  const { name, needs, used, blocked, either, effect } = o;
   const sanity = p.target != null;
   const sockets = sanity
     ? ''
     : needs.map((face, j) => socket(p, face, i + '/' + j)).join(either ? '<b>OR</b>' : '');
   const detail = sanity ? '<span class="requires">' + esc(needs[0]) + '</span>' : '';
-  const title = esc(name);
-  const content = `<span><strong>${title}</strong>${base ? effectLabel(o) : detail}${blocked ? '<span class="blocked">' + esc(blocked) + '</span>' : ''}</span>`;
-  return `<div class="outcome${o.bonusAvailable === false ? ' no-bonus' : ''}${blocked ? ' impossible' : ''}">${btn(content, 'accept', i, 'finish' + (used && (!base || used.length) ? ' match' : ''), !used)}${sockets ? '<div class="sockets">' + sockets + '</div>' : ''}</div>`;
+  const loot = singleRoll(p) && p.source !== 'dummy';
+  const title = loot ? richText('Gain ' + effectText(effect).slice(1)) : esc(name);
+  const note = loot
+    ? o.consumes
+      ? '<b class="expense">Spends Utility Die</b>'
+      : ''
+    : effect
+      ? effectLabel(o)
+      : detail;
+  const reason =
+    blocked === 'Missing required faces' && o.requires
+      ? richText('Needs [' + o.requires + ']')
+      : esc(blocked);
+  const content = `<span><strong>${title}</strong>${note}${blocked ? '<span class="blocked">' + reason + '</span>' : ''}</span>`;
+  return `<div class="outcome${needs.length && !sanity && !used ? ' unfilled' : ''}${blocked ? ' impossible' : ''}">${btn(content, 'accept', i, 'finish' + (used && (!effect || used.length) ? ' match' : ''), !used)}${sockets ? '<div class="sockets">' + sockets + '</div>' : ''}</div>`;
 }
 function tray(r, previewOnly = false) {
   const p = r.pending;
@@ -311,9 +306,8 @@ export function checkView(r) {
       ? ''
       : btn('Reroll<span>(-1 Luck)</span>', 'reroll', '', 'reroll', !canReroll);
   return (
-    choicesOpen +
+    (choices.length > 4 ? '<div class="choices paired">' : choicesOpen) +
     choices.map((o, i) => choice(p, o, i)).join('') +
-    (p.source === 'forge' ? btn('Leave immediately', 'leave') : '') +
     '</div><div class="tabletop">' +
     hint +
     tray(r) +
@@ -357,14 +351,6 @@ export function encounterPanel(r) {
         '</div>'
       );
     }
-    case 'forge':
-      return (
-        '<div class="choices"><p class="story">You encounter a forge pulsating with impossibly vibrant purple flame. It looks almost alive. What do you do?</p>' +
-        btn('Leave Immediately', 'leave') +
-        btn('Try your hand as a smith', 'smith', '', '', false) +
-        '</div>' +
-        (p.dice?.length ? '<div class="tabletop">' + tray(r, true) + '</div>' : '')
-      );
     case 'smith': {
       const approach = checkOptions(r).choices[p.row];
       const method = approach.effect.method;
@@ -372,7 +358,7 @@ export function encounterPanel(r) {
       return (
         '<div class="picker">' +
         head('Choose a card to ' + method) +
-        effectLabel(approach, true) +
+        effectLabel(approach) +
         btn('Back', 'back') +
         '<div class="catalogue">' +
         choices

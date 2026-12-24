@@ -122,56 +122,33 @@ export function outcomes(p) {
     ];
   if (p.source === 'campfire')
     return [
-      { name: 'Repair the shelter', needs: ['Hammer'], requires: true, base: { hp: 6 }, bonus: { hp: 12 } },
-      {
-        name: 'Rekindle the fire',
-        needs: ['Fire'],
-        requires: true,
-        base: { sanity: 1, hp: -5 },
-        bonus: { sanity: 1 },
-      },
-      {
-        name: 'Tend to your wounds',
-        needs: ['Heal'],
-        requires: true,
-        base: { hp: 8 },
-        bonus: { hp: 8, cleanse: true },
-      },
-      { name: 'Rest in the dark', needs: [], base: { target: 3 } },
+      { name: 'Repair shelter', needs: ['Hammer'], alternativeHP: 6, effect: { hp: 12 } },
+      { name: 'Patch shelter', needs: [], requires: 'Hammer', effect: { hp: 6 } },
+      { name: 'Rekindle fire', needs: ['Fire'], effect: { sanity: 1 } },
+      { name: 'Feed the fire', needs: [], requires: 'Fire', effect: { sanity: 1, hp: -5 } },
+      { name: 'Purify wounds', needs: ['Heal'], effect: { hp: 8, cleanse: true } },
+      { name: 'Tend wounds', needs: [], requires: 'Heal', effect: { hp: 8 } },
+      { name: 'Rest in the dark', needs: [], effect: { target: 3 } },
     ];
   if (p.source === 'forge')
     return [
-      {
-        name: 'Reforge a card',
-        needs: ['Hammer'],
-        requires: true,
-        base: { method: 'reforge', hp: -6 },
-        bonus: { method: 'reforge' },
-      },
-      {
-        name: 'Melt a card',
-        needs: ['Fire'],
-        requires: true,
-        base: { method: 'melt' },
-        bonus: { method: 'melt', silver: 20 },
-      },
-      { name: 'Reach into the flames', needs: ['Rope'], base: { silver: 15, hp: -8 }, bonus: { silver: 15 } },
+      { name: 'Reforge a card', needs: ['Hammer'], effect: { method: 'reforge' } },
+      { name: 'Reforge by hand', needs: [], requires: 'Hammer', effect: { method: 'reforge', hp: -6 } },
+      { name: 'Salvage a card', needs: ['Fire'], effect: { method: 'melt', silver: 20 } },
+      { name: 'Melt a card', needs: [], requires: 'Fire', effect: { method: 'melt' } },
+      { name: 'Fish something shiny out', needs: ['Rope'], effect: { silver: 15 } },
+      { name: 'Reach into the flames', needs: [], effect: { silver: 15, hp: -8 } },
     ];
   const silver = p.source === 'silverPile';
   const currency = silver ? 'silver' : 'fractals';
   return [
-    {
-      name: 'Gain',
-      needs: p.faces,
-      either: true,
-      base: { [currency]: silver ? 6 : 1 },
-      bonus: { [currency]: p.amount },
-    },
+    { name: 'Gain', needs: p.faces, either: true, effect: { [currency]: p.amount } },
+    { name: 'Gain', needs: [], effect: { [currency]: silver ? 6 : 1 } },
   ];
 }
 
-// A matching face anywhere on an owned die grants access. A physical die
-// placed in the chosen row upgrades the result, even when another row is full.
+// Each choice has one fixed effect. A capability unlocks a base action
+// just by being in the pool. Only a socket requires committing a roll.
 export function checkOptions(r) {
   const p = r.pending;
   const dice = p.dice ?? [];
@@ -192,50 +169,31 @@ export function checkOptions(r) {
           : '';
       return { ...choice, blocked };
     }
-    const { needs, base, bonus, requires } = choice;
+    const { needs, requires, effect } = choice;
     const relevant = (face) => needs.some((need) => matches(face, need));
-    const capable = available.some((d) => d.faces.some(relevant));
     const placed = dice.findIndex((d) =>
       needs.some((face, j) => p.slots[i + '/' + j] === d.id && matches(d.value, face)),
     );
-    if (!base) {
-      const ready = !needs.length || placed >= 0;
-      return {
-        ...choice,
-        used: ready ? (placed < 0 ? [] : [placed]) : null,
-        blocked: needs.length && !dice.some((d) => relevant(d.value)) ? 'Missing required faces' : '',
-      };
-    }
     let blocked = '';
-    if (requires && !capable) blocked = 'Missing required faces';
-    else if (base.method && !smithable(r, base.method).length) blocked = 'No eligible cards';
-    else if (base.sanity && r.sanity.length >= r.settings.sanity) blocked = 'Sanity full';
-    const canCleanse = bonus?.cleanse && curses(r).length > 0;
-    const full = base.hp > 0 && r.hp >= r.settings.hp;
-    if (!blocked && full && !canCleanse) blocked = 'HP full';
-    const success = placed >= 0;
-    const useful =
-      (canCleanse || !bonus?.cleanse) && !(bonus?.hp > base.hp && r.hp + base.hp >= r.settings.hp);
-    const ready = !blocked && (!full || success);
-    if (
-      !blocked &&
-      useful &&
-      !success &&
-      !dice.some((d) => relevant(d.value)) &&
-      available.some((d, j) => !locked(p, j) && d.faces.some(relevant))
-    )
-      improves = true;
-    const effect = success ? bonus : base;
-    const consumes = success && dice[placed].index != null ? dice[placed].id : null;
+    if (requires && !available.some((d) => d.faces.includes(requires))) blocked = 'Missing required faces';
+    else if (effect?.method && !smithable(r, effect.method).length) blocked = 'No eligible cards';
+    else if (effect?.sanity && r.sanity.length >= r.settings.sanity) blocked = 'Sanity full';
+    else if (effect?.cleanse && !curses(r).length) blocked = 'No Affliction';
+    else if (effect?.hp > 0 && !effect.cleanse && r.hp >= r.settings.hp) blocked = 'HP full';
+    else if (choice.alternativeHP && r.hp + choice.alternativeHP >= r.settings.hp)
+      blocked = 'No extra healing';
+    else if (needs.length && !dice.some((d) => relevant(d.value))) {
+      if (!available.some((d) => d.faces.some(relevant)) || singleRoll(p)) blocked = 'Missing required faces';
+      else if (!r.luck) blocked = 'No Luck left';
+      else if (available.some((d, j) => !locked(p, j) && d.faces.some(relevant))) improves = true;
+    }
+    const ready = !blocked && (!needs.length || placed >= 0);
     return {
       ...choice,
       blocked,
-      consumes,
-      effect,
-      used: ready ? (success ? [placed] : []) : null,
-      bonusAvailable: capable && useful,
-      bonusOnly: full,
-      lethal: effect.hp < 0 && r.hp <= -effect.hp,
+      consumes: ready && effect && placed >= 0 && dice[placed].index != null ? dice[placed].id : null,
+      used: ready ? (placed >= 0 ? [placed] : []) : null,
+      lethal: effect?.hp < 0 && r.hp <= -effect.hp,
     };
   });
   return { choices, canReroll: improves && r.luck > 0 && !singleRoll(p) };
@@ -244,8 +202,8 @@ export function checkOptions(r) {
 export function autoSlot(run) {
   const p = run.pending;
   if (!run.settings.autoSlot || p.type !== 'check' || p.target != null) return;
-  checkOptions(run).choices.forEach(({ needs, blocked, used, bonusAvailable }, i) => {
-    if (blocked || used?.length || bonusAvailable === false) return;
+  checkOptions(run).choices.forEach(({ needs, blocked, used }, i) => {
+    if (blocked || used?.length) return;
     for (const [j, face] of needs.entries()) {
       const d = p.dice.find((d) => d.index == null && !socketOf(p, d.id) && matches(d.value, face));
       if (d) {
