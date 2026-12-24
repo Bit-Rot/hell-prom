@@ -38,7 +38,7 @@ export const actFields = {
   treasure: ['Treasure chests', 0, 60],
   rest: ['Rest sites', 0, 60],
   shop: ['Shop', 0, 60],
-  hallucinations: ['Hallucinations', 0, 60],
+  hallucinations: ['Crates', 0, 60],
   silverPiles: ['Silver Piles', 0, 60],
   campfirePercent: ['Campfires (%)', 0, 100],
   threshold: ['Boss threshold', 0, 100],
@@ -83,7 +83,7 @@ export function configure(input = {}) {
     if (a.silverPiles > a.rooms) throw Error(p + 'Only one Silver Pile fits in each room.');
     const count = s.acts[i].hallucinations ?? s.hallucinations;
     if (count !== defaults.hallucinations && count > a.rooms)
-      throw Error(p + 'Only one Hallucination fits in each room.');
+      throw Error(p + 'Only one Crate fits in each room.');
     if (Math.max(0, a.threshold - a.rooms * a.reduction) > 2)
       throw Error(p + 'The boss must remain reachable with one Sanity die after exploring all rooms.');
   }

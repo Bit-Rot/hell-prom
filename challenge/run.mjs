@@ -26,7 +26,7 @@ import {
   battleView,
   preview,
 } from './combat.mjs?v=51';
-import { configure, defaults, floor, arcane, mundane, rules, route, random } from './floor.mjs?v=50';
+import { configure, defaults, floor, arcane, mundane, rules, route, random } from './floor.mjs?v=56';
 import {
   names,
   checkOptions,

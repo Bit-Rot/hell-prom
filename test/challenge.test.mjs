@@ -199,7 +199,7 @@ test('vendor purchases are final, distinct and capped; characters can be deselec
   assert.equal(report(run).rooms.length, 1);
   assert.ok(report(run).doors.every((d) => d.name === 'Unknown room'));
 });
-test('lobby simulations credit the same Hallucinations as fully exploring each reached act', () => {
+test('lobby simulations credit the same Crates as fully exploring each reached act', () => {
   const setup = {
     ...short,
     party,
@@ -408,7 +408,7 @@ test('pickups pay the full seeded ranges once, with no dice, Luck or extra actio
   assert.deepEqual([...silver].sort(), [12, 13, 14, 15, 16, 17, 18]);
   assert.deepEqual([...fractals].sort(), [1, 2, 3]);
 });
-test('rest sites are optional, reachable across rooms and independent of hallucinations and encounters', () => {
+test('rest sites are optional, reachable across rooms and independent of crates and encounters', () => {
   let r = start({ ...short, rest: 4, combat: 4, hallucinations: 4 });
   r = act(r, 'enter', 'e');
   assert.equal(r.pending.type, 'fight');

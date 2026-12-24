@@ -271,6 +271,7 @@ try {
     await page.locator('#encounter .finish.match').click();
     await click('continue');
     const hallucination = page.locator('[data-op=hallucination][data-value=""]');
+    assert.match(await hallucination.getAttribute('aria-label'), /^Crate in room /);
     await hallucination.hover();
     assert.equal(await hallucination.evaluate((el) => getComputedStyle(el).outlineStyle), 'none');
     await click('enter', 'e');
@@ -300,7 +301,7 @@ try {
     assert.equal((await saved()).hp, 48);
     assert.equal(await dialog.isVisible(), false);
     assert.equal(await bed.count(), 0);
-    // Zoom out and walk to a hallucination across a previously opened door.
+    // Zoom out and walk to a crate across a previously opened door.
     await page.mouse.move(width / 2, height / 2);
     await page.mouse.wheel(0, 1200);
     await capture('floor');

@@ -31,7 +31,7 @@ import {
   utilityDie,
   socketOf,
 } from './dice.mjs?v=51';
-import { globalFields, actFields, rules, emptyCount } from './floor.mjs?v=50';
+import { globalFields, actFields, rules, emptyCount } from './floor.mjs?v=56';
 import { maskPosition } from './atlas.mjs?v=49';
 import {
   canRestore,
@@ -45,7 +45,7 @@ import {
   growth,
   recipients,
   giftPrice,
-} from './run.mjs?v=51';
+} from './run.mjs?v=56';
 
 const symbol = (op, id, label) =>
   btn(icon(id), op, '', 'square', false, 'aria-label="' + label + '" title="' + label + '"');
@@ -667,7 +667,7 @@ export function settingsView(s, r) {
     '"></label><h3>Starting resources</h3><div class="fields">' +
     fields(s, globalFields) +
     '</div>' +
-    '<h3>Shared floor settings</h3><p>Entrance and boss are extra. Beds, Hallucinations, Silver Piles and treasure chests can share rooms. Leave Silver Piles blank to match the combat count. The remaining mysteries are Forges.</p><div class="fields">' +
+    '<h3>Shared floor settings</h3><p>Entrance and boss are extra. Beds, Crates, Silver Piles and treasure chests can share rooms. Leave Silver Piles blank to match the combat count. The remaining mysteries are Forges.</p><div class="fields">' +
     fields(s, actFields) +
     '</div><h3>Act overrides</h3><p>Leave blank to inherit the shared setting.</p>' +
     s.acts

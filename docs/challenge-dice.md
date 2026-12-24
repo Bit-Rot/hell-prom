@@ -10,7 +10,7 @@ The question for this build is whether one more room is worth the risk. Explorin
 2. Visit the **Vendor**. Start with 2 Fractals and one Utility Die slot. Each die costs 1 Fractal. Unused dice survive a victory. Death, abandonment and restarting clear the kit.
 3. Choose **Depart** and select three different portraits. Stasi, Mirlande and Hunter start available. Tap a selected portrait again to deselect it. **Start run** adds your Character Dice and Sanity Dice to the HUD.
 4. Hover, focus with the keyboard or press and hold a die to inspect the other three faces. Release to return to the preview. Reduced motion follows your device setting.
-5. Follow arrows into unknown rooms. Zoom out to see the floor you have explored. Click any cleared floor, exit, Hallucination, Gift, Silver Pile, treasure chest or bed to walk there through open doors. Revisits are free. Walls stay in place when you change rooms. Resolve mandatory encounters before moving on.
+5. Follow arrows into unknown rooms. Zoom out to see the floor you have explored. Click any cleared floor, exit, Crate, Gift, Silver Pile, treasure chest or bed to walk there through open doors. Revisits are free. Walls stay in place when you change rooms. Resolve mandatory encounters before moving on.
 6. Find the crowned door at least five crossings from the entrance. Each new ordinary room reduces the Sanity target by one, down to zero. Attempt the door whenever you like.
 7. Beat the boss to enter the next act. HP, Luck, collected resources and remaining dice carry over. Finish Act III to win. Losing all HP or all Sanity Dice ends the run.
 
@@ -55,7 +55,7 @@ Enemy Artifact can absorb a relic debuff. Each boss defeat adds one Boss Essence
 
 Choose **Simulate** in the lobby to model a win or a death at the boss of Act I, II or III. Each simulation adds Fractals to your current balance and clears all Utility Dice, even on a simulated win. It leaves your selected party and settings in place.
 
-The estimate assumes you collect every Hallucination through the act you reach, using the current seed, floor settings and normal pickup rolls. Reaching Act II grants a Gift. A full party gets the same recipient choice. Otherwise the Gift goes into the bank. Deaths at the three bosses grant 0, 1 or 2 Boss Essence respectively. A win grants 3. Silver stays in real runs.
+The estimate assumes you collect every Crate through the act you reach, using the current seed, floor settings and normal pickup rolls. Reaching Act II grants a Gift. A full party gets the same recipient choice. Otherwise the Gift goes into the bank. Deaths at the three bosses grant 0, 1 or 2 Boss Essence respectively. A win grants 3. Silver stays in real runs.
 
 ## Card battles
 
@@ -122,11 +122,11 @@ At the Campfire and the Forge, slot the displayed face to enable its action. A n
 
 - **Abandoned Campfire** offers four choices. Hammer repairs the shelter for up to 12 HP. Fire restores one missing Sanity die. Heal removes the first Affliction and restores up to 8 HP. Resting in the dark always leads to a Sanity check of 3.
 - **Infernal Forge** opens directly on four choices and must be resolved. Slot Hammer to reforge a card or Fire to melt one. Check **View upgrades** to preview the reforged cards. Click a card in either view to upgrade that copy. Melting removes a card, including cursed or upgraded copies, and protects your last repeatable attack that deals damage without Block. Back out of card selection without spending a die. Slot Rope to fish out 15 Silver safely, or reach into the flames for 15 Silver at a cost of 8 HP. The HP cost can kill you.
-- **Hallucinations** grant 1–3 Fractals on arrival.
+- **Crates** grant 1–3 Fractals on arrival.
 - **Silver Piles** grant 12–18 Silver on arrival. Each collected object dissolves in a small spherical sweep as the amount and resource icon float up from it. Neither pickup uses dice or Luck. Reduced motion keeps the amount in place and skips the sweep.
 - **Sanity checks** total your remaining numeric dice. Each has two blank faces worth zero, two ones and two twos. A failed check costs one die. Failing at the boss leaves the door closed. Retry or keep exploring. A target of zero skips the roll.
 - **Rest sites** are optional. Click a bed to recover one missing Sanity die or one third of maximum HP, rounded up. Walk away to save the bed for later. Using it removes it and returns you to the floor.
-- **Treasure chests** are optional. Choose one of three cards for your deck to use the chest or walk away and return later. A chest can share a room with a Hallucination, a Silver Pile and a bed.
+- **Treasure chests** are optional. Choose one of three cards for your deck to use the chest or walk away and return later. A chest can share a room with a Crate, a Silver Pile and a bed.
 
 ## Silver and shops
 
@@ -146,12 +146,12 @@ Open **☰ → Tune experiment**. Use **×** or **Escape** to close the menu. Th
 | Starting Fractals / price per Utility Die | 2 / 1 |
 | Rooms per act | 15 plus entrance and boss |
 | Encounters | 5 combat, 3 mystery, 7 without encounters (one becomes a shop when unlocked) |
-| Room features | 2 rest sites, 1 treasure chest, 10 Hallucinations and 5 Silver Piles |
+| Room features | 2 rest sites, 1 treasure chest, 10 Crates and 5 Silver Piles |
 | Campfire share | 50%, rounded to a seeded whole count |
 | Boss target | 8, dropping by 1 per new room |
 
 
-Leave Silver Piles blank to match the number of ordinary combats in each act. Enter a number to override it. Small floors cap the default 10 Hallucinations at one per ordinary room. The room budget includes encounters and empty rooms. Treasure chests and beds favor rooms without encounters. All four features can share rooms with each other and with encounters. Each room fits up to one of each feature. The generator compares seeded layouts on an eight-unit grid, with square rooms, corridors and larger chambers. It checks footprint overlap, shared door positions, connectivity and shortest boss distance after adding loops. Settings must allow the boss target to reach 2 or less after full exploration, so a single remaining Sanity die can still succeed.
+Leave Silver Piles blank to match the number of ordinary combats in each act. Enter a number to override it. Small floors cap the default 10 Crates at one per ordinary room. The room budget includes encounters and empty rooms. Treasure chests and beds favor rooms without encounters. All four features can share rooms with each other and with encounters. Each room fits up to one of each feature. The generator compares seeded layouts on an eight-unit grid, with square rooms, corridors and larger chambers. It checks footprint overlap, shared door positions, connectivity and shortest boss distance after adding loops. Settings must allow the boss target to reach 2 or less after full exploration, so a single remaining Sanity die can still succeed.
 
 ## Reproduction and tests
 
@@ -179,7 +179,7 @@ Pass `--settings '{"autoSlot":false}'` for manual placement. The CLI lists HUD I
 
 The CLI reports each fixed effect and the ID of the die it would consume. For example, use `slot` with `0/0/utility-0` to place a matching die in the first slot. Use `unslot` with the die ID to return it. Use `accept` with the desired row. At the Forge, rows 0, 1 and 2 require Hammer, Fire and Rope respectively. Row 3 lets you reach into the flames without a die. For a card action choose `card` with a copy ID to commit, or `back` to reconsider.
 
-Room reports include the grid origin, width `w`, depth `h` and wall offsets. Use the exact actions from the current response. Local exits use a direction such as `e` or `w2`. A remote exit uses a room and direction such as `5/e`. A `travel` action takes a visited room ID. Use `dummy` in the lobby without a room ID. The `hallucination`, `silverPile`, `treasure` and `rest` actions accept a visited room ID for remote features. Omit the ID for local features. Silver Piles and Hallucinations grant the reward in that same action. Choose `leave` to preserve a bed or treasure chest, `roll` to attempt the boss door, `card` with a card key to claim treasure, or `restore` with `hp` or `sanity` at a bed. Routes use only explored rooms until the final crossing.
+Room reports include the grid origin, width `w`, depth `h` and wall offsets. Use the exact actions from the current response. Local exits use a direction such as `e` or `w2`. A remote exit uses a room and direction such as `5/e`. A `travel` action takes a visited room ID. Use `dummy` in the lobby without a room ID. The Crate action (`hallucination`), `silverPile`, `treasure` and `rest` actions accept a visited room ID for remote features. Omit the ID for local features. Silver Piles and Crates grant the reward in that same action. Choose `leave` to preserve a bed or treasure chest, `roll` to attempt the boss door, `card` with a card key to claim treasure, or `restore` with `hp` or `sanity` at a bed. Routes use only explored rooms until the final crossing.
 
 In a fight, read `pending.battle` and choose a listed `combat` action. For example, `{"op":"act","seq":4,"action":{"type":"combat","value":"place:11:1:0"}}` commits die 11 to socket 0 of copy 1. Use the actual sequence, instance IDs and legal values in each response. Moves include `play:1`, `reroll:10`, `end-turn`, `discard:6`, `confirm-discard` and `skip-discard`. Use `{"op":"inspect","card":1}` to read a deck copy or give a visible card key. At a reward use `card` with a key or `skip`. At a Forge use `card` with a numeric copy ID.
 
