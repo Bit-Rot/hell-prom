@@ -275,7 +275,6 @@ export function floor(settings, act) {
     }
   }
   if (!rooms) throw Error('Could not generate a connected floor.');
-  if (act === 0) rooms[0].dummy = true;
   const rand = random(s.seed + '/encounters/' + act);
   function shuffle(list) {
     for (let i = list.length - 1; i > 0; i--) {

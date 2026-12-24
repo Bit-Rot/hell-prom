@@ -1,13 +1,13 @@
 import { dialogueFrames } from './dialogue-frames.mjs';
 import { installTuning } from './tuning.mjs?v=4';
-import { createScene } from './scene.mjs?v=49';
-import { inWorld } from './dice.mjs?v=49';
+import { createScene } from './scene.mjs?v=50';
+import { inWorld } from './dice.mjs?v=50';
 import { placement } from './placement.mjs?v=49';
 import { diceLayer } from './dice-layer.mjs?v=49';
 import { sanityLimit, has } from './unlocks.mjs?v=49';
-import { recipients, lobby, restart, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=49';
-import { configure, defaults, rules, emptyCount } from './floor.mjs?v=41';
-import * as ui from './ui.mjs?v=49';
+import { recipients, lobby, restart, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=50';
+import { configure, defaults, rules, emptyCount } from './floor.mjs?v=50';
+import * as ui from './ui.mjs?v=50';
 import { autoTurn, autoBattle } from '../combat-ai.mjs';
 import { targeting } from './targeting.mjs?v=3';
 import { gallery, combatInput } from './card-ui.mjs?v=49';
@@ -259,7 +259,6 @@ async function handle(op, value = '', target) {
       'silverPile',
       'rest',
       'treasure',
-      'dummy',
       'travel',
       'accept',
       'freeze',
@@ -330,7 +329,7 @@ async function handle(op, value = '', target) {
   }
   if (op === 'accept' || (op === 'card' && old.pending?.type === 'smith')) {
     const removed = old.utility.filter((d) => !next.utility.some((u) => u.id === d.id)).map((d) => d.id);
-    if (next.sanity.length < old.sanity.length) removed.push(old.sanity.at(-1).id);
+    if (next.sanity?.length < old.sanity?.length) removed.push(old.sanity.at(-1).id);
     if (removed.length) {
       // Save the loss before the animation so reloading cannot refund the die.
       save(next);
@@ -338,7 +337,7 @@ async function handle(op, value = '', target) {
     }
   }
   if (
-    ['enter', 'travel', 'gift', 'hallucination', 'silverPile', 'rest', 'treasure', 'dummy'].includes(op) ||
+    ['enter', 'travel', 'gift', 'hallucination', 'silverPile', 'rest', 'treasure'].includes(op) ||
     (op === 'accept' && next.current !== state.current)
   ) {
     if (op === 'accept') {
@@ -391,6 +390,11 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-op]');
   if (b && !b.disabled && stage) handle(b.dataset.op, b.dataset.value ?? '');
+});
+world.addEventListener('change', (e) => {
+  if (e.target.id !== 'view-upgrades') return;
+  world.querySelector('.catalogue').innerHTML = ui.upgradeCards(state, e.target.checked);
+  layer.cards.sync();
 });
 panel.addEventListener('submit', (e) => {
   e.preventDefault();

@@ -1,5 +1,5 @@
 import { curses, smithable } from './combat.mjs?v=49';
-import { arcane, mundane, random } from './floor.mjs?v=41';
+import { arcane, mundane, random } from './floor.mjs?v=50';
 
 import { earned, tier } from './unlocks.mjs?v=49';
 export const magic = {
@@ -62,6 +62,7 @@ export function owned(r) {
   return r.status === 'playing' ? [...r.utility, ...r.party.map((n) => character(n, r)), ...r.sanity] : [];
 }
 export function pool(run) {
+  if (run.pending.source === 'dummy') return [sanityDie(0)];
   if (run.pending.target != null) return run.sanity;
   const needs = outcomes(run.pending).flatMap((o) => o.needs);
   const all = [
@@ -90,7 +91,7 @@ export function roll(run) {
     p.dice = [];
     return;
   }
-  // Practice uses real dice without changing the next roll in the run.
+  // Practice has its own roll sequence, independent of the next run.
   const practice = p.source === 'dummy';
   const stream = practice ? '/practice/' + (run.practiceRolls ?? 0) : '/roll/' + run.rolls++;
   if (practice) run.practiceRolls = (run.practiceRolls ?? 0) + 1;
@@ -133,19 +134,18 @@ export function outcomes(p) {
     const success = total >= p.target;
     return [
       {
-        name: p.source === 'boss' ? 'Enter boss room' : 'Stay calm',
+        name:
+          p.source === 'dummy' ? 'Dodge the swing' : p.source === 'boss' ? 'Enter boss room' : 'Stay calm',
         needs: ['Sum ≥ ' + p.target],
         used: p.dice && success ? [] : null,
       },
-      { name: 'Lose 1 Sanity die', needs: ['Below ' + p.target], used: !success && p.dice ? [] : null },
+      {
+        name: p.source === 'dummy' ? 'Take the hit' : 'Lose 1 Sanity die',
+        needs: ['Below ' + p.target],
+        used: !success && p.dice ? [] : null,
+      },
     ];
   }
-  if (p.source === 'dummy')
-    return [
-      { name: 'Dodge the swing', needs: ['Boot'] },
-      { name: 'Hex the dummy', needs: ['Demonic'] },
-      { name: 'Finish practice', needs: [] },
-    ];
   if (p.source === 'campfire')
     return [
       { name: 'Repair shelter', needs: ['Hammer'], effect: { hp: 12 } },
@@ -179,7 +179,7 @@ export function checkOptions(r) {
       const limit = available.reduce((n, d) => n + (i ? Math.min(...d.faces) : Math.max(...d.faces)), 0);
       const blocked = (i ? limit >= p.target : limit < p.target)
         ? 'Out of reach'
-        : p.dice && !choice.used && !r.luck
+        : p.dice && !choice.used && !r.luck && !singleRoll(p)
           ? 'No Luck left'
           : '';
       return { ...choice, blocked };
@@ -195,7 +195,7 @@ export function checkOptions(r) {
     else if (effect?.cleanse && !curses(r).length) blocked = 'No Affliction';
     else if (effect?.hp > 0 && !effect.cleanse && r.hp >= r.settings.hp) blocked = 'HP full';
     else if (needs.length && !dice.some((d) => relevant(d.value))) {
-      if (!available.some((d) => d.faces.some(relevant)) || singleRoll(p)) blocked = 'Missing required faces';
+      if (!available.some((d) => d.faces.some(relevant))) blocked = 'Missing required faces';
       else if (!r.luck) blocked = 'No Luck left';
       else if (available.some((d, j) => !locked(p, j) && d.faces.some(relevant))) improves = true;
     }

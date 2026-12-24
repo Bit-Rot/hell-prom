@@ -26,7 +26,7 @@ import {
   battleView,
   preview,
 } from './combat.mjs?v=49';
-import { configure, defaults, floor, arcane, mundane, rules, route, random } from './floor.mjs?v=41';
+import { configure, defaults, floor, arcane, mundane, rules, route, random } from './floor.mjs?v=50';
 import {
   names,
   checkOptions,
@@ -43,7 +43,7 @@ import {
   locked,
   socketOf,
   place,
-} from './dice.mjs?v=49';
+} from './dice.mjs?v=50';
 
 export const utility = [...mundane, ...arcane];
 export const saveVersion = 17;
@@ -158,6 +158,12 @@ export function resumeSave(r) {
     !['lobby', 'playing', 'hp', 'sanity', 'abandoned', 'won'].includes(r.status)
   )
     throw Error('Unknown save format.');
+  // Retire the old room feature without resolving or charging for a practice roll.
+  if (r.rooms) {
+    delete r.rooms[0].dummy;
+    if (r.pending?.source === 'dummy') r.pending = null;
+    delete r.practiceRolls;
+  }
   if (r.version < 17) {
     Object.assign(r, relationships());
     if (r.version === 16) {
@@ -366,7 +372,6 @@ export function resumeSave(r) {
     const slotted = battle.hand.flatMap((card) => card?.sockets?.flat() ?? []);
     for (const die of [...battle.dice, ...slotted]) die.statuses = die.statuses.filter((s) => s !== 'blind');
   }
-  if (r.act === 0 && r.rooms) r.rooms[0].dummy = true;
   return r;
 }
 // Pick an ordinary room that every route to the boss must cross. The last
@@ -554,6 +559,12 @@ function simulate(r, outcome) {
 export function actions(r) {
   const list = [];
   const add = (type, value) => list.push(value == null ? { type } : { type, value });
+  if (r.pending?.source === 'dummy') {
+    checkOptions(r).choices.forEach(({ used }, i) => {
+      if (used) add('accept', i);
+    });
+    return list;
+  }
   if (r.status === 'lobby' || (r.status === 'playing' && !r.pending)) {
     r.plots.forEach((plant, i) => {
       if (!plant && r.status === 'lobby') add('plant', i);
@@ -562,6 +573,7 @@ export function actions(r) {
   }
   for (const name of recipients(r)) add('give', name);
   if (r.status === 'lobby') {
+    add('dummy');
     if (r.simulatedGift) add('bank');
     if (has(r, 'exchange') && r.gifts > 0) add('exchangeGift');
     for (const name of names) if (available(r, name) && hearts(r, name) >= 5) add('starter', name);
@@ -581,7 +593,7 @@ export function actions(r) {
       const here = id === r.current;
       if (!here) add('travel', id);
       for (const d of doors(r, id)) if (here || !d.seen) add('enter', here ? d.dir : id + '/' + d.dir);
-      for (const feature of ['hallucination', 'silverPile', 'gift', 'rest', 'treasure', 'dummy'])
+      for (const feature of ['hallucination', 'silverPile', 'gift', 'rest', 'treasure'])
         if (r.rooms[id][feature]) add(feature, here ? undefined : id);
     }
   } else
@@ -717,6 +729,7 @@ export function step(state, action) {
       prepareDeck(r);
       break;
     case 'start':
+      delete r.practiceRolls;
       Object.assign(r, {
         status: 'playing',
         hp: r.settings.hp,
@@ -751,8 +764,7 @@ export function step(state, action) {
       r.pending = { type: 'rest', source: 'bed' };
       break;
     case 'dummy':
-      if (value != null) r.current = value;
-      check(r, type);
+      check(r, type, { target: 1 });
       break;
     case 'gift':
     case 'hallucination':
@@ -870,6 +882,7 @@ export function report(r) {
   if (r.pending?.cards)
     visible.pending = { ...r.pending, previews: r.pending.cards.map((key) => preview({ key })) };
   visible.hud = hudDice(r).map((d) => d.id);
+  if (r.pending?.type === 'check') visible.outcomes = checkOptions(r).choices;
   if (!rooms) return { ...visible, rooms: [], doors: [], actions: list };
   const known = r.visited.map((id) => {
     const { kind, x, y, w, h, offsets, exits, hallucination, silverPile, rest, treasure } = rooms[id];
@@ -887,10 +900,8 @@ export function report(r) {
       silverPile: !!silverPile,
       rest: !!rest,
       treasure: !!treasure,
-      dummy: !!rooms[id].dummy,
     };
   });
-  const p = r.pending;
   const exits = r.visited
     .flatMap((from) => doors(r, from).filter((d) => from === r.current || !d.seen))
     .map(({ from, dir, offset, to, seen, boss, name }) => ({
@@ -910,7 +921,6 @@ export function report(r) {
       doors: exits,
       threshold: threshold(r),
       actions: list,
-      ...(p?.type === 'check' ? { outcomes: checkOptions(r).choices } : {}),
     }),
   );
 }

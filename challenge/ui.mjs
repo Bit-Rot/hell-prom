@@ -17,7 +17,7 @@ import {
   capacity,
 } from './unlocks.mjs?v=49';
 import { smithable, curses } from './combat.mjs?v=49';
-import { combatPanel, card, btn, esc } from './card-ui.mjs?v=49';
+import { combatPanel, card, describe, btn, esc } from './card-ui.mjs?v=49';
 export { btn, esc };
 import {
   cast,
@@ -30,8 +30,8 @@ import {
   character,
   utilityDie,
   socketOf,
-} from './dice.mjs?v=49';
-import { globalFields, actFields, rules, emptyCount } from './floor.mjs?v=41';
+} from './dice.mjs?v=50';
+import { globalFields, actFields, rules, emptyCount } from './floor.mjs?v=50';
 import { maskPosition } from './atlas.mjs?v=49';
 import {
   canRestore,
@@ -45,7 +45,7 @@ import {
   growth,
   recipients,
   giftPrice,
-} from './run.mjs?v=49';
+} from './run.mjs?v=50';
 
 const symbol = (op, id, label) =>
   btn(icon(id), op, '', 'square', false, 'aria-label="' + label + '" title="' + label + '"');
@@ -60,7 +60,8 @@ export function definitions(r) {
   const offers = (r.pending?.type === 'shop' ? r.pending.diceStock : vendorDice(r)).map((label) =>
     utilityDie(r, label, 'stock-' + label),
   );
-  return new Map([...offers, ...roster(r), ...owned(r)].map((d) => [d.id, d]));
+  const practice = r.pending?.source === 'dummy' ? pool(r) : [];
+  return new Map([...offers, ...roster(r), ...owned(r), ...practice].map((d) => [d.id, d]));
 }
 const slot = (d, area) =>
   `<span class="anchor" data-die="${esc(d.id)}" data-slot="${area}/${esc(d.id)}"></span>`;
@@ -457,14 +458,12 @@ function effectText(e) {
     .filter(Boolean)
     .join(' · ');
 }
-function effectLabel(o) {
+function expense(o) {
   const warning = o.lethal ? 'Lethal' : o.consumes ? 'Spends Utility Die' : '';
-  return (
-    '<span class="requires">' +
-    richText(effectText(o.effect)) +
-    (warning ? '<b class="expense">' + warning + '</b>' : '') +
-    '</span>'
-  );
+  return warning ? '<b class="expense">' + warning + '</b>' : '';
+}
+function effectLabel(o) {
+  return '<span class="requires">' + richText(effectText(o.effect)) + expense(o) + '</span>';
 }
 function choice(p, o, i) {
   const { name, needs, used, blocked, effect } = o;
@@ -479,7 +478,7 @@ function choice(p, o, i) {
 function tray(r, previewOnly = false) {
   const p = r.pending;
   const dice = p.dice ?? pool(r);
-  if (!dice.length) return p.source !== 'dummy' ? '' : '<p class="hint">The task feels impossible</p>';
+  if (!dice.length) return '';
   const items = dice
     .map((d, i) => ({ d, i }))
     .sort((a, b) => Number(b.d.index != null) - Number(a.d.index != null))
@@ -519,6 +518,23 @@ export function checkView(r) {
     controls +
     '</div>'
   );
+}
+export function upgradeCards(r, showUpgrades = false) {
+  return smithable(r, 'reforge')
+    .map((copy) => {
+      const print = showUpgrades ? { ...copy, up: true } : copy;
+      const { title, text, detail } = describe(print);
+      const label = esc('Upgrade ' + title + ' · ' + text + ' · ' + detail);
+      return btn(
+        '',
+        'card',
+        copy.id,
+        'portrait',
+        false,
+        `data-print="${esc(JSON.stringify(print))}" aria-label="${label}"`,
+      );
+    })
+    .join('');
 }
 export function encounterPanel(r) {
   const p = r.pending;
@@ -563,18 +579,22 @@ export function encounterPanel(r) {
     case 'smith': {
       const approach = checkOptions(r).choices[p.row];
       const method = approach.effect.method;
-      const choices = smithable(r, method);
+      const upgrade = method === 'reforge';
+      const cards = upgrade
+        ? upgradeCards(r)
+        : smithable(r, method)
+            .map((c) => card(c, btn('Melt #' + c.id, 'card', c.id)))
+            .join('');
       return (
         '<div class="picker">' +
-        head('Choose a card to ' + method) +
-        effectLabel(approach) +
+        head(upgrade ? 'Reforge a card' : 'Choose a card to melt') +
+        (upgrade ? expense(approach) : effectLabel(approach)) +
+        '<div class="forge-controls">' +
         btn('Back', 'back') +
-        '<div class="catalogue">' +
-        choices
-          .map((c) => card(c, btn((method === 'melt' ? 'Melt #' : 'Upgrade #') + c.id, 'card', c.id)))
-          .join('') +
-        '</div>' +
-        '</div>' +
+        (upgrade ? '<label><input type="checkbox" id="view-upgrades">View upgrades</label>' : '') +
+        '</div><div class="catalogue">' +
+        cards +
+        '</div></div>' +
         (p.dice?.length ? '<div class="tabletop">' + tray(r, true) + '</div>' : '')
       );
     }

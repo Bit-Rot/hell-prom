@@ -1024,7 +1024,7 @@ test('rich text safely represents each HUD icon and symbolic die face', () => {
 
 test('legacy checks reopen once at no cost across save formats', () => {
   for (const version of [8, 9, 10])
-    for (const source of ['forge', 'campfire', 'dummy']) {
+    for (const source of ['forge', 'campfire']) {
       const r = start({ loadout: ['Hammer'] });
       r.version = version;
       const legacy = { faces: ['Strength', 'Hammer'], amount: 13 };
@@ -1064,14 +1064,6 @@ test('unfinished checks return to the map without refunding claimed pickups or s
       assert.throws(() => act(resumeSave(paid), source));
     }
   }
-});
-test('dummy practice never spends a purchased Boot', () => {
-  const r = start({ loadout: ['Boot'] });
-  const p = act(r, 'dummy');
-  p.pending.dice[0].value = 'Boot';
-  const done = act(act(p, 'slot', '0/0/utility-0'), 'accept', 0);
-  assert.deepEqual(done.utility, r.utility);
-  assert.deepEqual(done.metrics, r.metrics);
 });
 test('a single stretch leads straight to zero height without a horizontal collapse', () => {
   assert.deepEqual(squash(0), [1, 1]);
@@ -1407,69 +1399,38 @@ test('dialogue launches quickly, overshoots once and settles at full size', () =
   assert.equal(dialogueScale(1), 1);
 });
 
-test('practice without matching dice disables both skill options and leaves the run unchanged', () => {
-  const r = start({ autoSlot: false });
-  assert.ok(r.rooms[0].dummy);
-  assert.equal(r.rooms.filter((room) => room.dummy).length, 1);
-  assert.ok(!floor(r.settings, 1).some((room) => room.dummy));
-  const saved = structuredClone(r);
-  delete saved.rooms[0].dummy;
-  assert.deepEqual(resumeSave(saved), r);
-  const check = act(r, 'dummy');
-  assert.deepEqual(
-    outcomes(check.pending).map(({ needs }) => needs),
-    [['Boot'], ['Demonic'], []],
-  );
-  assert.deepEqual(check.pending.dice, []);
-  assert.deepEqual(
-    report(check)
-      .outcomes.slice(0, 2)
-      .map((o) => o.blocked),
-    ['Missing required faces', 'Missing required faces'],
-  );
-  assert.throws(() => act(check, 'accept', 0));
-  assert.throws(() => act(check, 'accept', 1));
-  assert.throws(() => act(check, 'reroll'));
-  assert.deepEqual(act(check, 'accept', 2), r);
-  const legacy = structuredClone(check);
-  legacy.version = 10;
-  for (const [i, label] of ['Dexterity', 'Demonic'].entries()) {
-    const id = 'practice-' + label.toLowerCase();
-    legacy.pending.dice.push({ id, label, value: label, face: 0 });
-    legacy.pending.slots[i + '/0'] = id;
-    assert.deepEqual(resumeSave(structuredClone(legacy)), { ...check, legacyRun: true, unlocks: [] });
+test('the lobby dummy uses a single temporary Sanity die and leaves the next run unchanged', () => {
+  const r = lobby({ party, loadout: ['Boot'], seed: 'first-bell', freeze: 1 });
+  let state = r;
+  for (const [i, value] of [0, 1, 1, 2].entries()) {
+    const check = act(state, 'dummy');
+    assert.equal(check.pending.target, 1);
+    assert.deepEqual(
+      check.pending.dice.map((d) => [d.id, d.value]),
+      [['sanity-0', value]],
+    );
+    assert.equal(definitions(check).get('sanity-0').family, 'sanity');
+    assert.deepEqual(owned(check), r.utility);
+    const index = value ? 0 : 1;
+    assert.deepEqual(actions(check), [{ type: 'accept', value: index }]);
+    assert.ok(report(check).outcomes[index].used);
+    assert.doesNotMatch(encounterPanel(check), /Lose 1 Sanity die|No Luck left|Reroll|data-socket/);
+    assert.deepEqual(resumeSave(structuredClone(check)), check);
+    state = act(check, 'accept', index);
+    assert.deepEqual(state, { ...r, practiceRolls: i + 1 });
   }
-  const next = finish(act(r, 'enter', 'e'));
-  assert.equal(act(next, 'dummy', 0).current, 0);
+  assert.deepEqual(act(state, 'start'), act(r, 'start'));
 });
 
-test('practice rolls the owned die, including blanks, independently of other encounters', () => {
-  // Before replacement, legacy parties can still finish independent practice.
-  function legacyPractice(autoSlot = true) {
-    const r = start({ seed: 'practice0', loadout: ['Fire'], autoSlot });
-    r.version = 9;
-    r.party = ['Holleigh', 'Wendy', 'Ryan'];
-    delete r.deck;
-    return resumeSave(r);
-  }
-  const r = legacyPractice();
-  const check = act(r, 'dummy');
-  assert.deepEqual(
-    check.pending.dice.map((d) => d.id),
-    ['character-Holleigh'],
-  );
-  assert.deepEqual(check.pending.slots, { '0/0': 'character-Holleigh' });
-  assert.throws(() => act(check, 'accept', 1));
-  const manual = act(legacyPractice(false), 'dummy');
-  assert.deepEqual(manual.pending.slots, {});
-  assert.throws(() => act(manual, 'slot', '1/0/character-Holleigh'));
-  assert.deepEqual(act(manual, 'slot', '0/0/character-Holleigh').pending, check.pending);
-  const again = act(act(check, 'accept', 0), 'dummy');
-  assert.equal(again.pending.dice[0].value, null);
-  assert.equal(report(again).outcomes[0].blocked, 'Missing required faces');
-  assert.throws(() => act(again, 'accept', 0));
-  assert.deepEqual(resumeSave(structuredClone(again)), again);
-  assert.deepEqual(act(again, 'accept', 2), { ...r, practiceRolls: 2 });
+test('runs have no dummy and old in-progress practice saves return safely to the map', () => {
+  const r = start({ loadout: ['Boot'] });
+  assert.ok(!r.rooms.some((room) => room.dummy));
+  assert.throws(() => act(r, 'dummy'));
+  const saved = structuredClone(r);
+  saved.rooms[0].dummy = true;
+  saved.practiceRolls = 2;
+  saved.pending = { type: 'check', source: 'dummy', slots: { '0/0': 'utility-0' }, dice: [], frozen: [] };
+  assert.deepEqual(resumeSave(saved), r);
 });
 
 test('transition tuning ignores bad inputs and only exports deviations from defaults', () => {
