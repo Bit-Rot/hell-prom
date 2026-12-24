@@ -4,11 +4,11 @@ import { random } from './floor.mjs?v=41';
 // Exact Challenge stats, independent of the campaign's HP and attack scaling.
 const pattern = (hp, ...moves) => ({ hp: [hp, hp], moves, unscaledAttack: true });
 export const profiles = {
-  blinkfang: { ...foes.blinkfang, hp: [27, 27] },
+  blinkfang: { ...foes.blinkfang, hp: [35, 35] },
   'rivet-ram': pattern(21, { damage: 13 }, { block: 4 }),
   'rime-lantern': pattern(21, { damage: 5, status: { id: 'frozen', count: 1 } }, { damage: 7 }),
   'amber-darter': pattern(8, { damage: 3, times: 2 }),
-  'slate-hewn': pattern(13, { damage: 7 }, { damage: 11 }),
+  'slate-hewn': pattern(13, { damage: 8 }, { damage: 11 }),
   'hearth-sentinel': pattern(16, { damage: 4, times: 2 }),
   'coal-cantor': pattern(9, { strength: 2, effects: [['allyStrength', 2]] }, { damage: 1 }),
 };
