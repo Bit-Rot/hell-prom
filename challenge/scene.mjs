@@ -6,14 +6,14 @@ import { sprite, shadow, icon, Steps } from '../isometric/sprites.mjs';
 import { props } from '../isometric/prop-data.mjs';
 import { ward } from '../isometric/ward.mjs';
 import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
-import { arc, composition, dialogueScale, entrance, smooth, squash } from './framing.mjs?v=3';
+import { arc, composition, dialogueScale, entrance, smooth, squash } from './framing.mjs?v=4';
 import { tuning, ease, timing } from './tuning.mjs?v=4';
 import { loadEnvironment } from './environment.mjs?v=3';
-import { foeFor } from './combat.mjs?v=41';
+import { foeFor } from './combat.mjs?v=42';
 import { directions } from './floor.mjs?v=41';
 import { available, classmates } from './unlocks.mjs';
 import { cast, inWorld } from './dice.mjs?v=41';
-import { doors, destination } from './run.mjs?v=41';
+import { doors, destination } from './run.mjs?v=42';
 
 const vec = (x = 0, z = 0, y = 0) => new T.Vector3(x, y, z);
 const toward = vec(1, 1).normalize(),
@@ -109,13 +109,18 @@ export async function createScene(canvas, overlay, handle, world) {
     actors.set(body, { disc, h });
     return body;
   }
-  function encounterActor(source, center, boss) {
-    const height = { forge: 2.08, campfire: 1.48, caravan: 2.72 }[source] ?? (boss ? 3.9 : 2.85);
-    return actor(
-      'challenge/' + source,
-      center.clone().addScaledVector(right, encounterSpacing(source)),
-      height,
-    );
+  function encounterActors(pending, source, center) {
+    const keys = pending.foes ?? [source];
+    return keys.map((key, i) => {
+      const height =
+        { forge: 2.08, campfire: 1.48, caravan: 2.72 }[key] ?? (pending.kind === 'boss' ? 3.9 : 2.85);
+      const file =
+        ['fight', 'reward'].includes(pending.type) && !['blinkfang', 'bell-ringer'].includes(key)
+          ? key
+          : 'challenge/' + key;
+      const pos = center.clone().addScaledVector(right, encounterSpacing(key) + i * 1.7);
+      return actor(file, pos, keys.length > 1 ? 2.35 : height);
+    });
   }
   function actorParts(body) {
     return [body, actors.get(body).disc];
@@ -450,6 +455,8 @@ export async function createScene(canvas, overlay, handle, world) {
     invalidate();
   }
   function eventSource(p) {
+    // A legacy party replacement defers rolling the formation until the new party is ready.
+    if (p.type === 'fight' && !p.combat) return;
     if (p.type === 'shop') return 'caravan';
     if (p.type === 'fight' || p.type === 'reward') return p.foe ?? foeFor(p.kind);
     if (p.source === 'campfire' || p.source === 'forge') return p.source;
@@ -465,14 +472,17 @@ export async function createScene(canvas, overlay, handle, world) {
           ? 'treasure'
           : (p.source ?? r.rooms[r.current].event ?? 'boss'));
     let subject = featureModel(model, source);
+    let members;
     const standalone = !subject;
     if (standalone) {
       // Continue from the doorway reveal. Reloading a saved encounter skips the walk.
-      subject = arriving ?? encounterActor(source, model.position, p.kind === 'boss');
+      members = arriving ?? encounterActors(p, source, model.position);
+      [subject] = members;
+      for (const [i, body] of members.entries())
+        if (p.type === 'reward' || p.combat?.battle.enemies[i].hp === 0) showActor(body, false);
       arriving = null;
       if (fresh && source === 'caravan')
         hero.position.copy(model.position).addScaledVector(right, -encounterSpacing(source));
-      if (p.type === 'reward') showActor(subject, false);
     } else if (fresh && features[source]) hero.position.copy(approach(model, source));
     // The boss door belongs to the shell except when it is the subject.
     const shell = subject.parent.name === 'shell' ? subject.parent : null;
@@ -488,7 +498,8 @@ export async function createScene(canvas, overlay, handle, world) {
       standalone,
       combat: ['fight', 'reward'].includes(p.type),
       playerStart: hero.position.clone(),
-      objectStart: subject.position.clone(),
+      members: members ?? [subject],
+      startsAt: (members ?? [subject]).map((body) => body.position.clone()),
       environment: environment.begin({
         models,
         markers,
@@ -505,36 +516,39 @@ export async function createScene(canvas, overlay, handle, world) {
     else animateFrame(shot.start);
     overlay.inert = true;
   }
-  function defeat() {
-    const { subject } = shot;
-    if (reduced()) {
-      showActor(subject, false);
-      return;
-    }
+  function dissolve(subject) {
     // The billboard pivots at its feet and faces the camera, even as it pitches.
     const { x: width, y: height } = subject.scale;
     const up = vec(0, 0, 1).applyQuaternion(camera.quaternion);
-    const effect = environment.sweep({
+    return environment.sweep({
       parts: actorParts(subject),
       origin: subject.position.clone().addScaledVector(up, height * 0.5),
       radius: Math.hypot(width, height) * 0.5,
       tuning: { brushSize: tuning.brushSize * height * 0.16, sweepWidth: tuning.sweepWidth * height * 0.1 },
     });
+  }
+  function defeat(ids) {
+    const bodies = ids.map((id) => shot.members[id]);
+    if (reduced()) {
+      for (const body of bodies) showActor(body, false);
+      return;
+    }
+    const effects = bodies.map(dissolve);
     world.dataset.framing = 'defeat';
     return new Promise((done) => {
-      shot.defeat = { effect, done, start: performance.now() };
+      shot.defeat = { bodies, effects, done, start: performance.now() };
       invalidate();
     });
   }
   function animateDefeat(now) {
-    const { effect, done, start } = shot.defeat;
+    const { bodies, effects, done, start } = shot.defeat;
     const t = Math.max(0, (now - start) / 480);
     if (t < 1) {
-      effect.apply(t);
+      for (const effect of effects) effect.apply(t);
       return invalidate();
     }
-    effect.dispose();
-    showActor(shot.subject, false);
+    for (const effect of effects) effect.dispose();
+    for (const body of bodies) showActor(body, false);
     shot.defeat = null;
     delete world.dataset.framing;
     done();
@@ -573,12 +587,12 @@ export async function createScene(canvas, overlay, handle, world) {
     }
     if (t < 1) invalidate();
     else if (shot.done) {
-      const { subject, standalone, objectStart, playerStart, done } = shot;
+      const { subject, standalone, startsAt, playerStart, done } = shot;
       shot.environment.dispose();
-      if (standalone) removeActor(subject);
+      if (standalone) shot.members.forEach(removeActor);
       else {
         shot.shell?.add(subject);
-        subject.position.copy(objectStart);
+        subject.position.copy(startsAt[0]);
         subject.scale.setScalar(1);
         subject.visible = !shot.consumed;
       }
@@ -597,26 +611,28 @@ export async function createScene(canvas, overlay, handle, world) {
     }
   }
   function pose(layout) {
-    const { subject, source, standalone, playerStart, objectStart, motion, consumed } = shot;
+    const { subject, members, source, standalone, playerStart, startsAt, motion, consumed } = shot;
     const mix = ease(shot.tuning.moveEase, motion);
     const { scale, offset, maxWidth } = layout;
-    const player = target.clone().addScaledVector(right, -offset);
-    const object = target.clone().addScaledVector(right, offset);
-    if (!standalone) object.sub(subject.parent.position);
-    // Keep the two paths on opposite sides of the ground plane chord.
+    const pair = members.length === 2;
+    const player = target.clone().addScaledVector(right, pair ? -layout.lane : -offset);
     arc(hero.position, playerStart, player, toward, shot.tuning.playerArc * scale, mix);
-    arc(subject.position, objectStart, object, toward, -shot.tuning.objectArc * scale, mix);
-    const width = standalone
-      ? subject.scale.x
-      : { dummy: dummyWidth, rest: 3.95, treasure: 2.1, boss: 6.7 }[source];
-    const size = Math.min(
-      scale * (source === 'boss' ? 0.39 : 1),
-      maxWidth / width,
-      layout.maxHeight / subject.scale.y,
-    );
     hero.scale.multiplyScalar(1 + (scale - 1) * mix);
-    if (standalone) subject.scale.multiplyScalar(1 + (size - 1) * mix);
-    else subject.scale.setScalar(1 + (size - 1) * mix);
+    for (const [i, body] of members.entries()) {
+      const object = target.clone().addScaledVector(right, pair ? i * layout.lane : offset);
+      if (!standalone) object.sub(body.parent.position);
+      arc(body.position, startsAt[i], object, toward, -shot.tuning.objectArc * scale, mix);
+      const width = standalone
+        ? body.scale.x
+        : { dummy: dummyWidth, rest: 3.95, treasure: 2.1, boss: 6.7 }[source];
+      const size = Math.min(
+        scale * (source === 'boss' ? 0.39 : 1),
+        (pair ? layout.lane * 0.83 : maxWidth) / width,
+        layout.maxHeight / body.scale.y,
+      );
+      if (standalone) body.scale.multiplyScalar(1 + (size - 1) * mix);
+      else body.scale.setScalar(1 + (size - 1) * mix);
+    }
     if (consumed && subject.visible) {
       const [sy, sx] = squash((1 - motion) * 1.45, shot.tuning);
       subject.scale.multiply(vec(sx, sx, sy));
@@ -626,8 +642,7 @@ export async function createScene(canvas, overlay, handle, world) {
   }
   // Anchor the hit areas, health bars and intent to the billboards' ground
   // pivots. Their projected size changes with both camera and sprite scale.
-  function placeFighter(side, body, w, h) {
-    const node = world.querySelector('[data-fighter="' + side + '"]');
+  function placeFighter(node, body, w, h) {
     if (!node) return;
     const foot = body.position.clone().applyMatrix4(camera.matrixWorldInverse);
     const pixels = (h * camera.projectionMatrix.elements[5]) / (-2 * foot.z);
@@ -691,8 +706,8 @@ export async function createScene(canvas, overlay, handle, world) {
     const pending = next.pending?.type === 'replace' ? next.pending.resume : next.pending;
     const source = pending && eventSource(pending);
     if (exit?.to === next.current && source) {
-      arriving = encounterActor(source, point(roomPlan(next, next.current)), pending.kind === 'boss');
-      showActor(arriving, false);
+      arriving = encounterActors(pending, source, point(roomPlan(next, next.current)));
+      for (const body of arriving) showActor(body, false);
     }
     for (const { from, dir, to } of path) {
       const plan = room(from),
@@ -723,14 +738,14 @@ export async function createScene(canvas, overlay, handle, world) {
             if (t >= 0.5 && !crossed) {
               crossed = true;
               const arrival = reveal(next, to, to);
-              if (arriving) showActor(arriving, true);
+              if (arriving) for (const body of arriving) showActor(body, true);
               if (travelTuning.roomReveal !== 'Off' && arrivalProgress < 1) {
                 const pin = markers.find(
                   ({ node }) => node.dataset.op === 'enter' && node.dataset.value === action.value,
                 );
                 pin?.node.remove();
                 discovery = environment.sweep({
-                  parts: arriving ? [arrival, ...actorParts(arriving)] : [arrival],
+                  parts: arriving ? [arrival, ...arriving.flatMap(actorParts)] : [arrival],
                   origin: travelTuning.roomReveal === 'Doorway' ? p : arrival.position,
                   room: roomBounds(roomPlan(next, to)),
                   tuning: travelTuning,
@@ -828,8 +843,9 @@ export async function createScene(canvas, overlay, handle, world) {
     }
     if (shot) pose(layout);
     if (shot?.combat) {
-      placeFighter('party', hero, w, h);
-      placeFighter('enemy', shot.subject, w, h);
+      placeFighter(world.querySelector('[data-fighter="party"]'), hero, w, h);
+      for (const node of world.querySelectorAll('[data-enemy]'))
+        placeFighter(node.parentElement, shot.members[Number(node.dataset.enemy)], w, h);
     }
     // The hero must clear both depth-writing props and transparent sprites.
     hero.material.depthTest = !shot;

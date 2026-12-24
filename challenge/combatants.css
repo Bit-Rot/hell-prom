@@ -139,3 +139,15 @@
     }
   }
 }
+
+/* Keep a pair's two lanes stable when one opponent falls. */
+.paired-fight .fighter {
+  width: min(24vw, 23dvh, 210px);
+  font-size: clamp(12px, min(3.9vw, 2.4dvh), 23px);
+}
+.paired-fight .opponent .intent {
+  --badge: clamp(21px, min(8vw, 5dvh), 50px);
+}
+.paired-fight .fighter > strong {
+  font-size: min(1.22em, 4vw);
+}

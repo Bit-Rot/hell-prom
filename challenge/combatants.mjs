@@ -107,11 +107,7 @@ function vitals(hp, max, block, effects) {
 }
 
 export function combatants(r, b) {
-  const {
-    player: p,
-    enemies: [e],
-  } = b;
-  const name = esc(foes[e.key].name);
+  const p = b.player;
   const party = vitals(r.hp, r.settings.hp, b.block, {
     strength: p.strength,
     dexterity: p.dexterity,
@@ -126,6 +122,15 @@ export function combatants(r, b) {
     ...p.afflictions,
     ...p.cardEffects,
   });
+  return `<div class="fighter" data-fighter="party">
+    <span class="actor-hit" tabindex="0" role="img" aria-label="Party"></span><strong>Party</strong>
+    ${party}
+  </div>
+  ${b.enemies.map(opponent).join('')}`;
+}
+
+function opponent(e) {
+  const name = esc(foes[e.key].name);
   const enemy = vitals(e.hp, e.maxHp, e.block, {
     strength: e.strength,
     weak: e.weak,
@@ -133,11 +138,7 @@ export function combatants(r, b) {
     poison: e.poison,
     ...e.effects,
   });
-  return `<div class="fighter" data-fighter="party">
-    <span class="actor-hit" tabindex="0" role="img" aria-label="Party"></span><strong>Party</strong>
-    ${party}
-  </div>
-  <div class="fighter opponent" data-fighter="enemy">
+  return `<div class="fighter opponent" data-fighter="enemy">
     <button class="actor-hit" data-enemy="${esc(e.id)}" aria-label="${name}"></button><strong>${name}</strong>
     ${intent(e.intent)}${enemy}
   </div>`;

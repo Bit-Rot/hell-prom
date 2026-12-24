@@ -91,6 +91,7 @@ export function composition(w, h, combat = false, shop = false) {
   return {
     baseline,
     maxHeight,
+    lane: width * 0.315,
     offset: width * (combat ? 0.24 : portrait ? 0.275 : 0.337),
     // Keep the 2.15-unit player within 80% of the available height.
     scale: Math.min(scale, maxHeight / 2.7),

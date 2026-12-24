@@ -14,7 +14,7 @@ import {
   takeMove,
   battleView,
   preview,
-} from './combat.mjs?v=41';
+} from './combat.mjs?v=42';
 import { configure, defaults, floor, arcane, mundane, rules, route, random } from './floor.mjs?v=41';
 import {
   names,

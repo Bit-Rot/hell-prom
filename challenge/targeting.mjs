@@ -32,7 +32,8 @@ export function targeting(world, handle, clearDice, refresh) {
   function reset(played) {
     if (!card) return;
     cancelAnimationFrame(frame);
-    world.classList.remove('targeting', 'casting', 'on-target');
+    world.classList.remove('targeting', 'casting');
+    world.querySelector('.on-target')?.classList.remove('on-target');
     card.classList.remove('aiming', 'carrying');
     if (card !== played) card.style.removeProperty('transform');
     card.querySelector('.aim-hit').setAttribute('aria-pressed', 'false');
@@ -44,24 +45,28 @@ export function targeting(world, handle, clearDice, refresh) {
 
   function draw() {
     if (world.inert || world.hidden || !card.isConnected) return reset();
-    const target = world.querySelector(enemy);
-    if (!target) return reset();
+    // Pointer capture redirects events to the encounter. Snap only to the
+    // actual hit, or to the focused enemy during keyboard targeting.
+    const target = point ? hit(point)?.closest(enemy) : world.querySelector(enemy + ':focus');
+    const locked = !!target;
     const from = card.getBoundingClientRect();
-    const to = target.getBoundingClientRect();
-    // Pointer capture keeps events on the encounter, so test the actual
-    // pointer position. Only keyboard activation starts without a pointer.
-    const locked = point ? !!hit(point)?.closest(enemy) : target.matches(':focus-visible');
+    const to = target?.getBoundingClientRect();
+    if (!target && !point) return;
     const x = from.left + from.width / 2,
       y = from.top - 2;
-    const endX = locked || !point ? to.left + to.width / 2 : point.clientX;
-    const endY = locked || !point ? to.top + to.height / 2 : point.clientY;
-    const side = x > to.left + to.width / 2 ? -1 : 1;
+    const endX = locked ? to.left + to.width / 2 : point.clientX;
+    const endY = locked ? to.top + to.height / 2 : point.clientY;
+    const side = x > endX ? -1 : 1;
     const cx = (x + endX) / 2 + side * (endY - y) * 0.3;
     const cy = (y + endY) / 2 - Math.abs(endX - x) * 0.36;
     const angle = Math.atan2(endY - cy, endX - cx);
     const scale = Math.min(1, Math.max(0.6, from.width / 150));
     const path = `M${x} ${y}Q${cx} ${cy} ${endX - Math.cos(angle) * 18 * scale} ${endY - Math.sin(angle) * 18 * scale}`;
-    world.classList.toggle('on-target', locked);
+    const previous = world.querySelector('.on-target');
+    if (target !== previous) {
+      previous?.classList.remove('on-target');
+      target?.classList.add('on-target');
+    }
     arrow.classList.toggle('locked', locked);
     for (const line of arrow.firstElementChild.children) line.setAttribute('d', path);
     arrow.children[1].setAttribute('transform', `translate(${x} ${y}) scale(${scale})`);
@@ -86,13 +91,14 @@ export function targeting(world, handle, clearDice, refresh) {
     draw();
   }
 
-  async function cast() {
+  async function cast(target) {
+    const id = onField() ? undefined : target.dataset.enemy;
     // Keep the dropped card and its dice together at the release point
     // until the cast animation finishes. A cancelled drag returns at once.
     const played = card;
     reset(played);
     try {
-      await handle('combat', 'play:' + played.dataset.ready);
+      await handle('combat', 'play:' + played.dataset.ready, id);
     } finally {
       played.style.removeProperty('transform');
       refresh();
@@ -133,7 +139,8 @@ export function targeting(world, handle, clearDice, refresh) {
     if (drag?.id !== e.pointerId) return;
     const { moving, repeat } = drag;
     drag = null;
-    if (moving && valid(hit(e))) cast();
+    const target = moving && valid(hit(e));
+    if (target) cast(target);
     else if (moving || repeat) reset();
   });
   for (const type of ['pointercancel', 'lostpointercapture'])
@@ -141,8 +148,14 @@ export function targeting(world, handle, clearDice, refresh) {
       if (drag?.id === e.pointerId) reset();
     });
 
+  world.addEventListener('focusin', (e) => {
+    if (!arrow || !e.target.matches(enemy)) return;
+    point = null;
+    draw();
+  });
   world.addEventListener('click', (e) => {
-    if (card && valid(e.target)) return cast();
+    const target = card && valid(e.target);
+    if (target) return cast(target);
     // Native keyboard and assistive activations don't generate pointer events.
     if (e.detail || e.target.closest('.socket-hit:enabled')) return;
     const el = e.target.closest(source);

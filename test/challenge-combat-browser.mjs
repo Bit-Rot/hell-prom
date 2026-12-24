@@ -324,7 +324,7 @@ try {
       await activate(page, enemy);
     }
     await cast.waitFor({ state: 'detached' });
-    assert.equal((await saved()).pending.combat.battle.enemies[0].hp, 13);
+    assert.equal((await saved()).pending.combat.battle.enemies[0].hp, 31);
     await click('discardPile');
     assert.equal(await page.locator('dialog .portrait').count(), 1);
     await click('close');
@@ -346,6 +346,27 @@ try {
     assert.equal((await saved()).luck, 3);
     assert.equal((await saved()).pending.combat.battle.rerolls, 0);
     await place(16, 8);
+    await place(14, 6);
+    await click('combat', 'end-turn');
+    await intent('Strength 4');
+    await page.locator('.opponent .health [aria-label="Block 6"]').waitFor();
+    await capture('strength');
+    await drag(page.locator('[data-combat-die="18"]'), page.locator('[data-roll-again]'));
+    await place(19, 1);
+    await place(20, 2);
+    await activate(page, page.locator('[data-combat-die="17"]'));
+    await activate(page, page.locator('[data-place=":8:0"]'));
+    await click('combat', 'end-turn');
+    await intent('Attack 10');
+    await page.locator('.opponent .powers [aria-label="Strength 4"]').waitFor();
+    await capture('second-attack');
+    await place(21, 8);
+    await place(22, 4);
+    await place(23, 7);
+    await click('combat', 'end-turn');
+    await place(24, 9);
+    await place(25, 3);
+    await place(26, 8);
     await page.locator('#encounter.reward').waitFor();
     assert.equal(await page.locator('.picker .portrait').count(), 3);
     await capture('victory');
@@ -357,18 +378,10 @@ try {
     assert.equal(await portraits.count(), 4);
     assert.equal((await saved()).hp, 42);
     if (width === 1280) {
-      await intent('Attack 6');
+      await intent('Attack 13');
       await click('combat', 'end-turn');
-      await intent('Block 6');
+      await intent('Block 4');
       await capture('guard');
-      await click('combat', 'end-turn');
-      await intent('Strength 4');
-      await page.locator('.opponent .health [aria-label="Block 6"]').waitFor();
-      await capture('strength');
-      await click('combat', 'end-turn');
-      await intent('Attack 10');
-      await page.locator('.opponent .powers [aria-label="Strength 4"]').waitFor();
-      await capture('second-attack');
       const count = await page.evaluate(async () => {
         const { wrapEffect } = await import('./challenge/card-layer.mjs');
         const { prints, illustration } = await import('./challenge/illustrations.mjs');

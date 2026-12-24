@@ -480,7 +480,9 @@ try {
 async function finishFixture(page, run) {
   // One-HP fixture, independent of the opening hand or boss move.
   const b = run.pending.combat.battle;
-  b.enemies[0].hp = 1;
+  // This exploration fixture always resumes at the final enemy.
+  for (const e of b.enemies) e.hp = e.id === 0 ? 1 : 0;
+  b.target = 0;
   b.hand[0] = { ...run.deck[1], id: 100, statuses: [], sockets: [[]], progress: [0] };
   await page.evaluate(([k, r]) => localStorage.setItem(k, JSON.stringify(r)), [storage, run]);
   await page.reload();

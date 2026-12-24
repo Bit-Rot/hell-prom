@@ -1,16 +1,16 @@
 import { dialogueFrames } from './dialogue-frames.mjs';
 import { installTuning } from './tuning.mjs?v=4';
-import { createScene } from './scene.mjs?v=41';
+import { createScene } from './scene.mjs?v=42';
 import { inWorld } from './dice.mjs?v=41';
 import { placement } from './placement.mjs?v=41';
 import { diceLayer } from './dice-layer.mjs?v=41';
 import { sanityLimit, has } from './unlocks.mjs';
-import { lobby, restart, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=41';
+import { lobby, restart, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=42';
 import { configure, defaults, rules, emptyCount } from './floor.mjs?v=41';
-import * as ui from './ui.mjs?v=41';
+import * as ui from './ui.mjs?v=42';
 import { autoTurn, autoBattle } from '../combat-ai.mjs';
-import { targeting } from './targeting.mjs?v=2';
-import { gallery, combatInput } from './card-ui.mjs?v=41';
+import { targeting } from './targeting.mjs?v=3';
+import { gallery, combatInput } from './card-ui.mjs?v=42';
 let hideEarned = false,
   category = 'All';
 let upgraded = false,
@@ -190,7 +190,7 @@ function reset(settings, wipe = false) {
   save();
   render();
 }
-async function handle(op, value = '', point) {
+async function handle(op, value = '', target) {
   if (animating || stage.busy() || layer.rolling()) return;
   if (op === 'versions') {
     upgraded = !upgraded;
@@ -254,19 +254,28 @@ async function handle(op, value = '', point) {
       : value;
   if (op === 'card' && state.pending?.type === 'smith') action.value = Number(value);
   const old = state;
-  const next = Object.hasOwn(shortcuts, op) ? resolveCombat(state, shortcuts[op]) : step(state, action);
+  // Use the same target and play actions as the CLI, with a single visual commit.
+  const aimed =
+    op === 'combat' && target != null ? step(state, { type: 'combat', value: 'target:' + target }) : state;
+  const next = Object.hasOwn(shortcuts, op) ? resolveCombat(state, shortcuts[op]) : step(aimed, action);
   const victory =
     old.pending?.type === 'fight' &&
     (next.pending?.type === 'reward' || next.act !== old.act || next.status === 'won');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const defeat = victory && stage.defeat();
-  if ((victory || op === 'combat' || state.pending?.type === 'reward') && !reduced) {
+  const fallen = (old.pending?.combat?.battle.enemies ?? [])
+    .filter((e) => e.hp > 0 && (victory || next.pending?.combat?.battle.enemies[e.id]?.hp === 0))
+    .map((e) => e.id);
+  const defeat = fallen.length && stage.defeat(fallen);
+  if ((fallen.length || op === 'combat' || state.pending?.type === 'reward') && !reduced) {
     const before = state.pending.combat?.battle.hand ?? [],
       after = next.pending?.combat?.battle.hand ?? [];
     const animations = [];
-    if (victory) {
+    if (fallen.length) {
       animations.push(defeat);
-      for (const el of world.querySelectorAll('.fighter,.battle-status'))
+      const fading = victory
+        ? '.fighter,.battle-status'
+        : fallen.map((id) => `.fighter:has([data-enemy="${id}"])`).join(',');
+      for (const el of world.querySelectorAll(fading))
         animations.push(
           el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' }).finished,
         );
@@ -323,7 +332,7 @@ async function handle(op, value = '', point) {
       hud.innerHTML = ui.hud(next);
       layer.sync(ui.definitions(next));
     }
-    await stage.travel(action, next, point);
+    await stage.travel(action, next, target);
     if (op === 'silverPile' || op === 'hallucination') {
       const silver = op === 'silverPile';
       const amount = silver ? next.silver - old.silver : next.fractals - old.fractals;

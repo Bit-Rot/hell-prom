@@ -1,10 +1,10 @@
 import { galleryKeys } from './unlocks.mjs';
 import { cards } from '../content.mjs';
 import { prints } from './illustrations.mjs';
-import { combatants, mark as statusIcon } from './combatants.mjs';
+import { combatants, mark as statusIcon } from './combatants.mjs?v=2';
 import { esc } from './escape.mjs';
 import { slotRules, countdownCost, reuseCount } from '../game.mjs';
-import { battleView, moves, preview } from './combat.mjs?v=41';
+import { battleView, moves, preview } from './combat.mjs?v=42';
 
 export { esc };
 export const btn = (text, op, v = '', style = 'witch', disabled = false, attr = '') =>
@@ -142,7 +142,7 @@ export function combatPanel(r) {
         `<button class="pip" ${dieAttrs(d)} aria-pressed="false" ${b.discard ? 'disabled' : ''} aria-label="Die ${d.face ?? 'unknown'} ${esc(d.statuses.join(' '))}">${d.statuses.length ? '<small>' + d.statuses.map((key) => statusIcon(key)).join('') + '</small>' : ''}</button>`,
     )
     .join('');
-  return `<div class="duel">
+  return `<div class="duel${r.pending.foes?.length > 1 ? ' paired-fight' : ''}">
     <button class="cast-zone" aria-label="Cast in the battle area"></button>
     ${combatants(r, b)}
     <span class="battle-status" role="status">${esc(b.line || b.notice || '')}</span>

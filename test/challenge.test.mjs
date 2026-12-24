@@ -52,7 +52,9 @@ const start = (options = {}) => act(lobby({ party, ...options }), 'start');
 function finish(state) {
   const r = structuredClone(state);
   const b = r.pending.combat.battle;
-  b.enemies[0].hp = 1;
+  // This exploration fixture always resumes at the final enemy.
+  for (const e of b.enemies) e.hp = e.id === 0 ? 1 : 0;
+  b.target = 0;
   b.hand[0] = { ...r.deck[0], statuses: [], sockets: [[]], progress: [0] };
   const placed = act(r, 'combat', 'place:10:1:0');
   const won = act(placed, 'combat', 'play:1');

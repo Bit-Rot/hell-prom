@@ -15,7 +15,7 @@
   cursor: crosshair;
 }
 /* Pointer capture suppresses native :hover while dragging. */
-#encounter.targeting.on-target [data-enemy] + strong {
+#encounter.targeting [data-enemy].on-target + strong {
   visibility: visible;
 }
 .targeting-arrow {

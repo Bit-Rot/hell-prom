@@ -1,7 +1,7 @@
 import { icon } from '../isometric/sprites.mjs';
 import { has, available, classmates, offered, sanityLimit, tier, capacity } from './unlocks.mjs';
-import { smithable, curses } from './combat.mjs?v=41';
-import { combatPanel, card, btn, esc } from './card-ui.mjs?v=41';
+import { smithable, curses } from './combat.mjs?v=42';
+import { combatPanel, card, btn, esc } from './card-ui.mjs?v=42';
 export { btn, esc };
 import {
   cast,
@@ -26,7 +26,7 @@ import {
   simulations,
   vendorDice,
   growth,
-} from './run.mjs?v=41';
+} from './run.mjs?v=42';
 
 const symbol = (op, id, label) =>
   btn(icon(id), op, '', 'square', false, 'aria-label="' + label + '" title="' + label + '"');

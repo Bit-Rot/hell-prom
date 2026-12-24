@@ -13,7 +13,7 @@ import {
 } from '../game.mjs';
 import { playableCharacters, pairUnlocks, buildRunContent, playableIds, unlockCardIds } from '../roster.mjs';
 import { lobby, step, report, actions, resumeSave } from '../challenge/run.mjs';
-import { beginFight, combatGame, offers, smithable } from '../challenge/combat.mjs';
+import { battleView, beginFight, combatGame, offers, smithable } from '../challenge/combat.mjs';
 import { combatants, mark } from '../challenge/combatants.mjs';
 import { needsEnemy } from '../challenge/card-ui.mjs';
 import { prints } from '../challenge/illustrations.mjs';
@@ -97,7 +97,7 @@ test('each roster card in both forms takes its own legal sockets and resolves th
     }
 });
 
-test('each act uses the unmodified enemy, exact HP and move sequence with independent combat resources', () => {
+test('each act keeps the original boss and Blinkfang move cycles with independent combat resources', () => {
   for (const act of [0, 1, 2])
     for (const kind of ['boss', 'combat']) {
       const r = start();
@@ -117,7 +117,8 @@ test('each act uses the unmodified enemy, exact HP and move sequence with indepe
         assert.equal(g.battle.hand.length, 4);
         assert.equal(g.battle.dice.length, 3);
         assert.equal(g.battle.rerolls, 1);
-        assert.deepEqual(g.battle.enemies, ref.battle.enemies);
+        if (kind === 'boss') assert.deepEqual(g.battle.enemies, ref.battle.enemies);
+        else assert.equal(g.battle.enemies[0].maxHp, 35);
         assert.deepEqual(
           enemyIntent(g.battle.enemies[0], g.battle),
           enemyIntent(ref.battle.enemies[0], ref.battle),
@@ -211,13 +212,36 @@ test('direct trace replays attack, reroll, Countdown, skip and exact saves after
     'reroll:13',
     'place:16:8:0',
     'play:8',
+    'place:14:6:0',
+    'play:6',
+    'end-turn',
+    'reroll:18',
+    'place:19:1:0',
+    'play:1',
+    'place:20:2:0',
+    'play:2',
+    'place:17:8:0',
+    'end-turn',
+    'place:21:8:0',
+    'play:8',
+    'place:22:4:0',
+    'play:4',
+    'place:23:7:0',
+    'play:7',
+    'end-turn',
+    'place:24:9:0',
+    'play:9',
+    'place:25:3:0',
+    'play:3',
+    'place:26:8:0',
+    'play:8',
   ];
   let hp = 48;
   for (const move of trace) {
     const resumed = combat(roundTrip(s.run), move);
     const state = send('combat', move);
     assert.deepEqual(resumed, s.run);
-    if (move === 'end-turn') hp -= 6;
+    if (move === 'end-turn' && state.pending.battle.turn === 2) hp -= 6;
     assert.equal(state.hp, hp);
     assert.ok(!JSON.stringify(state).includes('"rng"'));
     if (move === 'end-turn') {
@@ -319,4 +343,122 @@ test('only casts that affect a chosen enemy require an enemy drop', () => {
     assert.equal(needsEnemy(key, 1), true, key);
   assert.equal(needsEnemy('crescent-moon-blade', 1), false);
   assert.equal(needsEnemy('crescent-moon-blade', 2), true);
+});
+
+const duel = (n) =>
+  act(act(lobby({ seed: 'duel-' + n, party: ['Stasi', 'Mirlande', 'Hunter'] }), 'start'), 'enter', 'e');
+
+test('default combat rooms deal each formation once, independent of route and save', () => {
+  const expected = [
+    'amber-darter/slate-hewn',
+    'blinkfang',
+    'hearth-sentinel/coal-cantor',
+    'rime-lantern',
+    'rivet-ram',
+  ];
+  const r = start();
+  const rooms = r.rooms.filter((room) => room.kind === 'combat');
+  const deal = (state, room) => {
+    const run = structuredClone(state);
+    run.current = room.id;
+    beginFight(run, 'combat');
+    return run.pending.combat.battle.enemies.map((e) => e.key).join('/');
+  };
+  for (const act of [0, 1, 2]) {
+    r.act = act;
+    const forward = rooms.map((room) => deal(r, room));
+    const resumed = roundTrip(r);
+    assert.deepEqual(
+      [...rooms]
+        .reverse()
+        .map((room) => deal(resumed, room))
+        .reverse(),
+      forward,
+    );
+    assert.deepEqual(forward.sort(), expected);
+  }
+});
+
+test('the Ram pauses to guard, while the Lantern spoils a roll before a stronger hit', () => {
+  const ram = duel(9);
+  const guard = combat(ram, 'end-turn');
+  assert.equal(guard.hp, 35);
+  assert.equal(battleView(guard).enemies[0].intent.block, 4);
+  const slam = combat(guard, 'end-turn');
+  assert.equal(slam.hp, 35);
+  assert.equal(battleView(slam).enemies[0].block, 4);
+  assert.equal(battleView(slam).enemies[0].intent.damage, 13);
+  const frozen = combat(duel(4), 'end-turn');
+  assert.equal(frozen.hp, 43);
+  assert.equal(battleView(frozen).enemies[0].intent.damage, 7);
+  const dice = frozen.pending.combat.battle.dice;
+  assert.deepEqual(
+    dice.filter((d) => d.statuses.includes('frozen')).map((d) => d.value),
+    [1],
+  );
+  const thawed = combat(frozen, 'end-turn');
+  assert.equal(thawed.hp, 36);
+  assert.equal(battleView(thawed).enemies[0].intent.status.id, 'frozen');
+});
+
+test('paired damage, escalating hits and interruptible party strength match the telegraphs', () => {
+  const darters = combat(duel(3), 'end-turn');
+  assert.equal(darters.hp, 34);
+  assert.deepEqual(
+    battleView(darters).enemies.map((e) => [e.intent.damage, e.intent.hits ?? 1]),
+    [
+      [3, 2],
+      [11, 1],
+    ],
+  );
+  const choir = duel(66);
+  const buffed = combat(choir, 'end-turn');
+  assert.equal(buffed.hp, 40);
+  assert.deepEqual(
+    battleView(buffed).enemies.map((e) => [e.strength, e.intent.damage]),
+    [
+      [2, 6],
+      [2, 3],
+    ],
+  );
+  choir.pending.combat.battle.enemies[1].hp = 5;
+  const hit = combat(combat(combat(choir, 'place:12:2:0'), 'target:1'), 'play:2');
+  const remaining = battleView(combat(roundTrip(hit), 'end-turn')).enemies;
+  assert.deepEqual(
+    remaining.map((e) => [e.id, e.hp, e.strength, e.intent.damage]),
+    [[0, 16, 0, 4]],
+  );
+});
+
+test('a surviving second enemy keeps its own intent and target ID across reload', () => {
+  const r = duel(3);
+  const [first, last] = r.pending.combat.battle.enemies;
+  first.hp = 5;
+  last.hp = 3;
+  const killed = combat(combat(r, 'place:12:2:0'), 'play:2');
+  const saved = roundTrip(killed);
+  assert.deepEqual(
+    battleView(saved).enemies.map((e) => [e.id, e.hp, e.intent.damage]),
+    [[1, 3, 8]],
+  );
+  assert.throws(() => combat(saved, 'target:0'));
+  const final = combat(combat(saved, 'place:10:1:0'), 'play:1');
+  assert.equal(final.pending.type, 'reward');
+  assert.equal(final.pending.cards.length, 3);
+});
+
+test('area attacks count both health bars and can finish a pair together', () => {
+  const r = duel(3);
+  const b = r.pending.combat.battle;
+  b.hand[0].key = 'wide-arc';
+  b.dice[0].value = 4;
+  const sweep = (state) => combat(combat(state, 'place:10:2:0'), 'play:2');
+  const hit = battleView(sweep(r));
+  assert.deepEqual(
+    hit.enemies.map((e) => e.hp),
+    [4, 9],
+  );
+  assert.match(hit.line, /8 damage/);
+  for (const enemy of b.enemies) enemy.hp = 4;
+  assert.equal(sweep(r).pending.type, 'reward');
 });
