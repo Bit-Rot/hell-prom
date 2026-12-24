@@ -119,6 +119,8 @@ try {
       assert.equal(await page.locator('.opponent .intent .battle-mark').count(), 1);
       assert.equal(await page.locator('.pip[data-face="?"]').count(), 0);
     };
+    await page.getByRole('button', { name: 'End Fight (-6❤️)', exact: true }).waitFor();
+    assert.equal(await page.locator('[data-op=autoBattle]').count(), 0);
     await intent('Attack 6');
     assert.equal(await page.locator('.opponent .powers .battle-mark').count(), 0);
     await capture('opening');

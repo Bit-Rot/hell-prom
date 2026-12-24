@@ -82,7 +82,9 @@ Each Character Die begins with its two listed symbols and four blanks. Hearts re
 4. Open **Draw** for the remaining cards in an unordered list, **Discard** for spent cards, or **Deck** for all copies. The menu also has a **Card gallery** with the cards available to unlocked characters and their upgrades. In the [center notch gallery](../challenge-wireframes.html), compare open sides and three borders around the same illustration. Toggle the frame, title, dice slots, illustration and rules independently. **Frame only** shows the transparent art window. Try the [painted B0 frames](../challenge-wireframes.html?set=painted) on any card or download the transparent frame under each preview. **Original layouts** returns to the three wireframes. The [frame gallery](../challenge-frames.html) compares three painted frames with the six earlier layouts. Choose **Empty frames** for a clean look at the borders. In the [pencil sketchbook](../challenge-sketches.html), circle any of the 36 border ideas and use **Copy picks** to copy their numbers. In the [art gallery](../challenge-art.html), compare three illustrated versions of Strike, Defend and Wind Up. Choose a frame to check how each painting reads at card size, or select an illustration to enlarge it and save a PNG. The new illustrations have a flat white background. **Original scenes** restores the earlier full paintings.
 5. After an ordinary victory, take one of three seeded offers or skip for free. Each selection uses the normal rarity weights of 60% common, 37% uncommon and 3% rare, adjusted for available cards. A boss victory advances the act or wins the run. Remaining HP carries over. Zero HP ends the run.
 
-**Auto Turn**, **Auto Battle** and **Win Fight** are human controls. Agent gameplay uses individual CLI actions only.
+**End Fight (-6❤️)** ends the fight immediately and costs 6 current HP, even with Block. At 6 HP or less, the run ends in defeat. Otherwise you receive the usual rewards.
+
+**Auto Turn**, **End Fight** and **Win Fight** are human controls. Agent gameplay uses individual CLI actions only.
 
 ## Tuning the transition
 

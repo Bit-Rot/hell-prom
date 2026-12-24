@@ -12,8 +12,8 @@ import {
   enemyIntent,
 } from '../game.mjs';
 import { playableCharacters, pairUnlocks, buildRunContent, playableIds, unlockCardIds } from '../roster.mjs';
-import { lobby, step, report, actions, resumeSave } from '../challenge/run.mjs';
-import { battleView, beginFight, combatGame, offers, smithable } from '../challenge/combat.mjs';
+import { lobby, step, report, actions, resolveCombat, resumeSave } from '../challenge/run.mjs';
+import { battleView, beginFight, combatGame, endFight, offers, smithable } from '../challenge/combat.mjs';
 import { combatants, mark } from '../challenge/combatants.mjs';
 import { needsEnemy } from '../challenge/card-ui.mjs';
 import { prints } from '../challenge/illustrations.mjs';
@@ -483,4 +483,34 @@ test('area attacks count both health bars and can finish a pair together', () =>
   assert.match(hit.line, /8 damage/);
   for (const enemy of b.enemies) enemy.hp = 4;
   assert.equal(sweep(r).pending.type, 'reward');
+});
+
+test('End Fight charges current HP once, ignores Block and grants the normal reward', () => {
+  const r = duel(3);
+  r.hp = 7;
+  r.pending.combat.battle.block = 20;
+  const won = resolveCombat(r, endFight);
+  assert.equal(r.hp, 7);
+  assert.equal(won.hp, 1);
+  assert.equal(won.pending.type, 'reward');
+  assert.deepEqual(won.pending.cards, offers(r, 'reward'));
+  assert.equal(roundTrip(won).hp, 1);
+  assert.equal(act(won, 'skip').hp, 1);
+});
+
+test('End Fight can finish a boss, but a lethal cost ends the run without rewards', () => {
+  const r = duel(4);
+  beginFight(r, 'boss');
+  const won = resolveCombat(r, endFight);
+  assert.equal(won.act, 1);
+  assert.equal(won.bossEssence, r.bossEssence + 1);
+  assert.equal(won.hp, r.hp - 6);
+  for (const hp of [6, 2]) {
+    const lost = resolveCombat({ ...r, hp }, endFight);
+    assert.equal(lost.hp, 0);
+    assert.equal(lost.status, 'hp');
+    assert.equal(lost.pending, null);
+    assert.equal(lost.bossEssence, r.bossEssence);
+    assert.equal(lost.act, 0);
+  }
 });

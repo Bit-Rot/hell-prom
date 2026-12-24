@@ -4,7 +4,7 @@ import { prints } from './illustrations.mjs';
 import { combatants, mark as statusIcon } from './combatants.mjs?v=2';
 import { esc } from './escape.mjs';
 import { slotRules, countdownCost, reuseCount } from '../game.mjs';
-import { battleView, moves, preview } from './combat.mjs?v=51';
+import { battleView, endFightCost, moves, preview } from './combat.mjs?v=52';
 
 export { esc };
 export const btn = (text, op, v = '', style = 'witch', disabled = false, attr = '') =>
@@ -162,7 +162,12 @@ export function combatPanel(r) {
     }</div>
     <div class="piles">${btn('Draw · ' + b.drawCount, 'draw', '', 'witch')}${btn('Discard · ' + b.discardCount, 'discardPile', '', 'witch')}</div>
     <div class="combat-hand">${hand}</div>
-    <div class="combat-tools">${btn('Auto Turn', 'autoTurn', '', 'witch')}${btn('Auto Battle', 'autoBattle', '', 'witch')}${btn('Win Fight', 'winFight', '', 'witch')}${command('End Turn', 'end-turn', !!b.discard)}</div></div>`;
+    <div class="combat-tools">
+      ${btn('Auto Turn', 'autoTurn')}
+      ${btn(`End Fight <span>(-${endFightCost}<span class="heart">❤️</span>)</span>`, 'endFight')}
+      ${btn('Win Fight', 'winFight')}
+      ${command('End Turn', 'end-turn', !!b.discard)}
+    </div></div>`;
 }
 
 export function combatInput(world, handle, refresh) {

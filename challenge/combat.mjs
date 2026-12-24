@@ -75,6 +75,13 @@ export function beginFight(r, kind) {
   r.pending.combat = combatSnapshot(combatGame(r));
 }
 export const moves = (r) => combatMoves(combatGame(r)).map((move) => move.join(':'));
+// Human shortcut. The cost comes directly from current HP, even with Block.
+export const endFightCost = 6;
+export function endFight(game) {
+  game.hp -= endFightCost;
+  if (!game.clearBattleIfDone()) game.winFight();
+}
+
 export function takeMove(game, value) {
   const [action, ...args] = value.split(':');
   if (!applyCombatMove(game, [action, ...args.map(Number)])) throw Error('Invalid combat move.');

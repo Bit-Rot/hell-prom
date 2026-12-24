@@ -7,17 +7,18 @@ import { diceLayer } from './dice-layer.mjs?v=49';
 import { sanityLimit, has } from './unlocks.mjs?v=49';
 import { recipients, lobby, restart, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=51';
 import { configure, defaults, rules, emptyCount } from './floor.mjs?v=50';
-import * as ui from './ui.mjs?v=51';
-import { autoTurn, autoBattle } from '../combat-ai.mjs';
+import * as ui from './ui.mjs?v=52';
+import { autoTurn } from '../combat-ai.mjs';
+import { endFight } from './combat.mjs?v=52';
 import { targeting } from './targeting.mjs?v=3';
-import { gallery, combatInput } from './card-ui.mjs?v=51';
+import { gallery, combatInput } from './card-ui.mjs?v=52';
 let speaker;
 let hideEarned = false,
   category = 'All';
 let upgraded = false,
   resetCombat,
   animating = false;
-const shortcuts = { autoTurn, autoBattle, winFight: (game) => game.winFight() };
+const shortcuts = { autoTurn, endFight, winFight: (game) => game.winFight() };
 const { btn, head } = ui;
 const key = 'hell-prom.experiments.challenge.v1';
 const find = (s) => document.querySelector(s);

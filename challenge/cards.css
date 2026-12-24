@@ -140,6 +140,14 @@
 .piles .witch {
   width: 86%;
 }
+.combat-tools .witch[data-op='endFight'] {
+  gap: 0.25em;
+  letter-spacing: 0;
+  font-size: clamp(10px, min(1.5vw, 2.6vh), 23px);
+}
+.combat-tools [data-op='endFight'] .heart {
+  color: #ff657a;
+}
 .combat-tools .primary {
   height: calc(var(--foot) * 1.3);
   font-size: clamp(17px, min(2.4vw, 4vh), 36px);
@@ -339,6 +347,11 @@ dialog.collection {
     flex: 1 1 0;
     min-width: 0;
   }
+  .combat-tools .witch[data-op='endFight'] {
+    flex-direction: column;
+    gap: 0;
+    font-size: 12px;
+  }
   .combat-tools .witch[data-value='end-turn'] {
     flex-grow: 1.3;
     font-size: clamp(17px, 5vw, 26px);
@@ -377,6 +390,10 @@ dialog.collection {
   .duel .witch:not(.primary) {
     font-size: clamp(12px, 1.9vw, 16px);
     padding-inline: 2px;
+  }
+  .combat-tools .witch[data-op='endFight'] {
+    width: 95%;
+    font-size: clamp(10px, 1.8vw, 16px);
   }
   .witch[data-value='end-turn'] {
     margin-top: 0;
