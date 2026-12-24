@@ -14,7 +14,7 @@ import {
   die,
   shopDie,
   socketOf,
-} from './dice.mjs?v=17';
+} from './dice.mjs?v=18';
 import { mundane, globalFields, actFields, rules, emptyCount } from './floor.mjs?v=15';
 import { maskPosition } from './atlas.mjs';
 import {
@@ -26,7 +26,7 @@ import {
   dieCost,
   shopDice,
   simulations,
-} from './run.mjs?v=18';
+} from './run.mjs?v=19';
 
 const symbol = (op, id, label) =>
   btn(icon(id), op, '', 'square', false, 'aria-label="' + label + '" title="' + label + '"');

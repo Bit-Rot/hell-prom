@@ -22,7 +22,7 @@ import {
   resumeSave,
   destination,
 } from '../challenge/run.mjs';
-import { names, outcomes, owned, die } from '../challenge/dice.mjs';
+import { names, outcomes, owned, die, fillSlots } from '../challenge/dice.mjs';
 import { faceRotation, faceTiles } from '../challenge/die-material.mjs';
 import {
   richText,
@@ -305,6 +305,48 @@ function mystery(event, options = {}) {
   for (const d of state.pending.dice) d.value = null;
   return state;
 }
+test('Auto-slot fills all usable Campfire choices without committing any dice', () => {
+  const r = start({ party: ['Talia', 'Hunter', 'Stasi'], loadout: ['Heal', 'Fire'] });
+  Object.assign(r.rooms[1], { kind: 'mystery', event: 'campfire' });
+  r.hp = 20;
+  r.rolls = 86; // Sneak, Hammer, Heal and Fire
+  const enter = () => act(r, 'enter', 'e');
+  assert.deepEqual(enter().pending.slots, { '0/0': 'character-Hunter' });
+  r.sanity.pop();
+  r.deck[0].obstruction = 'curse';
+  const check = enter();
+  const slots = { '0/0': 'character-Hunter', '1/0': 'utility-1', '2/0': 'utility-0' };
+  assert.deepEqual(check.pending.slots, slots);
+  assert.deepEqual(check.utility, r.utility);
+  assert.deepEqual(act(check, 'reroll').pending.slots, slots);
+  assert.deepEqual(act(check, 'accept', 0).utility, r.utility);
+  assert.deepEqual(act(check, 'accept', 1).utility, [r.utility[0]]);
+  assert.deepEqual(act(check, 'accept', 2).utility, [r.utility[1]]);
+  r.settings.autoSlot = false;
+  assert.deepEqual(enter().pending.slots, {});
+});
+
+test('Auto-slot uses the topmost available match once and preserves existing placements', () => {
+  const p = {
+    dice: [
+      { id: 'character-Hunter', value: 'Hammer' },
+      { id: 'utility-0', value: 'Fire', index: 0 },
+      { id: 'utility-1', value: 'Hammer', index: 1 },
+    ],
+    slots: { '3/0': 'utility-0' },
+  };
+  const choices = [
+    { needs: ['Hammer'], blocked: 'HP full' },
+    { needs: ['Hammer'] },
+    { needs: ['Fire'] },
+    { needs: ['Fire'] },
+    { needs: ['Hammer'] },
+    { needs: ['Hammer'] },
+  ];
+  fillSlots(p, choices);
+  assert.deepEqual(p.slots, { '1/0': 'character-Hunter', '3/0': 'utility-0', '4/0': 'utility-1' });
+});
+
 test('Campfire offers three tool slots and one unconditional Sanity check', () => {
   let r = mystery('campfire');
   assert.deepEqual(
@@ -983,14 +1025,14 @@ test('legacy checks reopen once at no cost across save formats', () => {
       const r = start({ loadout: ['Hammer'] });
       r.version = version;
       const legacy = { faces: ['Strength', 'Hammer'], amount: 13 };
-      r.pending = { type: 'check', source, ...legacy, dice: [], slots: { '0/0': 'utility-0' }, frozen: [] };
+      r.pending = { type: 'check', source, ...legacy, dice: [], slots: { '4/0': 'utility-0' }, frozen: [] };
       const loaded = resumeSave(structuredClone(r));
       assert.equal(loaded.version, 15);
       assert.deepEqual(loaded.utility, r.utility);
       assert.deepEqual(loaded.deck, r.deck);
       assert.equal(loaded.luck, r.luck);
       assert.equal(loaded.pending.source, source);
-      assert.ok(!Object.values(loaded.pending.slots).includes('utility-0'));
+      assert.deepEqual(loaded.pending.slots, source === 'forge' ? { '0/0': 'utility-0' } : {});
       assert.deepEqual(resumeSave(structuredClone(loaded)), loaded);
     }
 });

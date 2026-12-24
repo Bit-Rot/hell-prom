@@ -66,7 +66,7 @@ Mysteries, beds, treasure chests, practice and the boss door frame your characte
 
 Dice that can help with a skill check roll automatically. The other dice bounce up once and snap below the screen until the interaction ends. The dummy says “The task feels impossible” when you lack both symbols. The boss door still lets you preview the check and walk away.
 
-Auto-slotting is on by default. Matching Character Dice slide into the first available choice. Purchased dice always require manual placement. You can move the dice yourself before accepting a result. The game never accepts a result for you.
+Auto-slotting is on by default. Each roll fills matching open slots from top to bottom, using Character Dice first and then purchased Utility Dice. A die can fill only one slot. You can move the dice yourself before accepting a result. The game never accepts a result for you.
 
 Each die from the lobby vendor has two matching symbols and four blanks (one chance in three). The in-run shop sells dice with three matching symbols and three blanks (one chance in two). The five Arcane dice used in test loadouts still have one symbol each. The first roll is free.
 

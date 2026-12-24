@@ -193,10 +193,13 @@ try {
     );
     assert.equal(await page.locator('footer .piece').count(), 4);
     assert.equal(await page.locator('footer.parked').count(), 1);
+    assert.deepEqual((await saved()).pending.slots, { '1/0': 'utility-0' });
+    const source = page.locator('.tray [data-roll=utility-0]'),
+      target = page.locator('[data-socket="1/0"]');
+    assert.equal(await target.locator('.anchor').getAttribute('data-mesh'), fire);
+    await activate(page, target);
     assert.deepEqual((await saved()).pending.slots, {});
     assert.equal(await page.locator('.tray .rolled').count(), 4);
-    const source = page.locator('[data-roll=utility-0]'),
-      target = page.locator('[data-socket="1/0"]');
     assert.equal(await source.locator('.anchor').getAttribute('data-mesh'), fire);
     assert.equal(await page.locator('[data-op=leave]').count(), 0);
     assert.equal(await page.locator('[data-op=accept]:enabled').count(), 1);

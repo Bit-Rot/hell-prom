@@ -188,14 +188,18 @@ export function checkOptions(r) {
 export function autoSlot(run) {
   const p = run.pending;
   if (!run.settings.autoSlot || p.type !== 'check' || p.target != null) return;
-  checkOptions(run).choices.forEach(({ needs, blocked, used }, i) => {
-    if (blocked || used?.length) return;
-    for (const [j, face] of needs.entries()) {
-      const d = p.dice.find((d) => d.index == null && !socketOf(p, d.id) && matches(d.value, face));
-      if (d) {
-        place(p, d.id, i + '/' + j);
-        break;
-      }
+  fillSlots(p, checkOptions(run).choices);
+}
+
+export function fillSlots(p, choices) {
+  // Choices are in display order. The pool puts reusable character dice first.
+  for (const [row, { needs, blocked }] of choices.entries()) {
+    if (blocked) continue;
+    for (const [column, face] of needs.entries()) {
+      const slot = row + '/' + column;
+      if (p.slots[slot]) continue;
+      const die = p.dice.find((d) => matches(d.value, face) && !socketOf(p, d.id));
+      if (die) place(p, die.id, slot);
     }
-  });
+  }
 }

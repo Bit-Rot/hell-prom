@@ -1,12 +1,12 @@
 import { dialogueFrames } from './dialogue-frames.mjs';
 import { installTuning } from './tuning.mjs?v=3';
-import { createScene } from './scene.mjs?v=22';
-import { inWorld } from './dice.mjs?v=17';
+import { createScene } from './scene.mjs?v=23';
+import { inWorld } from './dice.mjs?v=18';
 import { placement } from './placement.mjs';
-import { diceLayer } from './dice-layer.mjs?v=3';
-import { lobby, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=18';
+import { diceLayer } from './dice-layer.mjs?v=4';
+import { lobby, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=19';
 import { configure, defaults, rules, emptyCount } from './floor.mjs?v=15';
-import * as ui from './ui.mjs?v=18';
+import * as ui from './ui.mjs?v=19';
 import { autoTurn, autoBattle } from '../combat-ai.mjs';
 import { targeting } from './targeting.mjs?v=2';
 import { gallery, combatInput } from './card-ui.mjs';
@@ -116,7 +116,8 @@ function render(purchase, toss = false, previousSlots = {}) {
   if (!keepTable) world.innerHTML = world.hidden ? '' : ui.encounterPanel(state);
   if (toss && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     for (const socket of world.querySelectorAll('.socket[data-roll]')) {
-      if (!previousSlots[socket.dataset.socket]) socket.classList.add('incoming');
+      const held = check.frozen.some((i) => check.dice[i].id === socket.dataset.roll);
+      if (!held && !previousSlots[socket.dataset.socket]) socket.classList.add('incoming');
     }
   }
   if (!keepTable) frameChoices();

@@ -11,8 +11,8 @@ import { tuning, ease, timing } from './tuning.mjs?v=3';
 import { loadEnvironment } from './environment.mjs?v=3';
 import { foeFor } from './combat.mjs?v=2';
 import { directions } from './floor.mjs?v=15';
-import { names, cast, inWorld } from './dice.mjs?v=17';
-import { doors, destination } from './run.mjs?v=18';
+import { names, cast, inWorld } from './dice.mjs?v=18';
+import { doors, destination } from './run.mjs?v=19';
 
 const vec = (x = 0, z = 0, y = 0) => new T.Vector3(x, y, z);
 const toward = vec(1, 1).normalize(),

@@ -30,7 +30,7 @@ import {
   locked,
   socketOf,
   place,
-} from './dice.mjs?v=17';
+} from './dice.mjs?v=18';
 
 export const utility = [...mundane, ...arcane];
 export const saveVersion = 15;
