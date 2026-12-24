@@ -35,6 +35,12 @@ import {
 export const utility = [...mundane, ...arcane];
 export const saveVersion = 15;
 export const price = 1;
+export const simulations = {
+  win: 'Successful run',
+  'death-3': 'Die at the Act III boss',
+  'death-2': 'Die at the Act II boss',
+  'death-1': 'Die at the Act I boss',
+};
 const startingFractals = 2;
 export const shopDice = ['Hammer', 'Fire', 'Heal'];
 export const dieCost = 15;
@@ -402,6 +408,21 @@ export function canRestore(r, kind) {
   );
 }
 
+function hallucinationReward(settings, act, room) {
+  return 1 + random([settings.seed, act, room, 'hallucination'].join('/'))(3);
+}
+
+function simulate(r, outcome) {
+  // Assume full exploration, including the act where the party falls.
+  for (const act of r.settings.acts.keys()) {
+    for (const room of floor(r.settings, act))
+      if (room.hallucination) r.fractals += hallucinationReward(r.settings, act, room.id);
+    if (outcome === 'death-' + (act + 1)) break;
+    // Future boss drops and unlocks belong here, only after a victory.
+  }
+  r.utility = [];
+}
+
 export function actions(r) {
   const list = [];
   const add = (type, value) => list.push(value == null ? { type } : { type, value });
@@ -409,6 +430,7 @@ export function actions(r) {
     if (canBuy(r)) mundane.forEach((v) => add('buy', v));
     for (const n of names) if (eligible(n) && (r.party.length < 3 || r.party.includes(n))) add('select', n);
     if (r.party.length === 3) add('start');
+    for (const outcome of Object.keys(simulations)) add('simulate', outcome);
     return list;
   }
   if (r.status !== 'playing') return [{ type: 'lobby' }];
@@ -497,6 +519,9 @@ export function step(state, action) {
   const r = structuredClone(state),
     p = r.pending;
   switch (type) {
+    case 'simulate':
+      simulate(r, value);
+      break;
     case 'buy': {
       const id = 'utility-' + r.nextUtility++;
       if (r.status === 'lobby') {
@@ -567,9 +592,9 @@ export function step(state, action) {
     case 'hallucination':
     case 'silverPile': {
       if (value != null) r.current = value;
-      const rand = random([r.settings.seed, r.act, r.current, type].join('/'));
-      if (type === 'silverPile') r.silver += 12 + rand(7);
-      else r.fractals += 1 + rand(3);
+      if (type === 'silverPile')
+        r.silver += 12 + random([r.settings.seed, r.act, r.current, type].join('/'))(7);
+      else r.fractals += hallucinationReward(r.settings, r.act, r.current);
       delete r.rooms[r.current][type];
       break;
     }

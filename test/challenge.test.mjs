@@ -219,6 +219,35 @@ test('vendor purchases are final, distinct and capped; characters can be deselec
   assert.equal(report(run).rooms.length, 1);
   assert.ok(report(run).doors.every((d) => d.name === 'Unknown room'));
 });
+test('lobby simulations credit the same Hallucinations as fully exploring each reached act', () => {
+  const setup = {
+    ...short,
+    party,
+    acts: [{ hallucinations: 1 }, { hallucinations: 2 }, { hallucinations: 4 }],
+  };
+  const before = act(lobby(setup), 'buy', 'Fire');
+  let run = act(before, 'start');
+  assert.throws(() => act(run, 'simulate', 'win'), /unavailable/);
+  assert.throws(() => act(before, 'simulate', 'death-4'), /unavailable/);
+  const check = (outcome) => {
+    const next = act(before, 'simulate', outcome);
+    assert.deepEqual(next, { ...before, fractals: run.fractals, utility: [] });
+    assert.deepEqual(resumeSave(structuredClone(next)), next);
+  };
+  for (const path of ['eennn', 'nnwwn', 'nwwnn']) {
+    for (const dir of path) {
+      run = act(run, 'enter', dir);
+      if (run.rooms[run.current].hallucination) run = act(run, 'hallucination');
+    }
+    assert.equal(run.pending.kind, 'boss');
+    check('death-' + (run.act + 1));
+    run = finish(run);
+  }
+  check('win');
+  assert.equal(before.utility.length, 1);
+  const empty = lobby({ hallucinations: 0, loadout: ['Fire'] });
+  assert.deepEqual(act(empty, 'simulate', 'win'), { ...empty, utility: [] });
+});
 test('fixed short fixture completes three floors with persistent health and one boss per floor', () => {
   let r = start({ ...short, loadout: ['Fire', 'Hammer'] });
   r.utility[1].faces[5] = 'Hammer';

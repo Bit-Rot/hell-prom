@@ -1,12 +1,12 @@
 import { dialogueFrames } from './dialogue-frames.mjs';
 import { installTuning } from './tuning.mjs?v=3';
-import { createScene } from './scene.mjs?v=20';
+import { createScene } from './scene.mjs?v=21';
 import { inWorld } from './dice.mjs?v=17';
 import { placement } from './placement.mjs';
 import { diceLayer } from './dice-layer.mjs?v=3';
-import { lobby, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=17';
+import { lobby, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=18';
 import { configure, defaults, rules, emptyCount } from './floor.mjs?v=15';
-import * as ui from './ui.mjs?v=17';
+import * as ui from './ui.mjs?v=18';
 import { autoTurn, autoBattle } from '../combat-ai.mjs';
 import { targeting } from './targeting.mjs?v=2';
 import { gallery, combatInput } from './card-ui.mjs';
@@ -145,6 +145,8 @@ function showPanel() {
       return dialog(gallery(state, page, upgraded), 'wide collection');
     case 'depart':
       return dialog(ui.depart(state), 'wide selection');
+    case 'simulator':
+      return dialog(ui.simulator(), 'experiment-menu simulation-menu');
     case 'vendor':
       return dialog(ui.vendor(state), 'wide market');
     case 'settings':
@@ -173,7 +175,18 @@ async function handle(op, value = '', point) {
     return;
   }
   if (
-    ['gallery', 'deck', 'draw', 'discardPile', 'menu', 'depart', 'vendor', 'settings', 'close'].includes(op)
+    [
+      'gallery',
+      'deck',
+      'draw',
+      'discardPile',
+      'menu',
+      'depart',
+      'vendor',
+      'simulator',
+      'settings',
+      'close',
+    ].includes(op)
   ) {
     page = op === 'close' ? '' : op;
     upgraded = false;
@@ -295,11 +308,12 @@ async function handle(op, value = '', point) {
     !!state.pending?.dice?.length && (old.rolls !== state.rolls || old.practiceRolls !== state.practiceRolls),
     op === 'reroll' ? old.pending.slots : {},
   );
-  if (op === 'accept' || op === 'card') {
+  if (op === 'accept' || op === 'card' || op === 'simulate') {
     const silver = state.silver - old.silver;
     const fractals = state.fractals - old.fractals;
     if (silver) notify('+' + silver + ' [Silver]');
-    if (fractals) notify('+' + fractals + (fractals === 1 ? ' [Fractal]' : ' [Fractals]'));
+    if (fractals || op === 'simulate')
+      notify('+' + fractals + (fractals === 1 ? ' [Fractal]' : ' [Fractals]'));
   }
 }
 document.addEventListener('contextmenu', (e) => e.preventDefault());

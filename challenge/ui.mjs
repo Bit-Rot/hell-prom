@@ -17,7 +17,16 @@ import {
 } from './dice.mjs?v=17';
 import { mundane, globalFields, actFields, rules, emptyCount } from './floor.mjs?v=15';
 import { maskPosition } from './atlas.mjs';
-import { canRestore, healing, canBuy, price, cleanseCost, dieCost, shopDice } from './run.mjs?v=17';
+import {
+  canRestore,
+  healing,
+  canBuy,
+  price,
+  cleanseCost,
+  dieCost,
+  shopDice,
+  simulations,
+} from './run.mjs?v=18';
 
 const symbol = (op, id, label) =>
   btn(icon(id), op, '', 'square', false, 'aria-label="' + label + '" title="' + label + '"');
@@ -111,6 +120,10 @@ function diceStock(r, labels, cost, currency) {
 }
 export function vendor(r) {
   return head('Utility vendor') + diceStock(r, mundane, price, 'Fractal');
+}
+export function simulator() {
+  const choices = Object.entries(simulations).map(([value, label]) => btn(label, 'simulate', value));
+  return head('Simulate a run') + '<nav>' + choices.join('') + '</nav>';
 }
 function shopView(r) {
   const p = r.pending,

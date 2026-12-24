@@ -12,7 +12,7 @@ import { loadEnvironment } from './environment.mjs?v=3';
 import { foeFor } from './combat.mjs?v=2';
 import { directions } from './floor.mjs?v=15';
 import { names, cast, inWorld } from './dice.mjs?v=17';
-import { doors, destination } from './run.mjs?v=17';
+import { doors, destination } from './run.mjs?v=18';
 
 const vec = (x = 0, z = 0, y = 0) => new T.Vector3(x, y, z);
 const toward = vec(1, 1).normalize(),
@@ -152,7 +152,12 @@ export async function createScene(canvas, overlay, handle, world) {
     const vendor = vec(2.65, 6.9);
     actor(mannequin, vendor, 2.6);
     mark(vendor, 'person vendor', 'Utility vendor', 'vendor', '', { html: icon('pack') + 'Vendor' });
-    mark(vec(6.9, 2.65, 0.45), 'departure', 'Depart', 'depart', '', { html: icon('door') + 'Depart' });
+    const simulator = vec(6.9, 2.65);
+    actor('isometric/riso/cast/hue', simulator, 2.85);
+    mark(simulator, 'person simulator', 'Simulate a run', 'simulator', '', {
+      html: icon('scout') + 'Simulate',
+    });
+    mark(vec(6.85, 6.85), 'departure', 'Depart', 'depart', '', { html: icon('door') + 'Depart' });
   }
   // Active trim can change on a crossing. Keep every wall in place.
   function reveal(r, id, focusId) {

@@ -169,7 +169,8 @@ a {
   transform: translateY(-4px);
 }
 .person:is(:hover, :focus-visible) span,
-.vendor span {
+.vendor span,
+.simulator span {
   color: var(--ink);
   background: var(--mint);
   border-color: #cafde9;
@@ -440,6 +441,9 @@ nav {
     grid-auto-flow: column;
     row-gap: clamp(6px, 2dvh, 10px);
   }
+  .simulation-menu nav {
+    grid-template-rows: repeat(2, auto);
+  }
   .experiment-menu nav button {
     min-height: clamp(36px, 11.25dvh, 45px);
     padding-block: 6px;
@@ -633,12 +637,8 @@ output:not(:empty) {
   #markers .person {
     height: 44px;
   }
-  #markers .departure {
-    min-height: 32px;
-    padding: 4px 7px;
-    font-size: 12px;
-  }
-  .vendor svg {
+  .vendor svg,
+  .simulator svg {
     display: none;
   }
 
@@ -656,6 +656,13 @@ output:not(:empty) {
   }
   .actions button {
     padding: 10px;
+  }
+}
+@media (max-width: 600px), (max-height: 530px) {
+  #markers .departure {
+    min-height: 32px;
+    padding: 4px 7px;
+    font-size: 12px;
   }
 }
 @media (max-height: 530px) {

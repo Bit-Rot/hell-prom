@@ -368,6 +368,29 @@ try {
     assert.equal((await saved()).status, 'lobby');
     assert.equal((await saved()).settings.seed, originalSeed);
     assert.equal((await saved()).fractals, 2);
+    await click('vendor');
+    await click('buy', 'Fire');
+    await click('close');
+    const kit = await saved();
+    await click('simulator');
+    assert.deepEqual(
+      await dialog.locator('[data-op=simulate]').evaluateAll((els) => els.map((b) => b.dataset.value)),
+      ['win', 'death-3', 'death-2', 'death-1'],
+    );
+    await capture('simulator');
+    await click('close');
+    assert.deepEqual(await saved(), kit);
+    await click('simulator');
+    await click('simulate', 'win');
+    const simulated = await saved();
+    assert.equal(simulated.status, 'lobby');
+    assert.ok(simulated.fractals > kit.fractals);
+    assert.equal(await page.locator('footer .piece').count(), 0);
+    assert.equal((await page.locator('output').innerText()).trim(), '+' + (simulated.fractals - kit.fractals));
+    await page.reload();
+    await page.locator('#markers .simulator').waitFor();
+    assert.equal(await page.locator('.fractals').innerText(), String(simulated.fractals));
+    assert.deepEqual((await saved()).utility, []);
     await click('menu');
     await click('settings');
     const fill = (name, v) => page.locator('[name="' + name + '"]').fill(String(v));

@@ -16,6 +16,12 @@ The question for this build is whether one more room is worth the risk. Explorin
 
 The top left shows HP, Luck and Silver during a run. Fractals appear on the right. The Deck button sits immediately left of the menu throughout the run. Older runs may still show previously collected Reagent, Greenery and Indulgence.
 
+## Simulate a run
+
+Choose **Simulate** in the lobby to model a win or a death at the boss of Act I, II or III. Each simulation adds Fractals to your current balance and clears all Utility Dice, even on a simulated win. It leaves your selected party and settings in place.
+
+The estimate assumes you collect every Hallucination through the act you reach, using the current seed, floor settings and normal pickup rolls. Only bosses you defeat count for victory rewards. Bosses currently drop nothing, so a win and an Act III boss death pay the same. Silver stays in real runs.
+
 ## Card battles
 
 Pick three classmates. Every deck starts with three Strikes, three Defends and one starter per classmate. The 93-card catalogue includes the shared cards and all five classmates’ cards. You can find base cards, solo unlocks and pair cards for your trio immediately. Campaign unlocks and permanent bonuses have no effect here.
