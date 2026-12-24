@@ -680,7 +680,27 @@ export async function createScene(canvas, overlay, handle, world) {
     node.style.setProperty('--body-width', body.scale.x * pixels + 'px');
     node.style.setProperty('--body-height', body.scale.y * pixels + 'px');
   }
-  function walkTo(points, events = []) {
+  // A replacement click cancels both the path and the action awaiting arrival.
+  function stopWalking() {
+    if (!walk) return;
+    for (const event of walk.events) event.cancel?.();
+    arriving?.forEach(removeActor);
+    arriving = null;
+    walk.resolve(false);
+    walk = tween = null;
+    hero.position.y = 0;
+    invalidate();
+  }
+  function approachLobby(op, value) {
+    const pin = markers.find(({ node }) => node.dataset.op === op && node.dataset.value === value);
+    if (!pin) return;
+    const side = pin.pos.dot(right) > 0 ? -1 : 1;
+    const spot = pin.pos.clone().addScaledVector(right, side * 2.4);
+    if (hero.position.distanceTo(spot) < 0.25) return;
+    return walkTo([spot], [], false);
+  }
+  function walkTo(points, events = [], follow = true) {
+    stopWalking();
     steps.unlock();
     const path = [hero.position.clone(), ...points];
     let total = 0;
@@ -688,11 +708,11 @@ export async function createScene(canvas, overlay, handle, world) {
       total += p.distanceTo(path[i]);
       return total;
     });
-    focus(points.at(-1), Math.min(1150, 300 + total * 35));
+    if (follow) focus(points.at(-1), Math.min(1150, 300 + total * 35));
     if (reduced()) {
       for (const event of events) event.update(1, 1);
       hero.position.copy(points.at(-1));
-      return Promise.resolve();
+      return Promise.resolve(true);
     }
     return new Promise((resolve) => {
       walk = {
@@ -718,10 +738,13 @@ export async function createScene(canvas, overlay, handle, world) {
     }[type];
     return model.userData[type].clone().add(model.position).setY(0).add(offset);
   }
-  async function travel(action, next, at) {
-    busy = true;
-    if (shot) await release(next);
-    overlay.inert = true;
+  async function travel(action, next, at, onCross) {
+    // A successful boss check already committed the player to this crossing.
+    if (shot) {
+      busy = true;
+      await release(next);
+      overlay.inert = true;
+    }
     const travelTuning = tuning;
     const { path, exit } =
       action.type === 'accept'
@@ -750,7 +773,8 @@ export async function createScene(canvas, overlay, handle, world) {
           update: (t) => {
             if (t < 0.5 || crossed) return;
             crossed = true;
-            for (const id of state.visited) reveal(state, id, to);
+            // A redirect must route from the room the player is actually in.
+            onCross({ ...state, current: to });
           },
         });
       } else {
@@ -760,18 +784,29 @@ export async function createScene(canvas, overlay, handle, world) {
         let crossed = false;
         events.push({
           index,
+          cancel: () => {
+            discovery?.dispose();
+            if (leaf) leaf.rotation.y = crossed ? leaf.userData.openAngle : 0;
+          },
           update: (t, arrivalProgress) => {
             if (t <= 0) return;
             if (departure) leaf ??= models.get(from).model.getObjectByName(from + '/' + dir);
             if (t >= 0.5 && !crossed) {
               crossed = true;
+              // Entry is committed at the threshold. Keep walking freely in quiet rooms.
+              if (next.pending) {
+                busy = true;
+                overlay.inert = true;
+              } else onCross(next);
               const arrival = reveal(next, to, to);
               if (arriving) for (const body of arriving) showActor(body, true);
               if (travelTuning.roomReveal !== 'Off' && arrivalProgress < 1) {
-                const pin = markers.find(
-                  ({ node }) => node.dataset.op === 'enter' && node.dataset.value === action.value,
-                );
-                pin?.node.remove();
+                if (next.pending) {
+                  const pin = markers.find(
+                    ({ node }) => node.dataset.op === 'enter' && node.dataset.value === action.value,
+                  );
+                  pin?.node.remove();
+                }
                 discovery = environment.sweep({
                   parts: arriving ? [arrival, ...arriving.flatMap(actorParts)] : [arrival],
                   origin: travelTuning.roomReveal === 'Doorway' ? p : arrival.position,
@@ -806,9 +841,10 @@ export async function createScene(canvas, overlay, handle, world) {
           : vec(0.4, 0.4);
       points.push(at ?? center.add(offset));
     }
-    await walkTo(points, events);
+    if (!(await walkTo(points, events))) return false;
     overlay.inert = false;
     busy = false;
+    return true;
   }
   function advance(now) {
     const { path, lengths, total, duration, events, start, resolve } = walk;
@@ -833,7 +869,7 @@ export async function createScene(canvas, overlay, handle, world) {
     if (t === 1) {
       hero.position.copy(path.at(-1));
       walk = null;
-      resolve();
+      resolve(true);
     } else invalidate();
   }
   function paint(now) {
@@ -1023,8 +1059,16 @@ export async function createScene(canvas, overlay, handle, world) {
     canvas.onpointercancel =
       (e) => {
         if (!contacts.delete(e.pointerId)) return;
-        if (e.type === 'pointerup' && drag && !drag.moved && !busy) pick(e);
+        if (e.type === 'pointerup' && drag && !drag.moved && !busy && !shot && !level) pick(e);
         drag = null;
       };
-  return { show, travel, collect, defeat, busy: () => busy || !!world.dataset.framing };
+  return {
+    show,
+    travel,
+    collect,
+    defeat,
+    stopWalking,
+    approachLobby,
+    busy: () => busy || !!world.dataset.framing,
+  };
 }

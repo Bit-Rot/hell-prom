@@ -6,7 +6,7 @@ The question for this build is whether one more room is worth the risk. Explorin
 
 ## First run
 
-1. Click the floor to walk and drag to pan. Each scroll or pinch moves one step between the far, default and close views. Wait for the camera to settle before taking another step. Tap a classmate to see their heart rewards and starter choices.
+1. Click the floor to walk and drag to pan. Click a new destination mid-walk to change course and cancel the previous interaction. Lobby visits and room features activate when you reach them. Crossing a doorway into a mandatory encounter commits you to it. Each scroll or pinch moves one step between the far, default and close views. Wait for the camera to settle before taking another step. Tap a classmate to see their heart rewards and starter choices.
 2. Visit the **Vendor**. Start with 2 Fractals and one Utility Die slot. Each die costs 1 Fractal. Unused dice survive a victory. Death, abandonment and restarting clear the kit.
 3. Choose **Depart** and select three different portraits. Stasi, Mirlande and Hunter start available. Tap a selected portrait again to deselect it. **Start run** adds your Character Dice and Sanity Dice to the HUD.
 4. Hover, focus with the keyboard or press and hold a die to inspect the other three faces. Release to return to the preview. Reduced motion follows your device setting.

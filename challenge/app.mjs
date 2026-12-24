@@ -1,6 +1,6 @@
 import { dialogueFrames } from './dialogue-frames.mjs';
 import { installTuning } from './tuning.mjs?v=4';
-import { createScene } from './scene.mjs?v=51';
+import { createScene } from './scene.mjs?v=52';
 import { inWorld } from './dice.mjs?v=51';
 import { placement } from './placement.mjs?v=49';
 import { diceLayer } from './dice-layer.mjs?v=49';
@@ -199,6 +199,11 @@ function reset(settings, wipe = false) {
 }
 async function handle(op, value = '', target) {
   if (animating || stage.busy() || layer.rolling()) return;
+  stage.stopWalking();
+  if (state.status === 'lobby' && !state.pending && !page) {
+    const approach = stage.approachLobby(op, value);
+    if (approach && !(await approach)) return;
+  }
   if (op === 'versions') {
     upgraded = !upgraded;
     render();
@@ -347,7 +352,12 @@ async function handle(op, value = '', target) {
       hud.innerHTML = ui.hud(next);
       layer.sync(ui.definitions(next));
     }
-    await stage.travel(action, next, target);
+    const reached = await stage.travel(action, next, target, (roomState) => {
+      state = roomState;
+      save();
+      render();
+    });
+    if (!reached) return;
     if (op === 'gift') stage.collect(next.current, op, ui.richText('+1 [Gift]'));
     if (op === 'silverPile' || op === 'hallucination') {
       const silver = op === 'silverPile';
