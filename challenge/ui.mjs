@@ -77,7 +77,8 @@ export function hud(r) {
   const dice = owned(r)
     .map((d) => {
       if (active.has(d.id)) return `<span class="gap ${d.family}"></span>`;
-      const title = d.family === 'character' ? d.label + ' · ' + d.faces[0] : d.label;
+      const title =
+        d.family === 'character' ? d.label + ' · ' + d.faces.filter(Boolean).join(' / ') : d.label;
       return `<button class="piece ${d.family}" aria-label="${esc(title)}" title="${esc(title)}">${slot(d, park ? 'park' : 'hud')}</button>`;
     })
     .join('');
@@ -129,7 +130,7 @@ function shopView(r) {
     head('Shop') +
     `<div class="wares">
     <section><h3>Cards</h3><div class="offers">${offers}</div></section>
-    <section><h3>Utility Dice</h3>${diceStock(r, p.diceStock, dieCost, 'Silver')}
+    <section><h3>Utility Dice</h3><p>Three matching faces. Spend once for a bonus.</p>${diceStock(r, p.diceStock, dieCost, 'Silver')}
     <p>${r.utility.length === 3 ? 'Utility Dice full' : r.utility.length + ' / 3 dice carried'}</p>
     ${service}<p>${curse ? 'Lift the curse on ' + esc(cards[curse.key].name + ' #' + curse.id) : 'No afflictions'}</p></section></div>` +
     group(btn('Leave shop', 'continue', '', 'primary'))
@@ -144,7 +145,15 @@ export function depart(r) {
         const n = d.label,
           selected = r.party.includes(n);
         return btn(
-          '<img alt="" src="' + portrait(n) + '">' + slot(d, 'roster') + '<b>' + n + '</b>',
+          '<img alt="" src="' +
+            portrait(n) +
+            '">' +
+            slot(d, 'roster') +
+            '<b>' +
+            n +
+            '</b><span class="pair">' +
+            richText(cast[n][0].map((face) => '[' + face + ']').join(' ')) +
+            '</span>',
           'select',
           n,
           selected ? 'chosen' : '',
@@ -212,20 +221,60 @@ function trayDie(r, d, i) {
       : '';
   return '<div class="tray-cell">' + piece + pin + '</div>';
 }
-function choice(p, { name, needs, used, blocked, either }, i) {
+function effectText(e) {
+  return [
+    e.method === 'melt' ? 'Remove card' : e.method === 'reforge' ? 'Upgrade card' : '',
+    e.silver && '+' + e.silver + ' [Silver]',
+    e.fractals && '+' + e.fractals + ' [Fractal]',
+    e.sanity && '+1 Sanity die',
+    e.hp && (e.hp > 0 ? '+' : '') + e.hp + ' [HP]',
+    e.cleanse && 'Lift Affliction',
+    e.target && 'Sanity check (' + e.target + ')',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+function effectLabel(o, committed = false) {
+  const success = o.used?.length;
+  const preview = !committed && !success && o.bonusAvailable && !o.blocked;
+  const upside =
+    o.base.hp < 0
+      ? 'No damage'
+      : o.bonus?.method === 'melt'
+        ? effectText({ silver: o.bonus.silver })
+        : o.bonus?.cleanse
+          ? 'Lift Affliction'
+          : o.bonus && effectText(o.bonus);
+  const info = preview ? ' → ' + upside : '';
+  const cost =
+    o.bonusOnly && !o.blocked && !success
+      ? '<b class="expense">Slot to cleanse</b>'
+      : o.consumes
+        ? '<b class="expense">Spends Utility Die</b>'
+        : '';
+  return (
+    '<span class="requires">' +
+    richText(effectText(o.effect) + info) +
+    (o.lethal ? ' <b class="expense">Lethal</b>' : '') +
+    cost +
+    '</span>'
+  );
+}
+function choice(p, o, i) {
+  const { name, needs, used, blocked, either, base } = o;
   const sanity = p.target != null;
   const sockets = sanity
     ? ''
     : needs.map((face, j) => socket(p, face, i + '/' + j)).join(either ? '<b>OR</b>' : '');
   const detail = sanity ? '<span class="requires">' + esc(needs[0]) + '</span>' : '';
-  const title = richText(name.replace(/\b(Fractals?|Silver)\b/g, '[$1]'));
-  const content = `<span><strong>${title}</strong>${detail}${blocked ? '<span class="blocked">' + esc(blocked) + '</span>' : ''}</span>`;
-  return `<div class="outcome${blocked ? ' impossible' : ''}">${btn(content, 'accept', i, 'finish' + (used ? ' match' : ''), !used)}${sockets ? '<div class="sockets">' + sockets + '</div>' : ''}</div>`;
+  const title = esc(name);
+  const content = `<span><strong>${title}</strong>${base ? effectLabel(o) : detail}${blocked ? '<span class="blocked">' + esc(blocked) + '</span>' : ''}</span>`;
+  return `<div class="outcome${o.bonusAvailable === false ? ' no-bonus' : ''}${blocked ? ' impossible' : ''}">${btn(content, 'accept', i, 'finish' + (used && (!base || used.length) ? ' match' : ''), !used)}${sockets ? '<div class="sockets">' + sockets + '</div>' : ''}</div>`;
 }
 function tray(r, previewOnly = false) {
   const p = r.pending;
   const dice = p.dice ?? pool(r);
-  if (!dice.length) return '<p class="hint">The task feels impossible</p>';
+  if (!dice.length) return p.source !== 'dummy' ? '' : '<p class="hint">The task feels impossible</p>';
   const items = dice
     .map((d, i) => ({ d, i }))
     .sort((a, b) => Number(b.d.index != null) - Number(a.d.index != null))
@@ -259,6 +308,7 @@ export function checkView(r) {
   return (
     choicesOpen +
     choices.map((o, i) => choice(p, o, i)).join('') +
+    (p.source === 'forge' ? btn('Leave immediately', 'leave') : '') +
     '</div><div class="tabletop">' +
     hint +
     tray(r) +
@@ -306,25 +356,24 @@ export function encounterPanel(r) {
       return (
         '<div class="choices"><p class="story">You encounter a forge pulsating with impossibly vibrant purple flame. It looks almost alive. What do you do?</p>' +
         btn('Leave Immediately', 'leave') +
-        btn(
-          'Try your hand as a smith<span>[Upgrade a card or transform it into a curse]</span>',
-          'smith',
-          '',
-          '',
-          !smithable(r).length,
-        ) +
+        btn('Try your hand as a smith', 'smith', '', '', false) +
         '</div>' +
         (p.dice?.length ? '<div class="tabletop">' + tray(r, true) + '</div>' : '')
       );
     case 'smith': {
-      const choices = smithable(r);
+      const approach = checkOptions(r).choices[p.row];
+      const method = approach.effect.method;
+      const choices = smithable(r, method);
       return (
         '<div class="picker">' +
-        head('Choose a card to forge') +
+        head('Choose a card to ' + method) +
+        effectLabel(approach, true) +
+        btn('Back', 'back') +
         '<div class="catalogue">' +
-        choices.map((c) => card(c, btn('Forge #' + c.id, 'card', c.id))).join('') +
+        choices
+          .map((c) => card(c, btn((method === 'melt' ? 'Melt #' : 'Upgrade #') + c.id, 'card', c.id)))
+          .join('') +
         '</div>' +
-        (choices.length ? '' : btn('Leave', 'leave')) +
         '</div>' +
         (p.dice?.length ? '<div class="tabletop">' + tray(r, true) + '</div>' : '')
       );
@@ -359,7 +408,7 @@ export function summary(r) {
     Object.entries({
       'Rooms explored': m.rooms,
       'Luck spent': m.luckSpent,
-      'Utility dice used': m.utilityUsed,
+      'Utility dice spent': m.utilityUsed,
       'Sanity dice lost': m.sanityLost,
       'Boss attempts': m.bossAttempts,
     })

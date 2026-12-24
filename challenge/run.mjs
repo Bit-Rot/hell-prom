@@ -17,7 +17,6 @@ import {
 import { configure, defaults, featureCheck, floor, arcane, mundane, rules, route, random } from './floor.mjs';
 import {
   names,
-  outcomes,
   checkOptions,
   roll,
   autoSlot,
@@ -34,7 +33,7 @@ import {
 } from './dice.mjs';
 
 export const utility = [...mundane, ...arcane];
-export const saveVersion = 10;
+export const saveVersion = 11;
 export const price = 1;
 const startingFractals = 2;
 export const shopDice = ['Hammer', 'Fire', 'Heal'];
@@ -86,7 +85,7 @@ export function lobby(input = {}) {
 }
 export function resumeSave(r) {
   if (
-    ![1, 2, 3, 4, 5, 6, 7, 8, 9, saveVersion].includes(r.version) ||
+    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, saveVersion].includes(r.version) ||
     !['lobby', 'playing', 'hp', 'sanity', 'abandoned', 'won'].includes(r.status)
   )
     throw Error('Unknown save format.');
@@ -127,11 +126,6 @@ export function resumeSave(r) {
     // Free purchases made before this version are grandfathered in.
     r.fractals = startingFractals;
     r.version = 3;
-    const p = r.pending;
-    if (p?.type === 'check') {
-      p.slots = {};
-      if (!p.dice && ['forge', 'campfire'].includes(p.source)) roll(r);
-    }
   }
   if (r.version < 4) {
     r.resources = {};
@@ -175,8 +169,7 @@ export function resumeSave(r) {
     r.version = 6;
   }
   if (r.version < 7) {
-    const p = r.pending;
-    // Keep explored geometry, claimed features and the faces already rolled.
+    if (r.pending?.source === 'crate') r.pending.source = 'hallucination';
     if (r.rooms) {
       const generated = floor(r.settings, r.act);
       for (const room of r.rooms) {
@@ -186,59 +179,41 @@ export function resumeSave(r) {
         if (generated[room.id]?.silverPile) room.silverPile = generated[room.id].silverPile;
       }
     }
-    if (p?.type === 'check' && p.target == null) {
-      if (p.source === 'crate') {
-        const held = Object.values(p.slots)[0];
-        const feature = featureCheck(r.settings, r.act, r.current, 'hallucination');
-        feature.faces[1] = p.dice?.find((d) => d.id === held)?.value ?? p.faces[0];
-        r.rooms[r.current].hallucination = feature;
-        p.source = 'hallucination';
-        Object.assign(p, feature);
-        delete p.rewards;
-        p.slots = held ? { '1/0': held } : {};
-      }
-      if (p.dice) {
-        const ids = new Set(pool(r).map((d) => d.id));
-        const held = new Set(p.frozen.map((i) => p.dice[i].id));
-        p.dice = p.dice.filter((d) => ids.has(d.id));
-        p.frozen = p.dice.flatMap((d, i) => (held.has(d.id) ? [i] : []));
-      }
-    }
     r.version = 7;
   }
   if (r.version < 8) {
     // Pre-v8 active runs didn't record which dice came from the shop.
-    // Keep their purchased dice and rolls intact. Lobby dice are all vendor stock.
+    // Lobby dice are all vendor stock.
     if (r.status === 'lobby') r.utility = r.utility.map((d) => die('utility', d.label, d.id));
     if (r.metrics) {
       r.metrics.utilityUsed = r.metrics.utilitySpent ?? 0;
       delete r.metrics.utilitySpent;
     }
   }
-  if (r.version < 9) {
-    r.settings.autoSlot ??= true;
-    const p = r.pending;
-    if (p?.type === 'check' && singleRoll(p)) {
-      // The two separate rewards now share a row. Keep the first occupied side.
-      const left = p.slots['0/0'],
-        right = p.slots['1/0'];
-      p.slots = left ? { '0/0': left } : right ? { '0/1': right } : {};
-      p.frozen = [];
-      if (!p.dice) roll(r);
-    }
-    if (p?.type === 'campfire') check(r, 'campfire');
-    if (['forge', 'smith'].includes(p?.type) && !p.dice) forge(r, p.type);
-    r.version = 9;
-  }
   if (r.version < 10) {
     r.version = 10;
     if (r.status === 'lobby') r.party = r.party.filter(eligible);
     if (r.status === 'playing') prepareDeck(r);
   }
+  if (r.version < 11) {
+    r.version = 11;
+    for (const room of r.rooms ?? []) {
+      for (const key of ['hallucination', 'silverPile'])
+        if (room[key]) room[key] = featureCheck(r.settings, r.act, room.id, key);
+    }
+    if (['abandoned', 'hp', 'sanity'].includes(r.status)) r.utility = [];
+    const p = r.pending;
+    // Leave combat, resolved outcomes and numeric checks untouched.
+    if (p?.type === 'replace' && p.resume?.source === 'forge') p.resume = { type: 'forge', source: 'forge' };
+    else if (['forge', 'smith'].includes(p?.type) || (p?.type === 'check' && p.source === 'forge')) forge(r);
+    else if (p?.type === 'campfire' || (p?.type === 'check' && p.target == null))
+      check(
+        r,
+        p.source ?? 'campfire',
+        ['silverPile', 'hallucination'].includes(p.source) ? r.rooms[r.current][p.source] : {},
+      );
+  }
   if (r.act === 0 && r.rooms) r.rooms[0].dummy = true;
-  // Rebuild only legacy practice checks that borrowed dice outside the player's pool.
-  if (r.pending?.source === 'dummy' && r.pending.dice.some((d) => d.id.startsWith('practice-')))
-    check(r, 'dummy');
   return r;
 }
 function beginAct(r, act) {
@@ -280,16 +255,13 @@ function prepareDeck(r) {
   if (p?.type === 'fight' && !p.combat) beginFight(r, p.kind);
   if (p?.type === 'shop' && !p.offers?.[0]?.key) r.pending = shop(r, p);
   if (p?.type === 'treasure') p.cards = offers(r, 'treasure');
-  if (p?.type === 'check' && p.source === 'forge' && !p.copy) {
-    const copy = smithable(r).find((c) => cards[c.key].name === p.card);
-    if (copy) p.copy = copy.id;
-    else p.type = 'smith';
-  }
+  if (r.version >= 11 && p?.type === 'forge' && !p.dice) forge(r);
 }
 export const healing = (r) => Math.ceil(r.settings.hp / 3);
 function end(r, status) {
   r.pending = null;
   r.status = status;
+  if (status !== 'won') r.utility = [];
 }
 function result(r, source, title, message) {
   r.pending = { type: 'result', source, title, message };
@@ -307,9 +279,9 @@ function arrive(r, id) {
   else if (room.kind !== 'empty') r.pending = { type: room.event ?? room.kind };
   prepareDeck(r);
 }
-// Reveal the Hammer roll on arrival. Choosing a card uses that exact roll.
-function forge(r, type = 'forge') {
-  r.pending = { type, source: 'forge', frozen: [], slots: {} };
+// All Forge approaches share the arrival roll.
+function forge(r) {
+  r.pending = { type: 'forge', source: 'forge', frozen: [], slots: {} };
   roll(r);
 }
 function check(r, source, details = {}) {
@@ -322,8 +294,12 @@ function accept(r, index) {
     r.pending = null;
     return;
   }
-  const { used } = outcomes(p)[index];
-  r.metrics.utilityUsed += used.filter((i) => p.dice[i].index != null).length;
+  const choice = checkOptions(r).choices[index];
+  if (choice.effect?.method) {
+    p.type = 'smith';
+    p.row = index;
+    return;
+  }
   r.pending = null;
   if (p.target != null) {
     if (index === 1) {
@@ -340,24 +316,26 @@ function accept(r, index) {
       );
     } else if (p.source === 'boss') arrive(r, p.to);
     else result(r, p.source, 'Kept your nerve', 'Your Sanity dice are safe.');
-  } else if (p.source === 'campfire') {
-    if (index === 2) check(r, 'campfire', { target: 3 });
-    else if (index === 1) r.pending = { type: 'rest', source: 'campfire' };
-    else restore(r, 'both');
-  } else if (p.source === 'forge') {
-    const copy = r.deck.find((c) => c.id === p.copy);
-    if (index === 0) copy.up = true;
-    else copy.obstruction = 'curse';
-    result(
-      r,
-      p.source,
-      'Infernal Forge',
-      index === 0 ? p.card + ' was upgraded.' : p.card + ' became a curse.',
-    );
   } else {
-    delete r.rooms[r.current][p.source];
-    if (used.length) r[p.source === 'silverPile' ? 'silver' : 'fractals'] += p.amount;
+    if (singleRoll(p)) delete r.rooms[r.current][p.source];
+    resolveEffect(r, choice);
   }
+}
+
+function resolveEffect(r, { effect, consumes }, copy) {
+  if (consumes) {
+    r.utility = r.utility.filter((d) => d.id !== consumes);
+    r.metrics.utilityUsed++;
+  }
+  if (effect.target) return check(r, 'campfire', { target: effect.target });
+  if (effect.method === 'melt') r.deck = r.deck.filter((c) => c.id !== copy);
+  if (effect.method === 'reforge') r.deck.find((c) => c.id === copy).up = true;
+  if (effect.cleanse && curses(r).length) delete curses(r)[0].obstruction;
+  if (effect.sanity) restore(r, 'sanity');
+  r.silver += effect.silver ?? 0;
+  r.fractals += effect.fractals ?? 0;
+  r.hp = Math.max(0, Math.min(r.settings.hp, r.hp + (effect.hp ?? 0)));
+  if (!r.hp) end(r, 'hp');
 }
 function restore(r, kind) {
   if (r.pending?.source === 'bed') delete r.rooms[r.current].rest;
@@ -367,7 +345,7 @@ function restore(r, kind) {
 }
 
 export function canRestore(r, kind) {
-  // The Campfire reward is mandatory, even if both pools are full.
+  // Legacy saves may have an outstanding Campfire rest.
   return (
     r.pending?.source !== 'bed' ||
     (kind === 'hp' ? r.hp < r.settings.hp : r.sanity.length < r.settings.sanity)
@@ -402,6 +380,7 @@ export function actions(r) {
           if (p.source === 'boss') add('leave');
         } else {
           const { choices, canReroll } = checkOptions(r);
+          if (p.source === 'forge') add('leave');
           if (canReroll) add('reroll');
           if (r.luck > 0 && !singleRoll(p)) {
             p.dice.forEach((_, i) => {
@@ -410,8 +389,8 @@ export function actions(r) {
             });
           }
           if (p.target == null) for (const d of p.dice) if (socketOf(p, d.id)) add('unslot', d.id);
-          choices.forEach(({ used, needs, blocked }, i) => {
-            if (p.target == null && !blocked)
+          choices.forEach(({ used, needs, blocked, bonusAvailable }, i) => {
+            if (p.target == null && !blocked && bonusAvailable !== false)
               needs.forEach((face, j) => {
                 const key = i + '/' + j;
                 if (!p.slots[key])
@@ -423,12 +402,12 @@ export function actions(r) {
         break;
       case 'forge':
         add('leave');
-        if (smithable(r).length) add('smith');
+        add('smith');
         break;
       case 'smith': {
-        const available = smithable(r);
+        const available = smithable(r, checkOptions(r).choices[p.row].effect.method);
         for (const copy of available) add('card', copy.id);
-        if (!available.length) add('leave');
+        add('back');
         break;
       }
       case 'replace':
@@ -543,16 +522,18 @@ export function step(state, action) {
       check(r, type, type === 'dummy' ? {} : r.rooms[r.current][type]);
       break;
     case 'smith':
-      p.type = 'smith';
+      p.type = 'check';
+      autoSlot(r);
+      break;
+    case 'back':
+      p.type = 'check';
+      delete p.row;
       break;
     case 'card':
       if (p.type === 'smith') {
-        Object.assign(p, {
-          type: 'check',
-          copy: value,
-          card: cards[r.deck.find((c) => c.id === value).key].name,
-        });
-        autoSlot(r);
+        const choice = checkOptions(r).choices[p.row];
+        r.pending = null;
+        resolveEffect(r, choice, value);
       } else {
         addCard(r, value);
         if (p.type === 'treasure') delete r.rooms[r.current].treasure;
@@ -594,7 +575,9 @@ export function step(state, action) {
       end(r, 'abandoned');
       break;
     case 'lobby':
-      return lobby(r.settings);
+      return r.status === 'won'
+        ? { ...lobby(r.settings), utility: r.utility, nextUtility: r.nextUtility }
+        : lobby(r.settings);
   }
   return r;
 }
@@ -632,6 +615,10 @@ export function report(r) {
     visible.pending = { type: 'fight', kind: r.pending.kind, foe: r.pending.foe, battle: battleView(r) };
   if (r.pending?.type === 'replace') visible.pending = { type: 'replace', kept: r.pending.kept };
   if (r.pending?.type === 'shop') visible.pending = { ...r.pending, offers: r.pending.offers.map(preview) };
+  if (r.pending?.type === 'smith') {
+    const choice = checkOptions(r).choices[r.pending.row];
+    visible.pending = { ...r.pending, choice, cards: smithable(r, choice.effect.method).map(preview) };
+  }
   if (r.pending?.cards)
     visible.pending = { ...r.pending, previews: r.pending.cards.map((key) => preview({ key })) };
   visible.hud = hudDice(r).map((d) => d.id);

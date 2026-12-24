@@ -322,8 +322,10 @@ export function floor(settings, act) {
 // The payout and requirements stay fixed if the player walks away or reloads.
 export function featureCheck(s, act, id, source) {
   const rand = random([s.seed, act, id, source].join('/'));
+  const first = mundane[rand(mundane.length)];
+  const other = mundane.filter(face => face !== first);
   return {
-    faces: [attributes[rand(attributes.length)], mundane[rand(mundane.length)]],
-    amount: source === 'silverPile' ? 12 + rand(7) : 1 + rand(3),
+    faces: [first, other[rand(other.length)]],
+    amount: source === 'silverPile' ? 15 : 2 + rand(2),
   };
 }

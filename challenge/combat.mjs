@@ -10,7 +10,8 @@ export const eligible = (name) => Object.hasOwn(roster, name);
 const ids = (r) => r.party.map((name) => roster[name]);
 const content = (r) => buildRunContent(ids(r), unlockCardIds);
 export const curses = (r) => r.deck?.filter((c) => c.obstruction === 'curse') ?? [];
-export function smithable(r) {
+export function smithable(r, method = 'melt') {
+  if (method === 'reforge') return r.deck.filter((c) => !c.obstruction && canUpgrade(c));
   // Shield Bash alone cannot hurt anything without a source of Block.
   const reliable = (c) =>
     !c.obstruction &&
@@ -18,7 +19,7 @@ export function smithable(r) {
     c.key !== 'shield-bash' &&
     !cards[c.key].oncePerBattle;
   const attacks = r.deck.filter(reliable);
-  return r.deck.filter((c) => !c.obstruction && canUpgrade(c) && (!reliable(c) || attacks.length > 1));
+  return r.deck.filter((c) => !reliable(c) || attacks.length > 1);
 }
 export function addCard(r, key) {
   r.deck.push({ id: ++r.lastCard, key, up: false });
@@ -29,7 +30,7 @@ export function buildDeck(r) {
   for (const key of content(r).starters) addCard(r, key);
   // Only carry over sample edits that correspond to actual starter copies.
   for (const [name, state] of Object.entries(r.forged ?? {})) {
-    const copy = smithable(r).find((c) => cards[c.key].name === name);
+    const copy = smithable(r,'reforge').find((c) => cards[c.key].name === name);
     if (copy && state === 'Cursed') copy.obstruction = 'curse';
     if (copy && state === 'Upgraded') copy.up = true;
   }

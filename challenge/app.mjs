@@ -267,10 +267,14 @@ async function handle(op, value = '', point) {
       animating = false;
     }
   }
-  if (op === 'accept' && next.sanity.length < old.sanity.length) {
-    // Save the loss before the animation so reloading cannot refund the die.
-    save(next);
-    await layer.destroy([old.sanity.at(-1).id]);
+  if (op === 'accept' || (op === 'card' && old.pending?.type === 'smith')) {
+    const removed = old.utility.filter((d) => !next.utility.some((u) => u.id === d.id)).map((d) => d.id);
+    if (next.sanity.length < old.sanity.length) removed.push(old.sanity.at(-1).id);
+    if (removed.length) {
+      // Save the loss before the animation so reloading cannot refund the die.
+      save(next);
+      await layer.destroy(removed);
+    }
   }
   if (
     ['enter', 'travel', 'hallucination', 'silverPile', 'rest', 'treasure', 'dummy'].includes(op) ||
@@ -294,7 +298,7 @@ async function handle(op, value = '', point) {
     !!state.pending?.dice?.length && (old.rolls !== state.rolls || old.practiceRolls !== state.practiceRolls),
     op === 'reroll' ? old.pending.slots : {},
   );
-  if (op === 'accept') {
+  if (op === 'accept' || op === 'card') {
     const silver = state.silver - old.silver;
     const fractals = state.fractals - old.fractals;
     if (silver) notify('+' + silver + ' [Silver]');

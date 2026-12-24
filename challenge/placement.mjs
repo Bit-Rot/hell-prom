@@ -9,7 +9,11 @@ export function placement(panel, layer, getCheck, handle) {
     const die = getCheck()?.dice?.find((d) => d.id === id);
     for (const slot of sockets()) {
       const legal =
-        !!die && !slot.closest('.impossible') && !slot.dataset.roll && matches(die.value, slot.dataset.need);
+        !!die &&
+        !slot.closest('.impossible') &&
+        !slot.dataset.roll &&
+        !slot.closest('.no-bonus') &&
+        matches(die.value, slot.dataset.need);
       slot.classList.toggle('available', legal);
       if (!slot.dataset.roll) slot.disabled = !legal;
     }

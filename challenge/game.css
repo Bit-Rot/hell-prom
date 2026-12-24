@@ -1808,3 +1808,15 @@ body:has(#encounter[data-framing]) :is(main, #hud, #encounter) button {
     height: min(12vw, 9vh);
   }
 }
+
+.roster .pair {
+  display: flex;
+  justify-content: center;
+  grid-column: 1 / -1;
+  font-size: clamp(12px, 3.7vw, 18px);
+  color: var(--mint);
+}
+.expense { display: block; color: #ffac91; }
+.no-bonus .sockets { opacity: .48; }
+.finish.match .requires { color: var(--mint); }
+.smith .picker > .requires { text-align: center; }

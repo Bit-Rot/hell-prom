@@ -1,16 +1,17 @@
+import { curses, smithable } from './combat.mjs';
 import { arcane, mundane, random } from './floor.mjs';
 
 export const cast = {
-  Holleigh: ['Strength', 'bo', 'Save me a seat when you get back.'],
-  Wendy: ['Dexterity', 'tibby', 'I can hear footsteps upstairs.'],
-  Stasi: ['Charisma', 'vesper', 'Tell them I sent you.'],
-  Mirlande: ['Charisma', 'posey', 'Take a breath before you go.'],
-  Nidal: ['Intelligence', 'petra', 'I drew a map. The rooms moved again.'],
-  Hunter: ['Constitution', 'chet', 'Keep moving, even when it gets loud.'],
-  Shaun: ['Strength', 'greer', 'Give the door a shove if it sticks.'],
-  Ryan: ['Constitution', 'cal', 'I packed extra bandages this time.'],
-  Talia: ['Wisdom', 'dru', 'The bell sounds different tonight.'],
-  Caleb: ['Wisdom', 'atlas', 'Take the long way if you need to.'],
+  Holleigh: [['Rope', 'Boot'], 'bo', 'Save me a seat when you get back.'],
+  Wendy: [['Mask', 'Ear'], 'tibby', 'I can hear footsteps upstairs.'],
+  Stasi: [['Sneak', 'Pick'], 'vesper', 'Tell them I sent you.'],
+  Mirlande: [['Hammer', 'Heal'], 'posey', 'Take a breath before you go.'],
+  Nidal: [['Eye', 'Ear'], 'petra', 'I drew a map. The rooms moved again.'],
+  Hunter: [['Hammer', 'Eye'], 'chet', 'Keep moving, even when it gets loud.'],
+  Shaun: [['Boot', 'Fire'], 'greer', 'Give the door a shove if it sticks.'],
+  Ryan: [['Rope', 'Mask'], 'cal', 'I packed extra bandages this time.'],
+  Talia: [['Sneak', 'Heal'], 'dru', 'The bell sounds different tonight.'],
+  Caleb: [['Pick', 'Fire'], 'atlas', 'Take the long way if you need to.'],
 };
 export const names = Object.keys(cast);
 export const tierOne = [0, 0, 1, 1, 2, 2];
@@ -21,7 +22,7 @@ export function die(family, label, id) {
     family === 'sanity'
       ? [...tierOne]
       : family === 'character'
-        ? [cast[label][0], cast[label][0], null, null, null, null]
+        ? [...cast[label][0], null, null, null, null]
         : mundane.includes(label)
           ? [label, null, label, null, null, null]
           : [label, null, null, null, null, null];
@@ -44,7 +45,7 @@ export function pool(run) {
   return all.filter((d) => d.faces.some((face) => needs.some((need) => matches(face, need))));
 }
 export function inWorld(p) {
-  return !!p && !['shop','replace'].includes(p.type);
+  return !!p && !['shop', 'replace'].includes(p.type);
 }
 export function singleRoll(p) {
   return ['hallucination', 'silverPile', 'dummy'].includes(p.source);
@@ -113,119 +114,144 @@ export function outcomes(p) {
       { name: 'Lose 1 Sanity die', needs: ['Below ' + p.target], used: !success && p.dice ? [] : null },
     ];
   }
-  const list =
-    p.source === 'dummy'
-      ? [
-          ['Dodge the swing', ['Dexterity']],
-          ['Hex the dummy', ['Demonic']],
-          ['Finish practice', []],
-        ]
-      : p.source === 'campfire'
-        ? [
-            ['Restore HP and 1 Sanity die', ['Fire', 'Heal', 'Arcane']],
-            ['Restore HP or 1 Sanity die', ['Fire', 'Heal']],
-            ['Face a Sanity check (3)', []],
-          ]
-        : p.source === 'forge'
-          ? [
-              ['Upgrade ' + p.card, ['Hammer']],
-              ['Turn ' + p.card + ' into a curse', []],
-            ]
-          : [
-              [
-                'Gain ' +
-                  p.amount +
-                  (p.source === 'silverPile' ? ' Silver' : p.amount === 1 ? ' Fractal' : ' Fractals'),
-                p.faces,
-                true,
-              ],
-              [p.source === 'silverPile' ? 'Forfeit the Silver' : 'Let it fade', []],
-            ];
-  return list.map(([name, needs, either = false], i) => {
-    const used = needs.map((face, j) =>
-      dice.findIndex((d) => d.id === p.slots[i + '/' + j] && matches(d.value, face)),
-    );
-    if (either) {
-      const index = used.find((i) => i >= 0);
-      return { name, needs, either, used: index == null ? null : [index] };
-    }
-    const ready = p.dice && !used.includes(-1) && new Set(used).size === used.length;
-    return { name, needs, used: ready ? used : null };
-  });
+  if (p.source === 'dummy')
+    return [
+      { name: 'Dodge the swing', needs: ['Boot'] },
+      { name: 'Hex the dummy', needs: ['Demonic'] },
+      { name: 'Finish practice', needs: [] },
+    ];
+  if (p.source === 'campfire')
+    return [
+      { name: 'Repair the shelter', needs: ['Hammer'], requires: true, base: { hp: 6 }, bonus: { hp: 12 } },
+      {
+        name: 'Rekindle the fire',
+        needs: ['Fire'],
+        requires: true,
+        base: { sanity: 1, hp: -5 },
+        bonus: { sanity: 1 },
+      },
+      {
+        name: 'Tend to your wounds',
+        needs: ['Heal'],
+        requires: true,
+        base: { hp: 8 },
+        bonus: { hp: 8, cleanse: true },
+      },
+      { name: 'Rest in the dark', needs: [], base: { target: 3 } },
+    ];
+  if (p.source === 'forge')
+    return [
+      {
+        name: 'Reforge a card',
+        needs: ['Hammer'],
+        requires: true,
+        base: { method: 'reforge', hp: -6 },
+        bonus: { method: 'reforge' },
+      },
+      {
+        name: 'Melt a card',
+        needs: ['Fire'],
+        requires: true,
+        base: { method: 'melt' },
+        bonus: { method: 'melt', silver: 20 },
+      },
+      { name: 'Reach into the flames', needs: ['Rope'], base: { silver: 15, hp: -8 }, bonus: { silver: 15 } },
+    ];
+  const silver = p.source === 'silverPile';
+  const currency = silver ? 'silver' : 'fractals';
+  return [
+    {
+      name: 'Gain',
+      needs: p.faces,
+      either: true,
+      base: { [currency]: silver ? 6 : 1 },
+      bonus: { [currency]: p.amount },
+    },
+  ];
 }
 
-// Find a different die for each socket. A wildcard can take a die that
-// another socket needs, so try the other candidates before ruling it out.
-function covers(needs, faces) {
-  if (!needs.length) return true;
-  const [need, ...rest] = needs;
-  return faces.some(
-    (options, i) =>
-      options.some((value) => matches(value, need)) &&
-      covers(
-        rest,
-        faces.filter((_, j) => i !== j),
-      ),
-  );
-}
+// A matching face anywhere on an owned die grants access. A physical die
+// placed in the chosen row upgrades the result, even when another row is full.
 export function checkOptions(r) {
   const p = r.pending;
-  const available = pool(r).map((d) => d.faces);
-  const rolled = p.dice?.map((d) => [d.value]);
-  const next = available.map((faces, i) => (rolled && locked(p, i) ? rolled[i] : faces));
+  const dice = p.dice ?? [];
+  const available = pool(r);
   let improves = false;
   const choices = outcomes(p).map((choice, i) => {
-    const { needs } = choice;
-    if (p.target == null && !needs.length) return choice;
-    const possible = (faces) => {
-      if (choice.either) return needs.some((face) => covers([face], faces));
-      if (p.target == null) return covers(needs, faces);
-      const bound = faces.reduce(
-        (total, options) => total + (i ? Math.min(...options) : Math.max(...options)),
+    if (p.target != null) {
+      const best = available.reduce(
+        (sum, d, j) => sum + (p.dice && locked(p, j) ? dice[j].value : Math.max(...d.faces)),
         0,
       );
-      return i ? bound < p.target : bound >= p.target;
-    };
-    let blocked = '';
-    if (!possible(available)) blocked = p.target == null ? 'Missing required faces' : 'Out of reach';
-    else if (rolled && !possible(rolled)) {
-      if (singleRoll(p)) blocked = 'Missing required faces';
-      else if (!r.luck) blocked = 'No Luck left';
-      else if ((p.target == null || !i) && possible(next)) improves = true;
+      if (!i && p.dice && !choice.used && best >= p.target) improves = true;
+      const limit = available.reduce((n, d) => n + (i ? Math.min(...d.faces) : Math.max(...d.faces)), 0);
+      const blocked = (i ? limit >= p.target : limit < p.target)
+        ? 'Out of reach'
+        : p.dice && !choice.used && !r.luck
+          ? 'No Luck left'
+          : '';
+      return { ...choice, blocked };
     }
-    return { ...choice, blocked };
+    const { needs, base, bonus, requires } = choice;
+    const relevant = (face) => needs.some((need) => matches(face, need));
+    const capable = available.some((d) => d.faces.some(relevant));
+    const placed = dice.findIndex((d) =>
+      needs.some((face, j) => p.slots[i + '/' + j] === d.id && matches(d.value, face)),
+    );
+    if (!base) {
+      const ready = !needs.length || placed >= 0;
+      return {
+        ...choice,
+        used: ready ? (placed < 0 ? [] : [placed]) : null,
+        blocked: needs.length && !dice.some((d) => relevant(d.value)) ? 'Missing required faces' : '',
+      };
+    }
+    let blocked = '';
+    if (requires && !capable) blocked = 'Missing required faces';
+    else if (base.method && !smithable(r, base.method).length) blocked = 'No eligible cards';
+    else if (base.sanity && r.sanity.length >= r.settings.sanity) blocked = 'Sanity full';
+    const canCleanse = bonus?.cleanse && curses(r).length > 0;
+    const full = base.hp > 0 && r.hp >= r.settings.hp;
+    if (!blocked && full && !canCleanse) blocked = 'HP full';
+    const success = placed >= 0;
+    const useful =
+      (canCleanse || !bonus?.cleanse) && !(bonus?.hp > base.hp && r.hp + base.hp >= r.settings.hp);
+    const ready = !blocked && (!full || success);
+    if (
+      !blocked &&
+      useful &&
+      !success &&
+      !dice.some((d) => relevant(d.value)) &&
+      available.some((d, j) => !locked(p, j) && d.faces.some(relevant))
+    )
+      improves = true;
+    const effect = success ? bonus : base;
+    const consumes = success && dice[placed].index != null ? dice[placed].id : null;
+    return {
+      ...choice,
+      blocked,
+      consumes,
+      effect,
+      used: ready ? (success ? [placed] : []) : null,
+      bonusAvailable: capable && useful,
+      bonusOnly: full,
+      lethal: effect.hp < 0 && r.hp <= -effect.hp,
+    };
   });
-  return { choices, canReroll: improves };
+  return { choices, canReroll: improves && r.luck > 0 && !singleRoll(p) };
 }
 
-// Fill the first available outcome in display order. Never move a player's
-// placement on reroll or commit a reward on their behalf.
 export function autoSlot(run) {
   const p = run.pending;
   if (!run.settings.autoSlot || p.type !== 'check' || p.target != null) return;
-  const rows = [...checkOptions(run).choices.entries()].filter(
-    ([, choice]) => !choice.blocked && !choice.used,
-  );
-  // A partial three-symbol reward shouldn't take dice from a complete two-symbol one.
-  const complete = ([row, choice]) => {
-    const loose = p.dice.filter((d) => !socketOf(p, d.id)).map((d) => [d.value]);
-    return (
-      choice.either ||
-      covers(
-        choice.needs.filter((_, col) => !p.slots[row + '/' + col]),
-        loose,
-      )
-    );
-  };
-  rows.sort((a, b) => Number(complete(b)) - Number(complete(a)));
-  for (const [row, choice] of rows) {
-    for (const [col, face] of choice.needs.entries()) {
-      const key = row + '/' + col;
-      if (p.slots[key]) continue;
-      const die = p.dice.find((d) => !socketOf(p, d.id) && matches(d.value, face));
-      if (!die) continue;
-      place(p, die.id, key);
-      if (choice.either) break;
+  checkOptions(run).choices.forEach(({ needs, blocked, used, bonusAvailable }, i) => {
+    if (blocked || used?.length || bonusAvailable === false) return;
+    for (const [j, face] of needs.entries()) {
+      const d = p.dice.find((d) => d.index == null && !socketOf(p, d.id) && matches(d.value, face));
+      if (d) {
+        place(p, d.id, i + '/' + j);
+        break;
+      }
     }
-  }
+  });
 }
