@@ -280,7 +280,7 @@ export async function diceLayer(canvas, panel, world) {
       (el) => el.dataset,
     );
     slots.clear();
-    if (purchase) transfer('stock-' + purchase.label, purchase.id);
+    if (purchase) transfer('stock-' + purchase.value, purchase.id);
     const wanted = new Set();
     for (const el of document.querySelectorAll('[data-slot]')) {
       if (panel.contains(el) && !panel.open) continue;

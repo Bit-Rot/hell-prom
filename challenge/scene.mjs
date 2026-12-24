@@ -13,7 +13,7 @@ import { foeFor } from './combat.mjs?v=51';
 import { directions } from './floor.mjs?v=56';
 import { available, classmates, hearts, has } from './unlocks.mjs?v=49';
 import { cast, inWorld } from './dice.mjs?v=51';
-import { doors, destination } from './run.mjs?v=56';
+import { doors, destination } from './run.mjs?v=59';
 
 const vec = (x = 0, z = 0, y = 0) => new T.Vector3(x, y, z);
 const toward = vec(1, 1).normalize(),

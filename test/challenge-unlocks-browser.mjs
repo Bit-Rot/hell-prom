@@ -43,6 +43,10 @@ try {
     assert.equal(await page.locator('.earned').count(), 1);
     await page.locator('#hide-earned').check();
     assert.equal(await page.locator('.earned').count(), 0);
+    await page.reload();
+    await click('unlocks');
+    assert.ok(await page.locator('#hide-earned').isChecked());
+    assert.equal(await page.locator('.earned').count(), 0);
     for (const id of [
       'plot-2',
       'utility-2',
@@ -81,7 +85,16 @@ try {
     await click('plant', '0');
     await click('close');
     await click('vendor');
-    assert.equal(await page.locator('.stock button').count(), 5);
+    assert.equal(await page.locator('.stock button').count(), 25);
+    assert.equal(await page.locator('.stock button:enabled').count(), 10);
+    assert.deepEqual(
+      await page
+        .locator('.stock')
+        .evaluateAll((rows) =>
+          rows.map((row) => [...row.querySelectorAll('.price b')].map((b) => b.textContent)),
+        ),
+      [Array(10).fill('1'), Array(10).fill('3'), Array(5).fill('5')],
+    );
     await capture('vendor');
     await click('buy', 'Hammer');
     await click('close');
@@ -115,6 +128,23 @@ try {
     await get('unlocks').waitFor();
     assert.equal((await saved()).utility.length, 1);
     assert.equal((await saved()).fractals, 68);
+    await click('vendor');
+    const premium = get('buy', '3:Hammer');
+    const mesh = await premium.locator('.anchor').getAttribute('data-mesh');
+    await premium.click();
+    const purchased = await saved();
+    assert.equal(purchased.fractals, 63);
+    assert.deepEqual(purchased.utility.at(-1).faces.filter(Boolean), Array(5).fill('Hammer/Fire'));
+    assert.equal(await page.locator('footer .anchor').last().getAttribute('data-mesh'), mesh);
+    assert.equal(await page.locator('.stock button:enabled').count(), 0);
+    await click('close');
+    await click('unlocks');
+    assert.ok(await page.locator('#hide-earned').isChecked());
+    await page.locator('#hide-earned').uncheck();
+    await page.reload();
+    await click('unlocks');
+    assert.ok(!(await page.locator('#hide-earned').isChecked()));
+    await click('close');
     await click('menu');
     await click('wipe');
     await page.reload();

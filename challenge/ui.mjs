@@ -28,7 +28,6 @@ import {
   singleRoll,
   pool,
   character,
-  utilityDie,
   socketOf,
 } from './dice.mjs?v=51';
 import { globalFields, actFields, rules, emptyCount } from './floor.mjs?v=56';
@@ -36,16 +35,13 @@ import { maskPosition } from './atlas.mjs?v=49';
 import {
   canRestore,
   healing,
-  canBuy,
-  price,
   cleanseCost,
-  dieCost,
   simulations,
-  vendorDice,
+  diceOffers,
   growth,
   recipients,
   giftPrice,
-} from './run.mjs?v=56';
+} from './run.mjs?v=59';
 
 const symbol = (op, id, label) =>
   btn(icon(id), op, '', 'square', false, 'aria-label="' + label + '" title="' + label + '"');
@@ -57,9 +53,7 @@ const titles = ['I', 'II', 'III'];
 const roster = (r) =>
   classmates.filter((n) => available(r, n) || r.party.includes(n)).map((n) => character(n, r));
 export function definitions(r) {
-  const offers = (r.pending?.type === 'shop' ? r.pending.diceStock : vendorDice(r)).map((label) =>
-    utilityDie(r, label, 'stock-' + label),
-  );
+  const offers = r.status === 'lobby' || r.pending?.type === 'shop' ? diceOffers(r).map((o) => o.die) : [];
   const practice = r.pending?.source === 'dummy' ? pool(r) : [];
   return new Map([...offers, ...roster(r), ...owned(r), ...practice].map((d) => [d.id, d]));
 }
@@ -135,17 +129,16 @@ export function hud(r) {
     .join('');
   return `<header>${stats}${resources}${deck}${menuButton()}</header><footer${park ? ' inert class="parked" aria-hidden="true"' : ''}>${dice}</footer>`;
 }
-function diceStock(r, labels, cost, currency) {
+function diceStock(offers, currency) {
   return (
     '<div class="stock">' +
-    labels
-      .map((label) => {
-        const die = utilityDie(r, label, 'stock-' + label);
-        const shown = tier(r, 'utility') === 3 ? die.faces[0] : label;
-        const aria = 'aria-label="Buy ' + shown + ' for ' + cost + ' ' + currency + '"';
+    offers
+      .map(({ die, value, level, cost, available }) => {
+        const units = currency === 'Fractal' && cost > 1 ? 'Fractals' : currency;
+        const aria = `aria-label="Buy Tier ${level} ${die.faces[0]} for ${cost} ${units}"`;
         return (
           '<div>' +
-          btn(slot(die, 'vendor'), 'buy', label, 'piece', !canBuy(r), aria) +
+          btn(slot(die, 'vendor'), 'buy', value, 'piece', !available, aria) +
           '<span class="price"><b>' +
           cost +
           '</b> ' +
@@ -158,16 +151,18 @@ function diceStock(r, labels, cost, currency) {
   );
 }
 export function vendor(r) {
+  const offers = diceOffers(r);
+  const levels = tier(r, 'utility');
+  const count = `<span class="vendor-count">${r.utility.length}/${capacity(r)}</span>`;
   return (
-    head('Utility vendor') +
-    '<div class="vendor-tier">Tier ' +
-    tier(r, 'utility') +
-    ' · ' +
-    r.utility.length +
-    '/' +
-    capacity(r) +
-    '</div>' +
-    diceStock(r, vendorDice(r), price, 'Fractal')
+    head('Utility vendor ' + count) +
+    `<div class="vendor-stock${levels > 1 ? ' tiered' : ''}">` +
+    Array.from({ length: levels }, (_, index) => {
+      const level = index + 1;
+      const dice = offers.filter((o) => o.level === level);
+      return `<section><h3>Tier ${level}</h3>${diceStock(dice, 'Fractal')}</section>`;
+    }).join('') +
+    '</div>'
   );
 }
 export function progression(r, hide, filter) {
@@ -269,7 +264,7 @@ function shopView(r) {
       );
   return `<div class="wares">
     <div class="offers">${offers}</div>
-    ${diceStock(r, p.diceStock, dieCost, 'Silver')}
+    ${diceStock(diceOffers(r), 'Silver')}
     <div class="services">${service}${btn('Leave shop', 'continue', '', 'witch primary')}</div>
   </div>`;
 }

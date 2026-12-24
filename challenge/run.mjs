@@ -59,7 +59,11 @@ export function recipients(r) {
   const canGive = r.status === 'playing' ? !r.pending : r.status === 'lobby' && r.simulatedGift;
   return r.gifts && canGive ? r.party.filter((n) => hearts(r, n) < maxHearts) : [];
 }
-export const price = 1;
+const vendorPrices = [1, 3, 5];
+// Align each dual die with its two single-symbol counterparts in the vendor grid.
+const vendorPairs = pairs.map((pair) => pair.split('/'));
+const singles = vendorPairs.flat();
+const duals = vendorPairs.map(([first]) => first);
 export const simulations = {
   win: 'Successful run',
   'death-3': 'Die at the Act III boss',
@@ -70,10 +74,29 @@ const startingFractals = 2;
 export const shopDice = ['Hammer', 'Fire', 'Heal'];
 export const dieCost = 15;
 export const cleanseCost = 15;
-export const canBuy = (r) =>
-  r.utility.length < capacity(r) &&
-  (r.status === 'lobby' ? r.fractals >= price : r.pending?.type === 'shop' && r.silver >= dieCost);
-export const vendorDice = (r) => (tier(r, 'utility') === 3 ? pairs.map((p) => p.split('/')[0]) : mundane);
+// Upgrades expand the lobby selection. The traveling shop only sells the highest tier.
+export function diceOffers(r) {
+  const shop = r.pending?.type === 'shop';
+  const highest = tier(r, 'utility');
+  const space = r.utility.length < capacity(r);
+  const offer = (label, level, cost) => {
+    // Preserve single-symbol purchase IDs for Tier 1 and the traveling shop.
+    const value = shop || level === 1 ? label : level + ':' + label;
+    return {
+      value,
+      level,
+      cost,
+      available: space && (shop ? r.silver : r.fractals) >= cost,
+      die: die('utility', label, 'stock-' + value, level),
+    };
+  };
+  if (shop) return r.pending.diceStock.map((label) => offer(label, highest, dieCost));
+  return vendorPrices.slice(0, highest).flatMap((cost, index) => {
+    const level = index + 1;
+    const labels = level === 3 ? duals : singles;
+    return labels.map((label) => offer(label, level, cost));
+  });
+}
 function shop(r, old) {
   const priceRoll = random(r.settings.seed + '/shop/' + r.act + '/' + r.current);
   const count = old?.offers?.length || (has(r, 'shop-stock') ? 4 : 3);
@@ -578,7 +601,7 @@ export function actions(r) {
     if (has(r, 'exchange') && r.gifts > 0) add('exchangeGift');
     for (const name of names) if (available(r, name) && hearts(r, name) >= 5) add('starter', name);
     for (const u of offered(r)) if (!has(r, u.id)) add('unlock', u.id);
-    if (canBuy(r)) vendorDice(r).forEach((v) => add('buy', v));
+    for (const offer of diceOffers(r)) if (offer.available) add('buy', offer.value);
     for (const n of names)
       if (available(r, n) && (r.party.length < 3 || r.party.includes(n))) add('select', n);
     if (r.party.length === 3) add('start');
@@ -648,7 +671,7 @@ export function actions(r) {
         for (const value of moves(r)) add('combat', value);
         break;
       case 'shop':
-        if (canBuy(r)) p.diceStock.forEach((label) => add('buy', label));
+        for (const offer of diceOffers(r)) if (offer.available) add('buy', offer.value);
         for (const { key, cost, sold } of p.offers) if (!sold && r.silver >= cost) add('buyCard', key);
         if (has(r, 'shop-cleanse') && r.silver >= cleanseCost && curses(r).length) add('cleanse');
         add('continue');
@@ -704,10 +727,10 @@ export function step(state, action) {
       simulate(r, value);
       break;
     case 'buy': {
-      const id = 'utility-' + r.nextUtility++;
-      if (r.status === 'lobby') r.fractals -= price;
-      else r.silver -= dieCost;
-      r.utility.push(utilityDie(r, value, id));
+      const offer = diceOffers(r).find((o) => o.value === value);
+      if (r.status === 'lobby') r.fractals -= offer.cost;
+      else r.silver -= offer.cost;
+      r.utility.push({ ...offer.die, id: 'utility-' + r.nextUtility++ });
       break;
     }
     case 'buyCard': {

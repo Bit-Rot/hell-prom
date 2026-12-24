@@ -1,13 +1,13 @@
 import { dialogueFrames } from './dialogue-frames.mjs';
 import { installTuning } from './tuning.mjs?v=4';
-import { createScene } from './scene.mjs?v=58';
+import { createScene } from './scene.mjs?v=59';
 import { inWorld } from './dice.mjs?v=51';
 import { placement } from './placement.mjs?v=49';
-import { diceLayer } from './dice-layer.mjs?v=49';
+import { diceLayer } from './dice-layer.mjs?v=59';
 import { sanityLimit, has } from './unlocks.mjs?v=49';
-import { recipients, lobby, restart, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=56';
+import { recipients, lobby, restart, resolveCombat, step, resumeSave, saveVersion } from './run.mjs?v=59';
 import { configure, defaults, rules, emptyCount } from './floor.mjs?v=56';
-import * as ui from './ui.mjs?v=56';
+import * as ui from './ui.mjs?v=59';
 import { autoTurn } from '../combat-ai.mjs';
 import { endFight } from './combat.mjs?v=52';
 import { targeting } from './targeting.mjs?v=3';
@@ -21,6 +21,16 @@ let upgraded = false,
 const shortcuts = { autoTurn, endFight, winFight: (game) => game.winFight() };
 const { btn, head } = ui;
 const key = 'hell-prom.experiments.challenge.v1';
+const hideUnlockedKey = key + '.hideUnlocked';
+function setHideUnlocked(checked) {
+  hideEarned = checked;
+  try {
+    if (checked) localStorage.setItem(hideUnlockedKey, 'true');
+    else localStorage.removeItem(hideUnlockedKey);
+  } catch {
+    // Keep the choice for this session when browser storage is unavailable.
+  }
+}
 const find = (s) => document.querySelector(s);
 const panel = find('dialog'),
   hud = find('#hud'),
@@ -47,6 +57,7 @@ function save(data = state) {
 }
 function resume() {
   try {
+    hideEarned = localStorage.getItem(hideUnlockedKey) === 'true';
     const r = JSON.parse(localStorage.getItem(key));
     if (!r) return lobby();
     const migrate = r.version < saveVersion;
@@ -189,7 +200,7 @@ function reset(settings, wipe = false) {
   )
     return;
   if (wipe) {
-    hideEarned = false;
+    setHideUnlocked(false);
     category = 'All';
   }
   notify('');
@@ -372,7 +383,7 @@ async function handle(op, value = '', target) {
   if ((op === 'gift' || next.simulatedGift) && recipients(next).length) page = 'gifts';
   save();
   render(
-    op === 'buy' ? state.utility.at(-1) : null,
+    op === 'buy' ? { value, id: state.utility.at(-1).id } : null,
     !!state.pending?.dice?.length && (old.rolls !== state.rolls || old.practiceRolls !== state.practiceRolls),
     op === 'reroll' ? old.pending.slots : {},
   );
@@ -424,7 +435,7 @@ panel.addEventListener('submit', (e) => {
 });
 panel.addEventListener('input', (e) => {
   if (e.target.id === 'hide-earned' || e.target.id === 'unlock-group') {
-    hideEarned = find('#hide-earned').checked;
+    if (e.target.id === 'hide-earned') setHideUnlocked(e.target.checked);
     category = find('#unlock-group').value;
     const id = e.target.id;
     showPanel();

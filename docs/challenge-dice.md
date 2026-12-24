@@ -7,7 +7,7 @@ The question for this build is whether one more room is worth the risk. Explorin
 ## First run
 
 1. Left-click the floor to walk. Drag with either mouse button to pan. Click a new destination mid-walk to change course and cancel the previous interaction. Lobby visits and room features activate when you reach them. Crossing a doorway into a mandatory encounter commits you to it. Each scroll or pinch moves one step between the far, default and close views. You can start the next step once the camera has covered 95% of the current step. Tap a classmate to see their heart rewards and starter choices.
-2. Visit the **Vendor**. Start with 2 Fractals and one Utility Die slot. Each die costs 1 Fractal. Unused dice survive a victory. Death, abandonment and restarting clear the kit.
+2. Visit the **Vendor**. Start with 2 Fractals and one Utility Die slot. Tier 1 dice cost 1 Fractal, Tier 2 dice cost 3, and Tier 3 dice cost 5. Unlocking a tier keeps the cheaper dice available. Unused dice survive a victory. Death, abandonment and restarting clear the kit.
 3. Choose **Depart** and select three different portraits. Stasi, Mirlande and Hunter start available. Tap a selected portrait again to deselect it. **Start run** adds your Character Dice and Sanity Dice to the HUD.
 4. Hover, focus with the keyboard or press and hold a die to inspect the other three faces. Release to return to the preview. Reduced motion follows your device setting.
 5. Follow arrows into unknown rooms. Zoom out to see the floor you have explored. Click any cleared floor, exit, Crate, Gift, Silver Pile, treasure chest or bed to walk there through open doors. Revisits are free. Walls stay in place when you change rooms. Resolve mandatory encounters before moving on.
@@ -18,7 +18,7 @@ The top left shows HP, Luck and Silver during a run. Fractals, Gifts and Boss Es
 
 ## Permanent progression
 
-Visit **Unlocks** in the lobby. All choices are free. Filter by category or use **Hide unlocked**. Later tiers appear when you unlock the previous tier. Recruit classmates here. Pair cards require both classmates. Personal cards and die upgrades come from hearts. A new save starts with two Sanity dice and one Utility slot. The respective limits grow to five and four.
+Visit **Unlocks** in the lobby. All choices are free. Filter by category or use **Hide unlocked**. The browser remembers that checkbox between visits and reloads until you change it or reset all progress. Later tiers appear when you unlock the previous tier. Recruit classmates here. Pair cards require both classmates. Personal cards and die upgrades come from hearts. A new save starts with two Sanity dice and one Utility slot. The respective limits grow to five and four.
 
 **Seeds** appears after unlocking the first of four plots. Plant for free in the lobby. Each newly explored ordinary room counts once. After five rooms, harvest the displayed Utility Die between encounters or back in the lobby, subject to your carry limit. Plots persist between runs. Simulated exploration also advances growth.
 
@@ -112,7 +112,7 @@ Dice that can help with a skill check roll automatically. The other dice bounce 
 
 Auto-slotting is on by default. Each roll fills matching open slots from top to bottom, using Character Dice first and then purchased Utility Dice. A die can fill only one slot. You can move the dice yourself before accepting a result. The game never accepts a result for you.
 
-New Utility Dice from either shop or the garden use the highest unlocked tier. Tier 1 has two matching faces and four blanks. Tier 2 has four matching faces and two blanks. Tier 3 has one blank and five faces that each match either symbol in a pair. The five pairs are Hammer/Fire, Boot/Sneak, Eye/Ear, Rope/Pick and Heal/Mask. Each physical die can fill one socket at a time. The first roll is free.
+Choose any unlocked tier at the lobby vendor. The traveling shop and garden use the highest unlocked tier. Tier 1 has two matching faces and four blanks. Tier 2 has four matching faces and two blanks. Tier 3 has one blank and five faces that each match either symbol in a pair. The five pairs are Hammer/Fire, Boot/Sneak, Eye/Ear, Rope/Pick and Heal/Mask. Each physical die can fill one socket at a time. The first roll is free.
 
 Drag a die onto a matching symbol, or select the die and then the slot by tap, click or keyboard. Tap a slotted die to return it or drag it to another matching slot. The test dummy allows just one roll. At other checks, rerolling costs 1 Luck. Dice in slots keep their faces for free. If you raise the freeze allowance above zero in the menu, **Hold** also lets you keep loose dice.
 
@@ -173,7 +173,7 @@ The HUD uses seven illustrations in `assets/challenge/hud.webp`. The 3D dice and
 
 Use `richText('Gain 1 [Fractal]')` in the challenge UI to embed icons alongside text. The formatter accepts HUD icons such as `[Silver]`, `[HP]`, `[Gift]`, `[Essence]` and `[Luck]` and every named symbol in the die atlas, including `[Boot]`, `[Wisdom]` and `[Arcane]`. It escapes text, leaves unknown tokens intact and provides an accessible name for each icon.
 
-Use the [direct playtest protocol](playtest.md). Choose individual actions from each response. For example, send `{"op":"act","seq":0,"action":{"type":"buy","value":"Fire"}}` from a fresh lobby. The CLI accepts optional `--party Hunter,Stasi,Mirlande` and `--settings '{"loadout":["Hammer"],"freeze":1}'`. Browser tests use the existing Chromium harness with `CHROME_BIN` and `PLAYWRIGHT_CORE` as needed. Fixed test routes exercise functionality only.
+Use the [direct playtest protocol](playtest.md). Choose individual actions from each response. For example, send `{"op":"act","seq":0,"action":{"type":"buy","value":"Fire"}}` from a fresh lobby. For higher tiers, use the listed purchase value such as `2:Hammer` for the four-face Hammer or `3:Hammer` for Hammer/Fire. The CLI accepts optional `--party Hunter,Stasi,Mirlande` and `--settings '{"loadout":["Hammer"],"freeze":1}'`. Browser tests use the existing Chromium harness with `CHROME_BIN` and `PLAYWRIGHT_CORE` as needed. Fixed test routes exercise functionality only.
 
 Pass `--settings '{"autoSlot":false}'` for manual placement. The CLI lists HUD IDs in display order. During a world interaction the HUD list is empty. Send `{"op":"inspect","die":"utility-0"}` to read the definition for an owned die. Each roll references an ID. Utility copies have different IDs even when their labels match. Only the ten mundane faces appear as purchases.
 

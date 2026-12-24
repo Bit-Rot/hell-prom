@@ -14,7 +14,7 @@ import {
 import { character, matches, owned, pairs, utilityDie } from '../challenge/dice.mjs';
 import { faceTiles } from '../challenge/die-material.mjs';
 import { symbols } from '../challenge/atlas.mjs';
-import { progression, depart, encounterPanel, settingsView } from '../challenge/ui.mjs';
+import { definitions, progression, depart, encounterPanel, settingsView } from '../challenge/ui.mjs';
 import { playableCharacters, pairUnlocks } from '../roster.mjs';
 import { sourceId } from '../challenge/unlocks.mjs';
 
@@ -175,6 +175,50 @@ test('shop upgrades independently control stock, purchase price and curse remova
   assert.match(encounterPanel(store), /Remove an Affliction/);
   assert.ok(!act(store, 'cleanse').deck[0].obstruction);
 });
+test('lobby tiers add stock and charge for the selected die without upgrading other copies', () => {
+  const buys = (r) =>
+    actions(r)
+      .filter((a) => a.type === 'buy')
+      .map((a) => a.value);
+  let r = grant(lobby(), 'capacity-2', 'capacity-3');
+  r.fractals = 9;
+  assert.equal(buys(r).length, 10);
+  assert.throws(() => act(r, 'buy', '2:Hammer'));
+  r = grant(r, 'utility-2');
+  assert.equal(buys(r).length, 20);
+  assert.throws(() => act(r, 'buy', '3:Hammer'));
+  r = grant(r, 'utility-3');
+  assert.equal(new Set(buys(r)).size, 25);
+  for (const [balance, count] of [
+    [0, 0],
+    [1, 10],
+    [2, 10],
+    [3, 20],
+    [4, 20],
+    [5, 25],
+  ]) {
+    assert.equal(buys({ ...r, fractals: balance }).length, count);
+  }
+  assert.throws(() => act({ ...r, fractals: 4 }, 'buy', '3:Hammer'));
+  assert.throws(() => act(r, 'buy', '3:Fire'));
+  for (const [value, balance] of [
+    ['3:Hammer', 4],
+    ['2:Hammer', 1],
+    ['Hammer', 0],
+  ]) {
+    const preview = definitions(r).get('stock-' + value);
+    r = roundTrip(act(r, 'buy', value));
+    assert.equal(r.fractals, balance);
+    assert.deepEqual(r.utility.at(-1).faces, preview.faces);
+  }
+  assert.deepEqual(
+    r.utility.map((d) => d.faces.filter(Boolean).length),
+    [5, 4, 2],
+  );
+  assert.equal(r.utility[0].faces[0], 'Hammer/Fire');
+  assert.deepEqual(buys({ ...r, fractals: 99 }), []);
+});
+
 test('a dual die renders both symbols, slots into either choice and spends once', () => {
   const r = start('utility-2', 'utility-3');
   assert.equal(utilityDie(lobby(), 'Hammer', 'a').faces.filter(Boolean).length, 2);
