@@ -112,6 +112,26 @@ try {
   console.log('Launched', scenarios.length, 'scenarios');
   await press('F3');
   await cmd('room');
+  // A fresh chamber has one Utility slot, even with enough Silver for multiple dice.
+  await press('Control+k');
+  await cmd('launch', 'shop');
+  const stock = page.locator('.wares .stock');
+  const counter = stock.locator('.die-capacity');
+  const buy = stock.locator('[data-op=buy]:enabled');
+  assert.equal(await counter.textContent(), 'Utility Dice 1/1 · Full');
+  assert.equal(await buy.count(), 0);
+  await press('F3');
+  await tab('Unlocks');
+  await field('unlock:capacity-2').check();
+  await press('F3');
+  assert.equal(await counter.textContent(), 'Utility Dice 1/2');
+  assert.equal(await buy.count(), 3);
+  const silver = (await current()).silver;
+  await buy.first().click();
+  assert.equal((await current()).silver, silver - 15);
+  assert.equal(await counter.textContent(), 'Utility Dice 2/2 · Full');
+  assert.equal(await buy.count(), 0);
+  await page.locator('.wares [data-op=continue]').click();
   const markers = page.locator('#markers .feature,#markers .station,#markers .exit');
   await markers.first().waitFor();
   for (const size of [

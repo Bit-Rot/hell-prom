@@ -457,6 +457,23 @@ dialog.collection {
   gap: var(--gap);
   align-self: end;
 }
+.wares .die-capacity {
+  grid-column: 1 / -1;
+  justify-self: center;
+  text-align: center;
+  font: clamp(16px, min(1.65vw, 3.2dvh), 26px)/1.1 Bangers;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 3px var(--ink);
+}
+.wares .die-capacity b {
+  display: inline-block;
+  color: var(--mint);
+  font-weight: normal;
+  white-space: nowrap;
+}
+.wares .die-capacity.full b {
+  color: var(--amber);
+}
 .wares .stock .piece {
   --size: min(9.2vw, 14dvh, 130px);
 }
@@ -511,7 +528,10 @@ dialog.collection {
   .wares .stock {
     grid-template-columns: 1fr;
     align-self: center;
-    gap: 2dvh;
+    gap: 1dvh;
+  }
+  .wares .die-capacity {
+    font-size: clamp(14px, min(4.4vw, 2.4dvh), 22px);
   }
   .wares .stock .piece {
     --size: min(23vw, 11dvh);

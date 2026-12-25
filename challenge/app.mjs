@@ -16,7 +16,7 @@ import {
   saveVersion,
 } from './run.mjs?v=66';
 import { configure, defaults, rules, emptyCount } from './floor.mjs?v=61';
-import * as ui from './ui.mjs?v=66';
+import * as ui from './ui.mjs?v=68';
 import { autoTurn } from '../combat-ai.mjs';
 import { endFight, placeAndCast } from './combat.mjs?v=66';
 import { gallery, combatInput } from './card-ui.mjs?v=65';

@@ -135,13 +135,15 @@ export function hud(r) {
     .join('');
   return `<header>${stats}${resources}${deck}${menuButton()}</header><footer${park ? ' inert class="parked" aria-hidden="true"' : ''}>${dice}</footer>`;
 }
-function diceStock(offers, currency) {
+function diceStock(offers, currency, counter = '') {
   return (
     '<div class="stock">' +
+    counter +
     offers
       .map(({ die, value, level, cost, available }) => {
         const units = currency === 'Fractal' && cost > 1 ? 'Fractals' : currency;
-        const aria = `aria-label="Buy Tier ${level} ${die.faces[0]} for ${cost} ${units}"`;
+        const aria = `aria-label="Buy Tier ${level} ${die.faces[0]} for ${cost} ${units}"` +
+          (counter ? ' aria-describedby="die-capacity"' : '');
         return (
           '<div>' +
           btn(slot(die, 'vendor'), 'buy', value, 'piece', !available, aria) +
@@ -304,9 +306,12 @@ function shopView(r) {
             'witch',
             !curse || r.silver < cleanseCost,
           ));
+  const limit = capacity(r);
+  const full = r.utility.length >= limit;
+  const counter = `<span id="die-capacity" role="status" class="die-capacity${full ? ' full' : ''}">Utility Dice <b>${r.utility.length}/${limit}${full ? ' · Full' : ''}</b></span>`;
   return `<div class="wares">
     <div class="offers">${offers}</div>
-    ${diceStock(diceOffers(r), 'Silver')}
+    ${diceStock(diceOffers(r), 'Silver', counter)}
     <div class="services">${service}${btn('Leave shop', 'continue', '', 'witch primary')}</div>
   </div>`;
 }
