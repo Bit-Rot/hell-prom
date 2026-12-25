@@ -199,9 +199,9 @@ html.talking #mind, html.talking #night-dice, html.talking #night-sound, html.ta
 #night-bark p {margin:0 0 .5em;padding:.5em .8em;background:#07040aee;border:1px solid #e9e0c9;max-width:26em}
 #night-bark b {display:block;font-size:.78em;letter-spacing:.14em;color:#ffd23a;text-transform:uppercase}
 @keyframes bark-in {0%{opacity:0;transform:translate(-50%,8px)}8%,86%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}
-.night-toast {position:fixed;left:50%;top:24vh;z-index:80;transform:translateX(-50%);padding:.4em .9em;background:#07040aee;border:1px solid currentColor;color:#e9e0c9;font:700 clamp(12px,1.3vw,16px)/1.2 ui-monospace,Menlo,monospace;letter-spacing:.1em;pointer-events:none;animation:toast-up 2.6s steps(14) both;white-space:nowrap}
+.night-toast {position:fixed;left:50%;top:5vh;z-index:80;transform:translateX(-50%);padding:.4em .9em;background:#07040aee;border:1px solid currentColor;color:#e9e0c9;font:700 clamp(12px,1.3vw,16px)/1.2 ui-monospace,Menlo,monospace;letter-spacing:.1em;pointer-events:none;animation:toast-up 2.6s steps(14) both;white-space:nowrap}
 .night-toast.good {color:#5fe08a} .night-toast.bad {color:#ff4fb0}
-.night-toast + .night-toast {top:29vh} .night-toast + .night-toast + .night-toast {top:34vh}
+.night-toast + .night-toast {top:10vh} .night-toast + .night-toast + .night-toast {top:15vh}
 @keyframes toast-up {0%{opacity:0;transform:translate(-50%,10px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-14px)}}
 
 #night-sheet {position:fixed;inset:0;z-index:75;display:grid;place-items:center;background:#050305d9;font:600 clamp(13px,1.3vw,16px)/1.4 ui-monospace,Menlo,monospace;color:#e9e0c9;cursor:pointer}
@@ -249,8 +249,10 @@ html[data-look="tape"] #battle .die.weird .face {border-color:#a6e22e}
 @keyframes face-angry {0%{transform:translate(-18px,2px) scale(1.06)}40%{transform:translate(8px,2px) scale(1.06)}70%{transform:translate(-4px,2px) scale(1.03)}100%{transform:translate(0,2px)}}
 @keyframes face-afraid {0%{transform:translate(0,2px)}15%{transform:translate(5px,0)}30%{transform:translate(-5px,3px)}45%{transform:translate(4px,1px)}60%{transform:translate(-3px,3px)}100%{transform:translate(0,2px) scale(.97)}}
 @keyframes face-smug {0%{transform:translate(0,10px) rotate(-3deg)}100%{transform:translate(0,2px) rotate(0)}}
-#night-card {position:fixed;inset:0;z-index:58;display:grid;place-items:center;background:#030203;color:#e9e0c9;font:700 clamp(16px,2.2vw,30px)/1.5 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.2em;text-align:center;text-shadow:2px 0 0 #ff2a4d66,-2px 0 0 #2a6bff66}
+/* Under the fight screen (22): the hallway fight happens in front of this card. */
+#night-card {position:fixed;inset:0;z-index:21;display:grid;place-items:center;background:#030203;color:#e9e0c9;font:700 clamp(16px,2.2vw,30px)/1.5 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.2em;text-align:center;text-shadow:2px 0 0 #ff2a4d66,-2px 0 0 #2a6bff66}
 #night-card[hidden] {display:none}
+html:has(#battle:not([hidden])) #night-card span {visibility:hidden}
 #night-card span {transform:translateY(-16vh)}
 #night-card small {display:block;font-size:.55em;opacity:.7;letter-spacing:.24em;margin-top:.6em}
 #night-card::after {content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,#fff1 0 1px,#0000 1px 3px);pointer-events:none}
@@ -314,3 +316,6 @@ html.low-hp #game::after {content:"";position:absolute;inset:0;z-index:2;pointer
 #night-sheet .die .pip b {font-size:13px}
 #night-pick .die .pips.n2 .ico {width:15px;height:15px}
 #night-sheet .die .pips.n2 .ico {width:24px;height:24px}
+
+/* MIND and LUCK on the HP line. */
+#hud .stats #mind {position:static;height:auto;margin-left:1.4em;align-self:center}

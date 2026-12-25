@@ -432,8 +432,8 @@ export class Stage {
           p,
           'room-tag' + (cleared ? '' : ' known'),
           id,
-          room.name,
-          (!cleared && g.damage(room.kind) ? icon('blade') + (document.documentElement.dataset.look === 'riso' ? '' : '−' + g.damage(room.kind)) + ' ' : '') + room.name
+          tape.on ? tape.state.roomName?.(id, room.name) ?? room.name : room.name,
+          (!cleared && g.damage(room.kind) ? icon('blade') + (document.documentElement.dataset.look === 'riso' ? '' : '−' + g.damage(room.kind)) + ' ' : '') + (tape.on ? tape.state.roomName?.(id, room.name) ?? room.name : room.name)
         );
         tag.dataset.room = id;
       }

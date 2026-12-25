@@ -211,14 +211,15 @@ export function roomModel(room, active, cleared, doors, padding = 0) {
   box(0, H / 2, 0, W, H, D, [wall, wall, wall, floorColor, wall, wall], true, tape.on ? 3 : null);
   const slab = (x, z, w, d, c, y = 0.012) => box(x, y, z, w, 0.012, d, c);
   // A slim perimeter inlay and expansion joints trace the underlying grid.
-  for (const s of [-1, 1]) {
+  // Experiment 2 leaves these out: at its 380 lines they are thinner than a pixel and sit a hair above the floor, so they flicker as the camera moves.
+  if (!tape.on) for (const s of [-1, 1]) {
     slab(s * (W / 2 - 0.32), 0, 0.055, D - 0.58, wall);
     slab(0, s * (D / 2 - 0.32), W - 0.58, 0.055, wall);
   }
   // Multi-cell dioramas absorb the internal gap. Keep their joints evenly spaced.
   const cols = (W + padding) / (unit + padding), rows = (D + padding) / (unit + padding);
-  for (let i = 1; i < cols; i++) slab(W * (i / cols - 0.5), 0, 0.025, D, wood);
-  for (let i = 1; i < rows; i++) slab(0, D * (i / rows - 0.5), W, 0.025, wood);
+  if (!tape.on) for (let i = 1; i < cols; i++) slab(W * (i / cols - 0.5), 0, 0.025, D, wood);
+  if (!tape.on) for (let i = 1; i < rows; i++) slab(0, D * (i / rows - 0.5), W, 0.025, wood);
   for (const face of ['n', 'w', 's', 'e']) {
     const side = { n: 5, w: 1, s: 4, e: 0 }[face];
     const along = face === 'n' || face === 's',

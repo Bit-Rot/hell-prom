@@ -67,6 +67,10 @@ function mount() {
   meter = document.createElement('div');
   meter.id = 'mind';
   hud.append(meter);
+  // MIND and LUCK sit on the same line as HP. That line is rebuilt whenever the game redraws, so they are put back each time.
+  const seat = () => { const row = document.querySelector('#hud .stats'); if (row && meter.parentNode !== row) row.append(meter); };
+  const top = document.querySelector('#hud');
+  if (top) { new MutationObserver(seat).observe(top, { childList: true, subtree: true }); seat(); }
   const dice = document.createElement('button');
   dice.id = 'night-dice';
   dice.type = 'button';
@@ -496,6 +500,7 @@ export async function bossDoor() {
 
 // ---------------------------------------------------------------- what stage and main ask of the night
 export const roomName = (id, fallback) => rooms()[id]?.name ?? fallback;
+tape.state.roomName = roomName;
 export const watcher = (id) => !!rooms()[id]?.watcher;
 export const hideParty = () => !!S.flags.cardUp;
 export function figures(id) {

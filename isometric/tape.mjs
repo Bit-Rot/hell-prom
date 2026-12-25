@@ -114,6 +114,8 @@ function texel(name, wrap = true) {
   if (wrap) map.wrapS = map.wrapT = REPEAT;
   map.magFilter = map.minFilter = NEAREST;
   map.generateMipmaps = false;
+  // Tiling textures stay chunky up close and are averaged when small, so a floor does not shimmer as the camera moves.
+  if (wrap) { map.minFilter = 1008; map.generateMipmaps = true; }
   map.colorSpace = T.SRGBColorSpace;
   return map;
 }
@@ -215,13 +217,15 @@ const snapGLSL = `
 // 4 the light under a door · 5 a screen · 6 paper that fluoresces · 7 a chalkboard.
 export function surface(material, textured = true, stark = false) {
   maps();
-  material.customProgramCacheKey = () => 'tape-surface2-' + textured + stark;
+  material.customProgramCacheKey = () => 'tape-surface3-' + textured + stark;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u);
     shader.vertexShader = 'attribute float glow; varying vec3 tP; varying vec3 tN; varying vec3 tL; varying float tGlow; uniform vec2 tGrid;\n' +
       shader.vertexShader
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n tL = position; tP = (modelMatrix * vec4(position, 1.0)).xyz; tN = mat3(modelMatrix) * normal; tGlow = glow;')
-        .replace('#include <project_vertex>', '#include <project_vertex>' + snapGLSL);
+        // Figures keep the snapped-vertex wobble. Rooms do not: their floors are layered a hair apart (rugs, courts, mats),
+        // and snapping let those layers swap places in patches whenever the camera moved.
+        .replace('#include <project_vertex>', '#include <project_vertex>' + (textured ? '' : snapGLSL));
     shader.fragmentShader = 'varying vec3 tP; varying vec3 tN; varying vec3 tL; varying float tGlow; uniform sampler2D tFloor; uniform sampler2D tWall; uniform sampler2D tRubble;\n' +
       lightGLSL + beneathGLSL + shader.fragmentShader.replace('#include <opaque_fragment>', /* glsl */ `
       {
@@ -466,14 +470,6 @@ export function island(room, { box, tri, glow }, W, D, H) {
   box(fx, 1.05, fz - 0.62, 0.02, 2.1, 0.07, 0xff3b5c);
   box(fx, 1.05, fz + 0.62, 0.02, 2.1, 0.07, 0xff3b5c);
   box(fx, 2.1, fz, 0.02, 0.07, 1.3, 0xff3b5c);
-  // Light under the real doors, from whatever is on the other side tonight.
-  glow(4);
-  for (const [dir, exit] of Object.entries(room.exits || {})) {
-    const along = dir[0] === 'n' || dir[0] === 's', sign = dir[0] === 'n' || dir[0] === 'w' ? -1 : 1;
-    const o = ((along ? W : D) * (exit.offset - 0.5));
-    if (along) box(o, 0.035, sign * (D / 2 - 0.3), 1.25, 0.012, 0.5, 0xffffff);
-    else box(sign * (W / 2 - 0.3), 0.035, o, 0.5, 0.012, 1.25, 0xffffff);
-  }
   glow(0);
 }
 export const fakeDoorAt = (room, W, D) => [-W / 2 + 0.04, 1.05, D * 0.24];
@@ -1184,11 +1180,12 @@ export function light(stage, seconds) {
   for (const id of Object.keys(g.school)) {
     if (n === 4 || !g.known(id) || !state.lights[id]) continue;
     const [x, z, w, d] = g.school[id].rect;
-    const buzz = Math.sin(t * 31) > -0.96 && Math.sin(t * 1.3 + x) > -0.985 ? 1 : 0.25;
+    // A strip light shimmers, and now and then dips. It does not blink out: seen from far off that read as a fault in the picture.
+    const buzz = (0.97 + 0.03 * Math.sin(t * 23 + x)) * (Math.sin(t * 0.37 + x * 1.7) > 0.994 ? 0.72 : 1);
     bulbs.set([(x + w / 2) * 8 + 0.7, 2.75, (z + d / 2) * 8, 1.05 * buzz], n++ * 4);
   }
   const here = !!state.lights[g.current];
-  u.tPower.value = sunny ? 1 : here ? (Math.sin(t * 31) > -0.96 ? 1 : 0.3) : 0;
+  u.tPower.value = sunny ? 1 : here ? 0.97 + 0.03 * Math.sin(t * 23) : 0;
   u.tDark.value += ((here || sunny ? 0 : 1) - u.tDark.value) * 0.35;
   if (sunny) u.tDark.value = 0;
   const dark = u.tDark.value > 0.6;
@@ -1334,11 +1331,13 @@ function walk(stage, g, t) {
   const party = stage.party ?? [];
   const dt = Math.min(0.2, Math.max(0, t - walkedAt));
   walkedAt = t;
-  // While the game itself is walking them through a door, they are where it says.
-  if (stage.walk || !state.spots || state.spotsRoom !== g.current || state.spots.length !== party.length) {
+  // Whenever the game itself moves them (a walk through a door, or putting them straight into a room), they are where it says.
+  const put = party.map((b) => b.position.x.toFixed(2) + ',' + b.position.z.toFixed(2)).join(' ');
+  if (stage.walk || put !== state.put || !state.spots || state.spotsRoom !== g.current || state.spots.length !== party.length) {
     state.spots = party.map((b) => ({ x: b.position.x, z: b.position.z }));
     state.spotsRoom = g.current;
   }
+  state.put = put;
   if (!state.spots.length || !globalThis.document) return;
   // For tests: how far each door's mark is from the nearest place the lead can stand.
   if (globalThis.__gaps) { const [rx, rz, rw, rd] = g.school[g.current].rect; globalThis.__gaps = stage.marks.filter((m) => m.el.classList.contains('map-door')).map((m) => [m.el.dataset.value, +Math.hypot(m.p.x - Math.max(rx * 8 + 0.5, Math.min((rx + rw) * 8 - 0.5, m.p.x)), m.p.z - Math.max(rz * 8 + 0.5, Math.min((rz + rd) * 8 - 0.5, m.p.z))).toFixed(2)]); }
