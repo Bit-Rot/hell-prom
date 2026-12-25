@@ -3,9 +3,9 @@ import { pack } from './pack-ui.mjs';
 import { dialogueFrames } from './dialogue-frames.mjs';
 import { installTuning } from './tuning.mjs?v=70';
 import { createScene } from './scene.mjs?v=70';
-import { inWorld } from './dice.mjs?v=70';
+import { inWorld } from './dice.mjs?v=71';
 import { placement } from './placement.mjs?v=61';
-import { diceLayer } from './dice-layer.mjs?v=70';
+import { diceLayer } from './dice-layer.mjs?v=71';
 import { sanityLimit, has } from './unlocks.mjs?v=70';
 import {
   featureKeys,
@@ -16,9 +16,9 @@ import {
   step,
   resumeSave,
   saveVersion,
-} from './run.mjs?v=70';
+} from './run.mjs?v=71';
 import { configure, defaults, rules, emptyCount } from './floor.mjs?v=61';
-import * as ui from './ui.mjs?v=70';
+import * as ui from './ui.mjs?v=71';
 import { autoTurn } from '../combat-ai.mjs';
 import { endFight, placeAndCast } from './combat.mjs?v=70';
 import { gallery, combatInput } from './card-ui.mjs?v=65';
@@ -218,7 +218,12 @@ function render(purchase, toss = false, previousSlots = {}) {
   // Lay out the final sockets once. Newly assigned dice roll through the tray
   // on their way there, while previously placed dice stay locked on rerolls.
   const keepTable = active && !!page && world.hasChildNodes();
-  if (!keepTable) world.innerHTML = world.hidden ? '' : ui.encounterPanel(state);
+  // The saved throw is final. Reveal its score and reward only when the
+  // last physical die lands, including on Luck rerolls.
+  const rollingSite =
+    toss && check?.checkAttribute && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const display = rollingSite ? { ...state, pending: { ...check, dice: [], rolling: true } } : state;
+  if (!keepTable) world.innerHTML = world.hidden ? '' : ui.encounterPanel(display);
   if (toss && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     for (const socket of world.querySelectorAll('.socket[data-roll]')) {
       const held = check.frozen.some((i) => check.dice[i].id === socket.dataset.roll);
@@ -238,6 +243,10 @@ function render(purchase, toss = false, previousSlots = {}) {
     layout();
     layer.sync(ui.definitions(state), purchase, world.hidden ? null : check, toss, previousSlots);
     slots.reset();
+    if (rollingSite) {
+      if (layer.rolling()) world.addEventListener('rollend', () => render(), { once: true });
+      else render();
+    }
   }
   if (entering) world.inert = true;
   else startDice();

@@ -26,7 +26,8 @@ function tumble(item, a, progress) {
   };
   const bounce = hop(0, 0.59) + 0.27 * hop(0.59, 0.86) + 0.06 * hop(0.86, 1);
   pos.lerpVectors(a.from, table, travel);
-  const height = bounce * Math.min(92, table.z * 1.12);
+  const height =
+    bounce * (a.site ? Math.min(110, Math.max(48, table.z * 1.45)) : Math.min(92, table.z * 1.12));
   pos.y += height;
   pos.x += Math.sin(phase) * table.z * 0.36 * Math.sin(Math.PI * travel);
   if (a.tray) {
@@ -258,7 +259,9 @@ export async function diceLayer(canvas, panel, world) {
     item.landing = result ? faceRotation(die, result) : null;
     if (toss && !motion.matches) {
       const tray = el.closest('.incoming') && world.querySelector('[data-return="' + die.id + '"]');
-      animate(item, 'roll', (tray ? 1080 : 820) + 80 * Math.sin(item.phase));
+      const site = !!el.closest('.site-table');
+      animate(item, 'roll', (site ? 1150 : tray ? 1080 : 820) + (site ? 130 : 80) * Math.sin(item.phase));
+      item.animation.site = site;
       if (tray) item.animation.tray = position(tray.getBoundingClientRect(), 0.8);
       block(true);
     }
@@ -452,7 +455,10 @@ export async function diceLayer(canvas, panel, world) {
       block(false);
       done();
     }
-    if (!spinning && world.hasAttribute('data-rolling')) block(false);
+    if (!spinning && world.hasAttribute('data-rolling')) {
+      block(false);
+      world.dispatchEvent(new Event('rollend'));
+    }
     renderer.clear();
     // A dialog can have its own scrolling cards. Cache the background in
     // DOM stacking order so moving over the gallery only redraws its cards.

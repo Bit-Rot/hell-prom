@@ -1,4 +1,4 @@
-import { inventory, numeric, tune, totals, rollAttributes } from './variants.mjs';
+import { inventory, numeric, tune, totals, rollAttributes } from './variants.mjs?v=71';
 import {
   balance,
   pay,
@@ -69,7 +69,7 @@ import {
   locked,
   socketOf,
   place,
-} from './dice.mjs?v=70';
+} from './dice.mjs?v=71';
 
 export const utility = [...mundane, ...arcane];
 export const saveVersion = 18;
@@ -596,7 +596,9 @@ export function openEncounter(r, room) {
 }
 function check(r, source, details = {}) {
   r.pending = { type: 'check', source, frozen: [], slots: {}, ...details };
-  if (source !== 'boss') roll(r);
+  if (r.mode === numeric && features[source]) {
+    Object.assign(r.pending, { checkAttribute: null, dice: [] });
+  } else if (source !== 'boss') roll(r);
 }
 function openFeature(r, source) {
   const room = r.rooms[r.current];
@@ -604,8 +606,8 @@ function openFeature(r, source) {
     const p = (r.pending = room.attempt);
     delete room.attempt;
     if (r.mode) {
-      // Keep every surviving roll. Restored Sanity points supply new dice.
-      if (!r.bag) rollAttributes(r);
+      // Only older, multi-pool attempts refilled restored dice on entry.
+      if (!r.bag && p.checkAttribute === undefined) rollAttributes(r);
       return;
     }
     const active = pool(r);
@@ -822,6 +824,10 @@ export function actions(r) {
         if (r.mode && p.target == null) {
           if (r.luck > 0) for (const stat of new Set(p.dice.map((d) => d.attribute))) add('reroll', stat);
           checkOptions(r).choices.forEach((o, i) => {
+            if (o.selectable) {
+              add('chooseCheck', o.attribute);
+              if (p.checkAttribute === o.attribute) add('roll');
+            }
             if (o.used) add('accept', i);
           });
           break;
@@ -922,7 +928,7 @@ export function step(state, action) {
         ?.flatMap((c) => c.rewards ?? [c])
         .map((c) => ({
           name: c.name,
-          available: !!c.used,
+          available: !!c.used || !!c.selectable,
           attribute: c.attribute,
           item: c.item,
           total: c.total,
@@ -1117,6 +1123,9 @@ export function step(state, action) {
       if (value === 'both') take(r, 'Food');
       restore(r, value);
       break;
+    case 'chooseCheck':
+      p.checkAttribute = value;
+      break;
     case 'roll':
       if (p.type === 'booth') {
         check(r, 'booth');
@@ -1146,7 +1155,7 @@ export function step(state, action) {
       accept(r, value);
       break;
     case 'leave':
-      if (p.type === 'check' && features[p.source]) {
+      if (p.type === 'check' && features[p.source] && (p.checkAttribute === undefined || p.dice.length)) {
         p.eligible = p.dice.map((d) => d.id);
         r.rooms[r.current].attempt = p;
       }

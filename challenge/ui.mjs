@@ -2,7 +2,7 @@ import { balance, count } from './inventory.mjs';
 import { gold, supplies } from './pack-ui.mjs';
 import { itemIcon } from './item-art.mjs';
 import { counters, pools, statIcon } from './attribute-ui.mjs';
-import { tuningFields, numeric } from './variants.mjs';
+import { tuningFields, numeric } from './variants.mjs?v=71';
 import { features, encounters, boothServices, mysteries } from './encounters.mjs?v=66';
 import { afflicted, afflictions } from './afflictions.mjs?v=70';
 import { icon } from '../isometric/sprites.mjs';
@@ -39,7 +39,7 @@ import {
   pool,
   character,
   socketOf,
-} from './dice.mjs?v=70';
+} from './dice.mjs?v=71';
 import { globalFields, actFields, rules, emptyCount } from './floor.mjs?v=61';
 import { maskPosition } from './atlas.mjs?v=61';
 import {
@@ -51,7 +51,7 @@ import {
   growth,
   recipients,
   giftPrice,
-} from './run.mjs?v=70';
+} from './run.mjs?v=71';
 
 const symbol = (op, id, label) =>
   btn(icon(id), op, '', 'square', false, 'aria-label="' + label + '" title="' + label + '"');
@@ -563,8 +563,86 @@ function effectLabel(o) {
 function fraction(o) {
   return o.attribute ? statIcon(o.attribute, o.total + ' / ' + o.required) : '';
 }
+function siteView(r, choices) {
+  const p = r.pending;
+  const locked = p.rolling || p.dice.length > 0;
+  const selected = choices.findIndex((o) => o.attribute === p.checkAttribute);
+  const rows = choices
+    .map((o, i) => {
+      if (!o.attribute) {
+        // Booth services have a price and never require a throw.
+        return (
+          '<div class="outcome">' +
+          btn(
+            '<span><strong>' + o.name + '</strong>' + effectLabel(o) + '</span>',
+            'accept',
+            i,
+            'finish',
+            !o.used,
+          ) +
+          '</div>'
+        );
+      }
+      const active = i === selected;
+      if (locked && !active) return '';
+      const score =
+        o.total === null
+          ? statIcon(o.attribute, o.poolSize + (o.poolSize === 1 ? ' die' : ' dice') + ' · ≥ ' + o.required)
+          : fraction(o);
+      const label = '<span><strong>' + o.name + '</strong>' + effectLabel(o) + '</span>' + score;
+      const kind = o.impossible ? 'beyond' : o.used ? 'lit' : p.dice.length ? 'miss' : active ? 'picked' : '';
+      const content = locked
+        ? '<div class="site-result" aria-live="polite">' + label + '</div>'
+        : btn(label, 'chooseCheck', o.attribute, 'finish', !o.selectable, 'aria-pressed="' + active + '"');
+      return '<div class="outcome ' + kind + '">' + content + '</div>';
+    })
+    .join('');
+  const o = choices[selected];
+  const dice = p.dice.length ? p.dice : pool(r);
+  const tray = dice
+    .map(
+      (d) =>
+        '<span class="rolled" aria-label="' +
+        d.label +
+        (d.value == null ? '' : ' · ' + d.value) +
+        '">' +
+        slot(d, 'tray') +
+        '</span>',
+    )
+    .join('');
+  let controls = btn('Leave', 'leave');
+  if (p.rolling) controls = '<strong role="status">Rolling…</strong>';
+  else if (o && !locked) controls += btn('Roll', 'roll', '', 'witch primary', !o.selectable);
+  else if (o) {
+    controls += btn(
+      '↻ ' + richText('−1 [Luck]'),
+      'reroll',
+      o.attribute,
+      'witch',
+      !r.luck,
+      'aria-label="Reroll ' + o.attribute + ' for 1 Luck"',
+    );
+    if (o.used) controls += btn('Collect', 'accept', selected, 'witch primary');
+  }
+  return (
+    '<div class="site-title">' +
+    features[p.source] +
+    '</div><div class="choices variant site-choices ' +
+    (choices.length >= 4 ? 'paired' : '') +
+    '">' +
+    rows +
+    '</div><div class="tabletop variant site-table">' +
+    (tray
+      ? '<div class="tray ' + p.checkAttribute + '" style="--count:' + dice.length + '">' + tray + '</div>'
+      : '') +
+    '<div class="site-controls">' +
+    controls +
+    '</div></div>'
+  );
+}
 function variantView(r, choices) {
   const p = r.pending;
+  if (p.checkAttribute !== undefined) return siteView(r, choices);
   const title =
     mysteries[p.source] ?? features[p.source] ?? (p.source === 'forge' ? 'Infernal Forge' : 'Abandoned Fire');
   const rows = choices

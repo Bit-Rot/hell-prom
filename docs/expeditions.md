@@ -6,7 +6,11 @@ Use **Play** to open or resume a run. The default seed `first-bell` includes all
 
 ## Numeric-Dice
 
-The four colors represent Strength, Speed, Sanity and Intelligence. Compare party totals before starting. Each point rolls a die with two copies each of 0, 1 and 2. A pool's arrow spends one Luck to reroll that attribute. A struck-through target exceeds the pool maximum. Leave an optional site to keep its roll. Collect takes all illuminated Locker rewards together.
+The four colors represent Strength, Speed, Sanity and Intelligence. Compare party totals before starting. Each point rolls a die with two copies each of 0, 1 and 2. A struck-through target exceeds the pool maximum.
+
+At a Kiln, Incinerator, Mascot, Locker or Confession Booth, choose one check to preview its dice. Switch freely before pressing **Roll**. Only the selected pool rolls. Once the dice land, **Collect** claims a success. Spend one Luck to reroll that same check or leave and return to the saved result. At a Locker, choose between Luck and Silver. Paid Booth services need no roll. Existing saves with both pools already rolled keep their original outcomes.
+
+Mysteries still roll all relevant pools on entry. Each pool's arrow spends one Luck to reroll that attribute.
 
 Lost Sanity dice reduce the Sanity pool. Ordinary attribute rolls use clean numeric faces. The boss door and fallback checks at the fire and dance use the actual remaining dice with their Afflictions. Only these risk checks apply Affliction effects and can cost a die. The boss threshold starts at 12 and falls by one per explored room.
 
@@ -31,7 +35,7 @@ node tools/playtest.mjs play --experiment isometric-inventory --party Stasi,Mirl
 node tools/playtest.mjs replay out/playtest/inventory.json
 ```
 
-Choose actions from each response. Use `reroll` with the attribute name at a numeric site, or without a value during a Sanity risk check. Inventory actions include `provision`, `undo`, `pack`, `equip`, `eat`, `goldPile`, `replaceLoot`, `discardLoot`, `leaveLoot`, `returnHome` and `continue`. Bag indexes start at zero.
+Choose actions from each response. At an optional Numeric-Dice site use `chooseCheck` with the listed attribute, then `roll` without a value. Use `reroll` with the attribute name, or without a value during a Sanity risk check. Inventory actions include `provision`, `undo`, `pack`, `equip`, `eat`, `goldPile`, `replaceLoot`, `discardLoot`, `leaveLoot`, `returnHome` and `continue`. Bag indexes start at zero.
 
 Browser saves use `hell-prom.experiments.<preset>.v1`. Each active save includes metrics. Returning to the lobby or restarting archives up to 20 runs under the same key with a `.metrics` suffix. Records stay local. Review the party, starting kit, offered choices, resource levels, rerolls, route, boss attempts, losses and settlement together. Compare costs and alternatives across parties and routes. Ask pilots about readability, perceived value and willingness to continue. A log alone cannot establish how difficult a decision felt.
 

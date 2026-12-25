@@ -111,25 +111,33 @@ export function totals(r, party = r.party) {
     stats.map((stat) => [stat, party.reduce((n, name) => n + r.settings[name + '-' + stat], 0)]),
   );
 }
-export function attributeDice(r) {
-  const sizes = totals(r);
-  sizes.Sanity = r.sanity.length;
-  return requirements[r.pending.source].flatMap(([stat]) =>
-    Array.from({ length: sizes[stat] }, (_, i) => ({
-      id: stat + '-' + i,
-      family: stat,
-      label: stat + ' ' + (i + 1),
-      attribute: stat,
-      faces: [0, 0, 1, 1, 2, 2],
-    })),
-  );
+function poolSizes(r) {
+  return { ...totals(r), Sanity: r.sanity.length };
+}
+export function attributeDice(r, rolling = false) {
+  const p = r.pending;
+  const sizes = poolSizes(r);
+  // A saved attempt keeps its exact dice, even if Sanity changed while away.
+  // A new throw always uses the current pool.
+  if (p.checkAttribute && p.dice.length && !rolling) sizes[p.checkAttribute] = p.dice.length;
+  return requirements[p.source]
+    .filter(([stat]) => p.checkAttribute === undefined || p.checkAttribute === stat)
+    .flatMap(([stat]) =>
+      Array.from({ length: sizes[stat] }, (_, i) => ({
+        id: stat + '-' + i,
+        family: stat,
+        label: stat + ' ' + (i + 1),
+        attribute: stat,
+        faces: [0, 0, 1, 1, 2, 2],
+      })),
+    );
 }
 export function rollAttributes(r, only) {
   const p = r.pending;
   const rand = random([r.settings.seed, numeric, r.act, r.current, p.source, r.rolls].join('/'));
   let rolled = false;
   const previous = new Map(p.dice?.map((d) => [d.id, d]));
-  p.dice = attributeDice(r).map(({ id, attribute, label, faces }) => {
+  p.dice = attributeDice(r, true).map(({ id, attribute, label, faces }) => {
     if (only !== attribute && previous.has(id)) return previous.get(id);
     rolled = true;
     const face = rand(6);
@@ -199,22 +207,38 @@ export function variantChecks(r, original, unavailable) {
     });
     return { choices };
   }
+  // Only newly opened sites have a checkAttribute field. Old saves with
+  // multiple completed pools can still resolve their original rewards.
+  const single = r.pending.checkAttribute !== undefined;
+  const sizes = single ? poolSizes(r) : null;
   let rows = source === 'locker' ? original.slice(0, 2) : original;
   if (source === 'booth') rows = [...rows, ...boothServices];
   const choices = rows.map(({ name, effect }, i) => {
     const [attribute] = requirements[source][i] ?? [];
     const required = attribute ? r.settings[source + '-' + attribute] : 0;
     const pool = dice.filter((d) => d.attribute === attribute);
-    const total = pool.reduce((n, d) => n + d.value, 0);
+    const unrolled = single && attribute && !pool.length;
+    const total = unrolled ? null : pool.reduce((n, d) => n + d.value, 0);
     if (effect.target) effect = { target: r.settings.risk };
     if (source === 'detention' && effect.afflict && !canAfflict(r)) effect = { hp: -4 };
     if (source === 'booth' && i === 1) name = 'Catch the bell';
-    const impossible = pool.length * 2 < required;
+    const impossible = (unrolled ? sizes[attribute] : pool.length) * 2 < required;
     const blocked = impossible ? 'Out of reach' : unavailable(r, effect);
-    const used = !blocked && (!attribute || total >= required) ? [] : null;
-    return { ...option(name, effect), attribute, required, total, impossible, blocked, used };
+    const used = !blocked && !unrolled && (!attribute || total >= required) ? [] : null;
+    return {
+      ...option(name, effect),
+      attribute,
+      required,
+      total,
+      impossible,
+      blocked,
+      used,
+      ...(single && attribute
+        ? { poolSize: unrolled ? sizes[attribute] : pool.length, selectable: !dice.length && !blocked }
+        : {}),
+    };
   });
-  if (source === 'locker') {
+  if (source === 'locker' && !single) {
     const lit = choices.filter((c) => c.used);
     return {
       choices: [

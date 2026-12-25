@@ -1,4 +1,4 @@
-import { attributeDice, rollAttributes, variantChecks, numeric } from './variants.mjs';
+import { attributeDice, rollAttributes, variantChecks, numeric } from './variants.mjs?v=71';
 import { balance } from './inventory.mjs';
 import { canAfflict } from './afflictions.mjs?v=70';
 import { encounters } from './encounters.mjs?v=66';

@@ -423,3 +423,107 @@ footer .counters,
     --tile: 11vh;
   }
 }
+
+/* The active feature gets the entire tray. Leave room for the upward toss. */
+.site-choices .picked,
+.site-choices .lit {
+  --rim: var(--mint);
+  --rim-width: 4px;
+  --paper: #25333c;
+  color: var(--mint);
+}
+.site-choices .picked {
+  --rim: var(--amber);
+  --paper: #39283d;
+  color: var(--cream);
+}
+.site-choices .miss {
+  --rim: #ff816e;
+  color: #ffc0ae;
+}
+.site-choices .site-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+.site-result strong,
+.site-choices .finish strong {
+  font: normal 1.2em Bangers;
+  letter-spacing: 0.04em;
+}
+.site-choices .finish .attribute,
+.site-result .attribute {
+  font-size: 0.86em;
+}
+.site-table .tray {
+  width: max-content;
+  align-items: center;
+  gap: 0;
+  --rolled: min(84px, 10vh, calc(89vw / var(--count)));
+  border-bottom: 3px solid var(--accent);
+  background: #1b1023d9;
+  padding: 4px 8px;
+  border-radius: 12px;
+}
+.site-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+}
+.site-controls strong {
+  font: 26px Bangers;
+  color: var(--amber);
+  letter-spacing: 1px;
+}
+.site-controls .witch {
+  padding: 9px 22px;
+}
+.site-controls .primary {
+  min-width: 120px;
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  #encounter .site-choices.paired .site-result {
+    flex-direction: column;
+    align-items: start;
+  }
+  .site-controls {
+    gap: 5px;
+  }
+  .site-controls .witch {
+    font-size: 18px;
+    padding: 9px 14px;
+    min-width: 0;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #encounter.check:has(.site-table):not([hidden]) {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr auto;
+    padding-top: 56px;
+  }
+  #encounter .choices.site-choices {
+    width: min(54vw, 470px);
+  }
+  .site-table .tray {
+    --rolled: min(12vh, calc(76vw / var(--count)));
+  }
+  .site-table .site-controls {
+    min-height: 36px;
+  }
+  #encounter .site-table .site-controls button.witch {
+    min-width: 0;
+    padding: 7px 11px;
+    font-size: 16px;
+  }
+  .site-controls {
+    gap: 5px;
+  }
+  .site-choices.paired .site-result {
+    flex-direction: column;
+    align-items: start;
+  }
+}

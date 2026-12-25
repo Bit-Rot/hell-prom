@@ -70,6 +70,34 @@ test('120 trios, all 28 requirements, exact reachability and seeded attribute re
         parties++;
         for (const [site, rows] of Object.entries(requirements)) {
           const encounter = check(r, site);
+          if (featureKeys.includes(site)) {
+            assert.equal(encounter.rolls, 0);
+            assert.deepEqual(pool(encounter), []);
+            assert.throws(() => act(encounter, 'roll'));
+            for (const [i, [stat, n]] of rows.entries()) {
+              const row = options(encounter)[i];
+              assert.equal(row.total, null);
+              assert.equal(row.required, n);
+              assert.equal(row.poolSize, sizes[stat]);
+              assert.equal(row.selectable, 2 * sizes[stat] >= n);
+              if (!row.selectable) {
+                assert.throws(() => act(encounter, 'chooseCheck', stat));
+                continue;
+              }
+              const ready = act(encounter, 'chooseCheck', stat);
+              assert.equal(ready.rolls, 0);
+              assert.equal(pool(ready).length, sizes[stat]);
+              assert.throws(() => act(ready, 'accept', i));
+              const rolled = act(ready, 'roll');
+              assert.equal(rolled.rolls, 1);
+              assert.equal(rolled.pending.dice.length, sizes[stat]);
+              assert.ok(rolled.pending.dice.every((d) => d.attribute === stat));
+              const result = options(rolled)[i];
+              assert.equal(!!result.used, result.total >= n);
+              assert.ok(!actions(rolled).some((a) => ['chooseCheck', 'roll'].includes(a.type)));
+            }
+            continue;
+          }
           const dice = pool(encounter);
           assert.equal(
             dice.length,
@@ -126,8 +154,53 @@ test('each first-bell floor has all five sites, early access, three mysteries an
     assert.deepEqual(events, new Set(Object.keys(eventNames)));
   }
 });
-test('a site saves rolls across visits and both Locker prizes use a single commit', () => {
+test('selection is free until rolling, then a site keeps only the selected check and its result', () => {
   let r = check(start(numeric), 'locker');
+  r = act(r, 'chooseCheck', 'Strength');
+  assert.equal(act(r, 'leave').rooms[0].attempt, undefined);
+  r = act(saved(r), 'chooseCheck', 'Speed');
+  assert.equal(r.rolls, 0);
+  const rolled = act(r, 'roll');
+  assert.deepEqual(rolled.pending, act(saved(r), 'roll').pending);
+  assert.equal(rolled.luck, 3);
+  assert.throws(() => act(rolled, 'reroll', 'Strength'));
+  assert.throws(() => act(rolled, 'chooseCheck', 'Strength'));
+  assert.throws(() => act(rolled, 'accept', 0));
+  const rerolled = act(rolled, 'reroll', 'Speed');
+  assert.equal(rerolled.luck, 2);
+  const again = act(saved(act(rerolled, 'leave')), 'locker');
+  assert.equal(again.pending.checkAttribute, 'Speed');
+  assert.deepEqual(again.pending.dice, rerolled.pending.dice);
+  assert.throws(() => act(again, 'roll'));
+  for (const d of again.pending.dice) d.value = 0;
+  assert.throws(() => act(again, 'accept', 1));
+  for (const d of again.pending.dice) d.value = 2;
+  const result = act(again, 'accept', 1);
+  assert.equal(result.silver, 15);
+  assert.equal(result.luck, 2);
+  assert.ok(!result.rooms[0].locker);
+});
+test('paid Booth services are still available without a roll', () => {
+  const q = check(start(numeric), 'booth');
+  q.silver = 15;
+  q.sanity.pop();
+  const r = act(q, 'accept', 3);
+  assert.equal(r.sanity.length, 6);
+  assert.equal(r.silver, 0);
+  assert.equal(r.rolls, 0);
+});
+test('pre-selection saves keep existing rolls and both earned Locker rewards', () => {
+  let r = check(start(numeric), 'locker');
+  delete r.pending.checkAttribute;
+  // Prior builds rolled both attribute pools on entry.
+  r.pending.dice = pool(r).map((d) => ({
+    id: d.id,
+    label: d.label,
+    attribute: d.attribute,
+    face: 4,
+    value: 2,
+  }));
+  r = saved(r);
   r = act(r, 'reroll', 'Speed');
   const again = act(saved(act(r, 'leave')), 'locker');
   assert.deepEqual(again.pending.dice, r.pending.dice);
