@@ -6,7 +6,7 @@ import { sprite, shadow, icon, Steps } from '../isometric/sprites.mjs';
 import { props } from '../isometric/prop-data.mjs';
 import { ward } from '../isometric/ward.mjs';
 import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
-import { arc, composition, dialogueScale, entrance, smooth, squash } from './framing.mjs?v=4';
+import { arc, composition, dialogueScale, entrance, returnToMap, smooth, squash } from './framing.mjs?v=65';
 import { tuning, ease, timing } from './tuning.mjs?v=5';
 import { loadEnvironment } from './environment.mjs?v=3';
 import { foeFor } from './combat.mjs?v=61';
@@ -615,9 +615,8 @@ export async function createScene(canvas, overlay, handle, world) {
   }
   function animateFrame(now) {
     const t = shot.duration ? Math.min(1, Math.max(0, (now - shot.start) / shot.duration)) : 1;
-    const back = 1 - ease(shot.tuning.returnEase, t);
     const phase = shot.done
-      ? { camera: back, room: back, subjects: back, dialogue: 0 }
+      ? returnToMap(t, shot.tuning)
       : entrance(shot.duration ? t * shot.duration : Infinity, shot.tuning);
     shot.progress = phase.camera;
     shot.motion = phase.subjects;

@@ -33,6 +33,7 @@ import {
   parkOffset,
   rollPath,
   entrance,
+  returnToMap,
   squash,
 } from '../challenge/framing.mjs';
 import { beginTransition, stagger, staggeredPop } from '../challenge/environment.mjs';
@@ -1368,6 +1369,21 @@ test('room starts 15% into the camera and dice launch with the choices on a 50% 
     assert.ok(dialogue < 1);
   }
   assert.deepEqual(entrance(end), { camera: 1, room: 1, subjects: 1, dialogue: 1 });
+});
+
+test('the returning wall sweep cannot overlap the subject movement under any easing', () => {
+  for (const returnEase of ['Linear', 'Smooth', 'Ease in', 'Ease out', 'Fast out']) {
+    const phase = (t) => returnToMap(t, { returnEase });
+    assert.deepEqual(phase(0), { camera: 1, subjects: 1, room: 1 });
+    assert.equal(phase(0.5).subjects, 0);
+    assert.equal(phase(0.5).room, 1);
+    assert.ok(phase(0.75).room < 1);
+    for (let frame = 0; frame < 100; frame++) {
+      const { room, subjects } = phase(frame / 100);
+      assert.ok(subjects === 0 || room === 1);
+    }
+    assert.deepEqual(phase(1), { camera: 0, subjects: 0, room: 0 });
+  }
 });
 
 test('HUD dice rise once then accelerate away, auto-slotted dice overlap travel and landing', () => {

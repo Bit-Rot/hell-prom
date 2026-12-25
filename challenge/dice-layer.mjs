@@ -1,5 +1,5 @@
 import { diceInspector } from './dice-inspect.mjs?v=64';
-import { cardLayer } from './card-layer.mjs?v=61';
+import { cardLayer } from './card-layer.mjs?v=65';
 import * as T from '../isometric/three.mjs';
 import { puff } from './dust.mjs';
 import { parkOffset, rollPath, smooth } from './framing.mjs';
@@ -454,7 +454,7 @@ export async function diceLayer(canvas, panel, world) {
     // DOM stacking order so moving over the gallery only redraws its cards.
     const split = panel.open && !world.hidden;
     if (!split || dirty || tableMoving || underlay.hidden) {
-      if (table.draw(renderer)) again = true;
+      if (table.draw(renderer, dt)) again = true;
       if (updateCombat(now)) again = true;
       renderer.clearDepth();
       renderer.render(foreground, camera);
@@ -471,7 +471,7 @@ export async function diceLayer(canvas, panel, world) {
     }
     underlay.hidden = !split;
     dirty = false;
-    if (collection.draw(renderer)) again = true;
+    if (collection.draw(renderer, dt)) again = true;
     if (previews.children.length && panel.open) {
       const box = panel.getBoundingClientRect();
       renderer.setScissor(box.left, innerHeight - box.bottom, box.width, box.height);

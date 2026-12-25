@@ -13,9 +13,17 @@ import {
 } from '../game.mjs';
 import { playableCharacters, pairUnlocks, buildRunContent, playableIds, unlockCardIds } from '../roster.mjs';
 import { lobby, step, report, actions, resolveCombat, resumeSave } from '../challenge/run.mjs';
-import { battleView, beginFight, combatGame, endFight, offers, smithable } from '../challenge/combat.mjs';
+import {
+  battleView,
+  beginFight,
+  combatGame,
+  endFight,
+  offers,
+  placeAndCast,
+  smithable,
+} from '../challenge/combat.mjs';
 import { combatants, mark } from '../challenge/combatants.mjs';
-import { needsEnemy } from '../challenge/card-ui.mjs';
+import { tiltAxis } from '../challenge/card-layer.mjs';
 import { prints } from '../challenge/illustrations.mjs';
 import { ExperimentSession, replayExperiment } from '../tools/playtest-experiments.mjs';
 
@@ -328,22 +336,59 @@ test('v9 preserves completed checks and keeps newly playable classmates in the p
   assert.ok(!actions(boss).some((a) => a.type === 'fight'));
 });
 
-test('only casts that affect a chosen enemy require an enemy drop', () => {
-  for (const key of [
-    'defend',
-    'bump',
-    'flint-wheel',
-    'pressure-bell',
-    'whirlwind',
-    'chisel-burst',
-    'pressure-release',
-    'wide-arc',
-  ])
-    assert.equal(needsEnemy(key, 1), false, key);
-  for (const key of ['strike', 'shield-bash', 'weight-shift', 'blight'])
-    assert.equal(needsEnemy(key, 1), true, key);
-  assert.equal(needsEnemy('crescent-moon-blade', 1), false);
-  assert.equal(needsEnemy('crescent-moon-blade', 2), true);
+test('card hover retains motion on exit and springs back at different frame rates', () => {
+  for (const hz of [30, 60, 144]) {
+    const axis = { value: 0, speed: 0 };
+    for (let i = 0; i < hz; i++) tiltAxis(axis, 0.5, 1 / hz);
+    assert.equal(axis.value, 0.5);
+    assert.ok(tiltAxis(axis, 0, 1 / hz));
+    assert.ok(axis.value > 0 && axis.value < 0.5);
+    let low = 0;
+    for (let i = 1; i < hz; i++) {
+      tiltAxis(axis, 0, 1 / hz);
+      low = Math.min(low, axis.value);
+    }
+    assert.ok(low < -0.02 && low > -0.06);
+    assert.deepEqual(axis, { value: 0, speed: 0 });
+  }
+});
+
+const drop = (r, move) => resolveCombat(r, (game) => placeAndCast(game, move));
+
+test('only the card receiving a die casts, and only after the last required socket', () => {
+  const r = act(start(), 'enter', 'e');
+  const b = r.pending.combat.battle;
+  const first = b.hand.find((c) => c.id === 1);
+  Object.assign(first, { key: 'rapid', sockets: [[], []], progress: [0, 0] });
+  Object.assign(b.hand[0], { key: 'ratchet-guard', sockets: [], progress: [] });
+  const partial = drop(r, 'place:10:1:0');
+  assert.deepEqual(partial, combat(r, 'place:10:1:0'));
+  const done = drop(roundTrip(partial), 'place:11:1:1');
+  assert.deepEqual(done, combat(combat(partial, 'place:11:1:1'), 'play:1'));
+  assert.equal(battleView(done).hand[0].ready, true);
+});
+
+test('auto-cast respects Countdown, Stun, lethal die damage and failed Blind placements', () => {
+  const r = act(start(), 'enter', 'e');
+  const b = r.pending.combat.battle;
+  const card = b.hand.find((c) => c.id === 1);
+  card.key = 'wind-up';
+  card.statuses.push('stunned');
+  const unlocked = drop(r, 'place:12:1:-1');
+  assert.deepEqual(unlocked, combat(r, 'place:12:1:-1'));
+  const partial = drop(unlocked, 'place:10:1:0');
+  assert.deepEqual(partial, combat(unlocked, 'place:10:1:0'));
+  assert.deepEqual(drop(partial, 'place:11:1:0'), combat(combat(partial, 'place:11:1:0'), 'play:1'));
+  card.statuses = [];
+  card.key = 'bash';
+  b.dice[0].statuses.push('blind');
+  b.draw.at(-1).key = 'ratchet-guard';
+  const failed = drop(r, 'place:10:1:0');
+  assert.deepEqual(failed, combat(r, 'place:10:1:0'));
+  assert.ok(battleView(failed).hand.some((c) => c?.key === 'ratchet-guard' && c.ready));
+  r.hp = 1;
+  b.dice[1].statuses.push('dieBurn');
+  assert.equal(drop(r, 'place:11:1:0').status, 'hp');
 });
 
 const duel = (n) =>

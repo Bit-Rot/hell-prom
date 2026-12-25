@@ -14,6 +14,13 @@ export function entrance(elapsed, p = defaults) {
   };
 }
 
+// The camera pulls back continuously. Keep the shell hidden for the full trip
+// home, then reveal it with the feature already at its original transform.
+export function returnToMap(t, p = defaults) {
+  const back = (v) => 1 - ease(p.returnEase, clamp(v));
+  return { camera: back(t), subjects: back(t * 2), room: back(t * 2 - 1) };
+}
+
 // Lift once, then accelerate below the HUD without braking at the screen edge.
 export function parkOffset(t, distance, rise) {
   const peak = 0.42;

@@ -78,7 +78,17 @@ export function mark(key, value = true, tone = '', glyphKey = key) {
   </span>`;
 }
 
-function intent(move) {
+const dagger = `<svg class="target-dagger" viewBox="0 0 32 48" aria-hidden="true">
+  <g stroke="#180e26" stroke-width="3" stroke-linejoin="round">
+    <path fill="#f8ac47" d="M12 5 16 2 20 5 19 16H13Z"/>
+    <path fill="#65ffca" d="M9 17H23L22 33 16 46 10 33Z"/>
+    <path fill="#ffe19a" d="M3 12 13 14 16 11 19 14 29 12 30 19 20 20 16 24 12 20 2 19Z"/>
+  </g>
+  <path fill="#fffce4" d="M11 21 16 25V41L12 32Z"/>
+  <path fill="#ef3261" d="M16 14 19 17 16 21 13 17Z"/>
+</svg>`;
+
+function intent(move, targeted) {
   const hits = move.hits > 1 ? '×' + move.hits : '';
   const actions = [
     move.damage != null && mark('attack', move.damage + hits),
@@ -90,7 +100,12 @@ function intent(move) {
       .map((k) => mark(k, true, k === 'debuff' ? 'harm' : '')),
     move.wait && mark('wait', true),
   ].filter(Boolean);
-  return '<div class="intent" role="group" aria-label="Next move">' + actions.join('') + '</div>';
+  return (
+    '<div class="intent" role="group" aria-label="Next move">' +
+    (targeted ? dagger : '') +
+    actions.join('') +
+    '</div>'
+  );
 }
 
 function vitals(hp, max, block, effects) {
@@ -126,10 +141,10 @@ export function combatants(r, b) {
     <span class="actor-hit" tabindex="0" role="img" aria-label="Party"></span><strong>Party</strong>
     ${party}
   </div>
-  ${b.enemies.map(opponent).join('')}`;
+  ${b.enemies.map((e) => opponent(e, e.id === b.target && e.hp > 0)).join('')}`;
 }
 
-function opponent(e) {
+function opponent(e, targeted) {
   const name = esc(foes[e.key].name);
   const enemy = vitals(e.hp, e.maxHp, e.block, {
     strength: e.strength,
@@ -139,7 +154,7 @@ function opponent(e) {
     ...e.effects,
   });
   return `<div class="fighter opponent" data-fighter="enemy">
-    <button class="actor-hit" data-enemy="${esc(e.id)}" aria-label="${name}"></button><strong>${name}</strong>
-    ${intent(e.intent)}${enemy}
+    <button class="actor-hit" data-enemy="${esc(e.id)}" data-op="combat" data-value="target:${e.id}" aria-label="${name}" aria-pressed="${targeted}" ${e.hp > 0 ? '' : 'disabled'}></button><strong>${name}</strong>
+    ${intent(e.intent, targeted)}${enemy}
   </div>`;
 }

@@ -5,7 +5,7 @@ import { gameData } from '../game-data.mjs';
 import { content, sourceId, classmates, earned, maxHearts } from './unlocks.mjs?v=61';
 import { cardRarityWeights } from '../progression.mjs';
 import { enemyIntent, standaloneCombat, combatSnapshot, seededRandom, canUpgrade } from '../game.mjs';
-import { applyCombatMove, combatMoves, battleObservation } from '../combat-actions.mjs';
+import { applyCombatMove, combatMoves, battleObservation, handIndex } from '../combat-actions.mjs';
 
 // The shared engine looks cards up by key. This run-only curse must never
 // enter campaign catalogues, offers, or the classmate gallery.
@@ -111,6 +111,16 @@ export function takeMove(game, value) {
   const [action, ...args] = value.split(':');
   if (!applyCombatMove(game, [action, ...args.map(Number)])) throw Error('Invalid combat move.');
 }
+// One HUD gesture uses the same placement and cast rules as the individual CLI actions.
+export function placeAndCast(game, value) {
+  const index = handIndex(game, Number(value.split(':')[2]));
+  const card = game.battle.hand[index];
+  takeMove(game, value);
+  // A failed Blind placement can replace the card, and placement damage can end combat.
+  // play checks readiness, including partial sockets, Countdown, and alternate costs.
+  if (game.phase === 'battle' && game.battle.hand[index] === card && game.play(index)) return card.id;
+}
+
 export function preview(card) {
   const spec = cards[card.key];
   if (!spec) return card;

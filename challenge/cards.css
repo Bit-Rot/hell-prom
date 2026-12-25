@@ -14,7 +14,7 @@
   width: 100%;
   border-radius: 8%;
   box-shadow: 0 7px 9px #090513a6;
-  transition: translate 0.16s;
+  transition: translate 0.32s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 @media (hover: hover) {
   .portrait:hover {
@@ -30,8 +30,11 @@
   border: 0;
   border-radius: 12%;
 }
-.aim-hit {
+.cast-hit {
   inset: 0;
+}
+.combat-hand .portrait[data-ready] {
+  box-shadow: 0 0 0 2px var(--mint), 0 0 14px #60ffba66;
 }
 .seated,
 .socket-hit {

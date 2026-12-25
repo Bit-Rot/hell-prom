@@ -21,7 +21,7 @@ import {
   capacity,
 } from './unlocks.mjs?v=61';
 import { smithable, curses } from './combat.mjs?v=61';
-import { combatPanel, card, describe, btn, esc } from './card-ui.mjs?v=61';
+import { combatPanel, card, describe, btn, esc } from './card-ui.mjs?v=65';
 export { btn, esc };
 import {
   cast,

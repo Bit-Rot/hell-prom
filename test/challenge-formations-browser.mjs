@@ -60,45 +60,46 @@ try {
         if (i) assert.ok(rects[i - 1].right <= rect.left, selector + ' overlaps ' + JSON.stringify(rects));
       }
     }
-    const ready = async () => {
+    const targeted = async (id) => {
+      const marker = get('[data-enemy="' + id + '"][aria-pressed=true] ~ .intent .target-dagger');
+      await marker.waitFor();
+      assert.equal(await get('.target-dagger').count(), 1);
+      const rect = await marker.boundingBox();
+      const body = await get('[data-enemy="' + id + '"]').boundingBox();
+      assert.ok(rect.y >= 0 && rect.y + rect.height < body.y && rect.x >= 0 && rect.x + rect.width <= width);
+    };
+    const strike = async () => {
       await activate(page, get('[data-combat-die="12"]'));
       await activate(page, get('[data-place=":2:0"]'));
-      const aim = get('[data-ready="2"] .aim-hit');
-      await aim.waitFor();
-      return aim;
     };
-    await activate(page, await ready());
+    await targeted(0);
     if (desktop) {
-      await left.hover();
-      await get('[data-enemy="0"].on-target').waitFor();
       await right.hover();
-      await get('[data-enemy="1"].on-target').waitFor();
-      assert.equal(await get('.on-target').count(), 1);
-      await capture('second-target');
+      await targeted(0);
     }
     await activate(page, right);
+    await targeted(1);
+    await capture('second-target');
+    await page.reload();
+    await targeted(1);
+    await strike();
     await get('.health b').getByText('8/13 HP', { exact: true }).waitFor();
     assert.equal(await get('.opponent .health b').first().textContent(), '8/8 HP');
     const pair = fight(3);
     pair.pending.combat.battle.enemies[0].hp = 5;
     pair.pending.combat.battle.enemies[1].hp = 3;
     await load(pair);
-    const aim = await ready();
-    if (desktop) await aim.dragTo(left);
-    else {
-      await activate(page, aim);
-      await activate(page, left);
-    }
+    await targeted(0);
+    await strike();
     await left.waitFor({ state: 'detached' });
     await page.reload();
     await get('#encounter.fight:not([data-framing])').waitFor();
     assert.equal(await left.count(), 0);
+    await targeted(1);
     assert.equal(await right.getAttribute('aria-label'), 'Slate Hewn');
     assert.equal(await get('.opponent .intent .battle-mark').getAttribute('aria-label'), 'Attack 8');
     await activate(page, get('[data-combat-die="10"]'));
     await activate(page, get('[data-place=":1:0"]'));
-    await get('[data-ready="1"] .aim-hit').press('Enter');
-    await right.press('Enter');
     await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).pending.type === 'reward', storage);
     await get('#encounter.reward').waitFor();
     await load(fight(66));
@@ -111,8 +112,7 @@ try {
       b.dice[2].value = 4;
       for (const enemy of b.enemies) enemy.hp = 4;
       await load(sweep);
-      await (await ready()).press('Enter');
-      await get('.cast-zone').press('Enter');
+      await strike();
       await get('#encounter.reward').waitFor();
       assert.equal(await get('.picker .portrait').count(), 3);
       await page.reload();

@@ -124,6 +124,15 @@
   align-self: center;
   margin: 0;
 }
+.fighter .target-dagger {
+  height: var(--badge);
+  width: calc(var(--badge) * 2 / 3);
+  filter: drop-shadow(0 2px 0 #160d1f) drop-shadow(0 0 5px #51ffbfaa);
+}
+.fighter .actor-hit[aria-pressed='true'] ~ .health {
+  border-color: var(--mint);
+  box-shadow: 0 0 0 2px #160d1f;
+}
 .fighter .intent {
   --badge: clamp(22px, 5.2dvh, 54px);
   bottom: calc(100% + var(--body-height) + 0.18em);

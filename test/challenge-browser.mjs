@@ -513,8 +513,6 @@ async function finishFixture(page, run) {
   await page.reload();
   await activate(page, page.locator('.pip').first());
   await activate(page, page.locator('.socket-hit').first());
-  await activate(page, page.locator('[data-ready="100"] .aim-hit'));
-  await activate(page, page.locator('[data-enemy]'));
 }
 
 // Check both halves of a level swap, including the direct handoff from

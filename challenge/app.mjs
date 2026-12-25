@@ -1,9 +1,9 @@
 import { dialogueFrames } from './dialogue-frames.mjs';
 import { installTuning } from './tuning.mjs?v=5';
-import { createScene } from './scene.mjs?v=63';
+import { createScene } from './scene.mjs?v=65';
 import { inWorld } from './dice.mjs?v=63';
 import { placement } from './placement.mjs?v=61';
-import { diceLayer } from './dice-layer.mjs?v=64';
+import { diceLayer } from './dice-layer.mjs?v=65';
 import { sanityLimit, has } from './unlocks.mjs?v=61';
 import {
   featureKeys,
@@ -16,11 +16,10 @@ import {
   saveVersion,
 } from './run.mjs?v=63';
 import { configure, defaults, rules, emptyCount } from './floor.mjs?v=61';
-import * as ui from './ui.mjs?v=63';
+import * as ui from './ui.mjs?v=65';
 import { autoTurn } from '../combat-ai.mjs';
-import { endFight } from './combat.mjs?v=61';
-import { targeting } from './targeting.mjs?v=3';
-import { gallery, combatInput } from './card-ui.mjs?v=61';
+import { endFight, placeAndCast } from './combat.mjs?v=65';
+import { gallery, combatInput } from './card-ui.mjs?v=65';
 let speaker;
 let hideEarned = false,
   category = 'All';
@@ -297,10 +296,12 @@ async function handle(op, value = '', target) {
       : value;
   if (op === 'card' && state.pending?.type === 'smith') action.value = Number(value);
   const old = state;
-  // Use the same target and play actions as the CLI, with a single visual commit.
-  const aimed =
-    op === 'combat' && target != null ? step(state, { type: 'combat', value: 'target:' + target }) : state;
-  const next = Object.hasOwn(shortcuts, op) ? resolveCombat(state, shortcuts[op]) : step(aimed, action);
+  let next, autoCast;
+  if (op === 'combat' && value.startsWith('place:')) {
+    next = resolveCombat(state, (game) => {
+      autoCast = placeAndCast(game, value);
+    });
+  } else next = Object.hasOwn(shortcuts, op) ? resolveCombat(state, shortcuts[op]) : step(state, action);
   const victory =
     old.pending?.type === 'fight' &&
     (next.pending?.type === 'reward' || next.act !== old.act || next.status === 'won');
@@ -313,6 +314,10 @@ async function handle(op, value = '', target) {
     const before = state.pending.combat?.battle.hand ?? [],
       after = next.pending?.combat?.battle.hand ?? [];
     const animations = [];
+    if (autoCast != null) {
+      const die = world.querySelector('.pip[data-combat-die="' + value.split(':')[1] + '"]');
+      if (die) die.style.visibility = 'hidden';
+    }
     if (fallen.length) {
       animations.push(defeat);
       const fading = victory
@@ -325,7 +330,7 @@ async function handle(op, value = '', target) {
     }
     for (const [index, c] of before.entries()) {
       if (!c) continue;
-      const cast = value === 'play:' + c.id;
+      const cast = c.id === autoCast || value === 'play:' + c.id;
       if (!cast && after.some((other) => other?.id === c.id)) continue;
       const el = world.querySelector('.combat-hand')?.children[index];
       if (!el) continue;
@@ -487,12 +492,7 @@ try {
     diceLayer(find('#dice-layer'), panel, world),
     createScene(find('main > canvas'), find('#markers'), handle, world),
   ]);
-  const clearDice = combatInput(world, handle, layer.refresh);
-  const clearAim = targeting(world, handle, clearDice, layer.refresh);
-  resetCombat = () => {
-    clearAim();
-    clearDice();
-  };
+  resetCombat = combatInput(world, handle, layer.refresh);
   slots = placement(world, layer, () => state?.pending, handle);
   window.addEventListener('resize', layout);
   notice.textContent = '';

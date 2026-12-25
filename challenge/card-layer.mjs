@@ -1,7 +1,7 @@
 import * as T from '../isometric/three.mjs';
 import { cards } from '../content.mjs';
 import { illustration } from './illustrations.mjs?v=61';
-import { describe } from './card-ui.mjs?v=61';
+import { describe } from './card-ui.mjs?v=65';
 
 const cream = '#ffefd3',
   ink = '#1c1029',
@@ -100,6 +100,26 @@ function sockets(c, slots, copy) {
   });
 }
 
+// Exact damped spring step. Preserve velocity when the pointer crosses cards,
+// so a quick exit settles with one small overshoot at any refresh rate.
+export function tiltAxis(axis, goal, seconds) {
+  const offset = axis.value - goal;
+  if (!seconds || (Math.abs(offset) < 0.0005 && Math.abs(axis.speed) < 0.015)) {
+    axis.value = goal;
+    axis.speed = 0;
+    return false;
+  }
+  const damping = 18,
+    frequency = 22;
+  const decay = Math.exp(-damping * seconds);
+  const cos = Math.cos(frequency * seconds);
+  const sin = Math.sin(frequency * seconds) / frequency;
+  const velocity = axis.speed + damping * offset;
+  axis.value = goal + decay * (offset * cos + velocity * sin);
+  axis.speed = decay * (axis.speed * cos - (damping * velocity + frequency ** 2 * offset) * sin);
+  return true;
+}
+
 // Use the dice HUD's WebGL context, pixel coordinates and invalidation loop.
 // Planes are retained by instance ID across ephemeral DOM replacements.
 export function cardLayer(invalidate, root) {
@@ -179,7 +199,7 @@ export function cardLayer(invalidate, root) {
       if (!item) {
         const group = new T.Group();
         scene.add(group);
-        item = { group };
+        item = { group, horizontal: { value: 0, speed: 0 }, vertical: { value: 0, speed: 0 } };
         live.set(id, item);
         if (el.closest('.combat-hand') && !motion.matches) {
           el.parentElement.style.setProperty('--delay', i * 48 + 'ms');
@@ -221,7 +241,7 @@ export function cardLayer(invalidate, root) {
         }
     }
   }
-  function draw(renderer) {
+  function draw(renderer, dt) {
     if (!live.size) return false;
     const w = innerWidth,
       h = innerHeight;
@@ -231,7 +251,8 @@ export function cardLayer(invalidate, root) {
     camera.updateProjectionMatrix();
     let active = false,
       clip;
-    for (const { group, el, clip: box, picker, copy } of live.values()) {
+    const seconds = motion.matches ? 0 : Math.min(dt / 1000, 1 / 30);
+    for (const { group, el, clip: box, picker, copy, horizontal, vertical } of live.values()) {
       active ||= [el, el.parentElement, picker].some((node) =>
         node?.getAnimations().some((a) => a.playState === 'running'),
       );
@@ -266,14 +287,17 @@ export function cardLayer(invalidate, root) {
         el.dataset.layers = group.children.map((m) => m.name).join(' ');
       }
       const hover = !motion.matches && pointer && el.matches(':hover') && !el.closest('[inert]');
-      const dx = hover ? (pointer.clientX - x) / rect.width : 0,
-        dy = hover ? (pointer.clientY - y) / rect.height : 0;
+      const movingX = tiltAxis(horizontal, hover ? (pointer.clientX - x) / rect.width : 0, seconds);
+      const movingY = tiltAxis(vertical, hover ? (pointer.clientY - y) / rect.height : 0, seconds);
+      active ||= movingX || movingY;
+      const dx = horizontal.value,
+        dy = vertical.value;
       const scale = rect.width / 250;
       group.position.set(x - w / 2, h / 2 - y, 0);
       group.scale.setScalar(scale);
-      group.rotation.set(dy * 0.21, dx * 0.24, 0);
-      group.children[2].position.x = dx * 11;
-      group.children[2].position.y = -dy * 9;
+      group.rotation.set(dy * 0.42, dx * 0.48, 0);
+      group.children[2].position.x = dx * 17;
+      group.children[2].position.y = -dy * 14;
     }
     trim();
     if (clip) {
@@ -293,6 +317,12 @@ export function cardLayer(invalidate, root) {
     pointer = e.pointerType === 'touch' ? null : e;
     if (live.size) invalidate();
   });
+  function leave() {
+    pointer = null;
+    if (live.size) invalidate();
+  }
+  document.addEventListener('pointerleave', leave);
+  window.addEventListener('blur', leave);
   document.addEventListener('scroll', invalidate, true);
   for (const event of ['animationstart', 'animationend', 'transitionstart', 'transitionend'])
     document.addEventListener(event, invalidate, true);
