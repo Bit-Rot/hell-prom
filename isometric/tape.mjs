@@ -1497,15 +1497,6 @@ const debris = {
   cart({ box, glow }) { box(0, -0.3, 0, 0.8, 0.06, 0.6, steelGrey); box(0, 0.15, 0, 0.8, 0.06, 0.6, steelGrey); for (const [x, z] of [[-0.36, -0.26], [0.36, -0.26], [-0.36, 0.26], [0.36, 0.26]]) box(x, -0.3, z, 0.04, 1.0, 0.04, steelGrey); box(0, 0.5, 0, 0.7, 0.62, 0.55, 0x2b2b30); glow(5); box(0, 0.52, 0.28, 0.54, 0.42, 0.02, 0x9fb7c9); glow(0); },
   flag({ box }) { box(0, 0, 0, 0.09, 5.0, 0.09, 0xd9dbe0); for (let i = 0; i < 3; i++) box(0.7, 2.2 - i * 0.24, 0, 1.3, 0.24, 0.03, i % 2 ? bone : red); box(0.34, 2.08, 0.01, 0.56, 0.48, 0.03, 0x2f3f86); },
 };
-function gizmo(size) {
-  // The corners of a box drawn round a thing, the way a thing is shown when it has been selected.
-  const b = pieces(), [w, h, d] = size.map((v) => v / 2 + 0.18), l = 0.3, k = 0.035;
-  b.glow(3);
-  for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
-    b.box(sx * (w - l / 2), sy * h, sz * d, l, k, k, bone); b.box(sx * w, sy * (h - l / 2), sz * d, k, l, k, bone); b.box(sx * w, sy * h, sz * (d - l / 2), k, k, l, bone);
-  }
-  return b.mesh();
-}
 function balloon(colour) {
   const b = pieces();
   b.glow(3, true);
@@ -1683,7 +1674,6 @@ function titleDress(stage, g) {
     debris[name](b);
     const m = b.mesh(), group = new T.Group();
     group.add(m);
-    if (k % 3 === 0) { m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox, size = bb.getSize(new T.Vector3()), giz = gizmo([size.x, size.y, size.z]); giz.position.copy(bb.getCenter(new T.Vector3())); group.add(giz); group.userData.gizmo = giz; }
     group.scale.setScalar(name === 'bus' ? 1.3 : 1.5 + rand() * 0.9);
     stage.world.add(group);
     drift.push({ m: group, a: (k / 22) * 6.283 + rand() * 0.5, r: reach * (0.7 + rand() * 0.62), y: -7 + rand() * 19, w: (rand() < 0.5 ? -1 : 1) * (0.006 + rand() * 0.012), spin: [rand() - 0.5, rand() - 0.5, rand() - 0.5].map((v) => v * 0.5), phase: rand() * 6.28, blink: rand() * 9 });
@@ -1738,7 +1728,6 @@ function titleLight(stage, t) {
     const a = p.a + p.w * t;
     p.m.position.set(s.centre.x + Math.cos(a) * p.r, p.y + Math.sin(t * 0.17 + p.phase) * 1.1, s.centre.z + Math.sin(a) * p.r);
     p.m.rotation.set(p.phase + t * p.spin[0] * 0.3, p.phase * 2 + t * p.spin[1] * 0.3, t * p.spin[2] * 0.3);
-    if (p.m.userData.gizmo) p.m.userData.gizmo.visible = hash(Math.floor(t * 3 + p.blink)) > 0.22;
   }
   for (const p of s.up) {
     const a = p.a + p.w * t, sway = Math.sin(t * 0.4 + p.phase);
