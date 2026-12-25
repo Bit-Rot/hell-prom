@@ -43,7 +43,7 @@ export async function camp(a) {
 // ---------------------------------------------------------------- what the room says on the second night
 export const talk2 = {
   async shaun(a, again) {
-    if (again) return a.show('shaun', 'Knock twice, then once. Same as before. I mean it about the knocking.');
+    if (again) return a.show('shaun', 'Shout first. Same as before. I mean it about the shouting.');
     await a.show('shaun', "I had it all lined up, you know? Brown. Early. A coach who already knows my name. Eleven days and I'm out of this town, and now I'm out of this town and it's WORSE.");
     await a.show('charm', 'He has never once in his life been somewhere he was not the best at being. He does not know how to stand in this room.');
     await a.show('shaun:sad', "Bast thinks I'm a tourist. In detention, in... this. Maybe. But I can lift, and I can run, and I don't quit. Take this. I've won every toss I ever called with it.");
@@ -237,13 +237,19 @@ async function fireside(a) {
 }
 
 // ---------------------------------------------------------------- the rooms of the Field House
+// Night two: everybody is in Detention Hall until three have gone out of the door. Then most of the rest find something to do
+// with themselves somewhere in the Field House (`out` is set the first time the party walks into another room).
+const home = (S) => !S.flags.out;
+const out = (S) => !!S.flags.out;
+export const moves = [{ flag: 'out', from: 'lobby', when: (S) => !!S.flags.left }];
 export const rooms = {
   lobby: { name: 'Detention Hall',
     people: [
-      { id: 'charity', at: [-0.52, 0.1] }, { id: 'wendy', at: [-0.3, 0.3] }, { id: 'ryan', at: [0.6, 0.2] },
-      { id: 'shaun', at: [0.7, -0.25] }, { id: 'nidal', at: [-0.72, -0.2] }, { id: 'caleb', at: [0.66, -0.7] },
-      { id: 'talia', at: [-0.1, 0.66], when: (S) => S.flags.talia },
-      { id: 'sofia', at: [0.1, -0.3] }, { id: 'mirlande', at: [-0.2, -0.45] }, { id: 'hunter', at: [0.35, 0.55] },
+      // These four stay: what they have to say is about this room and who is in it.
+      { id: 'charity', at: [-0.52, 0.1] }, { id: 'ryan', at: [0.6, 0.2] }, { id: 'caleb', at: [0.66, -0.7] }, { id: 'mirlande', at: [-0.2, -0.45] },
+      { id: 'wendy', at: [-0.3, 0.3], when: home }, { id: 'shaun', at: [0.7, -0.25], when: home }, { id: 'nidal', at: [-0.72, -0.2], when: home },
+      { id: 'talia', at: [-0.1, 0.66], when: (S) => S.flags.talia && home(S) },
+      { id: 'sofia', at: [0.1, -0.3], when: home }, { id: 'hunter', at: [0.35, 0.55], when: home },
     ],
     beats: [
       { id: 'list', at: [-0.6, -0.92, 1.6], label: "Mirlande's list, on the board", needs: 'light', async run(a) {
@@ -259,6 +265,18 @@ export const rooms = {
       ['weird', 'THEY ARE NOT OPEN. THEY ARE LISTENING.'],
       ['nidal', 'This corridor was sixty metres yesterday. I ran it for the fitness test. I am not going to tell you what it is now.', { if: has('nidal') }],
       N('<b>DICE CHECKS.</b> Some things in the rooms ask the party for a roll. Everybody rolls the die of what they are good at, and the room wants particular faces. Anything bought from Goescia always lands its own way, once.')],
+    people: [{ id: 'wendy', at: [-0.6, 0.45], when: out, key: 'locker', async say(a, again) {
+      if (again) return a.show('wendy', 'Twelve, thirty, six. It still works. I do not know what that means either.');
+      await a.show('', 'Wendy Ma is at her own locker. It is open one inch, like all the rest. She is doing the combination anyway, because it is hers.');
+      await a.show('wendy', 'Twelve, thirty, six. Same as it has always been.');
+      await a.show('', 'It opens the rest of the way. On the inside of the door, over the magazine pictures, there is a white label with a bar code and a date in February.');
+      await a.show('wendy:sad', 'He came to school. The man with the stickers. He did my locker.');
+      if (await a.sanity(4, 'the sticker')) {
+        await a.show('', 'She peels it off, folds it in half with the sticky side in, and puts it in your hand like a tip.');
+        await a.show('wendy', "Don't lose that. It is the only thing in this building that anybody definitely owns.");
+        a.luck(1);
+      }
+    } }],
     beats: [
       { id: 'crate', at: [0.4, 0.3, 0.6], label: 'A lost-property crate', async run(a) {
         await a.challenge('THE CRATE', 'A plywood crate, nailed shut, stencilled LOST PROPERTY 1987 TO PRESENT. It is heavy in the way that a full thing is heavy.', [
@@ -286,6 +304,15 @@ export const rooms = {
       ['sofia:afraid', 'It is closer than last night.', { if: has('sofia') }],
       ['caleb', 'That one is not it. That is only what it is standing in.', { if: has('caleb') }],
       (a) => a.sanity(4, 'the sky over the track')],
+    people: [{ id: 'nidal', at: [0.6, -0.5], when: out, key: 'track', async say(a, again) {
+      if (again) return a.show('nidal', 'Four hundred. Four hundred. Four hundred. Do not make me say it again.');
+      await a.show('', 'Nidal Hamdan is walking lane one with a trundle wheel out of the equipment cage, counting the clicks under their breath.');
+      await a.show('nidal', 'Lane one is four hundred metres. Lane eight is four hundred metres. That is not how circles work.');
+      await a.show('smarts', 'Either the outside is the same size as the inside, or distance is being issued here per person. You cannot fix either with a trundle wheel. It is still better to know.');
+      await a.show('nidal:sad', "I ran this for the fitness test and came last. I'd come last again. It is the only measurement out here that came out the same.");
+      await a.show('nidal', 'Take the short way wherever there is one. I do not think the long way is longer. I think it is just more.');
+      a.luck(1);
+    } }],
     beats: [
       { id: 'bonfire', at: [0.0, 0.1, 0.5], label: 'What is left of a bonfire', async run(a) {
         await a.challenge('THE ABANDONED CAMPFIRE', 'The homecoming bonfire pit. Somebody relit it recently and left in a hurry: a blanket, a thermos, a ring of folding chairs facing the ash. It could be a place to rest, if anybody here can get it going and patch people up.', [
@@ -305,6 +332,20 @@ export const rooms = {
     choice: 'Every machine in here has been left mid-rep. The weights are up. Nothing is holding them.',
     enter: [N('The weight room smells the way it always did: rubber, chalk, somebody else. The mirrors along one wall are showing the room a half-second late.'),
       ['guts', 'You know this room. You are good in this room. Do not let it be good at you.']],
+    people: [{ id: 'shaun', at: [-0.35, -0.5], when: out, key: 'weights', async say(a, again) {
+      if (again) return a.show('shaun', "Go. I'll have finished by the time you're back. It's the only thing in here I know how to finish.");
+      await a.show('', 'Shaun Davis is in the weight room, doing the one thing he knows how to do with a bad day. The mirror is showing him half a second late, and he has turned his back on it.');
+      await a.show('shaun', "Spot me. Thirty seconds. I can't do the last one with nobody watching. I never could. Don't tell anybody.");
+      const n = await a.ask('shaun', 'Please.', [{ label: 'Spot him.' }, a.opt('"You do not have to earn being here, Davis."', 'charm')]);
+      if (n === 0) {
+        await a.show('', 'You stand at the bar. He does the last one. In the mirror, half a second later, somebody else is standing where you are, and Shaun does not look round.');
+        await a.show('shaun', 'Thanks. Give me your hands. No, both. Trainer taught me to tape them properly and it is the only first aid I have.');
+        a.heal(4); a.toast('+4 HP', 'good');
+      } else if (await a.check('charm', 'medium', ['He racks the bar and sits there with his hands on his knees for a while.', 'He laughs, a little too fast, and gets back under the bar.'])) {
+        await a.show('shaun:sad', "...Say that again in a week. I can't hear it yet. But say it again.");
+        a.mind(1, 'something true, said out loud');
+      } else await a.show('shaun', 'Sure. Spot me anyway.');
+    } }],
     beats: [
       { id: 'bench', at: [0.3, 0.2, 0.9], label: 'The bench, loaded', async run(a) {
         await a.show('', 'The bar is loaded with every plate in the room and a few that do not belong to the set. It wants a spotter.');
@@ -350,6 +391,15 @@ export const rooms = {
   utility: { name: 'Boiler Room',
     enter: [N('The boiler room under the pool. The boiler has its door open, and what is burning in it is purple, and leaning toward you the way a dog does.'),
       ['weird', 'IT IS A SMALL ONE. IT ONLY WANTS TO MAKE THINGS BETTER OR WORSE. IT HAS NO PREFERENCE.']],
+    people: [{ id: 'hunter', at: [-0.45, 0.3], when: out, key: 'boiler', main: false, async say(a, again) {
+      if (again) return a.show('hunter', "It's a boiler. It wants to be a boiler. Leave it with me.");
+      await a.show('', "Hunter Bast is on his back under the boiler with a wrench off the custodian's cart, as if what is burning in there were a problem with a carburettor.");
+      await a.show('hunter', "Pilot's fine. Flue's fine. It's burning something that isn't gas, and it leans. Engines don't lean.");
+      await a.show('', 'He slides out and wipes his hands on a gym towel.');
+      await a.show('hunter:sad', "Cody thinks I can fix anything. I let him think it. I'd like one thing in this building to prove him right.");
+      await a.show('hunter', "If you're going to put a hand near that door, do it from the left. It can't lean left. I checked.");
+      a.luck(1);
+    } }],
     beats: [
       { id: 'forge', at: [0.5, -0.6, 1.0], label: 'The furnace', async run(a) {
         const n = await a.ask('', 'A forge, pulsing with an impossibly vivid purple flame. It looks almost alive. There are tongs on a hook.', [{ label: 'Try your hand as a smith.', note: 'a die goes in: better, or cursed' }, { label: 'Leave immediately.' }]);
@@ -364,11 +414,27 @@ export const rooms = {
     ] },
   shop: { name: 'Equipment Room',
     enter: [N('The equipment cage, where you signed out the dodgeballs. There is a counter across it now, and a bell, and a sign in a handwriting that leans forward: STILL OPEN.')],
-    people: [{ id: 'goescia', at: [0.2, -0.5] }] },
+    people: [{ id: 'goescia', at: [0.2, -0.5] },
+      { id: 'talia', at: [-0.5, -0.05], when: (S) => S.flags.talia && out(S), key: 'cards', async say(a, again) {
+        if (again) return a.show('talia', 'It asked if I wanted the deck gift-wrapped. I said no. It wrapped it anyway.');
+        await a.show('', 'Talia Torres is at the counter, not buying. She has dealt three cards face up on it. The thing with a cash register for a head is delighted, and keeps ringing itself.');
+        await a.show('talia', "I'm reading for it. It asked. It doesn't have a future. I've dealt four times. It just has inventory.");
+        await a.show('goescia', 'INVENTORY IS A FUTURE! It is the ONLY future! Ask me what is in the back!');
+        await a.show('talia:afraid', "Don't ask it what's in the back.");
+        await a.show('talia', "Here. It paid me. I don't want anything it paid me with.");
+        a.supply(2); a.toast('+2 supplies', 'good');
+      } }] },
   nurse: { name: "Trainer's Room",
     choice: 'Two padded tables, a tub of ice that has not melted, tape in every width. Somebody kept this room ready.',
     enter: [N("The trainer's room. It smells of liniment and it is, as far as you can tell, only a room."),
       ['smarts', 'A room that has not changed is either safe or patient. You have had this thought before. Last time it was safe.']],
+    people: [{ id: 'sofia', at: [0.45, 0.25], when: out, key: 'triage', main: false, async say(a, again) {
+      if (again) return a.show('sofia', "Sit down or go. You are dripping on my triage.");
+      await a.show('', "Sofia Kravchenko has turned the trainer's room into something with a system: tape here, ice packs that are no longer cold there, a sign-in sheet with one name on it, hers.");
+      await a.show('sofia', 'Cheer camp. Three summers. You learn to wrap an ankle in the dark with somebody crying on you. I never thought that would be the useful thing about me.');
+      await a.show('sofia:sad', "Sit. Whoever is bleeding. I can hear you not telling me.");
+      a.heal(5); a.toast('+5 HP', 'good');
+    } }],
     beats: [{ id: 'table', at: [-0.4, -0.3, 0.8], label: 'The padded table', needs: 'light', async run(a) {
       const n = await a.ask('', 'A rest site. It will mend one thing, not both.', [{ label: 'Tape and ice.', note: '+12 HP' }, { label: 'Lie down and count the ceiling tiles.', note: 'mends three steps of MIND' }]);
       if (n === 0) a.heal(12); else a.mind(3, 'counting tiles');

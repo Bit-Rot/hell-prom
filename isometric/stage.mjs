@@ -364,11 +364,13 @@ export class Stage {
     const first = !prev || prev.run.act !== game.run.act || action === 'restart';
     const g = game, pending = g.run.pending;
     const doors = g.doors;
-    const rooms = Object.values(g.school).filter(room => g.known(room.id)).map(room => ({
+    // Experiment 2's title shows the whole of tonight's school, known or not, from a long way off.
+    const titled = tape.on && tape.state.title;
+    const rooms = Object.values(g.school).filter(room => titled || g.known(room.id)).map(room => ({
       room,
-      current: room.id === g.current,
-      cleared: g.w.cleared.includes(room.id),
-      features: g.features(room.id),
+      current: !titled && room.id === g.current,
+      cleared: titled || g.w.cleared.includes(room.id),
+      features: titled ? [] : g.features(room.id),
       exits: doors.filter(d => d.from === room.id),
     }));
     if (this.art?.loadRoom) {

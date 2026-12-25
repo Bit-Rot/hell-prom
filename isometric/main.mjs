@@ -765,6 +765,8 @@ night?.setup({
   game: () => game,
   play: (action) => play(action),
   commit: async () => { await save(game, session?.dialogue); await update('social'); },
+  // Draw the school again from scratch, as when the title gives way to the game.
+  fresh: () => update('restart'),
   // A new tape: the same people and dice, a different wing outside the door.
   begin: async (layout) => {
     settings = configure({ ...game.s, layout, seed: layout === 'field' ? 'second-bell' : layout === 'east' ? 'third-bell' : 'first-bell' });

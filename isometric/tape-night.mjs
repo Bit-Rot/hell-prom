@@ -12,8 +12,8 @@ import { starter, bias } from './tape-dice-data.mjs';
 import * as dicebox from './tape-dice.mjs';
 import * as infinite from './tape-infinite.mjs';
 import { foe as infiniteFoe } from './tape-infinite-data.mjs';
-import { rooms as rooms1, foes, cast, voices, barks, intro, outro, perkNames, moods, sins, knackKinds } from './tape-script.mjs';
-import { rooms as rooms2, camp, pairs, outro2, talk2 } from './tape-script-2.mjs';
+import { rooms as rooms1, foes, cast, voices, barks, intro, outro, perkNames, moods, sins, knackKinds, moves as moves1 } from './tape-script.mjs';
+import { rooms as rooms2, camp, pairs, outro2, talk2, moves as moves2 } from './tape-script-2.mjs';
 import { rooms as rooms3, camp3, outro3, talk3, barks3, bondNames } from './tape-script-3.mjs';
 
 // Bumped with the rebuilt dice (24 Dec): an older night would carry the old ones.
@@ -119,7 +119,7 @@ function drawMind() {
   }).join('') + '</span><em>' + (frayed ? pick(['?', '??', 'OK', 'FINE', '—', 'NO SIGNAL']) : now + '/' + total) + '</em><b class="luck">LUCK ' + (frayed && Math.random() < 0.3 ? '?' : S.luck) + '</b>';
   tape.state.mind = Math.max(0, Math.min(0.9, ((total - now) / total) * 0.95));
   // Nearly out of body: the picture pulses, and you can hear why.
-  const low = !!host?.game?.() && host.game().run.status === 'playing' && host.hp() <= 8 && !tape.state.dayRoom;
+  const low = !!host?.game?.() && host.game().run.status === 'playing' && host.hp() <= 8 && !tape.state.dayRoom && !titled;
   document.documentElement.classList.toggle('low-hp', low);
   if (low && ++beat % 3 === 0 && !document.hidden) sound.sfx('heart');
 }
@@ -362,7 +362,7 @@ async function rebirth() {
   if (start) { S = { ...fresh(), ...JSON.parse(start) }; S.start = start; }
   S.flags.died = (S.flags.died ?? 0) + 1;
   // On the second night you may send different people the second time.
-  if (S.night >= 2) S.flags.left = false;
+  if (S.night >= 2) { S.flags.left = false; S.flags.out = false; }
   S.flags.ended = null;
   S.flags.unmaking = false;
   keep();
@@ -506,7 +506,7 @@ const bondGuard = () => Object.keys(S.bonds ?? {}).filter((id) => id.split('+').
 let nextSun = 0;
 function glances() {
   const g = host?.game?.();
-  if (S.night !== 3 || !S.flags.left || busy || document.hidden || host.auto || tape.state.dayRoom || !g || g.fighting || g.run.status !== 'playing' || sunHeld(g.current)) return;
+  if (titled || S.night !== 3 || !S.flags.left || busy || document.hidden || host.auto || tape.state.dayRoom || !g || g.fighting || g.run.status !== 'playing' || sunHeld(g.current)) return;
   const t = performance.now();
   if (!nextSun) nextSun = t + 9000;
   if (t < nextSun) return;
@@ -595,13 +595,15 @@ export const hideParty = () => !!S.flags.cardUp;
 // The third night: any room can show, for a moment, the evening that is still going on without you.
 export const sunny = () => S.night === 3;
 export const sunHeld = (id) => S.night === 3 && !!rooms()[id]?.lure && lit(id);
+// Whether there is anything new left to hear from somebody standing here: what they have to say anywhere, and what being in this place has added.
+const said = (p) => (p.main === false || !!S.done['talk' + S.night + '-' + p.id]) && (!p.say || !!S.done['talk' + S.night + '-' + p.id + '-' + p.key]);
 export function figures(id) {
   const g = host.game(), r = rooms()[id];
   const list = (tape.state.dayRoom === id ? r?.before : r?.people) ?? [];
   return list.filter((p) => (!p.when || p.when(S, g)) && !(roster[p.id] && here(p.id) && tape.state.dayRoom !== id)).map((p) => ({
     id: p.id, model: p.model ?? cast[p.id]?.model ?? p.id, at: p.at, turn: p.turn, looks: p.looks ?? true, seated: p.seated, clip: p.clip, lift: p.lift, egg: p.egg, role: p.role,
     fallback: p.fallback ?? false, height: p.height ?? cast[p.id]?.height, screen: cast[p.id]?.screen, sun: p.sun, grow: p.grow, meal: p.meal,
-    pin: p.talk === false ? null : 'cast-pin' + (S.done['talk' + S.night + '-' + p.id] ? ' spent' : ''), label: 'Talk to ' + (cast[p.id]?.name ?? ''), html: '…',
+    pin: p.talk === false ? null : 'cast-pin' + (said(p) ? ' spent' : ''), label: 'Talk to ' + (cast[p.id]?.name ?? ''), html: '…',
   }));
 }
 export function beats(id) {
@@ -647,6 +649,9 @@ async function run(fn) {
 // Talking to somebody standing in the room.
 export const talk = (id) => run(async () => {
   const key = 'talk' + S.night + '-' + id, p = cast[id], fn = S.night === 3 ? talk3[id] ?? p?.talk : S.night === 2 ? talk2[id] ?? p?.talk : p?.talk;
+  // Somebody met away from Detention Hall says what they would have said there, if they have not yet; after that, what this place has put in their head.
+  const g = host.game(), spot = (rooms()[g.current]?.people ?? []).find((x) => x.id === id && x.say && (!x.when || x.when(S, g)));
+  if (spot && (spot.main === false || S.done[key] || !fn)) { const k = key + '-' + spot.key; await spot.say(api, !!S.done[k]); S.done[k] = true; return; }
   if (fn) await fn(api, S.done[key]);
   S.done[key] = true;
 });
@@ -666,6 +671,84 @@ export function touch(id) {
   });
 }
 
+// ---------------------------------------------------------------- the title
+// The school, adrift, and its name in the lettering off the prom posters. The
+// lettering does not hold. Nothing is said until START.
+let titled = !globalThis.__auto && !globalThis.__fast && !query.has('skiptitle'), titleEl = null, glitchTimer = 0;
+const going = () => !!S.flags.intro || S.night > 1;
+function retitle() {
+  const b = titleEl?.querySelector('.tt-start');
+  if (b) b.innerHTML = '<i>▶</i> ' + (going() ? 'CONTINUE · NIGHT ' + nightWord().toUpperCase() : 'START');
+}
+function showTitle() {
+  tape.state.title = true;
+  document.documentElement.classList.add('titled');
+  const word = (w) => '<span class="tt-word" data-text="' + w + '">' + [...w].map((c) => '<b>' + c + '</b>').join('') + '</span>';
+  titleEl = document.createElement('section');
+  titleEl.id = 'tape-title';
+  titleEl.innerHTML = '<h1 class="tt-logo" aria-label="Hell Prom">' + word('HELL') + word('PROM') + '</h1>' +
+    '<div class="tt-menu"><button type="button" class="tt-start" hidden></button><p class="tt-wake">CLICK OR PRESS ANY KEY</p></div>' +
+    '<small class="tt-foot">EXPERIMENT 2 · THREE TAPES · BEST WITH HEADPHONES</small>';
+  document.body.append(titleEl);
+  retitle();
+  const start = titleEl.querySelector('.tt-start'), prompt = titleEl.querySelector('.tt-wake');
+  const ready = () => { if (!start.hidden) return; start.hidden = false; prompt.hidden = true; };
+  sound.music('title');
+  // Sound needs a click or a key in most browsers. If it is already running, or switched off, go straight to START.
+  if (!sound.on) ready(); else sound.wake().then((ok) => { if (ok) ready(); });
+  const first = () => { removeEventListener('pointerup', first, true); removeEventListener('keyup', first, true); setTimeout(ready, 120); };
+  addEventListener('pointerup', first, true);
+  addEventListener('keyup', first, true);
+  start.onclick = () => leaveTitle();
+  titleEl.keys = (e) => { if (!start.hidden && (e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); leaveTitle(); } };
+  addEventListener('keydown', titleEl.keys);
+  glitchTimer = setTimeout(glitch, 2600);
+}
+// Every few seconds the lettering comes apart for a moment: colours slip, a band of it slides, a letter is something else.
+function glitch() {
+  const logo = titleEl?.querySelector('.tt-logo');
+  if (!logo || !titled) return;
+  // When the title is being filmed frame by frame its fits are placed by hand.
+  if (globalThis.__glitchOff) { glitchTimer = setTimeout(glitch, 3000); return; }
+  const letters = [...logo.querySelectorAll('b')], was = letters.map((b) => b.textContent), em = (v) => v.toFixed(3) + 'em';
+  let n = 3 + Math.floor(Math.random() * 6);
+  sound.sfx('crackle');
+  const step = () => {
+    for (const b of letters) { b.style.cssText = ''; }
+    letters.forEach((b, i) => { b.textContent = was[i]; });
+    if (n-- <= 0 || !titled) { logo.className = 'tt-logo'; logo.style.cssText = ''; glitchTimer = setTimeout(glitch, 2400 + Math.random() * 3400); return; }
+    logo.className = 'tt-logo g' + (Math.random() < 0.2 ? ' neg' : '') + (Math.random() < 0.16 ? ' flat' : '');
+    for (const [k, lo, hi] of [['--c1', 5, 45], ['--c3', 50, 80]]) { const a = lo + Math.random() * (hi - lo); logo.style.setProperty(k, a + '%'); logo.style.setProperty(k === '--c1' ? '--c2' : '--c4', 100 - a - 8 - Math.random() * 16 + '%'); }
+    logo.style.setProperty('--s1', em((Math.random() - 0.5) * 0.5));
+    logo.style.setProperty('--s2', em((Math.random() - 0.5) * 0.7));
+    logo.style.setProperty('--split', em(0.03 + Math.random() * 0.07));
+    for (const b of letters) if (Math.random() < 0.4) { b.style.setProperty('--dx', em((Math.random() - 0.5) * 0.16)); b.style.setProperty('--dy', em((Math.random() - 0.5) * 0.2)); b.style.setProperty('--sk', (Math.random() - 0.5) * 30 + 'deg'); }
+    if (Math.random() < 0.3) { const i = Math.floor(Math.random() * letters.length); letters[i].textContent = pick(['▓', '▚', '#', '?', '■', was[(i + 4) % 8]]); }
+    setTimeout(step, 45 + Math.random() * 70);
+  };
+  step();
+}
+let leaving = false;
+async function leaveTitle() {
+  if (!titled || leaving) return;
+  leaving = true;
+  clearTimeout(glitchTimer);
+  removeEventListener('keydown', titleEl.keys);
+  sound.sfx('eject');
+  sound.music(null);
+  tape.tear('loss');
+  titleEl.classList.add('out');
+  await new Promise((r) => setTimeout(r, 520));
+  titled = false;
+  tape.state.title = false;
+  document.documentElement.classList.remove('titled');
+  titleEl.remove();
+  titleEl = null;
+  // A new game begins as an ordinary evening; a game already going picks up where it was.
+  if (S.night === 1 && !S.flags.intro) tape.begin('lobby');
+  await host.fresh();
+}
+
 // ---------------------------------------------------------------- the nights themselves
 export function setup(h) {
   host = h;
@@ -676,7 +759,8 @@ export function setup(h) {
   // The rare kind of lightning gets a word out of whoever saw it, and asks something of them.
   tape.state.onReveal = (why) => { if (why === 'storm' && !busy && S.flags.intro) { setTimeout(() => partyBark(barks.reveal), 500); sanity(4, 'what was standing in it', { quick: true }); } };
   if (['2', '3'].includes(query.get('night')) && S.night !== +query.get('night')) skipTo(+query.get('night'));
-  if (S.night === 1 && !S.flags.intro) tape.begin('lobby');
+  if (titled) showTitle();
+  else if (S.night === 1 && !S.flags.intro) tape.begin('lobby');
   if (S.flags.clock) tape.state.held = S.flags.clock;
   drawMind();
 }
@@ -695,12 +779,14 @@ function skipTo(n) {
 }
 export function newRun() {
   if (['2', '3'].includes(query.get('night'))) skipTo(+query.get('night'));
-  else { S = fresh(); keep(); tape.begin('lobby'); }
+  else { S = fresh(); keep(); if (!titled) tape.begin('lobby'); }
+  retitle();
   for (const k of Object.keys(tape.state.lights)) delete tape.state.lights[k];
   drawMind();
 }
 let lastRoom = null;
 export async function after() {
+  if (titled) { sound.music('title'); return; }
   if (busy) return;
   const g = host.game(), run_ = g.run;
   sound.music(theme());
@@ -785,11 +871,16 @@ function choose() {
     };
   });
 }
+// Nobody stays where you left them: whoever has somewhere else to be goes there while your back is turned, never out of the room you are walking into.
+function shuffle(id, g) {
+  for (const m of S.night === 1 ? moves1 : S.night === 2 ? moves2 : []) if (!S.flags[m.flag] && id !== m.from && m.when(S, g)) S.flags[m.flag] = true;
+}
 // Walking into a room for the first time, and walking into any room in the dark.
 async function arrive(g) {
   const id = g.current, r = rooms()[id], again = !!r?.replay?.(S) && !!S.seen[id] && S.flags.at === id;
   if (S.flags.at === id && !again) return;
   S.flags.at = id;
+  shuffle(id, g);
   keep();
   busy++;
   if (r?.enter && (!S.seen[id] || r.replay?.(S))) { S.seen[id] = true; await scene(typeof r.enter === 'function' ? r.enter(S, api) : r.enter); }
@@ -812,4 +903,4 @@ async function entrance(g) {
 }
 export const nightWord = () => ['', 'one', 'two', 'three'][S.night] ?? '';
 export const wingName = (fallback) => (S.night === 3 ? 'Front Office' : fallback);
-globalThis.__night = { get S() { return S; }, mind, sanity, challenge, spark, check, talk, touch, bark, api, showDice, roster, rebirth, unmade };
+globalThis.__night = { get titled() { return titled; }, leaveTitle, get S() { return S; }, mind, sanity, challenge, spark, check, talk, touch, bark, api, showDice, roster, rebirth, unmade, shuffle };

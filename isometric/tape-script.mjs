@@ -98,6 +98,7 @@ export const cast = {
   charity: { name: 'Charity', side: 'right',
     async talk(a, again) {
       if (again) return a.show('charity', a.S.perks.includes('pep') ? 'Go, fight, win. Whatever. Do not make me say it twice.' : 'I am not talking to the search party. I am talking near it.');
+      await a.show('', 'Charity Brookman is lying on the cot nearest the door with her shoes on and her arms folded, like a saint on a tomb who is furious about it.');
       await a.show('charity', 'If I die in here I want it on record that I was going to win queen. Wendy counted. I was ahead.');
       await a.show('charm', 'She is terrified, and has decided that the scary thing is the vote. Let her have the vote. Or use it.');
       const n = await a.ask('charity', 'What.', [{ label: '"You were ahead. Everybody knew it."', note: 'CHARM' }, { label: '"Nobody is counting, Charity."' }, { label: 'Leave her to it.' }]);
@@ -115,18 +116,20 @@ export const cast = {
   wendy: { name: 'Wendy', side: 'right',
     async talk(a, again) {
       if (again) return a.show('wendy', 'I gave you the gum. We are not friends now.');
+      await a.show('', 'Wendy Ma is standing at the edge of the quad where the pick-up lane used to be, clutch bag in both hands, the way you stand when the car is four minutes away.');
       await a.show('wendy', 'My dad is going to send a car. He always sends a car.');
-      await a.show('smarts', 'There is no road. There is no "to". File this under things not to say out loud to Wendy Ma.');
+      await a.show('smarts', 'There is no road. There is no "to". There is a kerb, and then there is weather. File this under things not to say out loud to Wendy Ma.');
       await a.show('wendy', 'Here. Katz missed these. If you find a phone that works, I get first call.');
       a.supply(2);
       a.toast('+2 supplies', 'good');
     } },
   ryan: { name: 'Ryan', side: 'right',
     async talk(a, again) {
-      if (again) return a.show('ryan', a.S.perks.includes('letterman') ? 'Do NOT get anything on the jacket.' : 'Still here, Bast? Thought so.');
-      await a.show('ryan', "Search party. Right. The auto-shop guy, the hall pass, and a cheerleader. I'd come, but somebody has to guard the door.");
-      await a.show('guts', 'He is standing as far from the door as the room allows. He is cold. He is also wearing the only warm thing in here.');
-      const n = await a.ask('ryan', 'What are you looking at?', [{ label: '"Give me the jacket, Fickman."', note: 'GUTS' }, { label: '"Guard the door, then."' }]);
+      if (again) return a.show('ryan', a.S.perks.includes('letterman') ? 'Do NOT get anything on the jacket.' : 'Shut the door behind you, Bast.');
+      await a.show('', "Ryan Fickman is in the custodian's closet with the door pulled to, standing behind the mop bucket.");
+      await a.show('ryan', "Search party. Right. The auto-shop guy, the hall pass, and a cheerleader. I'd come, but somebody has to secure the breakers.");
+      await a.show('guts', 'He has not touched the breakers. He is as far from the door as a closet allows. He is cold. He is also wearing the only warm thing in the wing.');
+      const n = await a.ask('ryan', 'What are you looking at?', [{ label: '"Give me the jacket, Fickman."', note: 'GUTS' }, { label: '"Secure the breakers, then."' }]);
       if (n === 0) {
         if (await a.check('guts', 'medium', ["You don't raise your voice. You just don't move. It turns out that Ryan Fickman has been waiting four years for somebody to simply not move.", 'Your voice does a thing in the middle. He hears it.'])) {
           await a.show('ryan', "Fine. FINE. It's a loan. It's dry-clean only.");
@@ -136,9 +139,10 @@ export const cast = {
     } },
   shaun: { name: 'Shaun', side: 'right',
     async talk(a, again) {
-      if (again) return a.show('shaun', "I've got the door. Knock twice, then once. If it knocks any other way I'm not opening it.");
-      await a.show('shaun', "I'd go with you. I should go with you. Somebody who can lift has to stay with them, and that's not Ryan.");
-      await a.show('charm', 'He means it, which is unusual in this room. He also keeps looking at Hunter to see how it landed.');
+      if (again) return a.show('shaun', "I've got the corridor. If you come back running, shout first. If anything else shouts first, I'm not turning round.");
+      await a.show('', 'Shaun Davis has dragged a bench out of the locker bay and across the corridor, and is standing in front of it. That is not how a barricade works. Nobody is going to tell him.');
+      await a.show('shaun', "I'd go with you. I should go with you. Somebody who can lift has to hold the way back, and that's not Ryan.");
+      await a.show('charm', 'He means it, which is unusual tonight. He also keeps looking at Hunter to see how it landed.');
       await a.show('shaun', 'Trainer keeps a roll of this in my bag. Wrap whatever gets bit.');
       a.heal(6);
       a.toast('+6 HP', 'good');
@@ -146,7 +150,8 @@ export const cast = {
   nidal: { name: 'Nidal', side: 'right',
     async talk(a, again) {
       if (again) return a.show('nidal', 'I am timing the lightning. Do not ask me what the intervals are. I do not like what the intervals are.');
-      await a.show('nidal', "I've been watching the window. The dark out there isn't an absence. It has grain. Like film. Like it's being recorded badly.");
+      await a.show('', 'Nidal Hamdan is at the back bench of the lab with a light meter, a stopwatch and a page of figures, as if this were a practical and somebody were going to mark it.');
+      await a.show('nidal', "I've had the meter on the window. The dark out there isn't an absence. It has grain. Like film. Like it's being recorded badly.");
       await a.show('smarts', 'They are right, and they got there in ten minutes with a window. Ask the follow-up. You know there is a follow-up.');
       const n = await a.ask('nidal', 'You want the short version or the version that will bother you?', [{ label: 'The short version.' }, { label: 'The version that will bother you.', note: 'SANITY CHECK 5' }]);
       if (n === 0) { await a.show('nidal', 'Keep a light on where you can. Take this, it is on my keys. It is not much. It is more than the dark wants you to have.'); a.perk('nightlight', perkNames.nightlight); }
@@ -217,6 +222,18 @@ export const cast = {
 
 // ---------------------------------------------------------------- the rooms of the West Wing
 const N = (t) => ['', t];
+// Night one: the class is together until the search party is named, and then it is not.
+const together = (S) => !S.flags.intro && !S.flags.scattered;
+const away = (S) => !!S.flags.intro || !!S.flags.scattered;
+const seenRooms = (S) => Object.keys(S.seen).length;
+// Nobody stays where you left them. Each of these happens while your back is turned: you are never in the room they leave.
+export const moves = [
+  { flag: 'ryanCake', from: 'utility', when: (S, g) => S.done['talk1-ryan'] && g.w.cleared.includes('cafe') },
+  { flag: 'nidalMath', from: 'science', when: (S, g) => S.done['talk1-nidal'] && g.w.cleared.includes('math') },
+  { flag: 'wendyPhone', from: 'courtyard', when: (S, g) => S.done['talk1-wendy'] && g.w.cleared.includes('security') },
+  { flag: 'charityArch', from: 'nurse', when: (S) => S.done['talk1-charity'] && seenRooms(S) >= 6 },
+  { flag: 'shaunBack', from: 'hall', when: (S) => S.done['talk1-shaun'] && S.flags.talia },
+];
 export const rooms = {
   lobby: { name: 'Detention Hall',
     // Before: everybody at a desk, and the vice principal sitting on his.
@@ -225,9 +242,20 @@ export const rooms = {
       { id: 'katz', model: 'katz', at: [(katzDesk[0] + 0.15) / 4, (katzDesk[1] + 0.62) / 4], turn: 0.25, clip: 'perch', lift: 0.38, seated: true, looks: false, talk: false, height: 2.0, egg: [-0.5, 0.35] },
     ],
     people: [
-      { id: 'charity', at: [-0.52, 0.1] }, { id: 'wendy', at: [-0.3, 0.3] }, { id: 'ryan', at: [0.6, 0.2] },
-      { id: 'shaun', at: [0.7, -0.25] }, { id: 'nidal', at: [-0.72, -0.2] }, { id: 'caleb', at: [0.66, -0.7] },
+      // Until the search party is named, everybody. After it, they do not stay put (see `away`).
+      { id: 'charity', at: [-0.52, 0.1], when: together }, { id: 'wendy', at: [-0.3, 0.3], when: together }, { id: 'ryan', at: [0.6, 0.2], when: together },
+      { id: 'shaun', at: [0.7, -0.25], when: together }, { id: 'nidal', at: [-0.72, -0.2], when: together }, { id: 'caleb', at: [0.66, -0.7] },
       { id: 'talia', at: [-0.1, 0.66], when: (S) => S.flags.talia },
+      // Shaun, once there is somebody to walk back.
+      { id: 'shaun', at: [0.7, -0.25], when: (S) => away(S) && S.flags.shaunBack, key: 'back', main: false, async say(a, again) {
+        if (again) return a.show('shaun', "Go on. I've got them.");
+        await a.show('shaun', "Torres came down the corridor on her own, following a chalk line I couldn't see. I walked her the last bit anyway.");
+        await a.show('', 'He says it like a confession.');
+        await a.show('shaun:sad', "She didn't need me to. Nobody's needed me to, all night. I keep standing in front of things.");
+        await a.show('charm', 'Golden boys are not built for waiting rooms. He will be all right as soon as somebody hands him something heavy.');
+        await a.show('shaun', 'Hold still. That wrap is a mess. Who did that? I did that. Hold still.');
+        a.heal(4); a.toast('+4 HP', 'good');
+      } },
       // What gets up behind the desk, until it is put down.
       { id: 'katzthing', model: 'katzthing', at: [-0.42, -0.62], height: 3.3, turn: 0.6, talk: false, looks: false, when: (S) => S.flags.turned && !S.flags.katzDown },
     ],
@@ -257,6 +285,18 @@ export const rooms = {
     enter: [N('The hallway is dressed for prom: crepe paper, a banner, a balloon arch that has come down on one side. The lockers along the left wall end where the wall does.'),
       ['guts', 'Count the doors. Know which one you came in by. That is the whole of tactics, and nobody ever taught it to you because it is not on the test.'],
       N('Doors are the brackets. The red marker on a wall is a light switch. Some things are only there in the dark, and some can only be read in the light. The dark is not free: it asks your head a question every time. Walk with WASD or the arrows; E uses whatever is nearest.')],
+    people: [
+      { id: 'shaun', at: [-0.62, 0.42], when: (S) => away(S) && !S.flags.shaunBack },
+      { id: 'charity', at: [-0.5, -0.5], when: (S) => S.flags.charityArch, key: 'arch', main: false, async say(a, again) {
+        if (again) return a.show('charity', 'The left side is higher. I know it is higher. Do not say it.');
+        await a.show('', 'Charity Brookman is in the main hallway, standing on a chair, tying the fallen side of the balloon arch back up with a hair elastic.');
+        await a.show('charity', 'Somebody paid forty dollars for this arch. I paid forty dollars for this arch. It is going to be up when they find us.');
+        await a.show('charm', 'She cannot fix the sky, so she is fixing the one thing tonight that was her job. It is the sanest thing you have seen anybody do in an hour.');
+        const n = await a.ask('charity', 'Well?', [{ label: 'Hold the chair.' }, { label: '"It looks good, Charity."' }]);
+        if (n === 0) { await a.show('', 'You hold the chair. She does not thank you. When she gets down she straightens your collar, hard, like an attack.'); a.luck(1); }
+        else { await a.show('charity:smug', 'It looks correct. Good is for people who did not plan.'); a.mind(1, 'one thing put back'); }
+      } },
+    ],
     beats: [
       { id: 'vent', at: [0.3, -0.9, 0.5], label: 'The heating vent', async run(a) {
         await a.show('', 'The vent by the trophy case, where the red light was. The light is gone. The chanting is not, quite: it has the shape of a tune now, the way a tap dripping does.');
@@ -275,6 +315,15 @@ export const rooms = {
   cafe: { name: 'Cafeteria', foe: 'mirrorball',
     enter: [N('After-prom was going to be in here. Folding tables, a sheet cake, a rented light. The light is still going round. It is not on a stand.'),
       ['charm', 'It wants to dance. You have been asked to dance by worse. You have never been asked by anything that would not stop.']],
+    people: [{ id: 'ryan', at: [0.2, 0.55], when: (S) => S.flags.ryanCake, key: 'cake', main: false, async say(a, again) {
+      if (again) return a.show('ryan', 'There is none of the corner left. Do not look for the corner.');
+      await a.show('', 'Ryan Fickman is at the cake table with a plastic fork. He waited until the thing in here was dead, and then he came out, and he has started on the corner piece, the one with the most frosting.');
+      await a.show('ryan', "What. You killed it. It's dead. I'm allowed to have cake.");
+      await a.show('guts', 'He came the whole length of the wing by himself for this. In the dark. Past whatever else is out here. There is something in him after all, and it is hungry.');
+      const n = await a.ask('ryan', 'WHAT.', [{ label: '"Cut some for the others and take it back."' }, { label: '"Is it good?"' }]);
+      if (n === 0) { await a.show('ryan:afraid', "...I was going to. Obviously I was going to. Here, take the end piece. I'm not carrying yours."); a.supply(1); a.toast('+1 supplies', 'good'); }
+      else { await a.show('ryan:sad', "It tastes like my cousin's graduation. I don't know why that's the worst thing that's happened tonight."); a.mind(1, 'Ryan, briefly a person'); }
+    } }],
     won: [N('The tuxedo folds up on the linoleum, empty, like it was returned. The mirror ball rolls under a table and keeps turning there.'),
       ['smarts', 'Note for the record: they come apart. Whatever else is true tonight, they come apart.']],
     beats: [{ id: 'cake', at: [0.5, 0.3, 0.9], label: 'The sheet cake', needs: 'light', async run(a) {
@@ -286,6 +335,7 @@ export const rooms = {
   nurse: { name: "Nurse's Office", choice: 'Four cots with hospital corners, and a cabinet that is, by some oversight, still a cabinet.',
     enter: [N("The nurse's office is the only room so far that smells the way it did this afternoon. Rubbing alcohol. Cherry lozenges."),
       ['smarts', 'A room that has not changed is either safe or patient. Use it either way.']],
+    people: [{ id: 'charity', at: [0.5, 0.3], when: (S) => away(S) && !S.flags.charityArch }],
     beats: [{ id: 'cot', at: [-0.5, -0.4, 0.7], label: 'Lie down for one minute', needs: 'light', async run(a) {
       await a.show('', 'One minute. Shoes on. The ceiling tiles have the same water stain they have had since ninth grade, the one shaped like Ohio.');
       await a.show('charm', 'You are allowed to be nobody in charge of anything for sixty seconds. Go.');
@@ -296,6 +346,14 @@ export const rooms = {
   math: { name: 'Math Classroom', foe: 'projector',
     enter: [N('The desks have slid to one end of the room, because that end of the room is lower now. On the board: a proof, in chalk, that takes up the whole board and then continues on the wall.'),
       ['smarts', 'It is correct. Every line of it is correct. You very much do not want to get to the last line.']],
+    people: [{ id: 'nidal', at: [0.45, -0.5], when: (S) => S.flags.nidalMath, key: 'proof', main: false, async say(a, again) {
+      if (again) return a.show('nidal', 'Line nine. I mean it.');
+      await a.show('', 'Nidal Hamdan is at the board in the math room with their nose a foot from the chalk, reading the proof the way you read a letter from the bank.');
+      await a.show('nidal', "It's right. I've checked it twice. I'm not checking it a third time, because of what happened to my pencil.");
+      await a.show('smarts', 'They got exactly as far as you would have. They stopped where you should.');
+      if (a.S.done.proof) { await a.show('nidal:sad', "You read it. I can tell. You're standing like the room has more than four sides."); a.mind(1, 'not the only one who read it'); }
+      else { await a.show('nidal', "If you're going to read it, don't read line nine. Go round. I've marked where."); a.luck(1); }
+    } }],
     won: [N('The lamp goes out. The transparencies scatter. The top one is the detention hall from above, tonight, with ten small figures in it. There should be nine.')],
     beats: [{ id: 'proof', at: [0.0, -0.94, 1.5], label: 'The proof on the board', needs: 'light', async run(a) {
       if (await a.check('smarts', 'hard', ['You follow it to the end. The last line is a statement about how many sides the school has. It is not four. Knowing it, you can see where things are standing before they have decided to be there.', 'You lose the thread at the ninth line, and the thread, annoyed, loses you back.'])) a.give('smarts', { guard: 3, daze: 2 }, 'Proof');
@@ -321,6 +379,15 @@ export const rooms = {
   security: { name: 'Security Office', foe: 'megaphone',
     enter: [N("The PA console is in here, and the wall of little grey monitors. Every monitor shows a room you have been in. In each one you are still there."),
       ['smarts', 'A recording. A delay. There is a sensible explanation and you are going to hold on to it with both hands.']],
+    people: [{ id: 'wendy', at: [-0.5, 0.4], when: (S) => S.flags.wendyPhone, key: 'phone', main: false, async say(a, again) {
+      if (again) return a.show('wendy', "It's still ringing. I am not going to be the one who hangs up.");
+      await a.show('', 'Wendy Ma is at the security desk with the handset of the office phone against her ear. The cord comes out of the handset and stops, cut clean, about a foot down.');
+      await a.show('wendy:afraid', "It's ringing.");
+      await a.show('', 'It is. You can hear it from here.');
+      const held = await a.sanity(4, 'the phone');
+      await a.show('wendy', "Somebody picked up. They didn't say anything. They're still not saying it.");
+      if (held) { await a.show('smarts', 'A dead line that answers. Put it with the tapes and the monitors: this building has been listened to for a long time. Listening is not reaching. Not yet.'); a.luck(1); }
+    } }],
     won: [N('The horn hits the floor and lets out one last flat note of feedback. On the monitors, the other yous all look up at once, and then the screens are only rooms.')],
     beats: [{ id: 'tapes', at: [0.6, -0.6, 1.1], label: 'The tape shelf', needs: 'light', async run(a) {
       await a.show('', 'VHS tapes, one for every day of the year, labelled in the custodian\'s capitals. The last one is MAY 22. It is already full.');
@@ -331,6 +398,7 @@ export const rooms = {
   science: { name: 'Science Lab', choice: 'The gas taps are all open. Nothing is coming out of them, and it is coming out quite fast.',
     enter: [N('The periodic table on the wall has more rows than it had. The new ones are not in alphabet.'),
       ['smarts', 'Do not learn them. You will want them on the AP exam and there is not going to be an AP exam.']],
+    people: [{ id: 'nidal', at: [0.5, 0.35], when: (S) => away(S) && !S.flags.nidalMath }],
     beats: [{ id: 'jar', at: [-0.55, -0.55, 1.0], label: 'A specimen jar', needs: 'dark', async run(a) {
       await a.show('', 'In the light it was a frog in formalin. In the dark it glows the green of a hall-pass, and it is not a frog, and it turns over to look at you.');
       const n = await a.ask('guts', 'It is in a jar. You are not. Those are good odds.', [{ label: 'Open the jar.', note: 'GUTS · risky' }, { label: 'Put it back on the shelf.' }]);
@@ -346,6 +414,7 @@ export const rooms = {
       ['sofia', 'wh... what was that?'],
       ['smarts', 'Lightning. Categorically lightning. Do not write down what was standing in it.'],
       (a) => a.sanity(5, 'the sky')],
+    people: [{ id: 'wendy', at: [0.62, 0.6], when: (S) => away(S) && !S.flags.wendyPhone }],
     beats: [{ id: 'flag', at: [0.0, 0.0, 1.8], label: 'The flagpole', async run(a) {
       await a.show('', "Somebody has run the Helmsley Hornets pennant up under the flag. It is the one thing out here that is the right colour.");
       if (await a.check('guts', 'hard', ['You get it down. It takes both hands and a noise you did not know you made. You tie it round your arm. The fight song has never once been good and it is going round your head and it is HELPING.', 'The halyard burns your palms and the pennant stays where it is, snapping in no wind.'])) a.perk('backbeat', perkNames.backbeat);
@@ -354,6 +423,7 @@ export const rooms = {
     } }] },
   utility: { name: "Custodian's Closet",
     enter: [N("The custodian's closet. A mop bucket, a breaker panel, a calendar from a tyre place, and a folding chair facing the panel as if somebody has been sitting watching it.")],
+    people: [{ id: 'ryan', at: [-0.45, 0.35], when: (S) => away(S) && !S.flags.ryanCake }],
     beats: [{ id: 'breaker', at: [0.6, -0.7, 1.4], label: 'The breaker panel', async run(a) {
       await a.show('guts', 'Every switch is off. Throw them. All of them. There is no situation that is improved by the lights being off except the ones that are.');
       const n = await a.ask('', 'WEST WING · MAIN.', [{ label: 'Throw the breakers. Lights on, everywhere you have been.' }, { label: 'Leave the wing dark.' }]);
@@ -495,7 +565,13 @@ export async function intro(a) {
     ['mirlande:afraid', 'I...'],
     ['sofia', "I'll go with you, Mirlande. I'd rather die out there than die waiting in here."],
     ['hunter', 'Me too.'],
-    N('<b>SEARCH AND RESCUE.</b> Find anyone who is left. Find the way up to the bell tower, where the weather is coming from. Talk to the room before you go: some of them have something for you. <small>LUCK rerolls a dice check. You have three.</small>'),
+    ['shaun', "Then I'll take the corridor. Anything that comes down it gets me first."],
+    ['nidal', 'The lab has instruments. I want a number for that sky.'],
+    ['charity', "I am going to lie down in the nurse's office, and nobody is going to say one word about it."],
+    N('Wendy has already gone, quickly, the way you leave to meet a car. Ryan has gone too, in the other direction, faster.'),
+    (x) => { x.S.flags.scattered = true; x.tear('hit'); return x.redraw(); },
+    N('When the picture steadies, Detention Hall is mostly desks. Caleb has not moved.'),
+    N('<b>SEARCH AND RESCUE.</b> Find anyone who is left. Find the way up to the bell tower, where the weather is coming from. The class has not stayed put: you will come across them around the wing, some of them more than once, and some of them have something for you. <small>LUCK rerolls a dice check. You have three.</small>'),
   ]);
   a.S.flags.at = 'lobby';
 }

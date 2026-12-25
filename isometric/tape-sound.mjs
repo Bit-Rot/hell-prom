@@ -191,6 +191,7 @@ export class Sound {
       case 'sunoff': this.noise(t, 0.05, { type: 'highpass', freq: 2800, gain: 0.3 }); this.tone(74, t, 0.5, { type: 'sawtooth', to: 42, gain: 0.16 }); break;
       case 'lure': this.tone(118, t, o.dur ?? 1.6, { type: 'sawtooth', gain: 0.07, attack: 0.3, vib: 3, vibRate: 0.7 }); this.fm(midi(84), t + 0.2, 1.2, { ratio: 2, index: 40, gain: 0.05 }); break;
       case 'gulp': this.tone(140, t, 0.5, { to: 38, gain: 0.5 }); this.noise(t + 0.05, 0.6, { type: 'lowpass', freq: 600, to: 90, gain: 0.4 }); this.tone(52, t + 0.5, 0.9, { type: 'sawtooth', to: 30, gain: 0.25 }); break;
+      case 'crackle': for (let i = 0; i < 3 + Math.floor(r() * 4); i++) this.noise(t + i * 0.05 + r() * 0.03, 0.02 + r() * 0.04, { type: 'highpass', freq: 1800 + r() * 3000, gain: 0.16 + r() * 0.14 }); this.tone(58, t, 0.22, { type: 'square', gain: 0.05 }); break;
       case 'phone': for (let i = 0; i < 2; i++) for (let k = 0; k < 9; k++) this.fm(k % 2 ? 1320 : 1080, t + i * 0.9 + k * 0.045, 0.05, { ratio: 2.1, index: 500, gain: 0.07 }); break;
       case 'needle': this.noise(t, 0.4, { type: 'highpass', freq: 3600, gain: 0.08 }); for (const [n, at] of [[67, 0.4], [72, 0.75], [76, 1.1], [74, 1.6], [72, 2.0], [67, 2.5]]) this.fm(midi(n), t + at, 0.7, { ratio: 1, index: 30, gain: 0.07, attack: 0.05 }); break;
       default: break;
@@ -364,7 +365,7 @@ export class Sound {
     this.mus.gain.setValueAtTime(0.0001, this.t);
     this.mus.gain.linearRampToValueAtTime(this.musLevel(theme), this.t + 1.2);
   }
-  musLevel(theme) { return { day: 0.75, night: 0.95, camp: 0.85, fight: 0.7, boss: 0.75 }[theme] ?? 0.8; }
+  musLevel(theme) { return { day: 0.75, night: 0.95, camp: 0.85, fight: 0.7, boss: 0.75, title: 1 }[theme] ?? 0.8; }
   duck(on) { if (this.theme) this.mus.gain.setTargetAtTime(this.musLevel(this.theme) * (on ? 0.45 : 1), this.t, 0.12); }
   ep(n, t, dur, vel = 0.2, out = this.mus) { this.fm(midi(n), t, dur, { ratio: 1, index: midi(n) * 0.9 * vel * 3, indexTo: 1, gain: vel, out }); this.tone(midi(n) * 2.003, t, dur * 0.4, { gain: vel * 0.15, out }); }
   box(n, t, vel = 0.14) { this.fm(midi(n), t, 1.4, { ratio: 5.02, index: 180, indexTo: 1, gain: vel, out: this.mus }); }
@@ -429,6 +430,22 @@ export class Sound {
           this.next += beat;
           break;
         }
+        // Before anything is said: a low fifth that will not resolve, a pulse coming up under it, and four notes of the slow song, slightly wrong. Then it holds its breath and starts again.
+        case 'title': {
+          const beat = 0.5, k = i % 64, bar = Math.floor(k / 16);
+          if (k % 16 === 0) this.pad(bar === 3 ? [38, 44, 50] : bar === 2 ? [38, 45, 51] : [38, 45, 50], t, beat * 17.5, 0.055, 300 + bar * 110);
+          if (k % 32 === 0) this.tone(midi(26), t, beat * 31, { type: 'sine', gain: 0.22, attack: 3, out: this.mus });
+          if (k % 4 === 0 && k < 62) { this.kick(t, 0.09 + bar * 0.075); this.kick(t + 0.24, 0.05 + bar * 0.05); }
+          const tune = bar === 2 ? [74, 77, 81, 82] : [74, 77, 81, 80], at = [8, 10, 12, 15].indexOf(k % 16);
+          if (at >= 0 && bar < 3) this.box(tune[at] - (bar === 1 ? 12 : 0), t, 0.1 + at * 0.012);
+          if (bar === 3 && [2, 6, 9, 11, 13, 14].includes(k % 16)) this.box([86, 85, 86, 85, 86, 87][[2, 6, 9, 11, 13, 14].indexOf(k % 16)], t, 0.06);
+          if (k === 40) this.noise(t, beat * 22, { freq: 300, to: 2400, q: 3, gain: 0.05, attack: beat * 21, out: this.mus });
+          if (k === 48) this.pad([74, 75, 81], t, beat * 15, 0.03, 1900);
+          if (k === 62) { this.tone(196, t, 0.5, { type: 'sawtooth', to: 36, gain: 0.12, out: this.mus }); this.noise(t, 0.06, { type: 'highpass', freq: 2600, gain: 0.2, out: this.mus }); }
+          if (k % 16 === 5 && r() < 0.35) this.fm(midi(62), t, 1.8, { ratio: 2, index: 40, gain: 0.03, out: this.mus });
+          this.next += beat;
+          break;
+        }
         default: this.next += 0.5;
       }
     }
@@ -460,14 +477,24 @@ export const sound = {
   sfx: call('sfx'), talk: call('talk'), hush: call('hush'), cry: call('cry'), strike: call('strike'), music: (theme) => { pending.theme = theme; call('music')(theme); },
   place: (p) => { Object.assign(pending.place, p); call('place')(pending.place); }, duck: call('duck'),
   sun: (on) => call('sfx')(on ? 'sun' : 'sunoff'),
+  // Whether sound is actually running yet. A browser may let it start with the page, or may wait for a click or a key.
+  get awake() { return !!live && live.ctx.state === 'running'; },
+  async wake() {
+    const s = unlock();
+    if (!s) return false;
+    await Promise.race([s.ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 350))]);
+    if (s.ctx.state === 'running' && !started) { started = true; s.music(pending.theme); s.place(pending.place); }
+    return s.ctx.state === 'running';
+  },
   get on() { return prefs.on; },
   toggle() { prefs.on = !prefs.on; store(); live?.mute(!prefs.on); return prefs.on; },
   volume(v) { prefs.volume = clamp(v, 0, 1); store(); live?.volume(prefs.volume); },
 };
 // Whatever was asked for before the first click is applied at the first click.
 const pending = { theme: null, place: {} };
+let started = false;
 if (globalThis.addEventListener) {
-  const go = () => { const first = !live; const s = unlock(); if (s && first) { s.music(pending.theme); s.place(pending.place); } };
+  const go = () => { const s = unlock(); if (s && !started) { started = true; s.music(pending.theme); s.place(pending.place); } };
   addEventListener('pointerdown', go, true);
   addEventListener('keydown', go, true);
 }

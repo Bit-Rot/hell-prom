@@ -50,6 +50,8 @@ export const state = {
   rewAt: -99, poses: {}, spots: null, spotsRoom: null, keys: {}, near: null, lastDoor: -9,
   // The third night: the room as it would be if nothing had happened, shown for a few frames (sunAt, sunFor) or held (sunHold).
   sunAt: -99, sunFor: '', sunHold: false, held: 19 * 3600 + 58 * 60 + 14, growth: 0,
+  // Before START: the whole school from a long way off, and nothing to click in it.
+  title: false,
 };
 export const now = () => state.manual ?? performance.now() / 1000;
 const FRAME = 1 / 15;
@@ -801,6 +803,7 @@ precision highp float;
 in vec2 v; out vec4 o;
 uniform sampler2D uScene, uPrev, uSky;
 uniform vec2 uRes, uOut, uPan;
+uniform vec4 uSun;
 uniform float uTime, uMind, uSkyOn, uAspect, uDanger, uBolt, uPale, uTruth, uTear, uSeed, uDay, uWave, uRain, uRew;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -823,6 +826,8 @@ vec3 sky(vec2 uv) {
     return mix(lawn, vec3(0.96, 0.82, 0.62), smoothstep(0.18, 0.62, q.y) * 0.75);
   }
   vec2 suv = uv * 0.84 + 0.08 + clamp(drift * 0.25, -0.07, 0.07);
+  // From a long way off the painted sky is held so that its own black sun sits behind the one drawn here.
+  if (uSun.z > 0.1) suv = (uv - (uSun.xy + 0.5)) * 0.62 + vec2(0.511, 0.603);
   suv += 0.005 * vec2(sin(uv.y * 5.0 + uTime * 0.11), cos(uv.x * 4.0 + uTime * 0.09)) * (1.0 + uMind * 4.0);
   float f = fbm(q * 2.2 + vec2(uTime * 0.012, -uTime * 0.02) + drift);
   float g = fbm(q * 5.0 - vec2(uTime * 0.03, 0.0) + drift * 2.0 + f);
@@ -857,17 +862,25 @@ vec3 sky(vec2 uv) {
     float thing = step(max(d.x, d.y), 0.0) * step(fi, uRain * 9.0);
     c = mix(c, mix(vec3(0.02, 0.006, 0.014), vec3(1.0, 0.86, 0.12), uBolt), thing);
   }
-  // The black sun, and the only clean light in the frame.
-  vec2 s = q - vec2(-0.38 * uAspect, 0.13) - drift * 0.12;
-  float r = length(s);
-  float flare = 0.72 + 0.28 * sin(atan(s.y, s.x) * 7.0 + uTime * 0.25 + g * 5.0);
-  c += vec3(1.0, 0.14, 0.09) * exp(-max(r - 0.062, 0.0) * 15.0) * flare * 0.9;
-  c += vec3(1.0, 0.75, 0.6) * exp(-max(r - 0.062, 0.0) * 90.0) * 0.5;
-  c *= smoothstep(0.058, 0.064, r);
+  // The black sun, and the only clean light in the frame. From the rooms it is
+  // small and off to one side; from a long way off (the title) it is most of the sky.
+  vec2 s = q - vec2(uSun.x * uAspect, uSun.y) - drift * uSun.w;
+  float r = length(s), R = uSun.z, big = 0.062 / R, ang = atan(s.y, s.x);
+  float flare = 0.72 + 0.28 * sin(ang * 7.0 + uTime * 0.25 + g * 5.0);
+  c += vec3(1.0, 0.14, 0.09) * exp(-max(r - R, 0.0) * 15.0 * mix(1.0, big, 0.45)) * flare * 0.9;
+  c += vec3(1.0, 0.75, 0.6) * exp(-max(r - R, 0.0) * 90.0 * mix(1.0, big, 0.6)) * 0.5;
+  if (R > 0.1) {
+    // Close to, it has streamers, and one bead of light left on its edge.
+    float ray = pow(0.5 + 0.5 * sin(ang * 11.0 + sin(ang * 3.0 + uTime * 0.07) * 2.0), 3.0);
+    c += vec3(0.9, 0.1, 0.07) * ray * exp(-max(r - R, 0.0) * 9.0) * 0.5 * step(R, r);
+    vec2 bead = s - R * 1.01 * vec2(cos(2.5 + 0.05 * sin(uTime * 0.2)), sin(2.5 + 0.05 * sin(uTime * 0.2)));
+    c += vec3(1.0, 0.9, 0.82) * exp(-length(bead) * 70.0) * (1.1 + 0.25 * sin(uTime * 1.7));
+  }
+  c *= smoothstep(R - 0.004, R + 0.002, r);
   // In a flash it is a ringed sun, as it is underneath.
-  float rings = floor(r * 38.0 - uTime * 4.0);
-  vec3 ringed = ink(fract(rings * 0.2 + 0.5)) * step(r, 0.2);
-  c = mix(c, ringed, uBolt * step(r, 0.2) * 0.95);
+  float rings = floor(r * 38.0 * big - uTime * 4.0);
+  vec3 ringed = ink(fract(rings * 0.2 + 0.5)) * step(r, 0.2 / big);
+  c = mix(c, ringed, uBolt * step(r, 0.2 / big) * 0.95);
   // Under the horizon it is only depth.
   c = mix(c, vec3(0.07, 0.004, 0.014), smoothstep(0.0, -0.52, q.y) * 0.62 * (1.0 - uBolt * 0.5));
   return c;
@@ -989,12 +1002,12 @@ class Playback {
     };
     this.scene = tex(0, gl.NEAREST);
     this.prev = tex(1, gl.LINEAR);
-    const names = ['uScene', 'uPrev', 'uSky', 'uRes', 'uOut', 'uPan', 'uTime', 'uMind', 'uSkyOn', 'uAspect', 'uDanger', 'uBolt', 'uPale', 'uTruth', 'uTear', 'uSeed', 'uDay', 'uWave', 'uRain', 'uRew'];
+    const names = ['uScene', 'uPrev', 'uSky', 'uRes', 'uOut', 'uPan', 'uTime', 'uMind', 'uSkyOn', 'uAspect', 'uDanger', 'uBolt', 'uPale', 'uTruth', 'uTear', 'uSeed', 'uDay', 'uWave', 'uRain', 'uRew', 'uSun'];
     this.loc = Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(prog, n)]));
     gl.uniform1i(this.loc.uScene, 0);
     gl.uniform1i(this.loc.uPrev, 1);
     gl.uniform1i(this.loc.uSky, 2);
-    Object.assign(this, { res: [320, 240], pan: [0, 0], mind: 0, skyOn: 0, danger: 0, bolt: 0, truth: 0, tear: 0, seed: 0, day: 0, wave: 0, rain: 0, rew: 0 });
+    Object.assign(this, { res: [320, 240], pan: [0, 0], mind: 0, skyOn: 0, danger: 0, bolt: 0, truth: 0, tear: 0, seed: 0, day: 0, wave: 0, rain: 0, rew: 0, sun: [-0.38, 0.13, 0.062, 0.12] });
     const plate = (unit, file, filter, done) => {
       const t = tex(unit, filter), img = new Image();
       img.onload = () => {
@@ -1045,6 +1058,7 @@ class Playback {
     gl.uniform1f(l.uWave, this.wave);
     gl.uniform1f(l.uRain, this.rain);
     gl.uniform1f(l.uRew, this.rew);
+    gl.uniform4f(l.uSun, ...this.sun);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     // Keep this frame to ghost under the next one.
     gl.activeTexture(gl.TEXTURE1);
@@ -1169,6 +1183,7 @@ export const egg = (level) => { state.egg = level; };
 export function pose(id, clip, seconds) { if (clip) state.poses[id] = { clip, until: seconds ? now() + seconds : null }; else delete state.poses[id]; repaint(); }
 export function twin(room, model, make, world) {
   model.userData.tapeRoom = room.id;
+  if (state.title) return;
   if (state.dayRoom !== room.id && !(stageRef?.game?.current === room.id && state.night?.sunny?.(room.id))) return;
   state.build.day = true;
   let d;
@@ -1232,7 +1247,7 @@ function readout() {
     const h = Math.floor(t / 3600) % 24, m = Math.floor(t / 60) % 60, s = t % 60;
     stamp.textContent = 'MAY. 22 2004  ' + two(((h + 11) % 12) + 1) + ':' + two(m) + ':' + two(s) + (h < 12 ? ' AM' : ' PM');
     const g = stageRef.game;
-    mode.textContent = !g ? '' : state.dayRoom || glance ? 'AUTO  ·  SP' : (state.lamp ? 'LAMP ON' : 'LAMP OFF') + '  ·  ' + (state.lights[g.current] ? 'POWER ON' : 'NO POWER');
+    mode.textContent = !g ? '' : state.title ? 'STANDBY' : state.dayRoom || glance ? 'AUTO  ·  SP' : (state.lamp ? 'LAMP ON' : 'LAMP OFF') + '  ·  ' + (state.lights[g.current] ? 'POWER ON' : 'NO POWER');
   };
   tick();
   setInterval(tick, 1000);
@@ -1250,6 +1265,9 @@ export function light(stage, seconds) {
   u.tTime.value = t;
   const g = stage.game;
   if (!g) return;
+  if (state.title) return titleLight(stage, t);
+  u.tLampR.value = 5.8;
+  if (play) play.sun = SUN;
   // One room on the third night is the ordinary evening for as long as its light is on.
   state.sunHold = !state.dayRoom && !!state.twin && !!state.night?.sunHeld?.(g.current);
   const sunny = day(t);
@@ -1365,6 +1383,8 @@ export function dress(stage, g, pending) {
   // A twin built for this drawing of the school is kept; one left over from the last is not.
   if (!state.dayRoom && !state.twin?.night?.parent) state.twin = null;
   html?.classList.toggle('day', !!state.dayRoom);
+  if (state.title) { for (const a of stage.actors) a.body.visible = a.disc.visible = false; for (const b of stage.party ?? []) b.visible = false; state.twin = null; titleDress(stage, g); return; }
+  titleSet = null;
   const add = (m, at, extra) => { m.position.copy(at); stage.world.add(m); state.figures.push({ model: m, home: at.clone(), ...extra }); return m; };
   const night = state.night, live = !pending && g.run.status === 'playing' && !g.fighting;
   for (const id of Object.keys(g.school)) {
@@ -1418,12 +1438,406 @@ export function dress(stage, g, pending) {
   });
 }
 
+// ---------------------------------------------------------------- the title: the whole school, adrift
+// Before anything is said: tonight's wing seen from a long way off, turning
+// slowly, with what has come away from it going round. Lockers, a door, a
+// stop sign from the car park. Balloons. A corsage, coming closer. All of it
+// is built here out of boxes, the same way the rooms are.
+function pieces() {
+  const P = [], N = [], C = [], G = [], shades = new Map();
+  let lit = 0, pre = false;
+  // `shade`: a thing that gives off its own light has no shadows, so its shadows are painted on, as they were in 1998.
+  const glow = (level, shade = false) => { lit = level; pre = shade; };
+  function tri(a, b, c, colour) {
+    let tint = shades.get(colour + ':' + lit);
+    if (!tint) shades.set(colour + ':' + lit, (tint = lit ? new T.Color(colour) : grade(new T.Color(colour))));
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    const k = pre ? 0.5 + 0.5 * Math.max(0, (nx * 0.3 + ny * 0.82 + nz * 0.48) / len) : 1;
+    for (const p of [a, b, c]) { P.push(p[0], p[1], p[2]); N.push(nx / len, ny / len, nz / len); C.push(tint.r * k, tint.g * k, tint.b * k); G.push(lit); }
+  }
+  // A flat face of any number of corners, turned so that it looks away from `centre`.
+  function face(pts, colour, centre = [0, 0, 0]) {
+    const [a, b, c] = pts, n = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])];
+    const m = [0, 1, 2].map((i) => pts.reduce((t, q) => t + q[i], 0) / pts.length - centre[i]);
+    if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < 0) pts = [...pts].reverse();
+    for (let i = 1; i < pts.length - 1; i++) tri(pts[0], pts[i], pts[i + 1], colour);
+  }
+  const box = (x, y, z, w, h, d, colour, yaw = 0, roll = 0) => chunk(tri, [x, y, z], [w, h, d], yaw, roll, colour);
+  function mesh() {
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+    geo.setAttribute('normal', new T.Float32BufferAttribute(N, 3));
+    geo.setAttribute('color', new T.Float32BufferAttribute(C, 3));
+    geo.setAttribute('glow', new T.Float32BufferAttribute(G, 1));
+    const m = new T.Mesh(geo, surface(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })));
+    m.frustumCulled = false;
+    return m;
+  }
+  return { tri, box, face, glow, mesh };
+}
+const maroon = 0x7a1820, red = 0xb5121b, bone = 0xe9e0c9, steelGrey = 0x8a8f96, woodBrown = 0x9a6a44, ink = 0x1c1c20;
+// What has come away from the school. Each is about the size it was.
+const debris = {
+  lockers({ box }) { for (let i = 0; i < 3; i++) { const x = i * 0.62 - 0.62; box(x, 0, 0, 0.58, 1.9, 0.5, i === 1 ? 0x8c2639 : maroon); for (let k = 0; k < 3; k++) box(x, 0.62 - k * 0.1, 0.26, 0.4, 0.04, 0.02, ink); box(x + 0.2, 0.05, 0.27, 0.05, 0.14, 0.03, steelGrey); } },
+  door({ box }) { box(0, 0, 0, 1.12, 2.24, 0.1, 0x6b4a32); box(0, 0, 0.04, 0.94, 2.06, 0.1, woodBrown); box(0, 0.5, 0.1, 0.42, 0.56, 0.02, 0x2b3440); box(0.34, -0.1, 0.11, 0.08, 0.08, 0.08, 0xd9c27a); },
+  desk({ box }) { box(0, 0.42, 0, 0.95, 0.06, 0.62, 0xc9925e); box(0, 0.3, 0, 0.8, 0.14, 0.5, steelGrey); for (const [x, z] of [[-0.42, -0.26], [0.42, -0.26], [-0.42, 0.26], [0.42, 0.26]]) box(x, 0, z, 0.04, 0.8, 0.04, steelGrey); box(0, 0.1, 0.62, 0.5, 0.06, 0.46, 0x3f7fb5); box(0, 0.46, 0.86, 0.5, 0.5, 0.05, 0x3f7fb5); },
+  floor({ box }) { box(0, -0.2, 0, 3.2, 0.34, 2.4, 0x4a474e, 0, 0.04); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) box(-1.2 + i * 0.8, 0, -0.8 + j * 0.8, 0.78, 0.04, 0.78, (i + j) % 2 ? 0x8a8478 : 0x5c5a60); for (const [x, z, l] of [[-1.1, 0.6, 1.4], [0.7, -0.5, 2.1], [1.3, 0.8, 0.9]]) box(x, -0.4 - l / 2, z, 0.06, l, 0.06, 0x6b3a2a); },
+  wall({ box }) { box(0, -0.75, 0, 3.4, 1.0, 0.24, 0x5c5a60); box(0, 1.0, 0, 3.4, 0.5, 0.24, 0x5c5a60); box(-1.25, 0.25, 0, 0.9, 1.0, 0.24, 0x66626a); box(1.25, 0.25, 0, 0.9, 1.0, 0.24, 0x66626a); for (const x of [-0.8, 0, 0.8]) box(x, 0.25, 0, 0.07, 1.0, 0.1, 0x2c2a30); box(0, 0.25, 0, 1.6, 0.06, 0.1, 0x2c2a30); },
+  hoop({ box, glow }) { box(0, 0.4, 0, 1.8, 1.1, 0.06, bone); for (const [x, y, w, h] of [[0, 0.48, 0.62, 0.05], [0, 0.02, 0.62, 0.05], [-0.31, 0.25, 0.05, 0.5], [0.31, 0.25, 0.05, 0.5]]) box(x, y, 0.04, w, h, 0.02, red); for (let k = 0; k < 8; k++) { const a = (k / 8) * 6.283; box(Math.cos(a) * 0.26, -0.08, 0.34 + Math.sin(a) * 0.26, 0.2, 0.04, 0.04, 0xe04a2a, -a + 1.57); } box(0, -1.1, -0.2, 0.12, 2.6, 0.12, steelGrey); },
+  trophy({ box }) { box(0, -0.5, 0, 0.6, 0.24, 0.6, 0x2b2b30); box(0, -0.2, 0, 0.14, 0.4, 0.14, 0xd9c27a); box(0, 0.2, 0, 0.5, 0.4, 0.5, 0xd9c27a, 0.78); box(0, 0.45, 0, 0.62, 0.12, 0.62, 0xd9c27a); for (const s of [-1, 1]) box(s * 0.4, 0.2, 0, 0.1, 0.3, 0.06, 0xd9c27a); },
+  chairs({ box }) { for (let i = 0; i < 3; i++) { const y = i * 0.16, r = i * 0.08; box(0, y, 0, 0.5, 0.05, 0.46, 0x3f7fb5, r); box(0, y + 0.3, -0.22, 0.5, 0.5, 0.05, 0x3f7fb5, r); for (const [x, z] of [[-0.22, -0.2], [0.22, -0.2], [-0.22, 0.2], [0.22, 0.2]]) box(x, y - 0.22, z, 0.035, 0.44, 0.035, steelGrey, r); } },
+  bus({ box }) { box(0, 0, 0, 5.2, 1.5, 1.7, 0xe2b93b); box(0, 0.3, 0, 4.8, 0.5, 1.74, 0x2b3440); box(2.2, -0.3, 0, 1.0, 0.9, 1.6, 0xe2b93b); box(0, -0.62, 0, 5.24, 0.12, 1.74, ink); for (const x of [-1.7, 1.8]) for (const z of [-0.8, 0.8]) box(x, -0.82, z, 0.7, 0.7, 0.2, ink); box(-2.62, 0.2, 0, 0.04, 0.4, 0.5, red); },
+  books({ box }) { const c = [red, 0x2f6b4f, 0x3b5ea8, 0xd9c27a, bone, maroon]; for (let i = 0; i < 6; i++) box(Math.sin(i * 2.4) * 0.5, i * 0.34 - 0.8, Math.cos(i * 1.7) * 0.4, 0.42, 0.1, 0.3, c[i], i * 0.7, i * 0.4 - 1); },
+  stop({ box }) { box(0, 0.9, 0, 0.9, 0.9, 0.05, red); box(0, 0.9, 0, 0.9, 0.9, 0.05, red, 0, 0.785); box(0, 0.9, 0.035, 0.6, 0.12, 0.02, bone); box(0, -0.5, -0.04, 0.07, 2.2, 0.07, steelGrey); },
+  bunting({ tri, box }) { box(0, 0.3, 0, 5.2, 0.03, 0.03, bone); for (let i = 0; i < 8; i++) { const x = -2.3 + i * 0.66, c = i % 2 ? bone : red; tri([x - 0.26, 0.3, 0], [x + 0.26, 0.3, 0], [x, -0.3 - (i % 3) * 0.04, 0.02], c); } },
+  clock({ box }) { box(0, 0, 0, 0.8, 0.8, 0.08, bone); box(0, 0, 0, 0.8, 0.8, 0.08, bone, 0, 0.785); box(0, 0.14, 0.06, 0.04, 0.3, 0.02, ink); box(0.1, 0, 0.06, 0.22, 0.04, 0.02, ink); },
+  stairs({ box }) { for (let i = 0; i < 6; i++) box(i * 0.5 - 1.25, i * 0.3 - 0.75, 0, 0.52, 0.14, 1.5, i % 2 ? 0x5c5a60 : 0x6b6468); },
+  cart({ box, glow }) { box(0, -0.3, 0, 0.8, 0.06, 0.6, steelGrey); box(0, 0.15, 0, 0.8, 0.06, 0.6, steelGrey); for (const [x, z] of [[-0.36, -0.26], [0.36, -0.26], [-0.36, 0.26], [0.36, 0.26]]) box(x, -0.3, z, 0.04, 1.0, 0.04, steelGrey); box(0, 0.5, 0, 0.7, 0.62, 0.55, 0x2b2b30); glow(5); box(0, 0.52, 0.28, 0.54, 0.42, 0.02, 0x9fb7c9); glow(0); },
+  flag({ box }) { box(0, 0, 0, 0.09, 5.0, 0.09, 0xd9dbe0); for (let i = 0; i < 3; i++) box(0.7, 2.2 - i * 0.24, 0, 1.3, 0.24, 0.03, i % 2 ? bone : red); box(0.34, 2.08, 0.01, 0.56, 0.48, 0.03, 0x2f3f86); },
+};
+function gizmo(size) {
+  // The corners of a box drawn round a thing, the way a thing is shown when it has been selected.
+  const b = pieces(), [w, h, d] = size.map((v) => v / 2 + 0.18), l = 0.3, k = 0.035;
+  b.glow(3);
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+    b.box(sx * (w - l / 2), sy * h, sz * d, l, k, k, bone); b.box(sx * w, sy * (h - l / 2), sz * d, k, l, k, bone); b.box(sx * w, sy * h, sz * (d - l / 2), k, k, l, bone);
+  }
+  return b.mesh();
+}
+function balloon(colour) {
+  const b = pieces();
+  b.glow(3, true);
+  for (const [y, w, h] of [[0.0, 0.92, 0.7], [0.42, 0.7, 0.4], [-0.44, 0.62, 0.36], [-0.7, 0.3, 0.2]]) { b.box(0, y, 0, w, h, w, colour); b.box(0, y, 0, w, h, w, colour, 0.785); }
+  b.box(0, -0.86, 0, 0.1, 0.1, 0.1, colour);
+  // The shine a balloon has, on the side the light would be.
+  b.glow(3);
+  b.box(0.2, 0.3, 0.44, 0.16, 0.26, 0.04, 0xfff1f1, 0.4, -0.3);
+  for (let i = 0; i < 5; i++) b.box(Math.sin(i * 1.3) * 0.05, -1.15 - i * 0.44, Math.cos(i * 1.1) * 0.05, 0.025, 0.46, 0.025, bone, 0, Math.sin(i * 1.3) * 0.12);
+  return b.mesh();
+}
+function drop(k) {
+  const b = pieces(), top = [0, 0.95, 0], bot = [0, -0.46, 0], r = 0.4;
+  const ring = [0, 1, 2, 3, 4, 5].map((i) => [Math.cos((i / 6) * 6.283) * r, -0.08, Math.sin((i / 6) * 6.283) * r]);
+  b.glow(3);
+  for (let i = 0; i < 6; i++) { const a = ring[i], c = ring[(i + 1) % 6]; b.tri(top, c, a, i % 2 ? 0xc2141f : 0xe0303a); b.tri(bot, a, c, i % 2 ? 0x5a0c12 : 0x7a1820); }
+  // Wet: one small bright facet.
+  b.box(0.2, 0.12, 0.3, 0.1, 0.16, 0.04, 0xf7c9cc, 0.6, 0.3);
+  return b.mesh();
+}
+function corsage() {
+  const b = pieces();
+  b.glow(3, true);
+  // The band it goes on a wrist by, and the ribbon somebody's mother tied.
+  for (let k = 0; k < 12; k++) { const a = (k / 12) * 6.283; b.box(Math.cos(a) * 0.46, -0.52 + Math.sin(a) * 0.46, 0, 0.26, 0.05, 0.16, k % 2 ? 0xd8d0ba : bone, 0, a + 1.57); }
+  for (const [x, r, l, bend] of [[-0.16, 0.46, 0.62, 0.34], [0.16, -0.38, 0.54, -0.4]]) {
+    const ax = x + Math.sin(r) * l, ay = -0.5 - Math.cos(r) * l, r2 = r + bend, l2 = l * 0.8;
+    b.box(x + Math.sin(r) * l * 0.5, -0.5 - Math.cos(r) * l * 0.5, 0.14, 0.24, l, 0.03, bone, 0, r);
+    b.box(ax + Math.sin(r2) * l2 * 0.5, ay - Math.cos(r2) * l2 * 0.5, 0.17, 0.24, l2, 0.03, 0xd8d0ba, 0.3, r2);
+    // Cut on the slant, the way ribbon is.
+    b.tri([ax + Math.sin(r2) * l2 - 0.12, ay - Math.cos(r2) * l2, 0.17], [ax + Math.sin(r2) * l2 + 0.12, ay - Math.cos(r2) * l2, 0.17], [ax + Math.sin(r2) * (l2 + 0.2) + 0.12, ay - Math.cos(r2) * (l2 + 0.2), 0.17], 0xd8d0ba);
+  }
+  for (const sd of [-1, 1]) { b.box(sd * 0.34, -0.02, 0.14, 0.56, 0.3, 0.06, bone, 0, sd * 0.5); b.box(sd * 0.34, -0.02, 0.18, 0.3, 0.12, 0.04, 0xc8bfa8, 0, sd * 0.5); b.box(sd * 0.64, 0.06, 0.14, 0.22, 0.4, 0.06, 0xd8d0ba, 0, sd * 0.2); }
+  b.box(0, -0.02, 0.19, 0.18, 0.2, 0.08, bone);
+  // Leaves.
+  for (const [x, y, z, yaw, roll] of [[-0.66, 0.2, 0, 0.4, 0.5], [0.7, 0.24, 0.05, -0.5, -0.5], [0, 0.1, -0.44, 1.57, 0.3], [0.1, 0.8, -0.1, 0.2, 1.2], [-0.3, 0.7, 0.2, 2.4, 0.9]]) { b.box(x, y, z, 0.62, 0.05, 0.3, 0x2f6b4f, yaw, roll); b.box(x, y + 0.03, z, 0.6, 0.02, 0.04, 0x1f4a3c, yaw, roll); }
+  // Three roses: a tight middle, and petals opening round it.
+  for (const [cx, cy, cz, sc, turn] of [[0, 0.5, 0.06, 1, 0], [-0.44, 0.34, 0.2, 0.74, 1], [0.46, 0.36, -0.12, 0.8, 2]]) {
+    for (let k = 0; k < 4; k++) { const w = (0.34 - k * 0.07) * sc; b.box(cx, cy + (0.1 + k * 0.05) * sc, cz, w, 0.26 * sc, w, [0x8c1018, 0xa1121a, red, 0xcf2630][k], k * 0.6 + turn); }
+    for (let ring = 0; ring < 2; ring++) for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * 6.283 + ring * 0.63 + turn, r = (0.2 + ring * 0.13) * sc;
+      b.box(cx + Math.cos(a) * r, cy + (0.04 - ring * 0.07) * sc, cz + Math.sin(a) * r, 0.3 * sc, (0.28 - ring * 0.05) * sc, 0.07 * sc, [red, 0x9c1019, 0xc91c26, 0x7a0e14, 0xb5121b][(k + ring * 2) % 5], -a + 1.57, (ring ? 0.5 : 0.22) * (k % 2 ? 1 : 0.8));
+    }
+  }
+  // Baby's breath: the only white thing for a long way.
+  b.glow(6);
+  for (let k = 0; k < 11; k++) b.box(Math.sin(k * 2.1) * 0.74, 0.52 + Math.cos(k * 1.3) * 0.36, Math.cos(k * 2.6) * 0.36, 0.06, 0.06, 0.06, 0xf2efe6);
+  b.glow(0);
+  return b.mesh();
+}
+// A few things that have no business being out here, and are having a lovely time.
+const gold = 0xe8b22a, pink = 0xff7fae, teal = 0x22b3a4, sun_ = 0xffd23f;
+const whimsy = {
+  mirrorball({ face, box, glow }) {
+    glow(3, true);
+    const at = (a, l) => [Math.cos(a) * Math.cos(l), Math.sin(l), Math.sin(a) * Math.cos(l)], shades = [0xdfe8ee, 0x8f9faa, 0xb8c6cf, 0x66737e, 0xf6fbff];
+    for (let j = 0; j < 7; j++) for (let i = 0; i < 12; i++) {
+      const a0 = (i / 12) * 6.283, a1 = ((i + 1) / 12) * 6.283, l0 = -1.5 + (j / 7) * 3.0, l1 = -1.5 + ((j + 1) / 7) * 3.0;
+      face([at(a0, l0), at(a1, l0), at(a1, l1), at(a0, l1)], shades[(i * 7 + j * 3 + ((i * j) % 4)) % 5]);
+    }
+    glow(3);
+    // What it throws off.
+    for (let k = 0; k < 9; k++) { const a = k * 2.4, l = Math.sin(k * 1.7) * 1.1, r = 1.5 + (k % 3) * 0.4; box(Math.cos(a) * Math.cos(l) * r, Math.sin(l) * r, Math.sin(a) * Math.cos(l) * r, 0.1, 0.1, 0.02, [0xffffff, pink, sun_][k % 3], a, 0.78); }
+    box(0, 1.2, 0, 0.12, 0.5, 0.12, 0x9aa7b0);
+  },
+  tiara({ box, glow }) {
+    glow(3, true);
+    for (let k = 0; k < 14; k++) { const a = (k / 14) * 6.283; box(Math.cos(a) * 0.6, 0, Math.sin(a) * 0.6, 0.28, 0.12, 0.06, k % 2 ? gold : 0xc8921e, -a + 1.57); }
+    for (let k = -3; k <= 3; k++) { const a = 1.57 + k * 0.3, h = 0.72 - Math.abs(k) * 0.16; box(Math.cos(a) * 0.6, h / 2, Math.sin(a) * 0.6, 0.1, h, 0.05, gold, -a + 1.57); box(Math.cos(a) * 0.6, h + 0.02, Math.sin(a) * 0.6, 0.15, 0.15, 0.06, gold, -a + 1.57, 0.785); }
+    glow(3);
+    for (let k = -3; k <= 3; k++) { const a = 1.57 + k * 0.3, h = 0.72 - Math.abs(k) * 0.16; box(Math.cos(a) * 0.63, h + 0.02, Math.sin(a) * 0.63, 0.08, 0.08, 0.04, k % 2 ? 0xfff1f6 : pink, -a + 1.57, 0.785); }
+  },
+  cassette({ box, glow }) {
+    glow(3, true);
+    box(0, 0, 0, 1.3, 0.82, 0.14, 0x34343c);
+    box(0, 0.1, 0.075, 1.1, 0.46, 0.02, 0xefe6cf); box(0, 0.26, 0.09, 1.1, 0.1, 0.01, pink); box(0, -0.3, 0.075, 0.8, 0.18, 0.02, 0x1c1c22);
+    for (const x of [-0.3, 0.3]) { box(x, 0.06, 0.09, 0.22, 0.22, 0.02, 0x1c1c22, 0, 0.785); box(x, 0.06, 0.1, 0.09, 0.09, 0.02, 0xffffff); }
+    // The tape has come out, the way it does.
+    for (let k = 0; k < 11; k++) box(-0.5 - k * 0.26, -0.44 - Math.sin(k * 0.9) * 0.22 - k * 0.03, Math.cos(k * 0.8) * 0.12, 0.3, 0.035, 0.07, k % 2 ? 0x6b3a22 : 0x4a2818, 0, Math.cos(k * 0.9) * 0.6);
+  },
+  plane({ tri, glow }) {
+    glow(3, true);
+    const nose = [1.1, 0, 0], l = [-0.9, 0.12, 0.62], r = [-0.9, 0.12, -0.62], mid = [-0.9, 0.02, 0], keel = [-0.9, -0.34, 0], paper = 0xf2ecdc, fold = 0xcfc7b4;
+    tri(nose, l, [-0.9, 0.04, 0.1], paper); tri(nose, [-0.9, 0.04, -0.1], r, paper);
+    tri(nose, [-0.9, 0.04, 0.1], keel, fold); tri(nose, keel, [-0.9, 0.04, -0.1], fold);
+    tri(nose, mid, l, 0xe2dbc8); tri(nose, r, mid, 0xe2dbc8);
+  },
+  cake({ face, box, glow }) {
+    glow(3, true);
+    const A = [-0.7, 0, 0], B = [0.6, 0, 0.5], C = [0.6, 0, -0.5], up = (p, h) => [p[0], h, p[2]], c = [0.15, 0.35, 0];
+    const layer = (y0, y1, col) => { face([up(A, y0), up(B, y0), up(B, y1), up(A, y1)], col, c); face([up(A, y0), up(C, y0), up(C, y1), up(A, y1)], col, c); face([up(B, y0), up(C, y0), up(C, y1), up(B, y1)], col, c); };
+    layer(0, 0.26, 0xe6c27e); layer(0.26, 0.33, 0xc2283a); layer(0.33, 0.58, 0xe6c27e); layer(0.58, 0.72, 0xfff1f6);
+    face([up(A, 0.72), up(B, 0.72), up(C, 0.72)], 0xfff8fb, [0.15, 0, 0]); face([A, B, C], 0xc9a460, [0.15, 1, 0]);
+    // A sugar rose, and one candle that has stayed lit.
+    for (let k = 0; k < 3; k++) box(0.34, 0.78 + k * 0.03, 0.05, 0.24 - k * 0.06, 0.1, 0.24 - k * 0.06, [0x2a6fd0, 0x3f86e6, 0x74aaf0][k], k * 0.6);
+    box(-0.1, 0.92, -0.05, 0.05, 0.4, 0.05, pink);
+    glow(3);
+    box(-0.1, 1.2, -0.05, 0.09, 0.16, 0.09, sun_, 0.6); box(-0.1, 1.23, -0.05, 0.04, 0.09, 0.04, 0xffffff, 0.6);
+  },
+  duck({ box, glow }) {
+    glow(3, true);
+    box(0, 0, 0, 1.0, 0.56, 0.7, sun_); box(0, 0.02, 0, 0.84, 0.6, 0.84, sun_, 0.785); box(-0.52, 0.22, 0, 0.3, 0.26, 0.34, sun_, 0, -0.5);
+    box(0.36, 0.56, 0, 0.5, 0.5, 0.5, sun_); box(0.36, 0.58, 0, 0.46, 0.46, 0.46, 0xffdf6a, 0.785);
+    box(0.7, 0.5, 0, 0.24, 0.1, 0.26, 0xf08a1c); box(0.66, 0.44, 0, 0.18, 0.06, 0.22, 0xd9700f);
+    for (const z of [-0.2, 0.2]) box(0.5, 0.66, z * 1.3, 0.09, 0.09, 0.03, 0x14141a);
+    for (const z of [-1, 1]) box(-0.05, 0.02, z * 0.4, 0.5, 0.3, 0.1, 0xf2c22e, 0, 0.2);
+  },
+  hat({ face, box, glow }) {
+    glow(3, true);
+    const tip = [0, 1.3, 0], n = 10;
+    for (let i = 0; i < n; i++) { const a0 = (i / n) * 6.283, a1 = ((i + 1) / n) * 6.283, p = (a, r, y) => [Math.cos(a) * r, y, Math.sin(a) * r];
+      face([p(a0, 0.52, 0), p(a1, 0.52, 0), p(a1, 0.26, 0.65), p(a0, 0.26, 0.65)], i % 2 ? pink : teal, [0, 0.4, 0]);
+      face([p(a0, 0.26, 0.65), p(a1, 0.26, 0.65), tip], i % 2 ? sun_ : pink, [0, 0.4, 0]);
+    }
+    for (let k = 0; k < 3; k++) box(0, 1.34, 0, 0.26, 0.26, 0.26, 0xfff8fb, k * 0.5, k * 0.5);
+    for (let k = 0; k < 10; k++) { const a = (k / 10) * 6.283; box(Math.cos(a) * 0.55, 0.02, Math.sin(a) * 0.55, 0.2, 0.1, 0.1, 0xfff8fb, -a + 1.57); }
+    // The elastic.
+    for (let k = 0; k < 5; k++) box(Math.sin(k * 1.1) * 0.2, -0.2 - k * 0.2, 0.3 - k * 0.1, 0.03, 0.24, 0.03, 0xe9e0c9, 0, Math.sin(k * 1.3) * 0.5);
+  },
+};
+// The punch bowl: cut glass, most of the punch still in it, the cups still hooked on the rim.
+function blob() {
+  const b = pieces(), r = 0.5, pts = [[0, r, 0], [0, -r, 0], [r, 0, 0], [0, 0, r], [-r, 0, 0], [0, 0, -r]];
+  b.glow(3);
+  for (let i = 0; i < 4; i++) { const a = pts[2 + i], c = pts[2 + ((i + 1) % 4)]; b.tri(pts[0], c, a, i % 2 ? 0xd2202c : 0xf0444e); b.tri(pts[1], a, c, i % 2 ? 0x7a1018 : 0x9c1420); }
+  b.box(0.16, 0.2, 0.16, 0.12, 0.12, 0.04, 0xffd9dc, 0.78, 0.4);
+  return b.mesh();
+}
+function punchbowl() {
+  const b = pieces(), group = new T.Group(), sides = 14;
+  const lathe = (profile, colours, [ox, oy, oz] = [0, 0, 0], n = sides) => {
+    const p = (r, y, a) => [ox + Math.cos(a) * r, oy + y, oz + Math.sin(a) * r];
+    for (let j = 0; j < profile.length - 1; j++) for (let i = 0; i < n; i++) {
+      const [r0, y0] = profile[j], [r1, y1] = profile[j + 1], a0 = (i / n) * 6.283, a1 = ((i + 1) / n) * 6.283, col = colours[(i + j * 2) % colours.length];
+      b.tri(p(r0, y0, a0), p(r1, y1, a0), p(r1, y1, a1), col);
+      if (r0 > 0.001) b.tri(p(r0, y0, a0), p(r1, y1, a1), p(r0, y0, a1), col);
+    }
+  };
+  b.glow(3);
+  const glass = [0x9fb6c2, 0x64798a, 0xcfdde3, 0x7d93a1], full = [0x8a1c2a, 0x5e121e, 0xb03a48, 0x74182a];
+  // The foot and the stem.
+  lathe([[0.44, -0.7], [0.4, -0.63], [0.13, -0.55], [0.11, -0.38], [0.3, -0.3]], glass);
+  // The bowl. Below the line of the punch the glass is the colour of what is in it.
+  lathe([[0.3, -0.3], [0.66, -0.12], [0.86, 0.12], [0.92, 0.3]], full);
+  lathe([[0.92, 0.3], [0.95, 0.46], [1.0, 0.5]], glass);
+  // A scalloped rim that catches what light there is.
+  for (let k = 0; k < sides; k++) { const a = ((k + 0.5) / sides) * 6.283; b.box(Math.cos(a) * 1.0, 0.52, Math.sin(a) * 1.0, 0.2, 0.06, 0.06, k % 2 ? 0xe6eef0 : 0x8fa6b2, -a + 1.57); }
+  // The punch, with what was floated in it.
+  lathe([[0, 0.31], [0.5, 0.31], [0.9, 0.31]], [0xe0303a, 0xc2141f, 0xf0505a, 0xb5121b]);
+  for (const [x, z, yaw] of [[0.3, 0.3, 0.4], [-0.45, -0.1, 1.2], [0.1, -0.5, 2.2]]) b.box(x, 0.33, z, 0.26, 0.03, 0.26, 0xe8862a, yaw);
+  // The ladle, left in.
+  b.box(0.62, 0.78, -0.2, 0.07, 1.1, 0.07, 0xd9dbe0, 0, -0.42);
+  b.box(0.87, 1.28, -0.2, 0.22, 0.07, 0.07, 0xd9dbe0);
+  // Six cups, hung where the committee hung them.
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * 6.283 + 0.4, at = [Math.cos(a) * 1.16, 0.3, Math.sin(a) * 1.16];
+    lathe([[0, -0.16], [0.13, -0.16], [0.19, 0.0], [0.2, 0.16]], k % 2 ? glass : [0xcfdde3, 0x9fb6c2], [Math.cos(a) * 1.2, 0.3, Math.sin(a) * 1.2], 6);
+    b.box(Math.cos(a) * 1.02, 0.47, Math.sin(a) * 1.02, 0.05, 0.05, 0.16, 0xe6eef0, -a + 1.57);
+  }
+  group.add(b.mesh());
+  // What has left the bowl and not come down.
+  const blobs = [];
+  for (let k = 0; k < 8; k++) { const m = blob(); group.add(m); blobs.push({ m, a: k * 2.4, at: k / 8, size: 0.12 + (k % 3) * 0.045 }); }
+  return { group, blobs };
+}
+let titleSet = null;
+const SUN = [-0.38, 0.13, 0.062, 0.12], TITLE_SUN = [-0.19, 0.12, 0.165, 0];
+function titleDress(stage, g) {
+  const rects = Object.values(g.school).map((r) => r.rect);
+  const x0 = Math.min(...rects.map((r) => r[0])) * 8, x1 = Math.max(...rects.map((r) => r[0] + r[2])) * 8, z0 = Math.min(...rects.map((r) => r[1])) * 8, z1 = Math.max(...rects.map((r) => r[1] + r[3])) * 8;
+  const centre = new T.Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2), reach = Math.hypot(x1 - x0, z1 - z0) / 2, rand = rng('title' + g.w.layout);
+  const drift = [], names = Object.keys(debris);
+  for (let k = 0; k < 22; k++) {
+    const name = names[k % names.length], b = pieces();
+    debris[name](b);
+    const m = b.mesh(), group = new T.Group();
+    group.add(m);
+    if (k % 3 === 0) { m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox, size = bb.getSize(new T.Vector3()), giz = gizmo([size.x, size.y, size.z]); giz.position.copy(bb.getCenter(new T.Vector3())); group.add(giz); group.userData.gizmo = giz; }
+    group.scale.setScalar(name === 'bus' ? 1.3 : 1.5 + rand() * 0.9);
+    stage.world.add(group);
+    drift.push({ m: group, a: (k / 22) * 6.283 + rand() * 0.5, r: reach * (0.7 + rand() * 0.62), y: -7 + rand() * 19, w: (rand() < 0.5 ? -1 : 1) * (0.006 + rand() * 0.012), spin: [rand() - 0.5, rand() - 0.5, rand() - 0.5].map((v) => v * 0.5), phase: rand() * 6.28, blink: rand() * 9 });
+  }
+  const up = [];
+  for (let k = 0; k < 13; k++) { const m = balloon([0xd0222e, pink, 0xf2ecdc, 0xe23a4a, sun_, 0xd0222e, pink][k % 7]); m.scale.setScalar(2.0 + rand() * 1.1); stage.world.add(m); up.push({ m, a: rand() * 6.283, r: reach * (0.15 + rand() * 0.8), y: rand() * 46, v: 0.35 + rand() * 0.4, w: (rand() - 0.5) * 0.03, phase: rand() * 6.28 }); }
+  const blood = [];
+  for (let k = 0; k < 44; k++) { const m = drop(k); stage.world.add(m); blood.push({ m, x: rand() * 2 - 1, y: rand() * 2 - 1, d: 8 + Math.pow(rand(), 1.3) * 44, s: 0.07 + rand() * 0.11, vx: -(0.02 + rand() * 0.03), vy: 0.006 + rand() * 0.014, phase: rand() * 6.28 }); }
+  // Lanes: things that cross between the camera and the school, some sideways, balloons upward.
+  const lanes = [], lane = (m, o) => { m.geometry.computeBoundingBox(); const sz = m.geometry.boundingBox.getSize(new T.Vector3()); stage.world.add(m); lanes.push({ m, size: Math.max(sz.x, sz.y, sz.z), ph: rand() * 6.28, spin: [rand() - 0.5, rand() - 0.5, rand() - 0.5], ...o }); };
+  const make = (name) => { const b = pieces(); whimsy[name](b); return b.mesh(); };
+  lane(make('mirrorball'), { f: 0.44, frac: 0.2, x: 1.2, y: 0.02, v: -0.021, turn: true });
+  lane(make('cassette'), { f: 0.36, frac: 0.15, x: 0.1, y: 0.3, v: 0.024 });
+  lane(make('plane'), { f: 0.27, frac: 0.085, x: -0.4, y: -0.08, v: 0.055, glide: true });
+  lane(make('plane'), { f: 0.52, frac: 0.06, x: 0.9, y: 0.38, v: -0.042, glide: true });
+  lane(make('cake'), { f: 0.31, frac: 0.12, x: 1.7, y: -0.42, v: -0.019 });
+  lane(make('duck'), { f: 0.25, frac: 0.13, x: -2.0, y: 0.12, v: 0.022 });
+  lane(make('hat'), { f: 0.38, frac: 0.13, x: -0.9, y: -0.5, v: -0.027 });
+  [[-0.88, 0.3, 0.3, 0.045], [-0.5, -0.9, 0.2, 0.03], [0.42, 0.5, 0.17, 0.026], [0.74, -0.3, 0.34, 0.05], [0.97, 1.0, 0.22, 0.034], [0.12, -1.3, 0.15, 0.022]].forEach(([x, y, frac, v], k) =>
+    lane(balloon([pink, 0xd0222e, sun_, 0xf2ecdc, 0xe23a4a, pink][k]), { f: 0.2 + (k % 4) * 0.09, frac, x, y, v, rise: true }));
+  // The tiara keeps to the left-hand corner.
+  const tiara = { m: make('tiara') };
+  tiara.m.geometry.computeBoundingBox();
+  tiara.size = Math.max(...tiara.m.geometry.boundingBox.getSize(new T.Vector3()).toArray());
+  stage.world.add(tiara.m);
+  const bowl = punchbowl();
+  stage.world.add(bowl.group);
+  const flower = corsage();
+  flower.scale.setScalar(1.25);
+  stage.world.add(flower);
+  titleSet = { centre, reach, drift, up, blood, flower, bowl, lanes, tiara, lights: Object.values(g.school).filter((r) => r.rect[2] * r.rect[3] <= 2).sort((a, b) => rng(a.id + 'lit')() - rng(b.id + 'lit')()).slice(0, 6) };
+}
+const wrap = (v, lo, hi) => lo + ((((v - lo) % (hi - lo)) + (hi - lo)) % (hi - lo));
+const right_ = new T.Vector3(), up_ = new T.Vector3(), fwd_ = new T.Vector3(), at_ = new T.Vector3(), cam0_ = new T.Vector3(), f0_ = new T.Vector3(), r0_ = new T.Vector3(), u0_ = new T.Vector3();
+function titleLight(stage, t) {
+  const s = titleSet;
+  if (!s) return;
+  const cam = stage.camera, aspect = cam.aspect || 1.6;
+  // The camera goes round a little way and comes back, and never quite holds level.
+  const yaw = Math.PI / 4 + 0.3 * Math.sin(t * 0.045), el = (25 + 4 * Math.sin(t * 0.031 + 1)) * Math.PI / 180;
+  const dist = s.reach * (aspect > 1.2 ? 2.9 : 4.4) + 3 * Math.sin(t * 0.06);
+  cam.position.set(s.centre.x + Math.sin(yaw) * Math.cos(el) * dist, Math.sin(el) * dist + Math.sin(t * 0.21) * 1.2, s.centre.z + Math.cos(yaw) * Math.cos(el) * dist);
+  cam.up.set(Math.sin(0.035 * Math.sin(t * 0.13)), 1, 0).normalize();
+  // The school sits low in the picture: the lettering has the top of it.
+  cam.lookAt(at_.set(s.centre.x, s.reach * 0.35, s.centre.z));
+  cam.updateMatrixWorld();
+  cam.matrixWorld.extractBasis(right_, up_, fwd_);
+  fwd_.negate();
+  const tan = Math.tan((cam.fov * Math.PI) / 360);
+  const place = (v, x, y, d) => v.copy(cam.position).addScaledVector(fwd_, d).addScaledVector(right_, x * d * tan * aspect).addScaledVector(up_, y * d * tan);
+  for (const p of s.drift) {
+    const a = p.a + p.w * t;
+    p.m.position.set(s.centre.x + Math.cos(a) * p.r, p.y + Math.sin(t * 0.17 + p.phase) * 1.1, s.centre.z + Math.sin(a) * p.r);
+    p.m.rotation.set(p.phase + t * p.spin[0] * 0.3, p.phase * 2 + t * p.spin[1] * 0.3, t * p.spin[2] * 0.3);
+    if (p.m.userData.gizmo) p.m.userData.gizmo.visible = hash(Math.floor(t * 3 + p.blink)) > 0.22;
+  }
+  for (const p of s.up) {
+    const a = p.a + p.w * t, sway = Math.sin(t * 0.4 + p.phase);
+    p.m.position.set(s.centre.x + Math.cos(a) * p.r + sway * 0.8, wrap(p.y + t * p.v, -20, 30), s.centre.z + Math.sin(a) * p.r);
+    p.m.rotation.set(sway * 0.12, p.phase + t * 0.1, Math.cos(t * 0.33 + p.phase) * 0.12);
+  }
+  for (const p of s.blood) {
+    place(p.m.position, wrap(p.x + t * p.vx, -1.25, 1.25), wrap(p.y + t * p.vy + 0.04 * Math.sin(t * 0.7 + p.phase), -1.25, 1.25), p.d);
+    p.m.scale.setScalar(p.s * (1 + 0.12 * Math.sin(t * 1.3 + p.phase)));
+    p.m.rotation.set(0.3 * Math.sin(t * 0.5 + p.phase), t * 0.3 + p.phase, 0.5 + 0.3 * Math.cos(t * 0.4 + p.phase));
+  }
+  // Whatever is crossing: placed against where the camera rests, so that as the camera sways they slide against the school behind them.
+  // (Most of the way: all of it would throw the near ones clean out of the picture.)
+  const D0 = s.reach * (aspect > 1.2 ? 2.9 : 4.4), e0 = (25 * Math.PI) / 180 + (el - (25 * Math.PI) / 180) * 0.86, y0 = Math.PI / 4 + (yaw - Math.PI / 4) * 0.86;
+  cam0_.set(s.centre.x + Math.sin(y0) * Math.cos(e0) * D0, Math.sin(e0) * D0, s.centre.z + Math.cos(y0) * Math.cos(e0) * D0);
+  f0_.set(s.centre.x, s.reach * 0.35, s.centre.z).sub(cam0_).normalize();
+  r0_.crossVectors(f0_, at_.set(0, 1, 0)).normalize();
+  u0_.crossVectors(r0_, f0_);
+  for (const L of s.lanes) {
+    const d = L.f * D0, half = d * tan;
+    const x = L.rise ? L.x + 0.05 * Math.sin(t * 0.3 + L.ph) : wrap(L.x + L.v * t, -2.1, 2.1), y = L.rise ? wrap(L.y + L.v * t, -1.5, 1.5) : L.y + 0.07 * Math.sin(t * 0.21 + L.ph);
+    L.m.position.copy(cam0_).addScaledVector(f0_, d).addScaledVector(r0_, x * half * aspect).addScaledVector(u0_, y * half);
+    L.m.scale.setScalar((L.frac * 2 * half) / L.size);
+    if (L.rise) L.m.rotation.set(0.1 * Math.sin(t * 0.4 + L.ph), L.ph + t * 0.1, 0.12 * Math.cos(t * 0.33 + L.ph));
+    else if (L.glide) { L.m.quaternion.copy(cam.quaternion); if (L.v < 0) L.m.rotateY(Math.PI); L.m.rotateX(0.5 + 0.2 * Math.sin(t * 0.5 + L.ph)); L.m.rotateZ(0.12 * Math.sin(t * 0.37 + L.ph)); }
+    else if (L.turn) L.m.rotation.set(0.1, t * 0.35, 0.06);
+    else L.m.rotation.set(L.ph + t * L.spin[0] * 0.45, L.ph * 2 + t * (0.2 + L.spin[1] * 0.3), t * L.spin[2] * 0.4);
+  }
+  // The corsage: close, in the bottom right-hand corner, part of it out of the picture, coming a little nearer and easing back.
+  const breath = Math.cos((t / 52) * 6.283), d = (8.4 + 1.1 * breath) * (aspect > 1.2 ? 1 : 2.1);
+  place(s.flower.position, 0.79 - 0.03 * breath + 0.012 * Math.sin(t * 0.3), -0.7 + 0.04 * breath + 0.015 * Math.sin(t * 0.23), d);
+  s.flower.quaternion.copy(cam.quaternion);
+  s.flower.rotateZ(0.55 + 0.07 * Math.sin(t * 0.17));
+  s.flower.rotateX(0.42 + 0.1 * Math.sin(t * 0.13 + 1));
+  s.flower.rotateY(0.35 * Math.sin(t * 0.11));
+  // The tiara: down a gentle arch across the bottom left-hand corner, and back up it.
+  {
+    const w = 0.5 - 0.5 * Math.cos((t / 26) * 6.283), a = [-0.93, -0.14], c = [-0.52, -0.2], b = [-0.5, -0.82], q = 1 - w;
+    const x = q * q * a[0] + 2 * q * w * c[0] + w * w * b[0], y = q * q * a[1] + 2 * q * w * c[1] + w * w * b[1], td = 22;
+    // Which way the arch is heading just here, on the screen.
+    const slope = Math.atan2(2 * q * (c[1] - a[1]) + 2 * w * (b[1] - c[1]), (2 * q * (c[0] - a[0]) + 2 * w * (b[0] - c[0])) * aspect);
+    place(s.tiara.m.position, x, y, td);
+    s.tiara.m.scale.setScalar((0.13 * 2 * td * tan) / s.tiara.size);
+    s.tiara.m.quaternion.copy(cam.quaternion);
+    s.tiara.m.rotateZ(slope * 0.6 + 0.05 * Math.sin(t * 0.4));
+    s.tiara.m.rotateX(0.45);
+    s.tiara.m.rotateY(0.3 * Math.sin(t * 0.21));
+  }
+  // The punch bowl goes back and forth across the black sun, twice for each time the corsage arrives, leaning the way it is going.
+  const ph = (t / 26) * 6.283, bd = 20;
+  place(s.bowl.group.position, (TITLE_SUN[0] * aspect + 0.15 * Math.min(1, aspect * 1.2) * Math.sin(ph)) / (0.5 * aspect), (TITLE_SUN[1] - 0.005 + 0.014 * Math.sin(ph * 2 + 1)) / 0.5, bd);
+  s.bowl.group.scale.setScalar(bd * tan * 0.235 * Math.min(1, 0.5 + 0.5 * aspect));
+  // Seen from the side, a little from above: its outline is what says punch bowl.
+  s.bowl.group.quaternion.copy(cam.quaternion);
+  s.bowl.group.rotateZ(-0.2 * Math.cos(ph));
+  s.bowl.group.rotateX(0.24 + 0.06 * Math.sin(ph * 2));
+  s.bowl.group.rotateY((t / 52) * 6.283);
+  for (const p of s.bowl.blobs) {
+    // Each drop climbs out, slows, and is let go of.
+    const k2 = (((t / 13 + p.at) % 1) + 1) % 1, out = 0.25 + k2 * 0.75;
+    p.m.position.set(Math.cos(p.a + k2 * 1.4) * out, 0.36 + Math.pow(k2, 0.8) * 1.9, Math.sin(p.a + k2 * 1.4) * out);
+    p.m.scale.setScalar(p.size * Math.min(1, k2 * 8) * Math.min(1, (1 - k2) * 5) * (1 + 0.15 * Math.sin(t * 2.1 + p.a)));
+    p.m.rotation.set(t * 0.4 + p.a, t * 0.3, 0);
+  }
+  if (play) play.sun = TITLE_SUN;
+  // One warm light, high over the middle of it, the way a car park is lit.
+  u.tLamp.value.set(s.centre.x + 4 * Math.sin(t * 0.11), 17, s.centre.z + 4 * Math.cos(t * 0.09));
+  u.tLampR.value = s.reach * 2.1;
+  u.tLampOn.value = 0.44 + 0.05 * Math.sin(t * 9.1) * Math.sin(t * 2.7);
+  u.tDay.value = 0; u.tMelt.value = 1; u.tDark.value = 0; u.tFlash.value = 0; u.tBolt.value = 0;
+  u.tEgg.value.set([0, 0, 0, 0]);
+  // A few rooms still have their lights on, some of the time.
+  const bulbs = u.tBulbs.value.fill(0), slot = Math.floor(t / 7);
+  for (let n = 0; n < 3; n++) {
+    const room = s.lights[(slot + n * 2) % s.lights.length] ?? s.lights[0];
+    if (!room) break;
+    const [x, z, w, dd] = room.rect, flick = hash(Math.floor(t * 15) + n * 7) < 0.06 ? 0.2 : 1, fade = Math.min(1, ((t / 7) % 1) * 4, (1 - ((t / 7) % 1)) * 4);
+    bulbs.set([(x + w / 2) * 8 + 0.7, 2.75, (z + dd / 2) * 8, (n < 2 ? 1 : fade) * flick * 1.05], n * 4);
+  }
+  at_.copy(s.flower.position).addScaledVector(fwd_, -1.6).addScaledVector(up_, 1.1).addScaledVector(right_, -0.7);
+  bulbs.set([at_.x, at_.y, at_.z, 0.49], 12);
+  u.tPower.value = 0.9;
+  const first = Object.values(stage.game.school)[0].rect;
+  u.tRoom.value.set([(first[0] + first[2] / 2) * 8, (first[1] + first[3] / 2) * 8, 0.1, 0.1]);
+  u.tWin.value.set([99, 99]);
+  const wasPale = u.tPale.value;
+  u.tPale.value = pale(t);
+  if (state.manual === null && u.tPale.value > 0.9 && wasPale === 0 && t - heard > 1.5) { heard = t; sound.sfx('thunder'); }
+  u.tSmall.value.set(1.35, 1.14, 0.96);
+  state.danger += (0.16 - state.danger) * 0.1;
+  if (play) play.pan = [yaw * 20, 8 * Math.sin(t * 0.05)];
+}
+
 // ---------------------------------------------------------------- walking with the keyboard
 // WASD or the arrows move whoever is in front, on the screen's own axes; the
 // other two fall in behind. Walk into a door to go through it. E, Enter or
 // Space uses whatever is nearest.
 const moves = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-const idle = () => !html.classList.contains('talking') && !html.classList.contains('dicing') && (document.querySelector('#battle')?.hidden ?? true) && !document.querySelector('dialog[open]') && !state.dayRoom;
+const idle = () => !html.classList.contains('talking') && !html.classList.contains('dicing') && (document.querySelector('#battle')?.hidden ?? true) && !document.querySelector('dialog[open]') && !state.dayRoom && !state.title;
 function keys() {
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName ?? '')) return;
