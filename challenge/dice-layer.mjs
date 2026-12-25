@@ -4,7 +4,7 @@ import * as T from '../isometric/three.mjs';
 import { puff } from './dust.mjs';
 import { parkOffset, rollPath, smooth } from './framing.mjs';
 import { locked, matches } from './dice.mjs?v=61';
-import { dieFactory, faceRotation } from './die-material.mjs?v=64';
+import { dieFactory, faceRotation } from './die-material.mjs?v=69';
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const rotation = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z));
@@ -267,6 +267,7 @@ export async function diceLayer(canvas, panel, world) {
     item.el = el;
     item.preview = preview;
     item.stock = el.closest('.wares .stock');
+    item.group.userData.grayscale = !!el.closest('[data-op="buy"]:disabled');
     item.die = die;
     item.result = result;
     item.checkDie = !!el.closest('.tray, .sockets');

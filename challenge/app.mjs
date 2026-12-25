@@ -3,7 +3,7 @@ import { installTuning } from './tuning.mjs?v=5';
 import { createScene } from './scene.mjs?v=67';
 import { inWorld } from './dice.mjs?v=66';
 import { placement } from './placement.mjs?v=61';
-import { diceLayer } from './dice-layer.mjs?v=65';
+import { diceLayer } from './dice-layer.mjs?v=69';
 import { sanityLimit, has } from './unlocks.mjs?v=61';
 import {
   featureKeys,

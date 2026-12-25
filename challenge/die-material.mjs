@@ -40,6 +40,7 @@ const fragmentShader = `
 uniform sampler2D markings;
 uniform vec3 pigment, sealTint;
 uniform float activeDie;
+uniform bool grayscale;
 varying vec2 tex;
 varying vec3 N, local;
 float hash(vec3 p) {
@@ -72,6 +73,7 @@ void main(){
   color*=1.-.67*max(-bevel,0.);
   float rim=1.-smoothstep(.0,.97,n.z);
   color+=activeDie*vec3(.18,.82,.65)*(.35+.75*rim)*(1.-ink);
+  if(grayscale) color=vec3(dot(color,vec3(.2126,.7152,.0722)));
   gl_FragColor=vec4(color,1.);
   #include <colorspace_fragment>
 }`;
@@ -150,6 +152,7 @@ export async function dieFactory() {
         new T.ShaderMaterial({
           uniforms: {
             activeDie: { value: 0 },
+            grayscale: { value: false },
             tiles: { value: tiles },
             markings: { value: markings },
             pigment: { value: new T.Color(colors[family]) },
@@ -166,9 +169,10 @@ export async function dieFactory() {
     const halo = new T.Mesh(auraPlane, aura);
     halo.position.z = -0.6;
     halo.visible = false;
-    // Duplicate dice share a material. Set the uniform for this draw only.
+    // Duplicate dice share a material. Set the uniforms for this draw only.
     body.onBeforeRender = halo.onBeforeRender = function () {
       this.material.uniforms.activeDie.value = group.userData.active ? 1 : 0;
+      if (this === body) this.material.uniforms.grayscale.value = !!group.userData.grayscale;
       this.material.uniformsNeedUpdate = true;
     };
     group.add(body, shadow, halo);

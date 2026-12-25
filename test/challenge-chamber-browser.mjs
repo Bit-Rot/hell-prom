@@ -118,7 +118,25 @@ try {
   const stock = page.locator('.wares .stock');
   const counter = stock.locator('.die-capacity');
   const buy = stock.locator('[data-op=buy]:enabled');
+  // The dice are drawn on a shared WebGL canvas above the buttons. Sample the
+  // center of the first die to verify that its rendered color follows availability.
+  const dieChroma = async () => {
+    const image = await stock.locator('[data-op=buy]').first().screenshot();
+    return page.evaluate(async (png) => {
+      const img = new Image();
+      img.src = 'data:image/png;base64,' + png;
+      await img.decode();
+      const ctx = document.createElement('canvas').getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const pixels = ctx.getImageData(img.width / 2 - 10, img.height / 2 - 10, 20, 20).data;
+      let peak = 0;
+      for (let i = 0; i < pixels.length; i += 4)
+        peak = Math.max(peak, Math.abs(pixels[i + 2] - pixels[i]));
+      return peak;
+    }, image.toString('base64'));
+  };
   assert.equal(await counter.textContent(), 'Utility Dice 1/1 · Full');
+  assert.ok((await dieChroma()) < 3, 'Full inventory should turn shop dice gray');
   assert.equal(await buy.count(), 0);
   await press('F3');
   await tab('Unlocks');
@@ -126,7 +144,17 @@ try {
   await press('F3');
   assert.equal(await counter.textContent(), 'Utility Dice 1/2');
   assert.equal(await buy.count(), 3);
+  assert.ok((await dieChroma()) > 30, 'Freeing a slot should restore the blue die');
   const silver = (await current()).silver;
+  await press('F3');
+  await tab('Player');
+  await fill('stat:silver', 14);
+  await press('F3');
+  assert.ok((await dieChroma()) < 3, 'Unaffordable dice should turn gray');
+  await press('F3');
+  await fill('stat:silver', silver);
+  await press('F3');
+  assert.ok((await dieChroma()) > 30, 'Restoring Silver should restore the blue die');
   await buy.first().click();
   assert.equal((await current()).silver, silver - 15);
   assert.equal(await counter.textContent(), 'Utility Dice 2/2 · Full');
