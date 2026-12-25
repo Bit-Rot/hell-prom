@@ -1,6 +1,6 @@
 # Hell Prom exploration experiments
 
-Open **Experiments** from the main menu, even during a campaign. Pick **Play** to start with a preset’s defaults or **Tune** to adjust it.
+Open **Experiments** from the main menu, even during a campaign. The menu lists Challenge Dice and both Chris Aesthetic Experiments. Other prototypes remain available by direct link, including [Numeric-Dice and Isometric-Inventory](expeditions.md).
 
 Isometric Rooms and Uniform Grid start in the West Wing with Stasi, Mirlande and Hunter, free movement, multiple room features and two scouting charges. Uniform Grid marks the current room with the party leader’s portrait. Isometric Rooms shows the whole party walking through the school. Use the same seed (default `first-bell`) to compare layouts with matching encounters and rewards.
 
@@ -10,12 +10,12 @@ Isometric Rooms and Uniform Grid start in the West Wing with Stasi, Mirlande and
 | Interior 3D Asset Test | Painted interiors and three fighters with an independent expedition and stash | Are the characters and doors easy to recognize at each zoom level? |
 | [Challenge Dice](../isometric-challenge.html) | Three generated acts with card battles, skill checks and Sanity | Was it worth exploring another room to lower the boss threshold? |
 | Exterior 3D Asset Test | Nineteen illustrated dioramas with an independent expedition and stash | Can you follow the route across the gaps between rooms? |
-| Uniform Grid | Untimed, with equal square rooms | How far did you explore before taking the boss door? |
-| Descent | Three rotating wings with six turns per wing and a curse draft after each of the first two bosses | Which curse changed your next decision? When did the longer route become more engaging or tiring? |
+| [Uniform Grid](../experiments.html?preset=untimed) | Untimed, with equal square rooms | How far did you explore before taking the boss door? |
+| [Descent](../experiments.html?preset=descent) | Three rotating wings with six turns per wing and a curse draft after each of the first two bosses | Which curse changed your next decision? When did the longer route become more engaging or tiring? |
 
 ## Isometric Rooms
 
-[Play the standalone 3D demo](../isometric.html) or [choose a scenario](../isometric.html?setup=1). The demo needs WebGL 2. It uses the same experiment save slot and supply stash, so you can resume an existing expedition from the catalogue.
+[Play the standalone 3D demo](../isometric.html) or [choose a scenario](../isometric.html?setup=1). The demo needs WebGL 2. It uses the same experiment save slot and supply stash, so you can [resume an existing expedition](../isometric.html?resume=1).
 
 Isometric Rooms uses a fixed party of Stasi, Mirlande and Hunter, including when resuming an older save. The Nurse’s Office, Library, Music Room, Science Lab and Swimming Pool open with dialogue when there’s a reward choice. Tap anywhere to reveal the rest of a line, then tap again to continue. Choose a response to see how the party reacts. The reward applies after the last line. Reloading resumes the scene. For the Science Lab’s notes option, set **Traversal → Character interactions** to **Traits** so Mirlande can decipher them.
 
@@ -27,7 +27,7 @@ In combat the camera moves closer, with enemies on the left and the party on the
 
 ## Interior 3D Asset Test
 
-[Play or resume the interior test](../isometric-art-1.html) or [tune its settings](../isometric-art-1.html?setup=1). The three wings share 40 props. Tap a scouted room’s floor to inspect it or a cleared floor to walk there. The expedition menu shows your current room. Green arrows mark objects you can use now. Peach arrows mark those with unmet requirements. In the West Wing, take the south door from the Main Lobby to salvage scrap in the Woodshop, or head east to search the lost property chest. The party is Stasi, Mirlande and Hunter, just like in Isometric Rooms. The art pass saves separately. The catalogue’s general Resume expedition button still opens the standard experiments.
+[Play or resume the interior test](../isometric-art-1.html) or [tune its settings](../isometric-art-1.html?setup=1). The three wings share 40 props. Tap a scouted room’s floor to inspect it or a cleared floor to walk there. The expedition menu shows your current room. Green arrows mark objects you can use now. Peach arrows mark those with unmet requirements. In the West Wing, take the south door from the Main Lobby to salvage scrap in the Woodshop, or head east to search the lost property chest. The party is Stasi, Mirlande and Hunter, just like in Isometric Rooms. The art pass saves separately.
 
 ## Challenge Dice
 
@@ -51,7 +51,7 @@ Pan with a drag, touch or arrow keys while the map is focused. Use the zoom butt
 
 At the bell, **Finish up** closes unexplored ordinary doors and lets you choose **Face the boss** from anywhere. You can still use free interactions first. **Immediate** starts the boss fight after the final encounter.
 
-**Isometric Rooms** and **Uniform Grid** let you explore until you choose to enter a crowned door. In Isometric Rooms, Main Lobby occupies one square. The Nurse’s Office and Math Classroom are each one square wide and two tall. To play Descent without a timer, choose **Tune → Expedition → Boss pressure → No timer**.
+**Isometric Rooms** and **Uniform Grid** let you explore until you choose to enter a crowned door. In Isometric Rooms, Main Lobby occupies one square. The Nurse’s Office and Math Classroom are each one square wide and two tall. To play Descent without a timer, open its setup and choose **Expedition → Boss pressure → No timer**.
 
 **Copy Experiment Link** preserves the preset, settings, party, loadout, layout, seed and starting scouting bonus. **Restart Same Scenario** restores the original opening conditions. Restarts with purchased gear are practice replays, so you can reuse the same loadout while pausing progression. The stash starts at eight supplies. A cleared wing banks supplies and counts toward the permanent scouting charge at three wing clears. **Reset experiment progression** resets the stash and wing counter. When other settings leave fewer than three eligible curses, the draft can include Thin Walls, which adds one HP of encounter damage. Untimed drafts exclude Short Periods and can offer Bell Toll, which adds two HP of boss damage. The run summary counts missed features in visited rooms. Copy it when reporting a run and include any decision you would try differently.
 

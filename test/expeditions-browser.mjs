@@ -30,8 +30,7 @@ try {
   }
   for (const mode of [...modes, 'challenge']) {
     console.log('Launching', mode);
-    await p.goto(base + 'experiments.html');
-    await p.locator('[data-do="quick-play"][data-value="' + mode + '"]').click();
+    await p.goto(base + (mode === 'challenge' ? 'isometric-challenge' : mode) + '.html');
     await target('depart').waitFor();
     if (mode === inventory) {
       await click('vendor');
@@ -64,8 +63,7 @@ try {
   }
   const original = await save('challenge');
   for (const mode of modes) {
-    await p.goto(base + 'experiments.html');
-    await p.locator('[data-do="prepare"][data-value="' + mode + '"]').click();
+    await p.goto(base + mode + '.html?setup=1');
     const input = mode === numeric ? 'forge-Strength' : 'drops';
     const field = p.locator('input[name="' + input + '"]');
     await p.locator('details:has(input[name="' + input + '"]) > summary').click();

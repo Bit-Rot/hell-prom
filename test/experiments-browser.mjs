@@ -144,12 +144,14 @@ try {
   await desktop.getByRole('heading', {name:'Experiments', exact:true}).waitFor();
   const passName = 'Interior 3D Asset Test';
   const exteriorName = 'Exterior 3D Asset Test';
-  const catalogueNames = ['Isometric Rooms', passName, 'Challenge Dice', exteriorName, 'Chris Aesthetic Experiment 1', 'Uniform Grid', 'Descent'];
+  const catalogueNames = ['Challenge Dice', 'Chris Aesthetic Experiment 1', 'Chris Aesthetic Experiment 2 (horror)'];
   assert.deepEqual(await desktop.locator('.preset-card h2').allTextContents(), catalogueNames);
-  await button(desktop, 'Play Uniform Grid').waitFor();
+  for (const name of catalogueNames) {
+    await button(desktop, 'Play ' + name).waitFor();
+    await button(desktop, 'Tune ' + name).waitFor();
+  }
   await capture(desktop, 'catalogue-1280');
-  await button(desktop, 'Play Isometric Rooms').focus();
-  await desktop.keyboard.press('Enter');
+  await desktop.goto(base + 'isometric.html?play=1');
   await desktop.locator('canvas[data-party="3"][data-rooms="1"][data-pitch="45.00"]').waitFor();
   assert.match(desktop.url(), /isometric\.html/);
   await capture(desktop, 'iso-start');
@@ -192,15 +194,13 @@ try {
   // The paint study must not replace a standard expedition, its stash, or its URL.
   const originalRun = await read(desktop, storageKeys.run);
   const originalProfile = await read(desktop, storageKeys.profile);
-  await desktop.goto(base + 'experiments.html');
-  await button(desktop, 'Tune ' + passName).click();
+  await desktop.goto(base + 'isometric-art-1.html?setup=1');
   await desktop.getByRole('heading', {name:passName,exact:true}).waitFor();
   await button(desktop, 'Copy Experiment Link').click();
   const passUrl = new URL(await desktop.evaluate(() => navigator.clipboard.readText()));
   assert.ok(passUrl.pathname.endsWith('/isometric-art-1.html'));
   assert.equal(passUrl.searchParams.get('party'), 'max,felix,riley');
-  await desktop.goto(base + 'experiments.html');
-  await button(desktop, 'Play ' + passName).click();
+  await desktop.goto(base + 'isometric-art-1.html');
   await desktop.locator('canvas[data-room="lobby"][data-party="3"]').waitFor();
   assert.match(desktop.url(), /isometric-art-1\.html\?resume=1/);
   const artSprites = await desktop.locator('.faces img').evaluateAll(images => Promise.all(images.map(async img => {
@@ -328,14 +328,12 @@ try {
   assert.equal(await read(desktop, storageKeys.run), originalRun);
   assert.equal(await read(desktop, storageKeys.profile), originalProfile);
   const interiorRun = await read(desktop, artRunKey);
-  await desktop.goto(base + 'experiments.html');
-  await button(desktop, 'Tune ' + exteriorName).click();
+  await desktop.goto(base + 'isometric-exterior-1.html?setup=1');
   await desktop.getByRole('heading', {name:exteriorName,exact:true}).waitFor();
   await button(desktop, 'Copy Experiment Link').click();
   const exteriorUrl = new URL(await desktop.evaluate(() => navigator.clipboard.readText()));
   assert.ok(exteriorUrl.pathname.endsWith('/isometric-exterior-1.html'));
-  await desktop.goto(base + 'experiments.html');
-  await button(desktop, 'Play ' + exteriorName).click();
+  await desktop.goto(base + 'isometric-exterior-1.html');
   await desktop.locator('canvas[data-room="lobby"][data-party="3"][data-painted="lobby"]').waitFor();
   await desktop.locator('.map-door.threshold[data-value="lobby/e"]').click();
   await desktop.locator('canvas[data-room="hall"]').waitFor();
@@ -450,7 +448,9 @@ try {
   await mobile.goto(base + 'experiments.html');
   await mobile.getByRole('heading', {name:'Experiments', exact:true}).waitFor();
   await okWidth(mobile);
-  await button(mobile, 'Play Uniform Grid').tap();
+  assert.deepEqual(await mobile.locator('.preset-card h2').allTextContents(), catalogueNames);
+  await mobile.goto(base + 'experiments.html?preset=untimed');
+  await button(mobile, 'Start expedition').tap();
   await partyInCurrentRoom(mobile);
   assert.equal(await mobile.locator('.stat.bell').count(), 0);
   await mobile.locator('.map-door.e').waitFor();
@@ -465,7 +465,11 @@ try {
   await capture(mobile, 'uniform-grid-320');
   await button(mobile, 'Expedition menu').tap();
   await button(mobile, 'Experiments').tap();
-  await button(mobile, 'Play Isometric Rooms').waitFor();
+  await button(mobile, 'Play Challenge Dice').waitFor();
+  assert.deepEqual(await mobile.locator('.preset-card h2').allTextContents(), catalogueNames);
+  assert.equal(await button(mobile, 'Resume expedition').count(), 0);
+  assert.equal(await button(mobile, 'Reset experiment progression').count(), 0);
+  assert.ok(await read(mobile, storageKeys.run));
   await okWidth(mobile);
   await mobile.close();
 

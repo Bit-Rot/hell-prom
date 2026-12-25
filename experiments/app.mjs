@@ -32,7 +32,7 @@ function header() {
   if (screen === 'game') return '';
   return '<header class="site-bar"><a class="brand" href="./index.html">HELL PROM</a><div class="site-actions">' +
     (screen !== 'catalogue' ? btn('Experiments', 'catalogue') : '<a href="./index.html">Main Menu</a>') +
-    (run ? btn('Resume expedition', 'resume', '', {style: 'accent'}) : '') +
+    (screen === 'prepare' && run ? btn('Resume expedition', 'resume', '', {style: 'accent'}) : '') +
     '</div></header>';
 }
 
@@ -54,19 +54,28 @@ const cataloguePresets = {
   ...presets,
 };
 
+// Keep unlisted experiments available through their existing links and saves.
+const listedPresets = ['challenge', 'riso-1', 'tape-1'];
+
 function catalogue() {
   return '<main class="catalogue"><header class="page-intro"><p class="eyebrow">Hell Prom · School exploration</p>' +
     '<h1>Experiments</h1><p>Explore the same school under different rules. Pick a preset to play or tune it before departure.</p></header>' +
-    '<div class="preset-grid">' + Object.entries(cataloguePresets).map(([id, [title, question]]) =>
-      '<article class="preset-card"><h2>' + esc(title) + '</h2><p>' + esc(question) +
-      (id === 'exterior-art-1' ? ' <a href="./still-ward.html">Inspect the 3D models</a>.' : '') + '</p><div class="actions">' +
-      btn('Play', 'quick-play', id, {style: 'accent', extra:'aria-label="' + esc('Play ' + title) + '"'}) +
-      btn('Tune', 'prepare', id, {extra:'aria-label="' + esc('Tune ' + title) + '"'}) +
-      '</div></article>').join('') + '</div><footer class="catalogue-footer"><span>Experiment stash <strong>' + profile.stash +
-      ' supplies</strong> · ' + profile.wings + ' wings cleared · ' +
-      (profile.wings >= rules.unlockWings ? '+1 starting scouting unlocked' : 'Extra scouting unlocks at 3 wings') +
-      '</span><a href="https://github.com/Bit-Rot/hell-prom/blob/main/docs/experiments.md">Experiment guide</a>' +
-      btn('Reset experiment progression', 'reset-profile', '', {style:'subtle'}) + '</footer></main>';
+    '<div class="preset-grid">' + listedPresets.map(id => {
+      const [title, question] = cataloguePresets[id];
+      return '<article class="preset-card"><h2>' + esc(title) + '</h2><p>' + esc(question) +
+        (id === 'exterior-art-1' ? ' <a href="./still-ward.html">Inspect the 3D models</a>.' : '') + '</p><div class="actions">' +
+        btn('Play', 'quick-play', id, {style: 'accent', extra:'aria-label="' + esc('Play ' + title) + '"'}) +
+        btn('Tune', 'prepare', id, {extra:'aria-label="' + esc('Tune ' + title) + '"'}) +
+        '</div></article>';
+    }).join('') + '</div></main>';
+}
+
+function expeditionFooter() {
+  return '<footer class="catalogue-footer"><span>Experiment stash <strong>' + profile.stash +
+    ' supplies</strong> · ' + profile.wings + ' wings cleared · ' +
+    (profile.wings >= rules.unlockWings ? '+1 starting scouting unlocked' : 'Extra scouting unlocks at 3 wings') +
+    '</span><a href="https://github.com/Bit-Rot/hell-prom/blob/main/docs/experiments.md">Experiment guide</a>' +
+    btn('Reset experiment progression', 'reset-profile', '', {style:'subtle'}) + '</footer>';
 }
 
 function settingField(key, title, choices) {
@@ -111,7 +120,7 @@ function preparation() {
     '<h2>Tuning</h2>' + Object.entries(settingGroups).map(([group, fields]) =>
       '<details data-group="' + group + '"' + (openGroups.has(group) ? ' open' : '') + '><summary>' + group + '</summary><div>' +
       Object.entries(fields).map(([key, [label, choices]]) => settingField(key, label, choices)).join('') +
-      '</div></details>').join('') + '</section></div></main>';
+      '</div></details>').join('') + '</section></div>' + expeditionFooter() + '</main>';
 }
 
 function changeSettings(next) {
