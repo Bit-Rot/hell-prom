@@ -22,7 +22,7 @@ const riso = document.documentElement.dataset.look === 'riso';
 const tapeLook = document.documentElement.dataset.look === 'tape';
 const savePrefix = riso ? 'hell-prom.experiments.riso-1' : tapeLook ? 'hell-prom.experiments.tape-1' : 'hell-prom.experiments' + (art ? '.' + art.saveSlot : '');
 // The riso school grew new wings; runs saved before that cannot resume.
-const sessionKey = savePrefix + (riso ? '.expedition.v2' : tapeLook ? '.expedition.v3' : '.expedition.v1'),
+const sessionKey = savePrefix + (riso ? '.expedition.v2' : tapeLook ? '.expedition.v4' : '.expedition.v1'),
   profileKey = savePrefix + '.profile.v1';
 const read = (k) => {
   try {

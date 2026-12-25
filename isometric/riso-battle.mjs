@@ -78,6 +78,9 @@ export async function fight(spec) {
   else if (spec.first != null) s.at = spec.first;
   const $ = (q) => root.querySelector(q);
   root.hidden = false;
+  // A caller can ask for its own staging of one fight (Experiment 2's last one), and watch each redraw.
+  root.dataset.mode = spec.mode ?? '';
+  spec.onOpen?.(root, s);
   root.classList.toggle('practice', !!spec.practice);
   root.classList.toggle('coached', !!spec.coach);
   document.documentElement.classList.add('talking');
@@ -89,7 +92,7 @@ export async function fight(spec) {
   $('.battle-foe img').alt = spec.foe.name;
   $('h2').textContent = spec.foe.name;
   $('.foe-blurb').textContent = spec.foe.blurb ?? '';
-  $('.battle-log').textContent = s.known ? 'You have seen how these come apart.' : s.opening ? 'You start with ' + s.opening + ' guard.' : spec.practice ? 'A friendly bout. Nothing here leaves a mark.' : 'Roll for it.';
+  $('.battle-log').textContent = spec.opening ? spec.opening : s.known ? 'You have seen how these come apart.' : s.opening ? 'You start with ' + s.opening + ' guard.' : spec.practice ? 'A friendly bout. Nothing here leaves a mark.' : 'Roll for it.';
   let shown, locked, used = 0, helped = null, helpers = (spec.helpers ?? []).slice(0, 3);
   // A duet: one person on stage with you, who steps in again every few
   // turns and has things to say from your side of the screen.
@@ -197,6 +200,7 @@ export async function fight(spec) {
       '<button type="button" class="helper" data-id="' + h.id + '" aria-label="Call ' + esc(h.name) + ': ' + esc(h.move.name) + '. ' + esc(h.move.text) + '"' +
       tipAttr('<b class="tip-title">' + esc(h.name) + ' · ' + esc(h.move.name) + '</b>' + esc(h.move.text) + '<i class="tip-foot">One friend a fight. Each friend steps in once a night, and it does not use up your turn.</i>') + '>' +
       '<img src="' + h.art + '" alt=""><span>Call ' + esc(h.name.split(' ')[0]) + '</span></button>').join('');
+    spec.onDraw?.(s, root);
   };
   const tumble = async (which) => {
     for (let n = 0; n < 5; n++) {
@@ -232,13 +236,15 @@ export async function fight(spec) {
         $('.battle-foe > img').classList.add('down');
       }
       const banner = $('.battle-banner');
-      banner.textContent = spec.practice ? (won ? 'Bout to you!' : 'Bout to her') : won ? 'They’re down!' : 'Knocked out';
+      banner.textContent = spec.banner?.(won, !!spec.practice) ?? (spec.practice ? (won ? 'Bout to you!' : 'Bout to her') : won ? 'They’re down!' : 'Knocked out');
       banner.dataset.result = won ? 'won' : 'lost';
       banner.hidden = false;
-      if (won) rain('confetti', spec.practice ? 28 : 46);
-      await wait(spec.coach || (duet && won) ? 2100 : 950);
+      if (won && !spec.quiet) rain('confetti', spec.practice ? 28 : 46);
+      await wait(spec.linger ?? (spec.coach || (duet && won) ? 2100 : 950));
       clearTimeout(sayTimer);
       $('.battle-partner').hidden = true;
+      spec.onClose?.(root, won);
+      root.dataset.mode = '';
       root.hidden = true;
       document.documentElement.classList.remove('talking');
       root.onclick = null;
@@ -292,7 +298,7 @@ export async function fight(spec) {
         root.classList.add('singe'); await wait(260); root.classList.remove('singe');
       }
       if (!out.won && !out.lost) {
-        parts.push(out.move.dmg ? out.move.name + (document.documentElement.dataset.look === 'tape' ? ': you take ' : ' hits you for ') + out.taken + (out.move.dmg - out.taken ? ' (' + (out.move.dmg - out.taken) + ' stopped)' : '') : spec.foe.name + ' uses ' + out.move.name);
+        parts.push(out.move.dmg ? out.move.name + (document.documentElement.dataset.look === 'tape' ? ': you take ' : ' hits you for ') + out.taken + (out.move.dmg - out.taken ? ' (' + (out.move.dmg - out.taken) + ' stopped)' : '') : (document.documentElement.dataset.look === 'tape' ? out.move.name : spec.foe.name + ' uses ' + out.move.name));
         if (out.taken) await ouch(out.taken);
         else if (out.move.dmg) { burst($('.you-bar'), 'dots', 8, { spread: 80 }); lift($('.you-bar'), 'Blocked', 'teal'); await wait(220); }
         if (out.thorned) { parts.push('thorns give ' + out.thorned + ' back'); burst($('.battle-foe img'), 'thorns', 8, { spread: 140 }); lift($('.foe-bar'), '−' + out.thorned, 'green'); }

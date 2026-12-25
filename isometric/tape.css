@@ -101,7 +101,6 @@ html[data-look="tape"] #battle .battle-actions > button {border:1px solid var(--
 html[data-look="tape"] #battle .battle-actions .commit {background:#b5121b;border-color:#ff5a6e;color:#fff}
 html[data-look="tape"] #battle .battle-actions > button:hover:enabled {background:var(--ink);color:#050305}
 html[data-look="tape"] #battle .battle-actions .reroll b {background:var(--ink);color:#050305;border-radius:0}
-html[data-look="tape"] #battle .battle-banner {font-family:inherit;color:#fff;-webkit-text-stroke:0;text-shadow:4px 0 0 #ff2a4d,-4px 0 0 #2a6bff;transform:translate(-50%,-50%);letter-spacing:.1em}
 html[data-look="tape"] #battle .pip b {background:var(--ink);color:#050305;border-radius:0;box-shadow:none;font-family:inherit}
 html[data-look="tape"] #battle .pip.blank {color:#e9e0c955}
 html[data-look="tape"] #battle .face small {color:#b9b1a2;font-family:inherit}
@@ -115,7 +114,7 @@ html[data-look="tape"] #battle .die, html[data-look="tape"] #yearbook .face {--i
 /* ---- Second test: tears, glimpses, the bench ---- */
 #tape-hit {z-index:60;pointer-events:none;image-rendering:pixelated;cursor:default}
 #tape-hit[hidden] {display:none}
-#osd .track {left:50%;top:11vh;transform:translateX(-50%);color:#fff;white-space:nowrap}
+#osd .track {left:50%;top:17vh;transform:translateX(-50%);color:#fff;white-space:nowrap}
 #bench {position:fixed;left:50%;top:1.2vh;transform:translateX(-50%);z-index:65;display:flex;gap:6px;align-items:center;
   font:700 12px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;color:#e9e0c9}
 #bench button {padding:6px 9px;border:1px dashed #e9e0c988;border-radius:0;background:#050305cc;color:#e9e0c9;box-shadow:none;font:inherit;text-transform:uppercase}
@@ -319,3 +318,142 @@ html.low-hp #game::after {content:"";position:absolute;inset:0;z-index:2;pointer
 
 /* MIND and LUCK on the HP line. */
 #hud .stats #mind {position:static;height:auto;margin-left:1.4em;align-self:center}
+
+/* ---- When a fight stops: the deck's own lettering, no cheering. ---- */
+html[data-look="tape"] #battle .battle-banner {top:42%;transform:translate(-50%,-50%);font:700 clamp(15px,2vw,26px)/1.3 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.22em;text-transform:uppercase;white-space:normal;width:max-content;max-width:88vw;
+  color:#e9e0c9;-webkit-text-stroke:0;text-shadow:1px 0 0 #ff2a4d,-1px 0 0 #2a6bff;background:#050305ee;padding:.75em 1.3em;border-top:1px solid #e9e0c9;border-bottom:1px solid #e9e0c9;animation:tape-stop .32s steps(4) both}
+html[data-look="tape"] #battle .battle-banner::before {content:"■ STOP";display:block;margin-bottom:.55em;font-size:.6em;letter-spacing:.34em;color:#ff2238;text-shadow:none}
+html[data-look="tape"] #battle .battle-banner[data-result="lost"] {color:#b9c6e8;text-shadow:1px 0 0 #ff2a4d,-1px 0 0 #2a6bff}
+html[data-look="tape"] #battle .battle-banner[data-result="lost"]::before {content:"▮▮ NO SIGNAL";color:#6aa0ff}
+@keyframes tape-stop {0% {clip-path:inset(48% 0 48% 0);opacity:.4} 60% {clip-path:inset(20% 0 20% 0)} 100% {clip-path:inset(0);opacity:1}}
+/* What you beat goes out like a picture tube. */
+html[data-look="tape"] #battle .battle-foe > img.down {animation:tape-off .5s steps(7) forwards}
+@keyframes tape-off {0% {transform:scale(1,1);filter:brightness(1)} 45% {transform:scale(1.08,.03);filter:brightness(5) saturate(0)} 80% {transform:scale(.3,.02);filter:brightness(6) saturate(0)} 100% {transform:scale(0,.01);opacity:0}}
+/* Experiment 1's hearts and stars become dropout specks; its shouted words become readout. */
+html[data-look="tape"] .fx {font-size:0!important;width:5px;height:5px;background:#e9e0c9;border-radius:0;box-shadow:none;text-shadow:none}
+html[data-look="tape"] .fx:nth-child(3n) {background:#ff2a4d} html[data-look="tape"] .fx:nth-child(3n+1) {background:#2a6bff;width:9px;height:2px}
+html[data-look="tape"] .fx-word {font:700 1.05rem/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:#fff!important;-webkit-text-stroke:0;text-shadow:2px 0 0 #ff2a4d,-2px 0 0 #2a6bff;background:#050305d0;padding:.1em .45em}
+
+/* ---- The last fight (tape-infinite.mjs): the frame is gone and the pieces float. ---- */
+#infinite-sky {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+html[data-look="tape"] #battle[data-mode="infinite"] .battle-wash {background:none;pointer-events:none}
+html[data-look="tape"] #battle[data-mode="infinite"] .battle-wash::after {background:repeating-linear-gradient(180deg,#0000 0 2px,#0007 2px 3px)}
+html[data-look="tape"] #battle[data-mode="infinite"] .battle-foe {inset:0;top:0;height:auto;display:block;pointer-events:none}
+html[data-look="tape"] #battle[data-mode="infinite"] .battle-foe > img, html[data-look="tape"] #battle[data-mode="infinite"] .helpers, html[data-look="tape"] #battle[data-mode="infinite"] .battle-coach {display:none}
+html[data-look="tape"] #battle[data-mode="infinite"] .foe-card {position:absolute;left:4vw;top:11vh;width:min(330px,30vw);margin:0;pointer-events:auto;background:#060308d9;
+  transform:translate(var(--jx,0px),var(--jy,0px)) rotate(var(--jr,0deg));transition:transform .12s steps(2);animation:inf-flick 2.9s steps(1) infinite}
+html[data-look="tape"] #battle[data-mode="infinite"] .foe-card::after {content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:calc(.2 + var(--rot,0) * .7);
+  background:repeating-linear-gradient(0deg,#fff2 0 1px,#0000 1px 3px),repeating-linear-gradient(90deg,#ff2a4d14 0 2px,#0000 2px 7px);animation:inf-static .18s steps(2) infinite}
+html[data-look="tape"] #battle[data-mode="infinite"] h2 {letter-spacing:.24em;min-height:1.2em;word-break:break-all}
+html[data-look="tape"] #battle[data-mode="infinite"] .foe-blurb {white-space:pre-line;min-height:4.3em;color:#d6cdea;font-size:.86rem;letter-spacing:.06em;word-break:break-word}
+html[data-look="tape"] #battle[data-mode="infinite"] .foe-intent {min-height:3.4em;word-break:break-word}
+html[data-look="tape"] #battle[data-mode="infinite"] .foe-intent .n {color:#fff;font-size:1.3em;padding:0 .15em}
+html[data-look="tape"] #battle[data-mode="infinite"] .foe-then {min-height:1.2em;overflow:hidden;white-space:nowrap;opacity:.6}
+html[data-look="tape"] #battle[data-mode="infinite"][data-phase="2"] .foe-card, html[data-look="tape"] #battle[data-mode="infinite"][data-phase="3"] .foe-card {animation:inf-flick 1.3s steps(1) infinite, inf-slice 1.9s steps(1) infinite}
+html[data-look="tape"] #battle[data-mode="infinite"] .battle-you {inset:0;left:0;bottom:0;width:auto;transform:none;background:none;border:0;padding:0;pointer-events:none}
+html[data-look="tape"] #battle[data-mode="infinite"] .battle-you::before {display:none}
+html[data-look="tape"] #battle[data-mode="infinite"] .you-top {position:absolute;left:50%;bottom:3.5vh;width:min(520px,62vw);transform:translate(calc(-50% + var(--jx,0px)),var(--jy,0px));pointer-events:auto;transition:transform .14s steps(2)}
+html[data-look="tape"] #battle[data-mode="infinite"] .you-top .bar {flex:1}
+html[data-look="tape"] #battle[data-mode="infinite"] .dice {position:absolute;left:50%;top:40%;width:0;height:0;margin:0;display:block}
+html[data-look="tape"] #battle[data-mode="infinite"] .die {position:absolute;left:0;top:0;pointer-events:auto;transition:transform .14s steps(2);
+  transform:translate(calc(-50% + var(--bx,0px) + var(--jx,0px)),calc(-50% + var(--by,0px) + var(--jy,0px))) rotate(var(--jr,0deg));
+  filter:drop-shadow(calc(var(--rot,0) * 6px) 0 0 #ff2a4dcc) drop-shadow(calc(var(--rot,0) * -6px) 0 0 #2a6bffcc)}
+html[data-look="tape"] #battle[data-mode="infinite"] .die:nth-child(1) {--bx:-31vh;--by:21vh}
+html[data-look="tape"] #battle[data-mode="infinite"] .die:nth-child(2) {--bx:0vh;--by:34vh}
+html[data-look="tape"] #battle[data-mode="infinite"] .die:nth-child(3) {--bx:31vh;--by:21vh}
+html[data-look="tape"] #battle[data-mode="infinite"] .die .face {background:#0a0510e6}
+html[data-look="tape"] #battle[data-mode="infinite"][data-phase="2"] .die .face, html[data-look="tape"] #battle[data-mode="infinite"][data-phase="3"] .die .face {animation:inf-slice 1.7s steps(1) infinite}
+html[data-look="tape"] #battle[data-mode="infinite"] .die:nth-child(2) .face {animation-delay:-.6s}
+html[data-look="tape"] #battle[data-mode="infinite"] .die:nth-child(3) .face {animation-delay:-1.1s}
+html[data-look="tape"] #battle[data-mode="infinite"] .battle-log {position:absolute;left:50%;top:4.5vh;bottom:auto;transform:translateX(-50%);width:min(620px,46vw);margin:0;text-shadow:0 0 6px #000,0 0 6px #000,0 0 2px #000}
+html[data-look="tape"] #battle[data-mode="infinite"] .battle-actions {position:absolute;inset:0;display:block;pointer-events:none}
+html[data-look="tape"] #battle[data-mode="infinite"] .battle-actions > button {position:absolute;bottom:16vh;pointer-events:auto;transform:translate(var(--jx,0px),var(--jy,0px)) rotate(var(--jr,0deg));transition:transform .14s steps(2);
+  filter:drop-shadow(calc(var(--rot,0) * 4px) 0 0 #ff2a4dcc) drop-shadow(calc(var(--rot,0) * -4px) 0 0 #2a6bffcc)}
+html[data-look="tape"] #battle[data-mode="infinite"] .battle-actions .reroll {left:5vw}
+html[data-look="tape"] #battle[data-mode="infinite"] .battle-actions .commit {right:5vw}
+html[data-look="tape"] #battle[data-mode="infinite"] .battle-banner {top:40%}
+html[data-look="tape"] #battle[data-mode="infinite"] .battle-banner::before {content:"■ ■ ■"}
+@keyframes inf-flick {0%,100% {opacity:1} 7% {opacity:.25} 9% {opacity:1} 41% {opacity:.55} 42% {opacity:1} 73% {opacity:0} 75% {opacity:1}}
+@keyframes inf-static {0% {background-position:0 0,0 0} 100% {background-position:0 3px,5px 0}}
+@keyframes inf-slice {0%,100% {clip-path:none} 8% {clip-path:inset(0 0 58% 0)} 10% {clip-path:inset(44% 0 0 0)} 12% {clip-path:none} 55% {clip-path:inset(0 28% 0 0)} 57% {clip-path:none} 81% {clip-path:inset(30% 0 30% 0)} 82% {clip-path:none}}
+@media (prefers-reduced-motion: reduce) {html[data-look="tape"] #battle[data-mode="infinite"] :is(.foe-card,.die .face) {animation:none}}
+
+/* ---- The dice menu (tape-dice.mjs): every die laid open as a net of six faces. ---- */
+#tape-dice {position:fixed;inset:0;z-index:76;display:grid;place-items:center;background:#050305e6;font:600 clamp(12px,1.2vw,15px)/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:#e9e0c9;--ink:#e9e0c9}
+#tape-dice[hidden] {display:none}
+#tape-dice .td-sheet {position:relative;width:min(1080px,96vw);max-height:94vh;overflow:auto;padding:1.2em 1.5em;border:1px solid #e9e0c9;background:#07040a;box-shadow:6px 6px 0 #000a}
+#tape-dice header {display:flex;align-items:baseline;gap:1.2em;flex-wrap:wrap}
+#tape-dice h2 {margin:0;font:inherit;font-weight:700;letter-spacing:.22em;color:#ffd23a}
+#tape-dice .td-sub {margin:0;opacity:.7;flex:1}
+#tape-dice .td-purse {display:flex;gap:1.3em;letter-spacing:.1em}
+#tape-dice .td-purse b {color:#fff} #tape-dice .td-purse .has b {color:#ffd23a}
+#tape-dice .td-close {all:unset;cursor:pointer;padding:.3em .7em;border:1px solid #e9e0c988;letter-spacing:.1em}
+#tape-dice .td-close:hover {background:#e9e0c9;color:#050305}
+#tape-dice .td-tray {display:flex;gap:8px;margin:.9em 0;flex-wrap:wrap}
+#tape-dice .td-die {all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto 1fr;column-gap:.8em;align-items:center;padding:.45em .75em .45em .55em;border:1px solid #e9e0c955;background:#0d0710}
+#tape-dice .td-die .net {grid-row:1 / span 2}
+#tape-dice .td-die b {letter-spacing:.14em;align-self:end} #tape-dice .td-die small {opacity:.65;align-self:start;letter-spacing:.06em}
+#tape-dice .td-die.on {border-color:#fff;background:#1a0f20;outline:1px solid #fff}
+#tape-dice .td-die.away {opacity:.62}
+#tape-dice .td-die:hover {border-color:#e9e0c9}
+#tape-dice .v-guts b {color:#ff5a6e} #tape-dice .v-smarts b {color:#9ff5d4} #tape-dice .v-charm b {color:#f4a93a} #tape-dice .v-weird b {color:#a6e22e}
+#tape-dice .net {display:grid;grid-template-columns:repeat(3,var(--c));grid-template-rows:repeat(4,var(--c));gap:var(--g);--c:11px;--g:1px}
+#tape-dice .net .c-top {grid-area:1/2} #tape-dice .net .c-left {grid-area:2/1} #tape-dice .net .c-centre {grid-area:2/2} #tape-dice .net .c-right {grid-area:2/3} #tape-dice .net .c-below {grid-area:3/2} #tape-dice .net .c-bottom {grid-area:4/2}
+#tape-dice .td-die .net .tf {background:#3a2f44}
+#tape-dice .td-die .net .tf > * {display:none}
+#tape-dice .td-die .net .k-hit, #tape-dice .td-die .net .k-pierce {background:#c2242e} #tape-dice .td-die .net .k-guard {background:#2f9db8} #tape-dice .td-die .net .k-mend {background:#35b06a}
+#tape-dice .td-die .net .k-daze {background:#c9a52a} #tape-dice .td-die .net .rare {background:#a26bff} #tape-dice .td-die .net .empty {background:#16101c;outline:1px dashed #e9e0c944;outline-offset:-1px}
+#tape-dice .td-table {display:grid;grid-template-columns:auto 1fr;gap:2.2em;align-items:start;margin:.4em 0 1em}
+#tape-dice .td-mat {padding:1em 1.4em .8em;border:1px dashed #e9e0c933;background:linear-gradient(#e9e0c90d 1px,#0000 1px) 0 0/100% 18px,linear-gradient(90deg,#e9e0c90d 1px,#0000 1px) 0 0/18px 100%,#0a060e}
+#tape-dice .net.big {--c:clamp(58px,9.2vh,88px);--g:6px;--s:calc(var(--c) + var(--g))}
+#tape-dice .tf {position:relative;display:grid;place-items:center;box-sizing:border-box}
+#tape-dice .net.big .tf {appearance:none;font:inherit;color:inherit;margin:0;padding:0;border-radius:0;box-shadow:none;letter-spacing:0;box-sizing:border-box;position:relative;display:grid;place-items:center;width:var(--c);height:var(--c);cursor:pointer;border:1px solid #e9e0c9;background:#120a16;transform:translate(var(--fx,0px),var(--fy,0px));transition:transform .3s steps(5)}
+#tape-dice .net.big .c-top {--fy:var(--s)} #tape-dice .net.big .c-left {--fx:var(--s)} #tape-dice .net.big .c-right {--fx:calc(var(--s) * -1)} #tape-dice .net.big .c-below {--fy:calc(var(--s) * -1)} #tape-dice .net.big .c-bottom {--fy:calc(var(--s) * -2)}
+#tape-dice .net.big.open .tf {--fx:0px;--fy:0px}
+#tape-dice .net.big.snap .tf {transition:none}
+#tape-dice .net.big .c-centre {z-index:1}
+#tape-dice .net.big .tf:hover {background:#1f1326}
+#tape-dice .tf.sel {outline:2px solid #fff;outline-offset:3px}
+#tape-dice .tf.raised {border-color:#ffd23a} #tape-dice .tf.rare {border-color:#b48cff} #tape-dice .tf.empty {border-style:dashed}
+#tape-dice .tf.k-hit, #tape-dice .tf.k-pierce {box-shadow:inset 0 -3px 0 #c2242e} #tape-dice .tf.k-guard {box-shadow:inset 0 -3px 0 #2f9db8} #tape-dice .tf.k-mend {box-shadow:inset 0 -3px 0 #35b06a} #tape-dice .tf.k-daze {box-shadow:inset 0 -3px 0 #c9a52a}
+#tape-dice .tf.pop {animation:td-pop .34s steps(4)}
+@keyframes td-pop {0% {filter:invert(1)} 40% {filter:invert(0) brightness(2.2)} 100% {filter:none}}
+#tape-dice .tf .pips {display:flex;width:100%;height:100%}
+#tape-dice .tf .pip {position:relative;display:grid;place-items:center;flex:1 1 0;height:100%}
+#tape-dice .tf .ico {width:46%;height:46%;min-width:18px;min-height:18px;image-rendering:pixelated;filter:none}
+#tape-dice .tf .pips.n2 .ico, #tape-dice .tf .pips.n3 .ico {width:70%;height:36%}
+#tape-dice .tf .pip b {position:absolute;right:4px;bottom:6px;min-width:0;height:auto;padding:0 4px;display:block;border-radius:0;background:#e9e0c9;color:#050305;font:700 13px/1.35 ui-monospace,Menlo,monospace;border:0;box-shadow:none}
+#tape-dice .tf .pip.blank {color:#e9e0c955}
+#tape-dice .tf > small {position:absolute;left:4px;top:3px;right:4px;font-size:9px;line-height:1.1;letter-spacing:.04em;opacity:.8;text-align:left;font-weight:400}
+#tape-dice .tf .ups {position:absolute;left:4px;bottom:5px;color:#ffd23a;font-size:10px;font-style:normal;letter-spacing:0}
+#tape-dice .tf .cost {position:absolute;right:4px;top:3px;color:#ff5a6e;font-size:11px;font-style:normal}
+#tape-dice .td-legend {margin:.7em 0 0;font-size:.78em;opacity:.55;letter-spacing:.08em;text-align:center;line-height:1.6}
+#tape-dice .td-empty {opacity:.6;letter-spacing:.16em;padding:5em 3em;text-align:center}
+#tape-dice .td-inspect h3 {margin:0 0 .6em;font:inherit;font-weight:700;letter-spacing:.16em;color:#fff}
+#tape-dice .td-inspect p {margin:.45em 0;opacity:.9;max-width:34em}
+#tape-dice .y {color:#ffd23a}
+#tape-dice .td-tip .tip-title {display:block;color:#fff;letter-spacing:.1em;margin-bottom:.25em}
+#tape-dice .td-tip .ico {width:14px;height:14px;vertical-align:-2px}
+#tape-dice .td-swap {display:flex;align-items:center;gap:.9em;margin:.9em 0}
+#tape-dice .td-swap .tf, #tape-dice .td-act.tiny .tf {width:58px;height:58px;border:1px solid #e9e0c9;background:#120a16}
+#tape-dice .td-act {all:unset;box-sizing:border-box;display:block;cursor:pointer;margin:.45em 0;padding:.5em .85em;border:1px solid #e9e0c9;letter-spacing:.1em;font-weight:700}
+#tape-dice .td-act.go {border-color:#ffd23a;color:#ffd23a}
+#tape-dice .td-act:hover:not(:disabled) {background:#e9e0c9;color:#050305}
+#tape-dice .td-act:disabled {opacity:.35;cursor:default}
+#tape-dice .td-remake {margin-top:1em;padding-top:.8em;border-top:1px dashed #e9e0c933}
+#tape-dice .td-remake p {margin:0 0 .5em;font-size:.85em;opacity:.7;letter-spacing:.1em}
+#tape-dice .td-act.tiny {display:inline-grid;padding:3px;margin:0 8px 0 0}
+#tape-dice .td-act.tiny .tf {width:44px;height:44px;border:0}
+#tape-dice .td-act.tiny:hover:not(:disabled) {background:#1f1326;border-color:#fff}
+#tape-dice .td-foot {display:flex;gap:1.5em;align-items:center;justify-content:space-between;flex-wrap:nowrap;border-top:1px solid #e9e0c933;padding-top:.8em}
+#tape-dice .td-notes p {margin:.25em 0;font-size:.88em}
+#tape-dice .sdn {display:inline-block;padding:0 .45em;border:1px solid #e9e0c955;letter-spacing:.14em}
+#tape-dice .sdn.sd-cracked {border-color:#ff8a1a;color:#ff8a1a;border-style:dashed} #tape-dice .sdn.sd-lost {opacity:.35}
+#tape-dice .td-reroll {margin:0;flex:none}
+#tape-dice .td-notes {min-width:0}
+#tape-dice .td-die i {position:absolute;right:4px;top:2px;font-size:8px;font-style:normal;letter-spacing:.14em;opacity:.8}
+#tape-dice .td-die {position:relative}
+#night-dice b {color:#ffd23a;margin-left:.3em}
+#night-dice.ready {border-color:#ffd23a;animation:td-ready 1.2s steps(2) infinite}
+@keyframes td-ready {50% {background:#3a2c05}}
+@media (max-width:760px) {#tape-dice .td-table {grid-template-columns:1fr}}

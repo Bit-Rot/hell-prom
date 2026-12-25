@@ -299,6 +299,7 @@ export class Sound {
       case 'concessions': for (let i = 0; i < (strike ? 8 : 20); i++) this.noise(t + r() * (strike ? 0.4 : 1.2), 0.012, { type: 'bandpass', freq: 1200 + r() * 2500, q: 3, gain: 0.3 }); this.fm(2000, t + (strike ? 0.4 : 1.2), 0.3, { ratio: 2.9, index: 1400, gain: 0.1 }); break;
       case 'promqueen': { const tune = [76, 79, 84, 83, 79, 76, 72]; tune.slice(0, strike ? 3 : 7).forEach((n, i) => this.fm(midi(n), t + i * 0.17, 0.5, { ratio: 4, index: 250, gain: 0.09, detune: -30 })); this.noise(t + 0.4, 1.2, { freq: 3000, q: 0.5, gain: 0.07, attack: 0.5 }); break; }
       case 'usher': this.noise(t, strike ? 0.5 : 1.3, { freq: 5200, q: 1.5, gain: 0.16, attack: 0.3 }); this.tone(55, t, strike ? 0.6 : 1.8, { type: 'sawtooth', gain: 0.16, attack: 0.5 }); this.tone(82.5, t, strike ? 0.6 : 1.8, { type: 'sawtooth', gain: 0.1, attack: 0.5 }); this.noise(t + (strike ? 0.1 : 1.2), 0.02, { type: 'highpass', freq: 2000, gain: 0.4 }); break;
+      case 'infinite': for (const [n, d] of [[26, 0], [33, 14], [38, -19], [45, 23], [50.5, 0]]) this.tone(midi(n), t, strike ? 0.9 : 3.4, { type: 'sawtooth', gain: 0.07, attack: strike ? 0.08 : 1.3, detune: d, vib: 2, vibRate: 0.3 + n * 0.01 }); if (!strike) { this.sfx('thunder'); this.noise(t + 0.4, 2.8, { freq: 180, to: 2600, q: 1.2, gain: 0.09, attack: 1.9 }); } break;
       default: this.growl(t, { pitch: 64, dur: strike ? 0.4 : 0.9 }); this.static_(t, 0.3, 0.12);
     }
   }

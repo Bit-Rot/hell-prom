@@ -1316,7 +1316,7 @@ export function dress(stage, g, pending) {
 // other two fall in behind. Walk into a door to go through it. E, Enter or
 // Space uses whatever is nearest.
 const moves = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-const idle = () => !html.classList.contains('talking') && (document.querySelector('#battle')?.hidden ?? true) && !document.querySelector('dialog[open]') && !state.dayRoom;
+const idle = () => !html.classList.contains('talking') && !html.classList.contains('dicing') && (document.querySelector('#battle')?.hidden ?? true) && !document.querySelector('dialog[open]') && !state.dayRoom;
 function keys() {
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName ?? '')) return;
@@ -1429,7 +1429,7 @@ function fight(t) {
   // A mind that is going cannot always read what is coming next.
   const intent = root.querySelector('.foe-intent');
   const blind = state.mind >= 0.5 && hash(Math.floor(t / 3.2) + 300) < state.mind - 0.3;
-  if (intent) {
+  if (intent && root.dataset.mode !== 'infinite') {
     if (garbled && intent.innerHTML !== garbled[1]) garbled = null;
     if (blind && !garbled && /\d/.test(intent.textContent)) garbled = [intent.innerHTML, (intent.innerHTML = scramble(intent.innerHTML))];
     else if (!blind && garbled) { intent.innerHTML = garbled[0]; garbled = null; }

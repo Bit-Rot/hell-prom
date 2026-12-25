@@ -8,19 +8,24 @@ import { sound } from './tape-sound.mjs';
 import { fight } from './riso-battle.mjs';
 import { hit, guard, mend, daze, blank, special, whole, upgraded, graft, canUpgrade, value, isBlank } from './riso-dice.mjs';
 import { faceHTML, faceText, esc } from './riso-ui.mjs';
+import { starter, bias } from './tape-dice-data.mjs';
+import * as dicebox from './tape-dice.mjs';
+import * as infinite from './tape-infinite.mjs';
+import { foe as infiniteFoe } from './tape-infinite-data.mjs';
 import { rooms as rooms1, foes, cast, voices, barks, intro, outro, perkNames, moods, sins, knackKinds } from './tape-script.mjs';
 import { rooms as rooms2, camp, pairs, outro2, talk2 } from './tape-script-2.mjs';
 
-const KEY = 'hell-prom.experiments.tape-2.night';
+// Bumped with the rebuilt dice (24 Dec): an older night would carry the old ones.
+const KEY = 'hell-prom.experiments.tape-3.night';
 const query = new URLSearchParams(globalThis.location?.search);
 // Each student is one die, a voice, and the things the team's notes say they are good at.
 export const roster = {
-  sofia: { name: 'Sofia', voice: 'charm', faces: () => [hit(3), mend(2), mend(3), daze(3), hit(2), blank()], knacks: ['Charisma', 'Sneak', 'Pick', 'Enchantment'] },
-  mirlande: { name: 'Mirlande', voice: 'smarts', faces: () => [guard(3), hit(2), guard(4), daze(3), guard(3), blank()], knacks: ['Charisma', 'Hammer', 'Heal', 'Angelic'] },
-  hunter: { name: 'Hunter', voice: 'guts', faces: () => [hit(3), hit(2), hit(4), hit(3), guard(2), blank()], knacks: ['Constitution', 'Hammer', 'Eye', 'Demonic'] },
-  shaun: { name: 'Shaun', voice: 'guts', faces: () => [hit(4), guard(3), hit(3), guard(2), hit(2), blank()], knacks: ['Strength', 'Boot', 'Fire', 'Angelic'] },
-  nidal: { name: 'Nidal', voice: 'smarts', faces: () => [special({ expose: 2, hit: 2 }, 'Show Your Working'), daze(3), guard(3), hit(3), hit(2), blank()], knacks: ['Intelligence', 'Eye', 'Ear', 'Divination'] },
-  caleb: { name: 'Caleb', voice: 'weird', faces: () => [special({ burn: 2 }, 'A Relative'), daze(4), hit(2), mend(2), special({ hit: 5, self: 1 }, 'Not Mine'), blank()], knacks: ['Wisdom', 'Pick', 'Fire', 'Demonic'] },
+  sofia: { name: 'Sofia', voice: 'charm', faces: starter.sofia, knacks: ['Charisma', 'Sneak', 'Pick', 'Enchantment'] },
+  mirlande: { name: 'Mirlande', voice: 'smarts', faces: starter.mirlande, knacks: ['Charisma', 'Hammer', 'Heal', 'Angelic'] },
+  hunter: { name: 'Hunter', voice: 'guts', faces: starter.hunter, knacks: ['Constitution', 'Hammer', 'Eye', 'Demonic'] },
+  shaun: { name: 'Shaun', voice: 'guts', faces: starter.shaun, knacks: ['Strength', 'Boot', 'Fire', 'Angelic'] },
+  nidal: { name: 'Nidal', voice: 'smarts', faces: starter.nidal, knacks: ['Intelligence', 'Eye', 'Ear', 'Divination'] },
+  caleb: { name: 'Caleb', voice: 'weird', faces: starter.caleb, knacks: ['Wisdom', 'Pick', 'Fire', 'Demonic'] },
 };
 const SANITY = 5, tiers = { 1: [0, 0, 1, 1, 2, 2], 2: [0, 1, 1, 2, 2, 3], 3: [0, 1, 2, 2, 3, 4] };
 const fresh = () => ({
@@ -74,7 +79,7 @@ function mount() {
   const dice = document.createElement('button');
   dice.id = 'night-dice';
   dice.type = 'button';
-  dice.textContent = 'DICE';
+  dice.innerHTML = 'DICE';
   dice.onclick = () => { if (!busy) showDice(); };
   hud.append(dice);
   const snd = document.createElement('button');
@@ -98,6 +103,7 @@ function mount() {
 }
 const steps = () => S.sanity.reduce((n, d) => n + (d.state === 'whole' ? 2 : d.state === 'cracked' ? 1 : 0), 0);
 function drawMind() {
+  diceButton();
   if (!meter) return;
   const total = SANITY * 2, now = steps(), frayed = now < total / 2;
   meter.classList.toggle('fray', frayed);
@@ -310,13 +316,35 @@ function checkWindow({ title, why, ok, total, dice, luck: canLuck, maxHold = 1, 
     };
   });
 }
-// Everything gone: nobody is holding the camera. You wake where you started.
+// Everything gone: you are somewhere else, in front of what the school is a small part of.
+// Beat it and your head comes back whole. Lose, and you wake at your desk like any other death.
+let unmaking = false;
 async function unmade() {
-  if (S.sanity.some((d) => d.state !== 'lost') || S.flags.unmaking) return false;
-  S.flags.unmaking = true;
+  if (S.sanity.some((d) => d.state !== 'lost') || unmaking) return false;
+  // Not saved: if the page is reloaded in the middle of it, it is still waiting.
+  unmaking = true;
   busy++;
   tape.reveal('bottom');
   await scene(outro.bottom);
+  const met = S.flags.met ?? 0;
+  S.flags.met = met + 1;
+  keep();
+  // It does not happen anywhere a body can already be hurt: you face it whole.
+  const r = await battle(infiniteFoe(met), { infinite: true, met, hp: host.maxHP() });
+  unmaking = false;
+  if (r.won) {
+    for (const d of S.sanity) { d.state = 'whole'; d.sin = null; d.dead = []; }
+    keep();
+    drawMind();
+    sound.sfx('mindgain');
+    tape.reveal('end');
+    await scene(outro.back(S));
+    toast('MIND · ALL FIVE DICE WHOLE', 'good');
+    busy--;
+    await host.commit?.();
+    return false;
+  }
+  await scene(outro.dead(S));
   busy--;
   await rebirth();
   return true;
@@ -410,16 +438,19 @@ export async function challenge(title, text, options) {
 // ---------------------------------------------------------------- gains
 // A Spark: one face of one die, one better. You say which die; it picks the face.
 export async function spark(from) {
-  const dice = partyDice();
-  const best = (die) => die.faces.reduce((b, x, i) => (canUpgrade(x) && (b < 0 || value(upgraded(die, x)) - value(x) > value(upgraded(die, die.faces[b])) - value(die.faces[b])) ? i : b), -1);
-  const choices = dice.map((die) => { const i = best(die); return { label: die.name.toUpperCase(), note: i < 0 ? 'nothing left to raise' : faceText(die.faces[i]) + ' → ' + faceText(upgraded(die, die.faces[i])), off: i < 0 }; });
-  if (choices.every((c) => c.off)) return;
-  sound.sfx('spark');
-  const n = await ask('', '<b>A SPARK</b>' + (from ? ' · ' + from : '') + '<br>One face of one die gets better. Which of you takes it?', choices);
-  const die = dice[n], i = best(die);
-  die.faces[i] = upgraded(die, die.faces[i]);
+  S.sparks = (S.sparks || 0) + 1;
+  // The automatic player spends it at once, where it does the most good.
+  if (host?.auto) {
+    const dice = partyDice(), best = dice.map((d) => [d, dicebox.bestFace(d)]).filter(([, i]) => i >= 0).sort((a, b) => (value(whole(dicebox.raise(b[0].who, b[0].faces[b[1]]))) - value(whole(b[0].faces[b[1]]))) - (value(whole(dicebox.raise(a[0].who, a[0].faces[a[1]]))) - value(whole(a[0].faces[a[1]]))))[0];
+    if (best) { best[0].faces[best[1]] = dicebox.raise(best[0].who, best[0].faces[best[1]]); S.sparks--; }
+    keep();
+    return;
+  }
   keep();
-  toast(die.name.toUpperCase() + ' · ' + faceText(die.faces[i]), 'good');
+  diceButton();
+  sound.sfx('spark');
+  const n = await ask('', '<b>A SPARK</b>' + (from ? ' · ' + from : '') + '<br>One face of one die gets better by 1. It keeps until you spend it.', [{ label: 'Open the dice.' }, { label: 'Later.', note: 'DICE, top right' }]);
+  if (n === 0) await showDice();
 }
 // A new face for whoever in the party has that voice (or, by name, for that student).
 export function give(to, faceSpec, name) {
@@ -436,17 +467,27 @@ export function perk(id, name) {
   sound.sfx('good');
   toast(name, 'good');
 }
-function showDice() {
+// The dice menu: every die laid open. On the second night all six of you are in it.
+const menuDice = () => (S.night === 2 ? [...S.party, ...Object.keys(roster).filter((id) => !S.party.includes(id))] : S.party).map((id) => ({ ...dieOf(id), away: !S.party.includes(id) }));
+function diceNotes() {
+  return '<p><b>MIND</b> ' + S.sanity.map((d) => '<span class="sdn sd-' + d.state + '" title="' + esc(d.state === 'cracked' ? sins[d.sin].name + ': ' + sins[d.sin].text : d.state) + '">' + (d.state === 'lost' ? '—' : tiers[d.tier].map((v, k) => (d.dead.includes(k) ? '·' : v)).join('')) + (d.sin ? ' ' + esc(sins[d.sin].name) : '') + '</span>').join(' ') +
+    ' &nbsp; <b>LUCK</b> ' + S.luck + (S.utility.length ? ' &nbsp; <b>BOUGHT</b> ' + S.utility.map((u) => '[' + esc(u) + ']').join(' ') : '') + '</p>' +
+    '<p>' + (S.perks.length ? S.perks.map((p) => esc(perkNames[p] ?? p)).join(' · ') : 'Nothing borrowed yet.') + '</p>';
+}
+function diceButton() {
+  const el = document.querySelector('#night-dice');
+  if (!el) return;
+  const n = S.sparks || 0;
+  el.innerHTML = 'DICE' + (n ? ' <b>✦' + n + '</b>' : '');
+  el.classList.toggle('ready', n > 0);
+}
+function showDice(opts) {
   mount();
-  let el = document.querySelector('#night-sheet');
-  if (!el) { el = document.createElement('section'); el.id = 'night-sheet'; document.body.append(el); el.onclick = () => { el.hidden = true; }; }
-  el.hidden = false;
-  sound.sfx('blip');
-  el.innerHTML = '<div class="sheet"><h2>WHAT YOU ARE CARRYING</h2>' + partyDice().map((die) => '<div class="row"><b>' + die.name.toUpperCase() + '<small>' + voices[die.id].name + ' · ' + roster[die.who].knacks.join(' · ') + '</small></b><div class="faces">' +
-    die.faces.map((x) => '<span class="die k-' + (isBlank(whole(x)) ? 'blank' : 'on') + '" title="' + esc(faceText(x)) + '">' + faceHTML(x) + '</span>').join('') + '</div></div>').join('') +
-    '<div class="row"><b>MIND<small>Sanity Dice · roll them all to meet a number</small></b><div class="faces">' + S.sanity.map((d) => '<span class="die sd-' + d.state + '" title="' + esc(d.state === 'cracked' ? sins[d.sin].name + ': ' + sins[d.sin].text : d.state) + '">' + (d.state === 'lost' ? '—' : tiers[d.tier].map((v, k) => (d.dead.includes(k) ? '·' : v)).join(' ')) + (d.sin ? '<small>' + esc(sins[d.sin].name) + '</small>' : '') + '</span>').join('') + '</div></div>' +
-    '<p>LUCK ' + S.luck + ' · rerolls a check' + (S.utility.length ? ' &nbsp;·&nbsp; BOUGHT: ' + S.utility.map((u) => '[' + esc(u) + ']').join(' ') : '') + '</p>' +
-    '<p>' + (S.perks.length ? S.perks.map((p) => esc(perkNames[p] ?? p)).join(' · ') : 'Nothing borrowed yet.') + '</p><small>CLICK TO CLOSE</small></div>';
+  dicebox.setup({
+    dice: menuDice, notes: diceNotes, sparks: () => S.sparks || 0, useSpark: () => { S.sparks = Math.max(0, (S.sparks || 0) - 1); }, bought: () => S.bought || 0, addBought: () => { S.bought = (S.bought || 0) + 1; },
+    supplies: () => host.supplies(), spend: (n) => host.spend(n), rerolls: () => S.rerolls, addReroll: () => { S.rerolls++; }, keep, sfx: (n) => sound.sfx(n), closed: diceButton,
+  });
+  return dicebox.open(opts);
 }
 
 // ---------------------------------------------------------------- fights
@@ -455,6 +496,14 @@ export const foeFor = (room) => {
   return r?.tune ? r.tune(S, foe) : foe;
 };
 export const foeModel = (roomId) => { const f = foes[rooms()[roomId]?.foe ?? 'tv']; return { model: f.model, height: f.height, screen: f.screen }; };
+// What the screen says when a fight stops. Nobody cheers in this one.
+const stops = {
+  won: ['IT STOPS MOVING.', 'THAT IS ALL OF IT.', 'IT IS ONLY FURNITURE NOW.', 'QUIET. KEEP WALKING.', 'IT FOLDS UP LIKE A CHAIR.', 'NOBODY SAYS ANYTHING FOR A MOMENT.', 'WHATEVER WAS WEARING IT HAS LEFT.'],
+  lost: ['THE PICTURE GOES.', 'NOBODY IS HOLDING THE CAMERA.', 'THE TAPE RUNS ON WITHOUT YOU.'],
+  practiceWon: ['CALLED OFF. NOBODY WON, EXACTLY.'], practiceLost: ['CALLED OFF. THEY THINK THEY WON.'],
+  infiniteWon: ['IT BLINKS FIRST.'], infiniteLost: ['IT KEEPS LOOKING.'],
+};
+const blankArt = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 export async function battle(foe, opts = {}) {
   busy++;
   tape.state.dangerBase = 0.55;
@@ -462,13 +511,22 @@ export async function battle(foe, opts = {}) {
   sound.cry(foe.sound ?? foe.model);
   const sloth = S.flags.sloth ? 1 : 0;
   S.flags.sloth = false;
+  const last = !!opts.infinite;
   const result = await fight({
-    foe, art: './assets/isometric/tape/foes/' + foe.art + '.webp', hp: opts.practice ? host.maxHP() : host.hp(), maxHP: host.maxHP(), dice: partyDice(),
+    foe, art: last ? blankArt : './assets/isometric/tape/foes/' + foe.art + '.webp', hp: opts.hp ?? (opts.practice ? host.maxHP() : host.hp()), maxHP: host.maxHP(), dice: partyDice(),
     perks: opts.practice ? [] : S.perks, act: 0, rerolls: S.rerolls - sloth, practice: opts.practice, auto: host.auto || !!globalThis.__autoFight,
+    quiet: true, linger: last ? 2600 : 1500,
+    banner: (won, practice) => pick(stops[(last ? 'infinite' : practice ? 'practice' : '') + (last || practice ? (won ? 'Won' : 'Lost') : won ? 'won' : 'lost')]),
+    // The last one is staged differently: see tape-infinite.mjs.
+    mode: last ? 'infinite' : '', opening: last ? 'look' : undefined,
+    onOpen: last ? (el, s) => infinite.open(el, s, opts.met ?? 0) : undefined,
+    onDraw: last ? () => infinite.draw() : undefined,
+    onClose: last ? () => infinite.close() : undefined,
     // Some of what lives here does not only hurt the body.
     onTurn: (out) => {
       if (out.move?.dmg && !out.won) sound.strike(foe.sound ?? foe.model);
-      if (!opts.practice && out.move?.mind && !out.won) sanity(3 + out.move.mind, foe.name, { quick: true });
+      if (last && (out.dealt >= 5 || out.taken >= 6)) infinite.clap(0.9);
+      if (!last && !opts.practice && out.move?.mind && !out.won) sanity(3 + out.move.mind, foe.name, { quick: true });
     },
   });
   tape.state.dangerBase = 0;
@@ -707,4 +765,4 @@ async function entrance(g) {
   busy--;
   await host.play({ type: 'resolve', choice: options[n].i });
 }
-globalThis.__night = { get S() { return S; }, mind, sanity, challenge, spark, check, talk, touch, bark, api, showDice, roster, rebirth };
+globalThis.__night = { get S() { return S; }, mind, sanity, challenge, spark, check, talk, touch, bark, api, showDice, roster, rebirth, unmade };
