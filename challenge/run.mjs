@@ -1,5 +1,5 @@
 import { afflictions, afflict, afflicted, purify, resolveAfflictions } from './afflictions.mjs?v=61';
-import { features, mysteries, encounters, cinderSites, boothServices } from './encounters.mjs?v=61';
+import { features, mysteries, encounters, cinderSites, boothServices } from './encounters.mjs?v=66';
 import { simulateCinder } from './simulation.mjs?v=61';
 import { distances, migrateWeights } from './floor.mjs?v=61';
 import {
@@ -31,7 +31,7 @@ import {
   takeMove,
   battleView,
   preview,
-} from './combat.mjs?v=61';
+} from './combat.mjs?v=66';
 import { configure, defaults, floor, arcane, mundane, rules, route, random } from './floor.mjs?v=61';
 import {
   names,
@@ -51,7 +51,7 @@ import {
   locked,
   socketOf,
   place,
-} from './dice.mjs?v=63';
+} from './dice.mjs?v=66';
 
 export const utility = [...mundane, ...arcane];
 export const saveVersion = 18;
@@ -531,6 +531,10 @@ function arrive(r, id) {
     r.metrics.rooms++;
     grow(r);
   }
+  openEncounter(r, room);
+}
+// Room discovery and encounter setup are separate so callers can also play a single encounter.
+export function openEncounter(r, room) {
   if (['boss', 'combat'].includes(room.kind)) r.pending = { type: 'fight', kind: room.kind };
   else if (room.kind === 'shop') r.pending = { type: 'shop' };
   else if (mysteries[room.event]) check(r, room.event);

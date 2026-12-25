@@ -1,6 +1,6 @@
 import { canAfflict } from './afflictions.mjs?v=61';
-import { encounters } from './encounters.mjs?v=61';
-import { smithable } from './combat.mjs?v=61';
+import { encounters } from './encounters.mjs?v=66';
+import { smithable } from './combat.mjs?v=66';
 import { arcane, mundane, random } from './floor.mjs?v=61';
 
 import { earned, tier } from './unlocks.mjs?v=61';
@@ -57,7 +57,10 @@ export function die(family, label, id, level = 1, progress) {
   return { id, family, label, faces };
 }
 export const utilityDie = (r, label, id) => die('utility', label, id, tier(r, 'utility'));
-export const character = (name, r) => die('character', name, 'character-' + name, 1, r);
+export const character = (name, r) => ({
+  ...die('character', name, 'character-' + name, 1, r),
+  ...r?.characterDice?.[name],
+});
 export const sanityDie = (i) => die('sanity', 'Sanity ' + (i + 1), 'sanity-' + i);
 export function owned(r) {
   if (r.status === 'lobby') return r.utility;
@@ -114,6 +117,7 @@ export function roll(run) {
   p.dice = dice.map(({ faces, family, ...die }, i) => {
     if (p.dice && locked(p, i)) return p.dice[i];
     const face =
+      die.fixedFace ??
       samples[
         p.target != null ? i : die.index != null ? run.party.length + die.index : run.party.indexOf(die.label)
       ];

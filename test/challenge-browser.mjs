@@ -238,7 +238,9 @@ try {
     );
     assert.equal(await page.locator('footer .piece').count(), 4);
     assert.equal(await page.locator('footer.parked').count(), 1);
-    assert.deepEqual((await saved()).pending.slots, { '1/0': 'utility-0' });
+    // Purify wounds is now available even without an affliction. Free its Heal die first.
+    assert.deepEqual((await saved()).pending.slots, { '1/0': 'utility-0', '2/0': 'character-Talia' });
+    await activate(page, page.locator('[data-socket="2/0"]'));
     const source = page.locator('.tray [data-roll=utility-0]'),
       target = page.locator('[data-socket="1/0"]');
     assert.equal(await target.locator('.anchor').getAttribute('data-mesh'), fire);
@@ -408,6 +410,8 @@ try {
       'Restart same seed',
       'New seed',
       'Card gallery',
+      'Test Chamber',
+      'Test a copy',
       'Tune experiment',
       'Experiments',
       'Main Menu',

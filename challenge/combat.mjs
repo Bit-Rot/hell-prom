@@ -94,8 +94,7 @@ export function combatGame(r) {
   return game;
 }
 export const foeFor = (kind) => (kind === 'boss' ? 'bell-ringer' : 'blinkfang');
-export function beginFight(r, kind) {
-  const enemies = formationFor(r, kind);
+export function beginFight(r, kind, enemies = formationFor(r, kind)) {
   r.pending = { type: 'fight', kind, foe: enemies[0], foes: enemies };
   r.pending.combat = combatSnapshot(combatGame(r));
 }

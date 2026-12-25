@@ -1,7 +1,7 @@
 import { dialogueFrames } from './dialogue-frames.mjs';
 import { installTuning } from './tuning.mjs?v=5';
-import { createScene } from './scene.mjs?v=65';
-import { inWorld } from './dice.mjs?v=63';
+import { createScene } from './scene.mjs?v=66';
+import { inWorld } from './dice.mjs?v=66';
 import { placement } from './placement.mjs?v=61';
 import { diceLayer } from './dice-layer.mjs?v=65';
 import { sanityLimit, has } from './unlocks.mjs?v=61';
@@ -14,12 +14,14 @@ import {
   step,
   resumeSave,
   saveVersion,
-} from './run.mjs?v=63';
+} from './run.mjs?v=66';
 import { configure, defaults, rules, emptyCount } from './floor.mjs?v=61';
-import * as ui from './ui.mjs?v=65';
+import * as ui from './ui.mjs?v=66';
 import { autoTurn } from '../combat-ai.mjs';
-import { endFight, placeAndCast } from './combat.mjs?v=65';
+import { endFight, placeAndCast } from './combat.mjs?v=66';
 import { gallery, combatInput } from './card-ui.mjs?v=65';
+let chamber,
+  opening = false;
 let speaker;
 let hideEarned = false,
   category = 'All';
@@ -57,6 +59,7 @@ function notify(message) {
   if (message) timer = setTimeout(() => (notice.textContent = ''), 4000);
 }
 function save(data = state) {
+  if (chamber) return chamber.save(data);
   try {
     localStorage.setItem(key, JSON.stringify(data));
   } catch {
@@ -77,13 +80,62 @@ function resume() {
     return lobby();
   }
 }
+async function switchChamber(mode) {
+  if (opening || !stage || animating || stage.busy() || layer.rolling()) return;
+  stage.stopWalking();
+  if (chamber) return chamber.exit();
+  const original = state;
+  const url = new URL(location.href);
+  function replace(next, reset, layout) {
+    stage.stopWalking();
+    if (reset) stage.reset(layout);
+    page = '';
+    state = next;
+    notify('');
+    render();
+  }
+  function exit() {
+    chamber.dispose();
+    chamber = null;
+    url.searchParams.delete('chamber');
+    history.replaceState(null, '', url);
+    replace(original, true);
+  }
+  opening = true;
+  try {
+    const { mount } = await import('./chamber/controller.mjs');
+    const ready = () => !animating && !stage.busy() && !layer.rolling();
+    chamber = mount({ original, mode, replace, ready, exit });
+
+    url.searchParams.set('chamber', '1');
+    history.replaceState(null, '', url);
+    chamber.update();
+  } catch (error) {
+    if (chamber) exit();
+    console.error(error);
+    notify('Could not open the Test Chamber.');
+  } finally {
+    opening = false;
+  }
+}
 function menu() {
+  if (chamber)
+    return (
+      head('Test Chamber') +
+      '<nav>' +
+      btn('Inspector', 'inspect') +
+      btn('Card gallery', 'gallery') +
+      btn('Exit chamber', 'chamber') +
+      '</nav>'
+    );
   return (
     head('Experiment menu') +
     '<nav>' +
     btn('Restart same seed', 'reset') +
     btn('New seed', 'new') +
     btn('Card gallery', 'gallery') +
+    btn('Test Chamber', 'chamber') +
+    (state.status === 'playing' ? btn('Test a copy', 'testCopy') : '') +
     btn('Tune experiment', 'settings') +
     btn('Experiments', 'experiments') +
     btn('Main Menu', 'mainMenu') +
@@ -218,10 +270,22 @@ function reset(settings, wipe = false) {
   render();
 }
 async function handle(op, value = '', target) {
-  if (animating || stage.busy() || layer.rolling()) return;
+  if (opening || animating || stage.busy() || layer.rolling()) return;
   stage.stopWalking();
+  if (op === 'chamber' || op === 'testCopy') return switchChamber(op === 'testCopy' ? 'copy' : 'room');
+  if (chamber && op === 'inspect') {
+    page = '';
+    render();
+    return chamber.display(true);
+  }
+  if (chamber && op === 'lobby') return chamber.exit();
+  if (chamber && op === 'station') {
+    const approach = stage.approachMarker(op, value);
+    if (approach && !(await approach)) return;
+    return chamber.station(value);
+  }
   if (state.status === 'lobby' && !state.pending && !page) {
-    const approach = stage.approachLobby(op, value);
+    const approach = stage.approachMarker(op, value);
     if (approach && !(await approach)) return;
   }
   if (op === 'versions') {
@@ -384,7 +448,7 @@ async function handle(op, value = '', target) {
       layer.sync(ui.definitions(next));
     }
     const reached = await stage.travel(action, next, target, (roomState) => {
-      state = roomState;
+      state = chamber ? chamber.commit(state, roomState, { type: 'travel' }) : roomState;
       save();
       render();
     });
@@ -396,7 +460,7 @@ async function handle(op, value = '', target) {
       stage.collect(next.current, op, ui.richText('+' + amount + (silver ? ' [Silver]' : ' [Fractal]')));
     }
   }
-  state = next;
+  state = chamber ? chamber.commit(old, next, action) : next;
   if (op === 'start' || op === 'lobby') notify('');
   if (!['buy', 'select', 'unlock', 'plant', 'harvest', 'starter', 'exchangeGift'].includes(op)) page = '';
   if ((op === 'gift' || next.simulatedGift) && recipients(next).length) page = 'gifts';
@@ -475,6 +539,11 @@ panel.addEventListener('input', (e) => {
   );
 });
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'F2') {
+    e.preventDefault();
+    if (!e.repeat) switchChamber('room');
+    return;
+  }
   if (
     e.key === 'Escape' &&
     stage &&
@@ -502,7 +571,8 @@ try {
     page = 'settings';
     history.replaceState(null, '', location.pathname);
   }
-  render();
+  if (new URLSearchParams(location.search).has('chamber')) await switchChamber('resume');
+  if (!chamber) render();
 } catch (error) {
   console.error(error);
   notice.innerHTML = 'Could not open the 3D room. Check WebGL 2 and <a href="">retry</a>.';

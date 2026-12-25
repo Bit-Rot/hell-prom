@@ -1,6 +1,6 @@
 # Challenge Dice
 
-[Play or resume](../isometric-challenge.html) · [Tune the experiment](../isometric-challenge.html?setup=1)
+[Play or resume](../isometric-challenge.html) · [Tune the experiment](../isometric-challenge.html?setup=1) · [Test Chamber](challenge-chamber.md)
 
 The question for this build is whether one more room is worth the risk. Exploring lowers the Sanity target at the boss door, but an unknown room might cost you dice or HP. Try the same seed twice, changing the point at which you commit to the boss.
 

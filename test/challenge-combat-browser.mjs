@@ -149,7 +149,7 @@ try {
         );
       }),
     );
-    assert.equal(await page.locator('dialog nav button.witch.painted').count(), 7);
+    assert.equal(await page.locator('dialog nav button.witch.painted').count(), 9);
     assert.ok(
       await page
         .locator('.duel .witch')

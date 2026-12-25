@@ -1,0 +1,313 @@
+/* Keep developer controls outside the game's projected input and card layers. */
+#chamber {
+  --line: #54415f;
+  --tone: #c7b9d4;
+  position: fixed;
+  z-index: 30;
+  top: 12px;
+  right: 12px;
+  font:
+    500 13px/1.35 system-ui,
+    sans-serif;
+  color: #fff5e6;
+  text-align: left;
+  user-select: text;
+}
+#chamber [hidden] {
+  display: none !important;
+}
+#chamber aside {
+  width: min(368px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  display: flex;
+  flex-direction: column;
+  background: #1b1426f9;
+  border: 1px solid #806486;
+  border-radius: 15px;
+  overflow: hidden;
+  box-shadow:
+    0 10px 48px #08040df0,
+    0 0 0 3px #140d1a99;
+}
+#chamber button,
+#chamber input,
+#chamber select {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: inherit;
+  background: #30233f;
+  min-height: 32px;
+  min-width: 0;
+  padding: 6px 9px;
+  line-height: 1.2;
+  font: inherit;
+  box-shadow: none;
+}
+#chamber button {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#chamber button:enabled:hover,
+#chamber button:focus-visible {
+  background: #4c385b;
+  outline: 1px solid var(--mint);
+  filter: none;
+}
+#chamber input:not([type='checkbox']),
+#chamber select {
+  width: 100%;
+  background: #140f1f;
+  color: #fff9eb;
+  font-variant-numeric: tabular-nums;
+}
+#chamber input[type='checkbox'] {
+  width: 16px;
+  min-height: 16px;
+  margin: 0;
+  accent-color: var(--mint);
+}
+#chamber label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: var(--tone);
+  font-size: 12px;
+}
+#chamber label.tc-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 0;
+}
+#chamber .tc-toggle {
+  position: fixed;
+  top: 86px;
+  right: 8px;
+  background: #21172ef2;
+  border-color: #76cbb4;
+  color: var(--mint);
+  box-shadow: 0 3px 10px #120a20;
+}
+#chamber kbd {
+  font-size: 11px;
+  color: var(--tone);
+}
+.tc-head,
+.tc-row,
+.tc-tags,
+.tc-tools,
+#chamber nav {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.tc-head {
+  padding: 12px;
+  background: linear-gradient(115deg, #3d274c, #231931);
+  border-bottom: 1px solid var(--line);
+}
+.tc-head strong {
+  font: 24px Bangers;
+  letter-spacing: 1px;
+  color: var(--mint);
+}
+.tc-head small {
+  flex: 1;
+  color: var(--tone);
+}
+.tc-tools {
+  padding: 10px 12px 6px;
+}
+.tc-tools button {
+  flex: auto;
+}
+#chamber nav {
+  padding: 5px 12px 10px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+  gap: 4px;
+}
+#chamber nav button {
+  flex: auto;
+  font-size: 12px;
+  min-height: 28px;
+  padding: 4px 7px;
+  color: var(--tone);
+  background: transparent;
+  border-color: transparent;
+}
+#chamber nav button[aria-pressed='true'] {
+  background: var(--mint);
+  color: #162323;
+}
+.tc-content {
+  padding: 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--line) transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.tc-content > * {
+  flex-shrink: 0;
+}
+.tc-content h4 {
+  font-size: 11px;
+  letter-spacing: 1.45px;
+  text-transform: uppercase;
+  color: var(--amber);
+  margin: 6px 0 0;
+}
+.tc-content .tc-search {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.tc-alert:not(:empty) {
+  color: var(--amber);
+  padding: 8px 12px;
+  background: #433244;
+}
+.tc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+#chamber [data-cmd='launch'] {
+  min-height: 42px;
+  text-align: left;
+  justify-content: flex-start;
+  font-weight: 500;
+}
+#chamber [data-filter='Battles'] {
+  border-left: 3px solid #ef738b;
+}
+#chamber [data-filter='Mysteries'] {
+  border-left: 3px solid #ba97f3;
+}
+#chamber [data-filter='Features'] {
+  border-left: 3px solid #6ad5be;
+}
+.tc-row {
+  align-items: center;
+  justify-content: space-between;
+}
+.tc-row > strong,
+.tc-row > label,
+.tc-row > input,
+.tc-row > [data-cmd='load'] {
+  flex: 1;
+}
+.tc-row > strong {
+  font-size: 13px;
+  line-height: 1.2;
+}
+.tc-row > b {
+  color: var(--mint);
+}
+.tc-tags {
+  flex-wrap: wrap;
+}
+.tc-box {
+  display: grid;
+  gap: 9px;
+  padding: 9px;
+  border-radius: 9px;
+  background: #281e35;
+  border: 1px solid #42324f;
+}
+#chamber details summary {
+  padding: 4px 0;
+  color: var(--mint);
+  font: inherit;
+  cursor: pointer;
+}
+#chamber details[open] summary {
+  margin-bottom: 8px;
+}
+.test-room #markers .station {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  min-height: 68px;
+  width: 88px;
+  align-items: end;
+  transform: translate(-50%, -65%);
+}
+#chamber.left {
+  right: auto;
+  left: 12px;
+}
+.test-room #markers .feature span {
+  position: absolute;
+  top: 55%;
+}
+.test-room #markers .feature::before {
+  display: none;
+}
+.test-room #markers .feature span,
+.test-room #markers .station span {
+  background: #201528e8;
+  border: 1px solid #917291;
+  border-radius: 6px;
+  padding: 1px 6px;
+  color: var(--cream);
+  font: 16px/1.25 Hand;
+  box-shadow: 0 2px 3px #0f0816;
+}
+.test-room #markers .station span {
+  color: var(--mint);
+  border-color: #69bdaa;
+}
+.test-room #markers .feature:hover span,
+.test-room #markers .station:hover span {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+@media (max-width: 650px) {
+  #chamber {
+    top: 6px;
+    right: 6px;
+  }
+  #chamber aside {
+    max-height: calc(100dvh - 12px);
+    width: min(354px, calc(100vw - 12px));
+  }
+  #chamber .tc-toggle {
+    font-size: 11px;
+    min-height: 27px;
+    top: 78px;
+    padding: 4px 6px;
+  }
+  #chamber .tc-toggle kbd {
+    display: none;
+  }
+  .tc-head strong {
+    font-size: 20px;
+  }
+  .test-room #markers .feature span,
+  .test-room #markers .station span {
+    font-size: clamp(10px, 2.9vw, 12px);
+    padding: 1px 3px;
+  }
+  .test-room #markers .station {
+    width: 54px;
+    min-height: 48px;
+  }
+}
+@media (max-height: 500px) {
+  .tc-head {
+    padding: 4px 10px;
+  }
+  .tc-tools {
+    padding: 5px 10px;
+  }
+  #chamber nav {
+    padding-bottom: 4px;
+  }
+  #chamber .tc-toggle {
+    top: 55px;
+  }
+}

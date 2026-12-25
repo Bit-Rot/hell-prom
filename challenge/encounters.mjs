@@ -12,6 +12,14 @@ export const features = {
   locker: 'Locker',
   booth: 'Confession Booth',
 };
+export const roomFeatures = {
+  ...features,
+  gift: 'Gift',
+  hallucination: 'Crate',
+  silverPile: 'Silver Pile',
+  treasure: 'Treasure chest',
+  rest: 'Rest site',
+};
 const row = (name, needs, effect) => ({ name, needs: needs ? needs.split('+') : [], effect });
 export const encounters = {
   darkroom: [

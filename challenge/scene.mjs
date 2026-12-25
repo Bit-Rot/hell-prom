@@ -9,11 +9,11 @@ import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
 import { arc, composition, dialogueScale, entrance, returnToMap, smooth, squash } from './framing.mjs?v=65';
 import { tuning, ease, timing } from './tuning.mjs?v=5';
 import { loadEnvironment } from './environment.mjs?v=3';
-import { foeFor } from './combat.mjs?v=61';
+import { foeFor } from './combat.mjs?v=66';
 import { directions } from './floor.mjs?v=61';
 import { available, classmates, hearts, has } from './unlocks.mjs?v=61';
-import { cast, inWorld } from './dice.mjs?v=63';
-import { doors, destination } from './run.mjs?v=63';
+import { cast, inWorld } from './dice.mjs?v=66';
+import { doors, destination } from './run.mjs?v=66';
 
 const vec = (x = 0, z = 0, y = 0) => new T.Vector3(x, y, z);
 const toward = vec(1, 1).normalize(),
@@ -33,15 +33,7 @@ const bed = {
   parts: ward.parts.filter((part) => part.group === 'Bed'),
   placements: [{ id: 'Rest site', group: 'Bed', at: [0, 0.055, 0] }],
 };
-import { features as sites, mysteries } from './encounters.mjs?v=61';
-const features = {
-  ...sites,
-  gift: 'Gift',
-  hallucination: 'Crate',
-  silverPile: 'Silver Pile',
-  treasure: 'Treasure chest',
-  rest: 'Rest site',
-};
+import { features as sites, roomFeatures as features, mysteries } from './encounters.mjs?v=66';
 function featureModel(model, source) {
   const name =
     { dummy: 'dummy', treasure: 'treasure', silverPile: 'silverPile', gift: 'gift', boss: 'portal' }[
@@ -91,7 +83,8 @@ export async function createScene(canvas, overlay, handle, world) {
   const models = new Map(),
     actors = new Map(),
     markers = [];
-  let state,
+  let layoutOverride,
+    state,
     hero,
     arriving,
     shot,
@@ -202,13 +195,13 @@ export async function createScene(canvas, overlay, handle, world) {
     const exits = doors(r, id),
       open = exits.filter((d) => d.seen).map((d) => d.dir);
     const active = id === focusId,
-      site = Object.keys(sites).find((k) => r.rooms[id][k]),
+      present = Object.keys(sites).filter((k) => r.rooms[id][k]),
       gift = !!r.rooms[id].gift,
       lost = !!r.rooms[id].treasure,
       hallucination = !!r.rooms[id].hallucination,
       pile = !!r.rooms[id].silverPile,
       rest = !!r.rooms[id].rest;
-    const key = [active, lost, hallucination, pile, rest, gift, site, ...open].join('/');
+    const key = [active, lost, hallucination, pile, rest, gift, ...present, ...open].join('/');
     const old = models.get(id);
     if (old?.key === key) return old.model;
     if (old) dispose(old.model);
@@ -218,11 +211,11 @@ export async function createScene(canvas, overlay, handle, world) {
       doors: exits,
       open,
       lost,
-      lockers: site === 'locker' ? { x: 0, scale: 0.65 } : undefined,
+      lockers: present.includes('locker') ? { x: 0, scale: 0.65 } : undefined,
       separate: true,
     });
     if (lost) model.userData.treasure = model.userData.lost;
-    if (site) {
+    for (const site of present) {
       const prop = new T.Group();
       prop.name = sites[site];
       const height = site === 'booth' ? 2.65 : site === 'mascot' ? 1.68 : 2.1;
@@ -277,6 +270,28 @@ export async function createScene(canvas, overlay, handle, world) {
       model.add(mesh);
       model.userData.rest = mesh.position.clone().setY(1.08);
     }
+    const layout = layoutOverride?.(id);
+    if (layout) {
+      for (const [name, [x, z]] of Object.entries(layout.positions)) {
+        const prop = featureModel(model, name);
+        if (!prop) continue;
+        prop.position.x = model.userData[name].x = x;
+        prop.position.z = model.userData[name].z = z;
+      }
+      for (const {
+        file,
+        pos: [x, z],
+        height,
+        aspect = 0.95,
+      } of layout.stations) {
+        const body = sprite(file, height, invalidate, true);
+        body.scale.set(height * aspect, height, 1);
+        body.position.set(x, 0.05, z);
+        const disc = shadow(0.8);
+        disc.position.set(x, 0.06, z);
+        model.add(disc, body);
+      }
+    }
     environment.prepare(model);
     model.position.copy(point(plan));
     scene.add(model);
@@ -288,6 +303,7 @@ export async function createScene(canvas, overlay, handle, world) {
   const pickups = new Set();
   function collect(id, source, label) {
     const { model } = models.get(id);
+    if (layoutOverride?.(id)) models.get(id).key = null;
     const anchor = model.localToWorld(model.userData[source].clone());
     const node = document.createElement('span');
     node.className = 'pickup-gain';
@@ -366,12 +382,22 @@ export async function createScene(canvas, overlay, handle, world) {
           { html: d.boss ? icon('crown') : '', outward: { from: pos, to: arrow } },
         );
       }
+      const layout = layoutOverride?.(id);
+      for (const {
+        pos: [x, z],
+        label,
+        value,
+      } of layout?.stations ?? []) {
+        mark(point(plan).add(vec(x, z)), 'station', label, 'station', value, { html: label });
+      }
       for (const [feature, label] of Object.entries(features)) {
         if (!r.rooms[id][feature]) continue;
         const model = models.get(id).model;
         const pos = model.userData[feature].clone().add(model.position);
+        if (layout) pos.y = 0;
         mark(pos, 'feature ' + feature, label + ' in room ' + id, feature, id === r.current ? '' : id, {
           prop: featureModel(model, feature),
+          html: layout ? label : undefined,
         });
       }
     }
@@ -424,7 +450,7 @@ export async function createScene(canvas, overlay, handle, world) {
     done?.();
   }
   function show(r, startDice) {
-    if (state && (state.act !== r.act || inWorld(r.pending))) {
+    if (!state || state.act !== r.act || inWorld(r.pending)) {
       for (const drop of pickups) {
         finishDrop(drop);
         drop.node.remove();
@@ -438,7 +464,7 @@ export async function createScene(canvas, overlay, handle, world) {
       });
       return true;
     }
-    if (shot && !inWorld(r.pending) && state.act === r.act) {
+    if (state && shot && !inWorld(r.pending) && state.act === r.act) {
       // Keep the old shell and its pivots alive until the return finishes.
       release(r).then(() => show(r));
       return;
@@ -481,6 +507,7 @@ export async function createScene(canvas, overlay, handle, world) {
     if (r.rooms) {
       const changed =
         fresh ||
+        models.get(r.current)?.key === null ||
         r.current !== old.current ||
         Object.keys(features).some((k) => !!r.rooms[r.current][k] !== !!old.rooms[r.current][k]);
       if (changed) for (const id of r.visited) reveal(r, id, r.current);
@@ -713,11 +740,14 @@ export async function createScene(canvas, overlay, handle, world) {
     hero.position.y = 0;
     invalidate();
   }
-  function approachLobby(op, value) {
+  function approachMarker(op, value) {
     const pin = markers.find(({ node }) => node.dataset.op === op && node.dataset.value === value);
     if (!pin) return;
     const side = pin.pos.dot(right) > 0 ? -1 : 1;
-    const spot = pin.pos.clone().addScaledVector(right, side * 2.4);
+    const spot = pin.pos
+      .clone()
+      .setY(0)
+      .addScaledVector(right, side * 2.4);
     if (hero.position.distanceTo(spot) < 0.25) return;
     return walkTo([spot], [], false);
   }
@@ -864,7 +894,7 @@ export async function createScene(canvas, overlay, handle, world) {
           : vec(0.4, 0.4);
       points.push(at ?? center.add(offset));
     }
-    if (!(await walkTo(points, events))) return false;
+    if (!(await walkTo(points, events, !layoutOverride?.(state.current) || !!exit))) return false;
     overlay.inert = false;
     busy = false;
     return true;
@@ -917,7 +947,8 @@ export async function createScene(canvas, overlay, handle, world) {
     const layout = shot && composition(w, h, shot.combat, shot.source === 'caravan');
     camera.aspect = w / h;
     const { dist: base, pitch, height } = framing(lens.value + (1 - lens.value) * mix, camera.aspect, 1);
-    const dist = state.rooms ? base : base * lobbyScale;
+    const wide = layoutOverride?.(state.current)?.distance ?? 1;
+    const dist = state.rooms ? base * (1 + (wide - 1) * (1 - mix)) : base * lobbyScale;
     if (layout && !state.rooms) {
       layout.offset *= lobbyScale;
       layout.maxWidth *= lobbyScale;
@@ -1092,11 +1123,17 @@ export async function createScene(canvas, overlay, handle, world) {
       };
   return {
     show,
+    reset(layout) {
+      stopWalking();
+      layoutOverride = layout;
+      state = null;
+      tween = null;
+    },
     travel,
     collect,
     defeat,
     stopWalking,
-    approachLobby,
+    approachMarker,
     refreshMidZoom() {
       if (state?.rooms && zoomLevel === 0) setZoom(0, true);
     },

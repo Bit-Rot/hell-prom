@@ -1,4 +1,4 @@
-import { features, encounters, boothServices, mysteries } from './encounters.mjs?v=61';
+import { features, encounters, boothServices, mysteries } from './encounters.mjs?v=66';
 import { afflicted, afflictions } from './afflictions.mjs?v=61';
 import { icon } from '../isometric/sprites.mjs';
 import { cards } from '../content.mjs';
@@ -20,7 +20,7 @@ import {
   tier,
   capacity,
 } from './unlocks.mjs?v=61';
-import { smithable, curses } from './combat.mjs?v=61';
+import { smithable, curses } from './combat.mjs?v=66';
 import { combatPanel, card, describe, btn, esc } from './card-ui.mjs?v=65';
 export { btn, esc };
 import {
@@ -34,7 +34,7 @@ import {
   pool,
   character,
   socketOf,
-} from './dice.mjs?v=63';
+} from './dice.mjs?v=66';
 import { globalFields, actFields, rules, emptyCount } from './floor.mjs?v=61';
 import { maskPosition } from './atlas.mjs?v=61';
 import {
@@ -46,7 +46,7 @@ import {
   growth,
   recipients,
   giftPrice,
-} from './run.mjs?v=63';
+} from './run.mjs?v=66';
 
 const symbol = (op, id, label) =>
   btn(icon(id), op, '', 'square', false, 'aria-label="' + label + '" title="' + label + '"');
