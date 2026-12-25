@@ -1059,6 +1059,30 @@ async function tuningChecks() {
   const migrated = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), storage);
   assert.deepEqual(migrated.party, fixture.party);
   assert.equal(migrated.deck.length, 9);
+  // Changing the middle stop updates the map in place and survives a reload.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const exitPosition = () =>
+    page
+      .locator('#markers .exit')
+      .first()
+      .evaluate((e) => [e.style.left, e.style.top]);
+  const initialZoom = await exitPosition();
+  await page.keyboard.press('t');
+  const midZoom = page.locator('#t-midZoom');
+  assert.equal(await midZoom.inputValue(), '62.5');
+  await midZoom.fill('75');
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  const closer = await exitPosition();
+  assert.notDeepEqual(closer, initialZoom);
+  await page.reload();
+  await page.locator('#markers .exit').first().waitFor();
+  assert.deepEqual(await exitPosition(), closer);
+  await page.keyboard.press('t');
+  assert.equal(await midZoom.inputValue(), '75');
+  await page.locator('#tuning .reset').click();
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  assert.deepEqual(await exitPosition(), initialZoom);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   const practice = lobby({ seed: 'practice1', loadout: ['Boot'] });
   await page.evaluate(([k, r]) => localStorage.setItem(k, JSON.stringify(r)), [storage, practice]);
   await page.reload();

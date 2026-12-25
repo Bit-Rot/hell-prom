@@ -7,7 +7,7 @@ import { props } from '../isometric/prop-data.mjs';
 import { ward } from '../isometric/ward.mjs';
 import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
 import { arc, composition, dialogueScale, entrance, smooth, squash } from './framing.mjs?v=4';
-import { tuning, ease, timing } from './tuning.mjs?v=4';
+import { tuning, ease, timing } from './tuning.mjs?v=5';
 import { loadEnvironment } from './environment.mjs?v=3';
 import { foeFor } from './combat.mjs?v=61';
 import { directions } from './floor.mjs?v=61';
@@ -978,8 +978,8 @@ export async function createScene(canvas, overlay, handle, world) {
   new ResizeObserver(resize).observe(canvas);
   function setZoom(stop, animate) {
     zoomLevel = stop;
-    // Exploration starts 75% along the lens curve. Keep the full cast in view in the lobby.
-    const stops = state.rooms ? [-1, 0.5, 1] : [-0.56, -0.23, 0.5];
+    // Map the exploration percentage onto the lens range [-1, 1]. The lobby frames the full cast.
+    const stops = state.rooms ? [-1, tuning.midZoom / 50 - 1, 1] : [-0.56, -0.23, 0.5];
     const goal = stops[stop + 1];
     lens.set(goal, performance.now(), animate && !reduced());
     zoomDistance = Math.abs(goal - lens.value);
@@ -1098,6 +1098,9 @@ export async function createScene(canvas, overlay, handle, world) {
     defeat,
     stopWalking,
     approachLobby,
+    refreshMidZoom() {
+      if (state?.rooms && zoomLevel === 0) setZoom(0, true);
+    },
     busy: () => busy || !!world.dataset.framing,
   };
 }

@@ -1438,6 +1438,13 @@ test('runs have no dummy and old in-progress practice saves return safely to the
   assert.deepEqual(resumeSave(saved), r);
 });
 
+test('map mid zoom preserves half-percent steps and keeps the outer stops distinct', () => {
+  assert.equal(transition.midZoom, 62.5);
+  assert.equal(settings({ midZoom: 0 }).midZoom, 62.5);
+  assert.equal(settings({ midZoom: 100 }).midZoom, 62.5);
+  assert.equal(changes(settings({ midZoom: 56.5 })), 'Environment Transition\nMap mid zoom  62.5% → 56.5%');
+});
+
 test('transition tuning ignores bad inputs and only exports deviations from defaults', () => {
   assert.equal(changes(settings(null)), '');
   assert.deepEqual(settings({ popMs: -200, moveEase: 'junk', apex: 100, noise: 'unknown' }), transition);

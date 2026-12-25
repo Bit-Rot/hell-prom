@@ -9,6 +9,7 @@ const curves = {
 export const ease = (curve, t) => curves[curve](t);
 const choices = { roomReveal: ['Off', 'Doorway', 'Room center'] };
 const fields = {
+  midZoom: ['Map mid zoom', 62.5, 1, 99, '%', 0.5],
   cameraMs: ['Camera duration', 840, 60, 2400, 'ms'],
   // Keep the saved timing keys across changes of scenery effect.
   popStart: ['Sweep during camera', 15, 0, 100, '%'],
@@ -37,7 +38,7 @@ const fields = {
   returnEase: ['Return easing', 'Linear'],
 };
 const groups = {
-  Camera: ['cameraMs', 'cameraEase'],
+  Camera: ['midZoom', 'cameraMs', 'cameraEase'],
   'Spherical sweep': ['popStart', 'popMs', 'sweepWidth', 'brushSize'],
   'Levels & rooms': ['levelOutMs', 'levelInMs', 'roomReveal'],
   'Subject squash & stretch': ['stretch', 'peak', 'riseEase', 'fallEase'],
@@ -93,7 +94,7 @@ function control(key) {
   return `<div class="knob" data-key="${key}"><label for="t-${key}">${name}</label>${input}</div>`;
 }
 
-export function installTuning(frameChoices) {
+export function installTuning(frameChoices, onMidZoomChange) {
   try {
     tuning = settings(JSON.parse(localStorage.getItem(storage)));
   } catch {
@@ -105,7 +106,7 @@ export function installTuning(frameChoices) {
   panel.innerHTML =
     '<div class="tune-title"><h2 id="tuning-title">Tuning</h2><button aria-label="Close tuning">×</button></div>' +
     '<div class="tune-body"><details name="tuning" open><summary>Environment Transition</summary>' +
-    '<p>Changes apply on the next interaction. Press T to return to the game.</p><div class="tune-grid">' +
+    '<p>Press T to return to the game.</p><div class="tune-grid">' +
     Object.entries(groups)
       .map(([title, keys]) => '<section><h3>' + title + '</h3>' + keys.map(control).join('') + '</section>')
       .join('') +
@@ -132,7 +133,9 @@ export function installTuning(frameChoices) {
     copy.disabled = reset.disabled = !count;
   }
   function update(next) {
+    const previousZoom = tuning.midZoom;
     tuning = settings(next);
+    if (tuning.midZoom !== previousZoom) onMidZoomChange();
     refresh();
     try {
       localStorage.setItem(storage, JSON.stringify(overrides(tuning)));

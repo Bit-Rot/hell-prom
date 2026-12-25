@@ -1,6 +1,6 @@
 import { dialogueFrames } from './dialogue-frames.mjs';
-import { installTuning } from './tuning.mjs?v=4';
-import { createScene } from './scene.mjs?v=61';
+import { installTuning } from './tuning.mjs?v=5';
+import { createScene } from './scene.mjs?v=62';
 import { inWorld } from './dice.mjs?v=61';
 import { placement } from './placement.mjs?v=61';
 import { diceLayer } from './dice-layer.mjs?v=61';
@@ -482,7 +482,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 try {
-  installTuning(frameChoices);
+  installTuning(frameChoices, () => stage?.refreshMidZoom());
   [layer, stage] = await Promise.all([
     diceLayer(find('#dice-layer'), panel, world),
     createScene(find('main > canvas'), find('#markers'), handle, world),
