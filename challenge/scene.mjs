@@ -1,3 +1,4 @@
+import { createImpact } from './impact.mjs?v=72';
 import * as T from '../isometric/three.mjs';
 import { loadHallway, hallwayModel, doorTarget } from '../isometric/hallway.mjs';
 import { point, doorPoint, unit } from '../isometric/rooms.mjs';
@@ -619,6 +620,20 @@ export async function createScene(canvas, overlay, handle, world) {
       tuning: { brushSize: tuning.brushSize * height * 0.16, sweepWidth: tuning.sweepWidth * height * 0.1 },
     });
   }
+  function impact(beats) {
+    try {
+      steps.unlock();
+    } catch {
+      steps.enabled = false;
+    }
+    return new Promise((done) => {
+      shot.impact = {
+        ...createImpact(beats, { world, members: shot.members, hero, right, steps, still: reduced() }),
+        done,
+      };
+      invalidate();
+    });
+  }
   function defeat(ids) {
     const bodies = ids.map((id) => shot.members[id]);
     if (reduced()) {
@@ -740,8 +755,11 @@ export async function createScene(canvas, overlay, handle, world) {
     const foot = body.position.clone().applyMatrix4(camera.matrixWorldInverse);
     const pixels = (h * camera.projectionMatrix.elements[5]) / (-2 * foot.z);
     foot.applyMatrix4(camera.projectionMatrix);
-    node.style.left = ((1 + foot.x) * w) / 2 + 'px';
-    node.style.top = ((1 - foot.y) * h) / 2 + 'px';
+    const x = ((1 + foot.x) * w) / 2,
+      bottom = ((1 - foot.y) * h) / 2;
+    node.style.left = x + 'px';
+    node.style.top = bottom + 'px';
+    if (shot.impact) shot.impact.project(body, x, bottom, pixels);
     node.style.setProperty('--body-width', body.scale.x * pixels + 'px');
     node.style.setProperty('--body-height', body.scale.y * pixels + 'px');
   }
@@ -982,6 +1000,22 @@ export async function createScene(canvas, overlay, handle, world) {
       for (const node of world.querySelectorAll('[data-enemy]'))
         placeFighter(node.parentElement, shot.members[Number(node.dataset.enemy)], w, h);
     }
+    if (shot?.impact) {
+      const effect = shot.impact;
+      let running;
+      try {
+        running = effect.frame(now, w, h, camera);
+      } catch (error) {
+        // Cosmetic effects must never strand a resolved turn behind inert input.
+        console.error(error);
+      }
+      if (running) invalidate();
+      else {
+        effect.canvas.remove();
+        shot.impact = null;
+        effect.done();
+      }
+    }
     // The hero must clear both depth-writing props and transparent sprites.
     hero.material.depthTest = !shot;
     for (const [body, { disc, h: baseHeight }] of actors) {
@@ -1149,6 +1183,13 @@ export async function createScene(canvas, overlay, handle, world) {
     },
     travel,
     collect,
+    impact,
+    get sound() {
+      return steps.enabled;
+    },
+    set sound(enabled) {
+      steps.enabled = enabled;
+    },
     defeat,
     stopWalking,
     approachMarker,

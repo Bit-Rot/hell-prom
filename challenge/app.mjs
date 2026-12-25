@@ -2,7 +2,8 @@ import { balance } from './inventory.mjs';
 import { pack } from './pack-ui.mjs';
 import { dialogueFrames } from './dialogue-frames.mjs';
 import { installTuning } from './tuning.mjs?v=70';
-import { createScene } from './scene.mjs?v=70';
+import { createScene } from './scene.mjs?v=72';
+import { watchHits } from './impact.mjs?v=72';
 import { inWorld } from './dice.mjs?v=71';
 import { placement } from './placement.mjs?v=61';
 import { diceLayer } from './dice-layer.mjs?v=71';
@@ -20,7 +21,7 @@ import {
 import { configure, defaults, rules, emptyCount } from './floor.mjs?v=61';
 import * as ui from './ui.mjs?v=71';
 import { autoTurn } from '../combat-ai.mjs';
-import { endFight, placeAndCast } from './combat.mjs?v=70';
+import { endFight, placeAndCast, takeMove } from './combat.mjs?v=70';
 import { gallery, combatInput } from './card-ui.mjs?v=65';
 let chamber,
   opening = false;
@@ -52,6 +53,7 @@ function archive(status) {
     notify('Could not save metrics.');
   }
 }
+const soundKey = 'hell-prom.experiments.sound';
 const hideUnlockedKey = key + '.hideUnlocked';
 function setHideUnlocked(checked) {
   hideEarned = checked;
@@ -89,6 +91,7 @@ function save(data = state) {
 }
 function resume() {
   try {
+    stage.sound = localStorage.getItem(soundKey) !== 'off';
     hideEarned = localStorage.getItem(hideUnlockedKey) === 'true';
     const r = JSON.parse(localStorage.getItem(key));
     if (!r || r.mode !== mode) return lobby({ mode });
@@ -140,10 +143,19 @@ async function switchChamber(chamberMode) {
   }
 }
 function menu() {
+  const sound = btn(
+    stage.sound ? 'Sound on' : 'Sound off',
+    'sound',
+    '',
+    'witch',
+    false,
+    'aria-pressed="' + stage.sound + '"',
+  );
   if (chamber)
     return (
       head('Test Chamber') +
       '<nav>' +
+      sound +
       btn('Inspector', 'inspect') +
       btn('Card gallery', 'gallery') +
       btn('Exit chamber', 'chamber') +
@@ -161,6 +173,7 @@ function menu() {
         ? btn('Abandon run', 'abandon')
         : btn('Test a copy', 'testCopy')
       : '') +
+    sound +
     btn('Tune experiment', 'settings') +
     btn('Experiments', 'experiments') +
     btn('Main Menu', 'mainMenu') +
@@ -311,6 +324,77 @@ function reset(settings, wipe = false) {
   save();
   render();
 }
+async function animateBattle(old, next, value, autoCast, beats) {
+  const victory =
+    old.pending?.type === 'fight' &&
+    (next.pending?.type === 'reward' ||
+      next.pending?.type === 'extraction' ||
+      next.act !== old.act ||
+      next.status === 'won');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fallen = (old.pending?.combat?.battle.enemies ?? [])
+    .filter((e) => e.hp > 0 && (victory || next.pending?.combat?.battle.enemies[e.id]?.hp === 0))
+    .map((e) => e.id);
+  const animations = [];
+  if (!reduced) {
+    const before = old.pending.combat?.battle.hand ?? [];
+    const after = next.pending?.combat?.battle.hand ?? [];
+    if (autoCast != null) {
+      const die = world.querySelector('.pip[data-combat-die="' + value.split(':')[1] + '"]');
+      if (die) die.style.visibility = 'hidden';
+    }
+    for (const [index, c] of before.entries()) {
+      if (!c) continue;
+      const cast = c.id === autoCast || value === 'play:' + c.id;
+      if (!cast && after.some((other) => other?.id === c.id)) continue;
+      const el = world.querySelector('.combat-hand')?.children[index];
+      if (!el) continue;
+      animations.push(
+        el.animate(
+          [{ translate: '0 0' }, { translate: cast ? '0 -42%' : '-18% 65%', scale: cast ? 1.1 : 0.6 }],
+          { duration: 160, easing: 'ease-in', fill: 'forwards' },
+        ).finished,
+      );
+    }
+  }
+  const clearTable = !reduced && next.pending?.type !== 'fight';
+  if (animations.length || beats?.length || fallen.length || clearTable) {
+    animating = true;
+    save(next);
+    world.inert = true;
+    try {
+      if (beats?.length) animations.push(stage.impact(beats));
+      layer.refresh();
+      await Promise.allSettled(animations);
+      // Let the killing blow land before dissolving the enemy or clearing the hand.
+      const exit = [];
+      if (fallen.length) {
+        if (!reduced) {
+          const fading = victory
+            ? '.fighter,.battle-status'
+            : fallen.map((id) => `.fighter:has([data-enemy="${id}"])`).join(',');
+          for (const el of world.querySelectorAll(fading))
+            el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' });
+        }
+        exit.push(stage.defeat(fallen));
+      }
+      if (clearTable) {
+        for (const el of world.querySelectorAll('.piles,.combat-tools,.combat-dice,.combat-hand,.picker'))
+          exit.push(
+            el.animate([{ translate: '0 0' }, { translate: '0 105vh' }], {
+              duration: 190,
+              easing: 'ease-in',
+              fill: 'forwards',
+            }).finished,
+          );
+        layer.refresh();
+      }
+      await Promise.allSettled(exit);
+    } finally {
+      animating = false;
+    }
+  }
+}
 async function handle(op, value = '', target) {
   if (opening || animating || stage.busy() || layer.rolling()) return;
   stage.stopWalking();
@@ -329,6 +413,15 @@ async function handle(op, value = '', target) {
   if (state.status === 'lobby' && !state.pending && !page) {
     const approach = stage.approachMarker(op, value);
     if (approach && !(await approach)) return;
+  }
+  if (op === 'sound') {
+    stage.sound = !stage.sound;
+    try {
+      localStorage.setItem(soundKey, stage.sound ? 'on' : 'off');
+    } catch {
+      // Keep this session's choice.
+    }
+    return dialog(menu(), 'experiment-menu');
   }
   if (op === 'inspectItem') {
     selectedItem = value;
@@ -419,73 +512,16 @@ async function handle(op, value = '', target) {
       : value;
   if (op === 'card' && state.pending?.type === 'smith') action.value = Number(value);
   const old = state;
-  let next, autoCast;
-  if (op === 'combat' && value.startsWith('place:')) {
+  let next, autoCast, beats;
+  if (op === 'combat') {
     next = resolveCombat(state, (game) => {
-      autoCast = placeAndCast(game, value);
+      beats = watchHits(game);
+      if (value.startsWith('place:')) autoCast = placeAndCast(game, value);
+      else takeMove(game, value);
     });
   } else next = Object.hasOwn(shortcuts, op) ? resolveCombat(state, shortcuts[op]) : step(state, action);
-  const victory =
-    old.pending?.type === 'fight' &&
-    (next.pending?.type === 'reward' ||
-      next.pending?.type === 'extraction' ||
-      next.act !== old.act ||
-      next.status === 'won');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const fallen = (old.pending?.combat?.battle.enemies ?? [])
-    .filter((e) => e.hp > 0 && (victory || next.pending?.combat?.battle.enemies[e.id]?.hp === 0))
-    .map((e) => e.id);
-  const defeat = fallen.length && stage.defeat(fallen);
-  if ((fallen.length || op === 'combat' || state.pending?.type === 'reward') && !reduced) {
-    const before = state.pending.combat?.battle.hand ?? [],
-      after = next.pending?.combat?.battle.hand ?? [];
-    const animations = [];
-    if (autoCast != null) {
-      const die = world.querySelector('.pip[data-combat-die="' + value.split(':')[1] + '"]');
-      if (die) die.style.visibility = 'hidden';
-    }
-    if (fallen.length) {
-      animations.push(defeat);
-      const fading = victory
-        ? '.fighter,.battle-status'
-        : fallen.map((id) => `.fighter:has([data-enemy="${id}"])`).join(',');
-      for (const el of world.querySelectorAll(fading))
-        animations.push(
-          el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' }).finished,
-        );
-    }
-    for (const [index, c] of before.entries()) {
-      if (!c) continue;
-      const cast = c.id === autoCast || value === 'play:' + c.id;
-      if (!cast && after.some((other) => other?.id === c.id)) continue;
-      const el = world.querySelector('.combat-hand')?.children[index];
-      if (!el) continue;
-      animations.push(
-        el.animate(
-          [{ translate: '0 0' }, { translate: cast ? '0 -42%' : '-18% 65%', scale: cast ? 1.1 : 0.6 }],
-          { duration: 160, easing: 'ease-in' },
-        ).finished,
-      );
-    }
-    if (next.pending?.type !== 'fight') {
-      for (const el of world.querySelectorAll('.piles,.combat-tools,.combat-dice,.combat-hand,.picker'))
-        animations.push(
-          el.animate([{ translate: '0 0' }, { translate: '0 105vh' }], {
-            duration: 190,
-            easing: 'ease-in',
-            fill: 'forwards',
-          }).finished,
-        );
-    }
-    if (animations.length) {
-      animating = true;
-      save(next);
-      world.inert = true;
-      layer.refresh();
-      await Promise.allSettled(animations);
-      animating = false;
-    }
-  }
+  if (op === 'combat' || Object.hasOwn(shortcuts, op) || old.pending?.type === 'reward')
+    await animateBattle(old, next, value, autoCast, beats);
   if (op === 'accept' || op === 'purify' || (op === 'card' && old.pending?.type === 'smith')) {
     const removed = old.utility.filter((d) => !next.utility.some((u) => u.id === d.id)).map((d) => d.id);
     if (next.sanity?.length < old.sanity?.length)
