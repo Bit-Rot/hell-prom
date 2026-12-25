@@ -1,7 +1,7 @@
 import { dialogueFrames } from './dialogue-frames.mjs';
 import { installTuning } from './tuning.mjs?v=5';
-import { createScene } from './scene.mjs?v=62';
-import { inWorld } from './dice.mjs?v=61';
+import { createScene } from './scene.mjs?v=63';
+import { inWorld } from './dice.mjs?v=63';
 import { placement } from './placement.mjs?v=61';
 import { diceLayer } from './dice-layer.mjs?v=61';
 import { sanityLimit, has } from './unlocks.mjs?v=61';
@@ -14,9 +14,9 @@ import {
   step,
   resumeSave,
   saveVersion,
-} from './run.mjs?v=61';
+} from './run.mjs?v=63';
 import { configure, defaults, rules, emptyCount } from './floor.mjs?v=61';
-import * as ui from './ui.mjs?v=61';
+import * as ui from './ui.mjs?v=63';
 import { autoTurn } from '../combat-ai.mjs';
 import { endFight } from './combat.mjs?v=61';
 import { targeting } from './targeting.mjs?v=3';

@@ -134,6 +134,8 @@ Choose any unlocked tier at the lobby vendor. The traveling shop and garden use 
 
 Drag a die onto a matching symbol, or select the die and then the slot by tap, click or keyboard. Tap a slotted die to return it or drag it to another matching slot. The test dummy allows just one roll. At other checks, rerolling costs 1 Luck. Dice in slots keep their faces for free. If you raise the freeze allowance above zero in the menu, **Hold** also lets you keep loose dice.
 
+Full HP, full Sanity and having no Afflictions never block recovery choices. Recovery stops at the cap, and cleansing skips the picker when there is no afflicted die. The usual costs still apply, including dice, Silver and use of a bed or Booth.
+
 Muted outcomes are unavailable. At the Campfire, you can spend 1 Luck to reroll any loose dice, even if you already rolled a matching symbol. Slotted and held dice stay put. The Forge and numeric Sanity checks disable rerolls when they cannot improve the result.
 
 At the Campfire and the Forge, slot the displayed face to enable its action. A navy die is spent only when you commit to the action that uses it. Choosing a fallback preserves every die, even if you already slotted one. Spent dice rise, shake and burst into dust. Reduced motion skips this effect. The game saves your roll and placements.

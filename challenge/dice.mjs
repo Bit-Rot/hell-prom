@@ -1,6 +1,6 @@
-import { afflicted, canAfflict } from './afflictions.mjs?v=61';
+import { canAfflict } from './afflictions.mjs?v=61';
 import { encounters } from './encounters.mjs?v=61';
-import { curses, smithable } from './combat.mjs?v=61';
+import { smithable } from './combat.mjs?v=61';
 import { arcane, mundane, random } from './floor.mjs?v=61';
 
 import { earned, tier } from './unlocks.mjs?v=61';
@@ -174,15 +174,12 @@ export function outcomes(p) {
   return [];
 }
 
+// Check costs and required targets here. Recovery caps apply only when resolving the reward.
 export function unavailable(r, e) {
   if (e.method && smithable(r, e.method).length < (e.count ?? 1)) return 'No eligible cards';
   if (e.silver < 0 && r.silver < -e.silver) return 'Not enough Silver';
   if (e.luck < 0 && r.luck < -e.luck) return 'No Luck left';
   if (e.afflict && !canAfflict(r)) return 'All dice afflicted';
-  if (e.cinder) return '';
-  if (e.sanity && r.sanity.length >= r.settings.sanity) return 'Sanity full';
-  if (e.cleanse && !afflicted(r).length && !curses(r).length) return 'No Affliction';
-  if (e.hp > 0 && !e.cleanse && r.hp >= r.settings.hp) return 'HP full';
   return '';
 }
 // Find a distinct physical die for each symbol. Backtrack when an either/or

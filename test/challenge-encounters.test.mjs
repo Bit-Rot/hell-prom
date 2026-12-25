@@ -84,6 +84,27 @@ test('every mystery and feature outcome commits exact costs once, including afte
     }
   assert.equal(mysteriesTested, 19);
 });
+test('recovery checks still resolve at full HP and Sanity with no Afflictions', () => {
+  for (const [name, choices] of Object.entries(encounters)) {
+    for (const [row, { needs, effect }] of choices.entries()) {
+      if (!(effect.hp > 0 || effect.sanity || effect.cleanse)) continue;
+      const r = check(name, row);
+      r.hp = r.settings.hp;
+      r.sanity = run().sanity;
+      const done = act(load(r), 'accept', row);
+      assert.equal(done.pending, null, name);
+      assert.equal(done.hp, r.hp + Math.min(0, effect.hp ?? 0));
+      assert.deepEqual(done.sanity, r.sanity);
+      assert.equal(done.metrics.utilityUsed, needs.length);
+      assert.equal(done.silver, r.silver + (effect.silver ?? 0));
+      assert.equal(done.luck, r.luck + (effect.luck ?? 0));
+      if (features[name]) assert.ok(!can(done, name));
+      if (effect.silver < 0) assert.ok(!can({ ...r, silver: 0 }, 'accept', row));
+      if (effect.luck < 0) assert.ok(!can({ ...r, luck: 0 }, 'accept', row));
+    }
+  }
+});
+
 test('physical Hammer/Fire cannot supply two sockets, matching can reassign a flexible die', () => {
   const r = check('gym', 2);
   const p = r.pending;
@@ -144,12 +165,20 @@ test('Booth payment is exclusive with a free attempt and targets the selected di
   const r = run();
   r.rooms[0].booth = true;
   r.silver = 15;
+  for (const row of [0, 1]) {
+    const paid = act(act(r, 'booth'), 'service', row);
+    assert.equal(paid.silver, 0);
+    assert.deepEqual(paid.sanity, r.sanity);
+    assert.equal(paid.pending, null);
+    assert.ok(!can(paid, 'booth'));
+    assert.ok(!can(act({ ...r, silver: 14 }, 'booth'), 'service', row));
+  }
   r.sanity[0].affliction = 'sloth';
   r.sanity[1].affliction = 'wrath';
   const booth = act(r, 'booth');
   assert.deepEqual(
     report(booth).pending.services.map((s) => s.available),
-    [true, false],
+    [true, true],
   );
   const pick = act(booth, 'service', 0);
   assert.deepEqual(act(pick, 'back'), booth);

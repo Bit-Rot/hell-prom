@@ -51,7 +51,7 @@ import {
   locked,
   socketOf,
   place,
-} from './dice.mjs?v=61';
+} from './dice.mjs?v=63';
 
 export const utility = [...mundane, ...arcane];
 export const saveVersion = 18;
@@ -648,14 +648,6 @@ function restore(r, kind) {
   }
 }
 
-export function canRestore(r, kind) {
-  // Legacy saves may have an outstanding Campfire rest.
-  return (
-    r.pending?.source !== 'bed' ||
-    (kind === 'hp' ? r.hp < r.settings.hp : r.sanity.length < r.settings.sanity)
-  );
-}
-
 function hallucinationReward(settings, act, room) {
   return 1 + random([settings.seed, act, room, 'hallucination'].join('/'))(3);
 }
@@ -789,7 +781,8 @@ export function actions(r) {
         add(p.type === 'reward' ? 'skip' : 'leave');
         break;
       case 'rest':
-        for (const kind of ['hp', 'sanity']) if (canRestore(r, kind)) add('restore', kind);
+        add('restore', 'hp');
+        add('restore', 'sanity');
         if (p.source === 'bed') add('leave');
         break;
       case 'fight':

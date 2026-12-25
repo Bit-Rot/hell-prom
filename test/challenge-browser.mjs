@@ -989,8 +989,7 @@ async function glowChecks() {
     { type: 'start' },
   );
   Object.assign(run.rooms[1], { kind: 'mystery', event: 'campfire' });
-  run.hp = 20;
-  run.rolls = 86; // Sneak, Hammer, Heal, Fire. Only Hammer has a usable slot.
+  run.rolls = 86; // Sneak, Hammer, Heal, Fire. Only Sneak has no matching slot.
   await page.addInitScript(([key, r]) => localStorage.setItem(key, JSON.stringify(r)), [storage, run]);
   await page.goto(base + 'isometric-challenge.html');
   await page.evaluate(async () => {
@@ -1019,8 +1018,8 @@ async function glowChecks() {
   const expected = {
     'character-Talia': false,
     'character-Hunter': true,
-    'utility-0': false,
-    'utility-1': false,
+    'utility-0': true,
+    'utility-1': true,
   };
   assert.deepEqual(await glows(), expected);
   await sneak.click();
@@ -1028,6 +1027,21 @@ async function glowChecks() {
   await page.locator('.rolled[data-roll=character-Hunter]').click();
   await page.locator('[data-socket="0/0"]').click();
   assert.deepEqual(await glows(), expected);
+  for (const [row, id] of [
+    [1, 'utility-1'],
+    [2, 'utility-0'],
+  ]) {
+    await page.locator('.rolled[data-roll="' + id + '"]').click();
+    await page.locator('[data-socket="' + row + '/0"]').click();
+  }
+  assert.equal(await page.locator('#encounter [data-op=accept]:enabled').count(), 4);
+  await page.locator('[data-op=accept][data-value="2"]').click();
+  await page.locator('#encounter').waitFor({ state: 'hidden' });
+  const done = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), storage);
+  assert.equal(done.pending, null);
+  assert.equal(done.hp, run.settings.hp);
+  assert.deepEqual(done.sanity, run.sanity);
+  assert.deepEqual(done.utility, [run.utility[1]]);
   await page.close();
   console.log('Campfire only highlights usable rolled faces, including after selection and placement');
 }

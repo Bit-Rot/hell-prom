@@ -34,12 +34,11 @@ import {
   pool,
   character,
   socketOf,
-} from './dice.mjs?v=61';
+} from './dice.mjs?v=63';
 import { globalFields, actFields, rules, emptyCount } from './floor.mjs?v=61';
 import { maskPosition } from './atlas.mjs?v=61';
 import {
   cinderSite,
-  canRestore,
   healing,
   cleanseCost,
   simulations,
@@ -47,7 +46,7 @@ import {
   growth,
   recipients,
   giftPrice,
-} from './run.mjs?v=61';
+} from './run.mjs?v=63';
 
 const symbol = (op, id, label) =>
   btn(icon(id), op, '', 'square', false, 'aria-label="' + label + '" title="' + label + '"');
@@ -646,22 +645,18 @@ export function encounterPanel(r) {
       return (
         choicesOpen +
         btn(
-          (gain ? 'Recover ' + gain + ' HP' : 'HP full') + ' · ' + r.hp + ' / ' + r.settings.hp,
+          (gain ? 'Recover ' + gain + ' HP' : 'Recover HP') + ' · ' + r.hp + ' / ' + r.settings.hp,
           'restore',
           'hp',
-          'witch',
-          !canRestore(r, 'hp'),
         ) +
         btn(
-          (r.sanity.length < r.settings.sanity ? 'Restore 1 Sanity die' : 'Sanity full') +
+          (r.sanity.length < r.settings.sanity ? 'Restore 1 Sanity die' : 'Restore Sanity') +
             ' · ' +
             r.sanity.length +
             ' / ' +
             r.settings.sanity,
           'restore',
           'sanity',
-          'witch',
-          !canRestore(r, 'sanity'),
         ) +
         (bed ? btn('Walk away', 'leave') : '') +
         '</div>'

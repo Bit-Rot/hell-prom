@@ -12,8 +12,8 @@ import { loadEnvironment } from './environment.mjs?v=3';
 import { foeFor } from './combat.mjs?v=61';
 import { directions } from './floor.mjs?v=61';
 import { available, classmates, hearts, has } from './unlocks.mjs?v=61';
-import { cast, inWorld } from './dice.mjs?v=61';
-import { doors, destination } from './run.mjs?v=61';
+import { cast, inWorld } from './dice.mjs?v=63';
+import { doors, destination } from './run.mjs?v=63';
 
 const vec = (x = 0, z = 0, y = 0) => new T.Vector3(x, y, z);
 const toward = vec(1, 1).normalize(),

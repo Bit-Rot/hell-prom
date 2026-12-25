@@ -307,15 +307,18 @@ function mystery(event, options = {}) {
 test('Auto-slot fills all usable Campfire choices without committing any dice', () => {
   const r = start({ party: ['Talia', 'Hunter', 'Stasi'], loadout: ['Heal', 'Fire'] });
   Object.assign(r.rooms[1], { kind: 'mystery', event: 'campfire' });
-  r.hp = 20;
-  r.rolls = 86; // Sneak, Hammer, Heal and Fire
+  r.rolls = 86; // Sneak, Hammer, Heal and Fire at full HP and Sanity with nothing to cleanse.
   const enter = () => act(r, 'enter', 'e');
-  assert.deepEqual(enter().pending.slots, { '0/0': 'character-Hunter' });
-  r.sanity.pop();
-  r.deck[0].obstruction = 'curse';
   const check = enter();
   const slots = { '0/0': 'character-Hunter', '1/0': 'utility-1', '2/0': 'utility-0' };
   assert.deepEqual(check.pending.slots, slots);
+  for (const row of [0, 1, 2]) {
+    const done = act(check, 'accept', row);
+    assert.equal(done.pending, null);
+    assert.equal(done.hp, r.settings.hp);
+    assert.deepEqual(done.sanity, r.sanity);
+    assert.deepEqual(done.deck, r.deck);
+  }
   assert.deepEqual(check.utility, r.utility);
   assert.deepEqual(act(check, 'reroll').pending.slots, slots);
   assert.deepEqual(act(check, 'accept', 0).utility, r.utility);
@@ -335,7 +338,7 @@ test('Auto-slot uses the topmost available match once and preserves existing pla
     slots: { '3/0': 'utility-0' },
   };
   const choices = [
-    { needs: ['Hammer'], blocked: 'HP full' },
+    { needs: ['Hammer'], blocked: 'No eligible cards' },
     { needs: ['Hammer'] },
     { needs: ['Fire'] },
     { needs: ['Fire'] },
@@ -374,15 +377,15 @@ test('Campfire offers three tool slots and one unconditional Sanity check', () =
   repair.hp = 46;
   assert.equal(act(repair, 'accept', 0).hp, 48);
   repair.hp = 48;
-  assert.throws(() => act(repair, 'accept', 0));
+  assert.equal(act(repair, 'accept', 0).hp, 48);
   r.pending.dice[0].value = 'Heal';
   const healed = act(act(r, 'slot', '2/0/character-Talia'), 'accept', 2);
   assert.equal(healed.hp, 33);
   assert.equal(healed.deck[0].obstruction, undefined);
   assert.deepEqual(healed.utility, r.utility);
   r.hp = 48;
-  r.sanity.push({});
-  assert.throws(() => act(r, 'accept', 1));
+  r.sanity.push(fire.sanity.at(-1));
+  assert.deepEqual(act(r, 'accept', 1).sanity, r.sanity);
   assert.equal(act(act(r, 'slot', '2/0/character-Talia'), 'accept', 2).deck[0].obstruction, undefined);
 });
 test('pickups pay the full seeded ranges once, with no dice, Luck or extra actions', () => {
@@ -418,9 +421,15 @@ test('rest sites are optional, reachable across rooms and independent of crates 
   assert.equal(r.pending.type, 'fight');
   assert.throws(() => act(r, 'rest'));
   r = finish(r);
+  for (const kind of ['hp', 'sanity']) {
+    const full = act(act(r, 'rest'), 'restore', kind);
+    assert.equal(full.hp, r.settings.hp);
+    assert.deepEqual(full.sanity, r.sanity);
+    assert.equal(full.pending, null);
+    assert.ok(!full.rooms[1].rest);
+  }
   r.hp -= 5;
   const preview = act(r, 'rest');
-  assert.throws(() => act(preview, 'restore', 'sanity'));
   assert.deepEqual(act(preview, 'leave'), r);
   r = act(r, 'travel', 0);
   assert.equal(report(r).rooms[1].rest, true);
@@ -701,7 +710,10 @@ test('Campfire rerolls loose dice with Luck even if a matching face is already s
   assert.equal(act(placed, 'reroll').luck, 2);
   assert.throws(() => act(act(placed, 'freeze', 0), 'reroll'));
   delete r.deck[0].obstruction;
-  assert.throws(() => act(r, 'slot', '2/0/utility-0'));
+  const healed = act(act(r, 'slot', '2/0/utility-0'), 'accept', 2);
+  assert.equal(healed.hp, r.hp + 8);
+  assert.equal(healed.pending, null);
+  assert.equal(healed.utility.length, 0);
   assert.equal(act(r, 'reroll').luck, 2);
   r.luck = 0;
   assert.throws(() => act(r, 'reroll'));
@@ -1040,7 +1052,7 @@ test('legacy checks reopen once at no cost across save formats', () => {
       assert.deepEqual(loaded.deck, r.deck);
       assert.equal(loaded.luck, r.luck);
       assert.equal(loaded.pending.source, source);
-      assert.deepEqual(loaded.pending.slots, source === 'forge' ? { '0/0': 'utility-0' } : {});
+      assert.deepEqual(loaded.pending.slots, { '0/0': 'utility-0' });
       assert.deepEqual(resumeSave(structuredClone(loaded)), loaded);
     }
 });
