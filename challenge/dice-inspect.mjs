@@ -1,4 +1,4 @@
-import { faceNet } from './die-material.mjs?v=61';
+import { faceNet } from './die-material.mjs?v=64';
 import { maskPosition } from './atlas.mjs?v=61';
 import { seals } from './die-effects.mjs?v=61';
 import { afflictions } from './afflictions.mjs?v=61';
@@ -59,23 +59,29 @@ function describe(tip, item) {
   element(section, 'div', 'die-desc', description);
 }
 
-// Prefer the side with space away from the pointer, even in short landscape views.
+// Anchor above the die. Use the space below or beside it only when the chart cannot fit.
 function position(tip, el) {
   const box = el.getBoundingClientRect();
-  const { offsetWidth: w, offsetHeight: h } = tip;
-  let left = (box.left + box.right - w) / 2;
-  let top = box.top - h - 12;
-  if (top < 6) {
-    if (box.bottom + h + 18 <= innerHeight) top = box.bottom + 12;
-    else {
-      left = box.right + w + 18 <= innerWidth ? box.right + 12 : box.left - w - 12;
-      top = (box.top + box.bottom - h) / 2;
+  const gap = 8;
+  const above = box.top - gap - 6;
+  let { width: w, height: h } = tip.getBoundingClientRect();
+  // A high socket may only need slightly smaller tiles to fit all four rows above it.
+  const tile = tip.querySelector('.die-face');
+  if (tile && h > above) {
+    const size = Math.floor(tile.getBoundingClientRect().height - (h - above) / 4);
+    if (size >= 22) {
+      tile.parentElement.style.setProperty('--face-size', size + 'px');
+      ({ width: w, height: h } = tip.getBoundingClientRect());
     }
   }
-  // On a wide screen the space beside the choices can fit the entire net.
-  const menu = el.closest('#encounter')?.querySelector('.choices')?.getBoundingClientRect();
-  if (menu && menu.left >= w + 20 && innerWidth - menu.right >= w + 20 && box.top - h >= 18) {
-    left = box.left + box.right < innerWidth ? menu.left - w - 12 : menu.right + 12;
+  let left = (box.left + box.right - w) / 2;
+  let top = box.top - h - gap;
+  if (h > above) {
+    if (box.bottom + gap + h <= innerHeight - 6) top = box.bottom + gap;
+    else {
+      left = box.right + gap + w <= innerWidth - 6 ? box.right + gap : box.left - w - gap;
+      top = (box.top + box.bottom - h) / 2;
+    }
   }
   tip.style.left = Math.max(6, Math.min(left, innerWidth - w - 6)) + 'px';
   tip.style.top = Math.max(6, Math.min(top, innerHeight - h - 6)) + 'px';

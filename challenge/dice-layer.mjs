@@ -1,10 +1,10 @@
-import { diceInspector } from './dice-inspect.mjs?v=61';
+import { diceInspector } from './dice-inspect.mjs?v=64';
 import { cardLayer } from './card-layer.mjs?v=61';
 import * as T from '../isometric/three.mjs';
 import { puff } from './dust.mjs';
 import { parkOffset, rollPath, smooth } from './framing.mjs';
 import { locked, matches } from './dice.mjs?v=61';
-import { dieFactory, faceRotation } from './die-material.mjs?v=61';
+import { dieFactory, faceRotation } from './die-material.mjs?v=64';
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const rotation = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z));

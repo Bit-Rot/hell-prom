@@ -15,6 +15,7 @@
   box-shadow:
     0 3px 0 1px #100918,
     0 7px 22px #14091fb0;
+  width: max-content;
   max-width: min(214px, 100vw - 12px);
   --face-size: clamp(26px, min(9vw, 9vh), 40px);
 }
@@ -57,8 +58,12 @@
     inset 0 -2px #0004,
     inset 0 1px #fff7;
 }
-.die-face:nth-child(n + 4) {
+.die-face:first-child,
+.die-face:nth-child(n + 5) {
   grid-column: 2;
+}
+.die-face:nth-child(2) {
+  grid-column: 1;
 }
 .die-face.rolled-face {
   outline: 2px solid #fff4cf;

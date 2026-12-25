@@ -72,6 +72,30 @@ try {
       assert.equal(await tip.locator('.die-face').count(), count);
       const rect = await tip.boundingBox();
       assert.ok(rect.x >= 0 && rect.y >= 0 && rect.x + rect.width <= width && rect.y + rect.height <= height);
+      if (!count) return;
+      const box = await target.locator('[data-die]').boundingBox();
+      const center = box.x + box.width / 2;
+      if (box.y >= rect.height + 14 || box.y + box.height + rect.height + 14 <= height) {
+        const left = Math.max(6, Math.min(center - rect.width / 2, width - rect.width - 6));
+        assert.ok(Math.abs(rect.x - left) < 1, 'tooltip stays centered over its die within screen edges');
+        const y = box.y >= rect.height + 14 ? box.y - rect.height - 8 : box.y + box.height + 8;
+        assert.ok(Math.abs(rect.y - y) < 1, 'tooltip sits directly above the die or below if necessary');
+      }
+      const cells = await tip
+        .locator('.die-face')
+        .evaluateAll((tiles) => tiles.map((tile) => [tile.offsetLeft, tile.offsetTop]));
+      const [left, middle, right] = [...new Set(cells.map(([x]) => x))].sort((a, b) => a - b);
+      const [top, bar, lower, bottom] = [...new Set(cells.map(([, y]) => y))].sort((a, b) => a - b);
+      assert.deepEqual(cells, [
+        [middle, top],
+        [left, bar],
+        [middle, bar],
+        [right, bar],
+        [middle, lower],
+        [middle, bottom],
+      ]);
+      if (await tip.locator('.rolled-face').count())
+        assert.equal(await tip.locator('.die-face:nth-child(3).rolled-face').count(), 1);
     };
     await page.goto((process.env.EXPERIMENTS_URL ?? base) + 'isometric-challenge.html');
     await page.locator('[data-op=vendor]').waitFor();
@@ -98,6 +122,7 @@ try {
     await page.locator('.rolled[data-affliction=greed]').focus();
     await tip.waitFor();
     await load(check);
+    await inspect(page.locator('.rolled[data-roll="character-Hunter"]'), 6);
     await inspect(page.locator('.rolled[data-roll="utility-0"]'), 6);
     assert.equal(await tip.locator('.face-mark').count(), 10);
     await snap('tray');

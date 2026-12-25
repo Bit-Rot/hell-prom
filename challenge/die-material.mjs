@@ -80,15 +80,15 @@ const colors = { utility: 0x5078ad, character: 0xffb918, sanity: 0xbcf128 };
 // Mesh normals run +Z, -Z, +X, -X, +Y, -Y. Use this same order for
 // painting the faces and turning the rolled face toward the camera.
 const order = (die) => (die.family === 'sanity' ? [4, 0, 2, 5, 1, 3] : [0, 1, 2, 3, 4, 5]);
-// Top bar = left, front, right. Fold the stem down onto bottom, back,
-// then top. Rotate the net like the mesh so the rolled face is front.
+// Read the lowercase t by row: top, then left/front/right, then bottom and back.
+// Rotate the net with the mesh so the rolled face stays at the intersection.
 const nets = [
-  [3, 0, 2, 5, 1, 4],
-  [2, 1, 3, 5, 0, 4],
-  [0, 2, 1, 5, 3, 4],
-  [1, 3, 0, 5, 2, 4],
-  [3, 4, 2, 0, 5, 1],
-  [3, 5, 2, 1, 4, 0],
+  [4, 3, 0, 2, 5, 1],
+  [4, 2, 1, 3, 5, 0],
+  [4, 0, 2, 1, 5, 3],
+  [4, 1, 3, 0, 5, 2],
+  [1, 3, 4, 2, 0, 5],
+  [0, 3, 5, 2, 1, 4],
 ];
 export function faceNet(die, result) {
   const faces = order(die);
