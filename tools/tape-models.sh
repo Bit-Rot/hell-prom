@@ -18,3 +18,8 @@ CAST=assets/isometric/tape/cast
 for who in hunter mirlande sofia; do python3 -I tools/bust.py $OLD/$who-animated.glb $CAST/$who plain angry afraid smug sad; done
 for who in caleb shaun ryan nidal charity wendy; do [ -f $NEW/rig-$who.glb ] && python3 -I tools/bust.py $NEW/rig-$who.glb $CAST/$who plain angry afraid smug sad; done
 python3 -I tools/bust.py $NEW/katz.glb $CAST/katz plain angry=scold afraid sad
+# Night three's creatures: tape-models.sh <first> <second> <dir of night-three GLBs>
+N3=${3:-art/e5/glb}
+for who in hold tardy substitute principal; do [ -f $N3/$who.glb ] && python3 -I tools/glb2tape.py $N3/$who.glb $OUT/$who; done
+# The clock's own texture came out smeared, so it wears its concept picture, projected from the front.
+[ -f $N3/../cut/tardy.png ] && python3 -I tools/frontproject.py $OUT/tardy $N3/../cut/tardy.png
