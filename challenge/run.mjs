@@ -2,7 +2,7 @@ import { inventory, numeric, tune, totals, rollAttributes } from './variants.mjs
 import {
   balance,
   pay,
-  gain,
+  offerLoot,
   take,
   count,
   provisionStock,
@@ -13,7 +13,7 @@ import {
   manage,
   bill,
   trinkets,
-} from './inventory.mjs';
+} from './inventory.mjs?v=73';
 import { afflictions, afflict, afflicted, purify, resolveAfflictions } from './afflictions.mjs?v=70';
 import { features, mysteries, encounters, cinderSites, boothServices } from './encounters.mjs?v=66';
 import { simulateCinder } from './simulation.mjs?v=61';
@@ -235,6 +235,8 @@ export function resumeSave(r) {
     )
   )
     throw Error('Unknown save format.');
+  // Saves from before manual loot placement used the array index as the slot.
+  r.bag?.forEach((stack, index) => (stack.slot ??= index));
   // Retire the old room feature without resolving or charging for a practice roll.
   if (r.rooms) {
     delete r.rooms[0].dummy;
@@ -686,8 +688,8 @@ function resolveEffect(
     record(r, { source, name, effect, item, attribute, total, required, rewards });
     if (item) take(r, item);
     if (effect.gold < 0) pay(r, -effect.gold);
-    if (effect.gold > 0) gain(r, 'Gold', effect.gold);
-    for (const loot of effect.loot ?? []) gain(r, loot);
+    if (effect.gold > 0) offerLoot(r, 'Gold', effect.gold);
+    for (const loot of effect.loot ?? []) offerLoot(r, loot);
   }
   closeFeature(r, source);
   const spent = new Set([consumes].flat().filter(Boolean));
@@ -935,7 +937,9 @@ export function step(state, action) {
           required: c.required,
         })),
       ...(p?.target ? { target: p.target, sum: p.dice?.reduce((n, d) => n + d.value, 0) } : {}),
-      ...(r.bag ? { bag: r.bag.map((s) => ({ ...s })), loot: [...r.loot], equipped: r.equipped } : {}),
+      ...(r.bag
+        ? { bag: r.bag.map((s) => ({ ...s })), loot: r.loot.map((s) => ({ ...s })), equipped: r.equipped }
+        : {}),
     });
   }
   switch (type) {
@@ -1055,12 +1059,12 @@ export function step(state, action) {
       if (type === 'gift') r.gifts++;
       else if (type === 'silverPile' || type === 'goldPile') {
         const amount = 12 + random([r.settings.seed, r.act, r.current, type].join('/'))(7);
-        if (r.bag) gain(r, 'Gold', amount);
+        if (r.bag) offerLoot(r, 'Gold', amount);
         else r.silver += amount;
       } else {
         r.fractals += hallucinationReward(r.settings, r.act, r.current);
         const drop = r.rooms[r.current].drop;
-        if (drop) gain(r, drop);
+        if (drop) offerLoot(r, drop);
       }
       delete r.rooms[r.current][type === 'goldPile' ? 'silverPile' : type];
       break;
@@ -1102,7 +1106,7 @@ export function step(state, action) {
     case 'card':
       if (type === 'unlockChest') {
         take(r, 'Key');
-        gain(r, 'Gem');
+        offerLoot(r, 'Gem');
       }
       if (p.type === 'smith') {
         const choice = checkOptions(r).choices[p.row];

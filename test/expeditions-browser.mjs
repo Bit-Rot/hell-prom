@@ -154,8 +154,10 @@ try {
     await click('inspectItem', 4);
     await shot('loot-' + width);
     await fit('.pack-panel .cell,.loot-actions button,.inspection button');
-    await click('replaceLoot', 4);
-    assert.equal((await save(inventory)).bag.at(-1).item, 'Gem');
+    await click('placeLoot', '0:4');
+    assert.equal((await save(inventory)).bag[4].item, 'Gem');
+    assert.equal((await save(inventory)).loot[0].item, 'Shovel');
+    await click('leaveLoot');
     assert.equal((await save(inventory)).loot.length, 0);
   }
   for (const [width, height] of [
@@ -177,6 +179,8 @@ try {
     const chest = step(stash, { type: 'treasure' });
     await load(chest, '[data-op=unlockChest]');
     await click('unlockChest', chest.pending.cards[0]);
+    assert.equal((await save(inventory)).loot[0].item, 'Gem');
+    await click('takeAll');
     assert.equal((await save(inventory)).bag.at(0).item, 'Gem');
     const q = create(numeric);
     q.rooms[0].locker = true;

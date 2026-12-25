@@ -1,5 +1,6 @@
 import { balance } from './inventory.mjs';
-import { pack } from './pack-ui.mjs';
+import { lootInput, transfer } from './loot-input.mjs?v=73';
+import { pack } from './pack-ui.mjs?v=73';
 import { dialogueFrames } from './dialogue-frames.mjs';
 import { installTuning } from './tuning.mjs?v=70';
 import { createScene } from './scene.mjs?v=72';
@@ -17,7 +18,7 @@ import {
   step,
   resumeSave,
   saveVersion,
-} from './run.mjs?v=71';
+} from './run.mjs?v=73';
 import { configure, defaults, rules, emptyCount } from './floor.mjs?v=61';
 import * as ui from './ui.mjs?v=71';
 import { autoTurn } from '../combat-ai.mjs';
@@ -35,7 +36,8 @@ const shortcuts = { autoTurn, endFight, winFight: (game) => game.winFight() };
 const { btn, head } = ui;
 const mode = document.documentElement.dataset.mode;
 const key = 'hell-prom.experiments.' + (mode ?? 'challenge') + '.v1';
-let selectedItem;
+let selectedItem,
+  selectedLoot = 0;
 function archive(status) {
   if (!mode || !state.metrics) return;
   try {
@@ -265,7 +267,24 @@ function render(purchase, toss = false, previousSlots = {}) {
   else startDice();
 }
 function showPanel() {
-  if (state.loot?.length && !page) return dialog(pack(state, selectedItem), 'required pack-panel');
+  if (state.loot?.length && !page) {
+    const fresh = !panel.open || !panel.classList.contains('loot-panel');
+    dialog(pack(state, selectedItem, selectedLoot), 'required pack-panel loot-panel');
+    if (fresh && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      panel
+        .querySelectorAll('.find svg')
+        .forEach((el, i) =>
+          el.animate(
+            [
+              { scale: 0.35, rotate: '-14deg', opacity: 0 },
+              { scale: 1.14 },
+              { scale: 1, rotate: '0deg', opacity: 1 },
+            ],
+            { duration: 260, delay: Math.min(i, 5) * 55, fill: 'backwards' },
+          ),
+        );
+    return;
+  }
   if (state.bag && ['vendor', 'inventory'].includes(page))
     return dialog(pack(state, selectedItem), 'pack-panel');
   switch (page) {
@@ -395,7 +414,52 @@ async function animateBattle(old, next, value, autoCast, beats) {
     }
   }
 }
+async function handleLoot(op, value, dragged = false) {
+  if (animating || !state.loot?.length) return;
+  if (op === 'inspectItem' || op === 'inspectLoot') {
+    if (op === 'inspectLoot') selectedLoot = Number(value);
+    selectedItem = op === 'inspectItem' ? value : undefined;
+    return showPanel();
+  }
+  const action = { type: op };
+  if (op === 'takeLoot') action.value = Number(value);
+  if (op === 'placeLoot') action.value = value;
+  const old = state;
+  state = step(old, action);
+  save();
+  selectedLoot = 0;
+  selectedItem = undefined;
+  animating = true;
+  panel.inert = true;
+  try {
+    if (op !== 'leaveLoot') {
+      await transfer(panel, old, state, action, dragged, () => {
+        dialog(pack(state, undefined, 0, true), 'required pack-panel loot-panel');
+        hud.innerHTML = ui.hud(state);
+        layer.sync(ui.definitions(state), null, state.pending?.dice ? state.pending : null);
+      });
+    }
+    // Loot can be taken as soon as the tray opens, even during the camera's
+    // return from a chest. Avoid starting that same camera move twice.
+    while (world.dataset.framing === 'return') await new Promise(requestAnimationFrame);
+    if (!state.loot.length) {
+      render();
+      if (op !== 'leaveLoot' && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+        hud
+          .querySelector('.bag-toggle')
+          ?.animate([{ scale: 1.2, background: '#246258' }, { scale: 1 }], { duration: 390 });
+    }
+  } finally {
+    panel.inert = false;
+    animating = false;
+  }
+}
 async function handle(op, value = '', target) {
+  if (
+    ['takeLoot', 'takeAll', 'placeLoot', 'leaveLoot', 'inspectLoot'].includes(op) ||
+    (op === 'inspectItem' && state?.loot?.length)
+  )
+    return handleLoot(op, value);
   if (opening || animating || stage.busy() || layer.rolling()) return;
   stage.stopWalking();
   if (op === 'chamber' || op === 'testCopy') return switchChamber(op === 'testCopy' ? 'copy' : 'room');
@@ -425,7 +489,7 @@ async function handle(op, value = '', target) {
   }
   if (op === 'inspectItem') {
     selectedItem = value;
-    return render();
+    return showPanel();
   }
   if (op === 'abandon' && !confirm('Abandon run?')) return;
   if (op === 'versions') {
@@ -497,7 +561,6 @@ async function handle(op, value = '', target) {
       'discard',
       'equip',
       'unpack',
-      'replaceLoot',
       'hallucination',
       'silverPile',
       'rest',
@@ -559,20 +622,14 @@ async function handle(op, value = '', target) {
           balance(old) +
           (next.loot?.filter((s) => s.item === 'Gold').reduce((n, s) => n + s.qty, 0) ?? 0)
         : next.fractals - old.fractals;
-      const drop = !silver && next.rooms[next.current].drop;
-      stage.collect(
-        next.current,
-        op,
-        ui.richText(
-          '+' +
-            amount +
-            (silver ? (next.bag ? ' [Gold]' : ' [Silver]') : ' [Fractal]') +
-            (drop ? ' + ' + drop : ''),
-        ),
-      );
+      // Show secured resources on the map. The tray shows unclaimed items.
+      const label =
+        silver && next.bag ? amount + ' [Gold]' : '+' + amount + (silver ? ' [Silver]' : ' [Fractal]');
+      stage.collect(next.current, op, ui.richText(label));
     }
   }
   if (op === 'lobby') archive(state.status);
+  selectedLoot = 0;
   state = chamber ? chamber.commit(old, next, action) : next;
   selectedItem = undefined;
   if (op === 'start' || op === 'lobby') notify('');
@@ -697,6 +754,7 @@ try {
     diceLayer(find('#dice-layer'), panel, world),
     createScene(find('main > canvas'), find('#markers'), handle, world),
   ]);
+  if (mode === 'isometric-inventory') lootInput(panel, () => state, handleLoot);
   resetCombat = combatInput(world, handle, layer.refresh);
   slots = placement(world, layer, () => state?.pending, handle);
   window.addEventListener('resize', layout);

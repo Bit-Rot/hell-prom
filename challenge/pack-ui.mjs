@@ -1,6 +1,15 @@
 import { btn } from './card-ui.mjs?v=65';
 import { itemIcon as icon } from './item-art.mjs';
-import { provisions, price, bill, balance, limit, trinkets, inventoryActions } from './inventory.mjs';
+import {
+  provisions,
+  price,
+  bill,
+  balance,
+  limit,
+  trinkets,
+  inventoryActions,
+  bagSlots,
+} from './inventory.mjs?v=73';
 
 const stack = ({ item, qty }) => icon(item) + '<b>' + qty + '</b>';
 export const gold = (n) => n + ' ' + icon('Gold');
@@ -22,9 +31,11 @@ export function supplies(r) {
     '</div>'
   );
 }
-export function pack(r, selection) {
-  const lobby = r.status === 'lobby',
-    overflow = r.loot.length > 0;
+const description = (item) =>
+  trinkets[item]?.description ?? { Gem: gold(25), Heirloom: '1 Cinder', Food: '+4 HP' }[item] ?? '';
+
+export function pack(r, selection, incoming = 0, looting = !!r.loot.length) {
+  const lobby = r.status === 'lobby';
   const allowed = new Set();
   inventoryActions(r, (op, v) => allowed.add(op + '/' + v));
   const action = (name, op, v) =>
@@ -36,17 +47,29 @@ export function pack(r, selection) {
       !allowed.has(op + '/' + v),
       op === 'undo' ? 'aria-label="Undo ' + v + '"' : '',
     );
-  const tile = (s, i) =>
-    s
-      ? btn(
-          stack(s),
-          'inspectItem',
-          i,
-          'cell' + (String(i) === selection ? ' selected' : ''),
+  const tile = (s, i, slot) => {
+    const attr = slot == null ? '' : ' data-bag-slot="' + slot + '"';
+    if (!s) {
+      if (looting && r.loot.length)
+        return btn(
+          '',
+          'placeLoot',
+          incoming + ':' + slot,
+          'cell empty',
           false,
-          'aria-label="' + s.item + ' × ' + s.qty + '"',
-        )
-      : '<span class="cell"></span>';
+          attr + ' aria-label="Place ' + r.loot[incoming].item + ' in slot ' + (slot + 1) + '"',
+        );
+      return '<span class="cell"' + attr + '></span>';
+    }
+    return btn(
+      stack(s),
+      'inspectItem',
+      i,
+      'cell' + (String(i) === selection ? ' selected' : ''),
+      false,
+      attr + ' title="' + s.item + '" aria-label="' + s.item + ' × ' + s.qty + '"',
+    );
+  };
   const active = selection === 'active';
   const chosen = active ? r.equipped && { item: r.equipped, qty: 1 } : r.bag[selection];
   const equipped =
@@ -55,7 +78,9 @@ export function pack(r, selection) {
     '<small>Equipped</small></div>';
   const grid =
     '<div class="kit"><div class="bag">' +
-    Array.from({ length: r.settings.capacity }, (_, i) => tile(r.bag[i], i)).join('') +
+    bagSlots(r)
+      .map((s, slot) => tile(s, r.bag.indexOf(s), slot))
+      .join('') +
     '</div>' +
     equipped +
     '</div>';
@@ -64,8 +89,15 @@ export function pack(r, selection) {
     const { item, qty } = chosen,
       i = Number(selection);
     const actions = [];
-    if (overflow) {
-      if (!active) actions.push(action('Replace', 'replaceLoot', i));
+    if (looting) {
+      if (!active && r.loot.length)
+        actions.push(
+          action(
+            item === r.loot[incoming].item ? 'Stack' : 'Swap',
+            'placeLoot',
+            incoming + ':' + chosen.slot,
+          ),
+        );
     } else if (active) {
       actions.push(action('Unequip', 'unequip'));
       if (lobby) actions.push(action('Store', 'store'));
@@ -76,8 +108,7 @@ export function pack(r, selection) {
       else if (trinkets[item]) actions.push(action('Store', 'unpack', i));
       else actions.push(action('Undo', 'undo', item));
     }
-    const desc =
-      trinkets[item]?.description ?? { Gem: gold(25), Heirloom: '1 Cinder', Food: '+4 HP' }[item] ?? '';
+    const desc = description(item);
     detail =
       '<div class="inspection"><strong>' +
       item +
@@ -91,22 +122,41 @@ export function pack(r, selection) {
       actions.join('') +
       '</div></div>';
   }
-  if (overflow) {
-    const first = r.loot[0];
-    return (
-      '<h2>Loot</h2><div class="incoming-loot">' +
-      r.loot.map((s) => '<span>' + stack(s) + '</span>').join('') +
-      '</div><strong>' +
-      first.item +
-      '</strong> ' +
-      (trinkets[first.item]?.description ?? '') +
-      grid +
-      detail +
-      '<div class="loot-actions">' +
-      action('Discard ' + first.item, 'discardLoot') +
-      action('Leave all', 'leaveLoot') +
-      '</div>'
-    );
+  if (looting) {
+    const focus = r.loot[incoming];
+    const drops = r.loot
+      .map((s, i) => {
+        const canTake = allowed.has('takeLoot/' + i);
+        return btn(
+          stack(s),
+          canTake ? 'takeLoot' : 'inspectLoot',
+          i,
+          'cell find' + (i === incoming ? ' selected' : ''),
+          false,
+          'data-loot="' +
+            i +
+            '" title="' +
+            s.item +
+            '" aria-label="' +
+            (canTake ? 'Take ' : 'Select ') +
+            s.item +
+            ' × ' +
+            s.qty +
+            '"',
+        );
+      })
+      .join('');
+    return `<div class="treasure">
+        <h2>Loot</h2>
+        <div class="incoming-loot">${drops}</div>
+        <div class="find-detail">${focus ? '<strong>' + focus.item + '</strong> ' + description(focus.item) : ''}</div>
+        <div class="loot-actions">${action('Leave all', 'leaveLoot')}${action('Take all', 'takeAll')}</div>
+      </div>
+      <div class="loot-bag">
+        <div class="pack-title">Inventory <b>${r.bag.length}/${r.settings.capacity}</b></div>
+        ${grid}
+        <div class="slot-detail">${detail}</div>
+      </div>`;
   }
   if (!lobby) return '<h2>Inventory</h2>' + grid + detail;
   const used = bill(r),

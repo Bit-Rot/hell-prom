@@ -16,7 +16,16 @@ import { classmates, starters, offered } from '../challenge/unlocks.mjs';
 import { distances, eventNames } from '../challenge/floor.mjs';
 import { checkOptions, pool } from '../challenge/dice.mjs';
 import { numeric, inventory, totals, requirements, stats } from '../challenge/variants.mjs';
-import { gain, balance, count, provisions, trinkets, bill } from '../challenge/inventory.mjs';
+import {
+  gain,
+  offerLoot,
+  bagSlots,
+  balance,
+  count,
+  provisions,
+  trinkets,
+  bill,
+} from '../challenge/inventory.mjs';
 import { combatGame } from '../challenge/combat.mjs';
 import { finish } from './challenge-fixture.mjs';
 import { ExperimentSession, replayExperiment } from '../tools/playtest-experiments.mjs';
@@ -282,6 +291,8 @@ test('every provision interaction charges once, including canceled cleansing, be
       }
       if (o.item) assert.equal(count(after, o.item), 0);
       assert.equal(after.hp, base.hp + (o.effect.hp ?? 0));
+      assert.equal(balance(after), 20 + Math.min(0, o.effect.gold ?? 0));
+      if (after.loot.length) after = act(saved(after), 'takeAll');
       assert.equal(balance(after), 20 + (o.effect.gold ?? 0));
       for (const item of o.effect.loot ?? []) assert.equal(count(after, item), 1);
       assert.equal(after.pending, null);
@@ -296,10 +307,76 @@ test('every provision interaction charges once, including canceled cleansing, be
   const chest = act(base, 'treasure');
   assert.equal(count(act(chest, 'leave'), 'Key'), 1);
   const claimed = act(chest, 'unlockChest', chest.pending.cards[0]);
-  assert.equal(count(claimed, 'Gem'), 1);
+  assert.equal(count(claimed, 'Gem'), 0);
+  assert.equal(count(act(claimed, 'takeLoot', 0), 'Gem'), 1);
   assert.equal(count(claimed, 'Key'), 0);
   assert.equal(claimed.deck.length, 10);
 });
+test('even an empty pack waits for loot, including map piles and crate drops', () => {
+  const r = start(inventory);
+  r.rooms[0].silverPile = true;
+  r.rooms[0].hallucination = true;
+  r.rooms[0].drop = 'Gem';
+  const found = act(r, 'goldPile');
+  assert.equal(balance(found), 0);
+  assert.ok(found.loot[0].qty >= 12);
+  assert.throws(() => act(saved(found), 'hallucination'));
+  const taken = act(saved(found), 'placeLoot', '0:6');
+  assert.equal(balance(taken), found.loot[0].qty);
+  assert.equal(bagSlots(saved(taken))[6].item, 'Gold');
+  assert.throws(() => act(taken, 'goldPile'));
+  const gem = act(taken, 'hallucination');
+  assert.equal(count(gem, 'Gem'), 0);
+  assert.deepEqual(gem.loot, [{ item: 'Gem', qty: 1 }]);
+  const left = act(saved(gem), 'leaveLoot');
+  assert.equal(count(left, 'Gem'), 0);
+  assert.equal(left.fractals, gem.fractals);
+  assert.throws(() => act(left, 'hallucination'));
+});
+
+test('targeted stacking and Take all preserve leftovers and make swaps reversible', () => {
+  const r = start(inventory, { capacity: 3 });
+  gain(r, 'Gold', 58);
+  gain(r, 'Food', 3);
+  offerLoot(r, 'Gold', 10);
+  offerLoot(r, 'Food', 4);
+  offerLoot(r, 'Heirloom');
+  const placed = act(r, 'placeLoot', '0:0');
+  assert.equal(balance(placed), 60);
+  assert.equal(placed.loot[0].qty, 8);
+  assert.throws(() => act(placed, 'placeLoot', '0:0'));
+  assert.throws(() => act(placed, 'placeLoot', '1:3'));
+  const all = act(saved(placed), 'takeAll');
+  assert.equal(balance(all), 68);
+  assert.equal(count(all, 'Food'), 4);
+  assert.deepEqual(all.loot, [
+    { item: 'Food', qty: 3 },
+    { item: 'Heirloom', qty: 1 },
+  ]);
+  assert.throws(() => act(all, 'takeAll'));
+  const swap = act(all, 'placeLoot', '1:0');
+  assert.equal(balance(swap), 8);
+  assert.equal(swap.loot[1].qty, 60);
+  const reverse = act(saved(swap), 'placeLoot', '1:0');
+  assert.deepEqual(reverse.bag, all.bag);
+  assert.deepEqual(reverse.loot, all.loot);
+  assert.deepEqual(placed.metrics.decisions.at(-1).loot, r.loot);
+});
+
+test('older bags acquire stable slots, including when an earlier stack is discarded', () => {
+  const r = start(inventory);
+  r.bag = [
+    { item: 'Key', qty: 1 },
+    { item: 'Gold', qty: 45 },
+  ];
+  const after = act(saved(r), 'discard', 0);
+  assert.equal(bagSlots(after)[1].item, 'Gold');
+  offerLoot(after, 'Gem');
+  const bag = bagSlots(act(saved(after), 'takeLoot', 0));
+  assert.equal(bag[0].item, 'Gem');
+  assert.equal(bag[1].item, 'Gold');
+});
+
 test('preparation spends credit before bank, drops stack, overflow gates actions and survives reload', () => {
   let r = fresh(inventory, { capacity: 3 });
   r.bank = 10;
@@ -318,7 +395,8 @@ test('preparation spends credit before bank, drops stack, overflow gates actions
   const copy = saved(r);
   assert.throws(() => act(copy, 'eat'));
   assert.throws(() => act(copy, 'enter', 'e'));
-  r = act(act(copy, 'discardLoot'), 'replaceLoot', 0);
+  r = act(act(copy, 'discardLoot'), 'placeLoot', '0:0');
+  assert.equal(r.loot[0].item, 'Key');
   assert.equal(balance(r), 60);
   assert.equal(act(r, 'leaveLoot').loot.length, 0);
   assert.equal(restart(r).bank, 5);
@@ -331,6 +409,8 @@ test('provision stock, shop costs and Greed use carried Gold', () => {
   const { item, cost } = r.pending.provisions[0];
   const bought = act(saved(r), 'supply', item);
   assert.equal(balance(bought), 90 - cost);
+  assert.equal(count(bought, item), 0);
+  assert.equal(count(act(saved(bought), 'takeAll'), item), 1);
   assert.throws(() => act(bought, 'supply', item));
   const c = r.pending.offers[0];
   assert.equal(balance(act(r, 'buyCard', c.key)), 90 - c.cost);

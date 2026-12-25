@@ -204,8 +204,7 @@ footer .counters,
   grid-template-columns: repeat(4, var(--tile));
   gap: 4px;
 }
-.cell,
-.incoming-loot span {
+.cell {
   display: grid;
   place-items: center;
   position: relative;
@@ -218,14 +217,12 @@ footer .counters,
   padding: 0;
   min-height: 0;
 }
-.cell .item-art,
-.incoming-loot svg {
+.cell .item-art {
   width: 85%;
   height: 85%;
   filter: drop-shadow(1px 3px 0 #0008);
 }
-.cell b,
-.incoming-loot b {
+.cell b {
   position: absolute;
   right: 2px;
   bottom: -1px;
@@ -243,16 +240,6 @@ footer .counters,
 .cell.selected {
   border-color: var(--mint);
   background: #224048;
-}
-.incoming-loot {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 4px;
-  --tile: min(14vw, 58px);
-}
-.incoming-loot span:first-child {
-  border-color: var(--mint);
 }
 .inspection {
   font-size: 14px;
@@ -386,42 +373,6 @@ footer .counters,
   .check .tabletop.variant button.pool-roll {
     padding: 3px 5px;
   }
-  .pack-panel.required[open] {
-    display: grid;
-    grid-template-columns: 1fr 1.3fr;
-    align-items: center;
-    gap: 3px 10px;
-    padding: 6px 12px;
-    max-height: calc(100dvh - 85px);
-    bottom: 20px;
-  }
-  .required .kit {
-    grid-column: 2;
-    grid-row: 1/5;
-    margin: 0;
-    --tile: min(10vw, 14vh);
-  }
-  .pack-panel.required h2,
-  .required .inspection,
-  .required .loot-actions {
-    margin: 0;
-  }
-  .required .inspection {
-    grid-column: 2;
-    grid-row: 5/7;
-  }
-  .required .loot-actions {
-    grid-column: 1;
-    grid-row: 5/7;
-  }
-  .required .pack-act {
-    min-height: 30px;
-    font-size: 12px;
-    padding: 2px 6px;
-  }
-  .required .incoming-loot {
-    --tile: 11vh;
-  }
 }
 
 /* The active feature gets the entire tray. Leave room for the upward toss. */
@@ -525,5 +476,240 @@ footer .counters,
   .site-choices.paired .site-result {
     flex-direction: column;
     align-items: start;
+  }
+}
+
+/* Keep the find and the pack visible at the same time, with the map behind them. */
+dialog.loot-panel[open] {
+  --tile: min(15.5vw, 72px, 8.7dvh);
+  --find: min(18vw, 80px, 10dvh);
+  display: grid;
+  gap: 12px;
+  width: min(96vw, 486px);
+  padding: 6px;
+  background: none;
+  border: none;
+  box-shadow: none;
+  z-index: 6;
+  scrollbar-width: thin;
+}
+@media (min-width: 1050px) {
+  dialog.loot-panel[open] {
+    margin-right: 8vw;
+  }
+}
+.loot-panel .kit {
+  --tile: inherit;
+  margin: 8px 0 0;
+}
+.treasure,
+.loot-bag {
+  position: relative;
+  border-radius: 13px;
+  padding: 12px 14px;
+  background: linear-gradient(145deg, #37203d, #160e22 88%);
+  border: 2px solid #996376;
+  box-shadow:
+    0 4px #0e0816,
+    inset 0 0 0 3px #190d22;
+  min-width: 0;
+}
+.treasure {
+  border-color: var(--amber);
+  background: radial-gradient(ellipse at 50% 0%, #683349, #29192e 68%, #1d1226);
+}
+.treasure h2,
+.pack-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--amber);
+  font:
+    400 clamp(24px, 4dvh, 36px) / 1 Bangers,
+    sans-serif;
+  letter-spacing: 0.06em;
+}
+.treasure h2::before,
+.treasure h2::after,
+.pack-title::before,
+.pack-title::after {
+  content: '';
+  width: 21%;
+  height: 6px;
+  background: currentColor;
+  clip-path: polygon(0 50%, 90% 32%, 95% 0, 100% 50%, 95% 100%, 90% 68%);
+}
+.treasure h2::after,
+.pack-title::after {
+  transform: scaleX(-1);
+}
+.pack-title {
+  font-size: clamp(20px, 2.9dvh, 28px);
+  color: var(--cream);
+}
+.pack-title b {
+  color: var(--mint);
+  font-weight: 400;
+}
+.incoming-loot {
+  --tile: var(--find);
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  min-height: calc(var(--tile) + 10px);
+  padding: 5px;
+  scrollbar-width: thin;
+}
+.loot-panel .cell > * {
+  pointer-events: none;
+}
+.find:first-child {
+  margin-left: auto;
+}
+.find:last-child {
+  margin-right: auto;
+}
+.loot-panel .find,
+.loot-ghost {
+  flex: none;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  border-color: #bf8054;
+  background: radial-gradient(ellipse, #673d35, #201323);
+}
+.loot-panel .find.selected {
+  border-color: #ffdd82;
+  box-shadow:
+    inset 0 0 12px #ff9c3f50,
+    0 0 0 2px #190d22,
+    0 0 10px #ff9a4a80;
+}
+.find-detail {
+  margin: 2px 0 8px;
+  min-height: 22px;
+  font-size: 14px;
+}
+.find-detail strong {
+  color: var(--amber);
+  margin-right: 5px;
+}
+.find-detail svg {
+  width: 1.35em;
+  vertical-align: middle;
+}
+.loot-actions {
+  gap: 12px;
+  margin: 0;
+}
+.loot-actions button {
+  min-width: 35%;
+  font:
+    400 clamp(18px, 2.8dvh, 24px) / 1 Bangers,
+    sans-serif;
+  letter-spacing: 0.04em;
+  padding: 6px;
+}
+.loot-actions [data-op='takeAll'] {
+  background: var(--amber);
+  color: var(--ink);
+  border: 2px solid #fff2ac;
+}
+.loot-bag .empty {
+  border-style: dashed;
+}
+.loot-bag .empty:hover {
+  border-color: var(--mint);
+}
+.loot-bag .inspection,
+.loot-bag .inspection > div {
+  margin: 0;
+}
+.loot-bag .inspection {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.slot-detail {
+  min-height: 36px;
+  margin-top: 6px;
+}
+.slot-detail[role='status'] {
+  font:
+    23px/36px Bangers,
+    sans-serif;
+  color: var(--mint);
+  letter-spacing: 0.04em;
+}
+.loot-panel .drag-source {
+  opacity: 0.35;
+}
+.loot-panel .drop-ready {
+  border-color: #659788;
+}
+.loot-panel .drop-here {
+  border-color: var(--mint);
+  background: #21404a;
+  box-shadow: 0 0 12px #8de9c987;
+}
+.loot-panel .drop-here.exchange {
+  border-color: var(--amber);
+  background: #62402c;
+  box-shadow: 0 0 12px #ffbc52aa;
+}
+.loot-panel:has(.drag-source) .find-detail {
+  color: var(--amber);
+  font-weight: 700;
+}
+.loot-ghost {
+  position: fixed;
+  pointer-events: none;
+  z-index: 10;
+  margin: 0;
+  box-shadow: 0 7px 12px #09020c99;
+}
+.loot-panel .landed {
+  border-color: var(--mint);
+  background: #24554c;
+  box-shadow:
+    inset 0 0 12px #89ffdc70,
+    0 0 12px #8de9c975;
+}
+@media (max-height: 680px), (max-width: 440px) {
+  dialog.loot-panel[open] {
+    gap: 8px;
+  }
+  .treasure,
+  .loot-bag {
+    padding: 8px 5px;
+  }
+  .loot-panel .kit {
+    gap: 6px;
+  }
+  .treasure h2 {
+    margin: 0;
+  }
+  .find-detail {
+    margin: 1px 0 4px;
+    font-size: 13px;
+  }
+  .loot-bag .inspection {
+    font-size: 12px;
+  }
+  .loot-panel .worn small {
+    font-size: 10px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  dialog.loot-panel[open] {
+    --tile: min(9vw, 14dvh);
+    --find: min(12vw, 17dvh);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    width: min(98vw, 780px);
+    bottom: 14px;
+    max-height: calc(100dvh - 78px);
+    margin-inline: auto;
   }
 }

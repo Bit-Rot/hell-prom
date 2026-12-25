@@ -18,7 +18,7 @@ Lost Sanity dice reduce the Sanity pool. Ordinary attribute rolls use clean nume
 
 Visit **Provisions** before departure. Undo a purchase with the curved arrow. Credit covers the first 30 Gold and expires at departure. Extra costs and selected collection pieces leave the bank when you start. Select a stack or an equipped trinket to see its actions. Eat Food between encounters for 4 HP. Taking a card with a Key also grants a Gem. Backing out of a card or cleansing choice preserves the cost.
 
-A full pack opens a loot tray. Select a carried stack and choose Replace to exchange that entire stack for the highlighted drop. Discard skips that drop and Leave all skips all remaining drops. The tray survives reloads.
+Found items, Gold and purchased traveling supplies wait above your inventory. Click or tap a find to take it, or drag it to a particular slot. **Take all** (Space) fills matching stacks first and leaves anything that does not fit in the tray. Dropping on a different item swaps the two. You can also select a carried stack and choose **Swap**. The displaced stack stays available until you choose **Leave all**. Reloading preserves the tray and slot positions.
 
 After either of the first two bosses, Return home banks carried Gold, 25 Gold per Gem, one Cinder per Heirloom and all trinkets. Continue risks them on the next floor. Final victory banks automatically. Provisions expire. A loss, restart or abandonment destroys carried goods, including equipment. Earned Fractals, Gifts, Boss Essence and relationship progress stay secured.
 
@@ -35,7 +35,7 @@ node tools/playtest.mjs play --experiment isometric-inventory --party Stasi,Mirl
 node tools/playtest.mjs replay out/playtest/inventory.json
 ```
 
-Choose actions from each response. At an optional Numeric-Dice site use `chooseCheck` with the listed attribute, then `roll` without a value. Use `reroll` with the attribute name, or without a value during a Sanity risk check. Inventory actions include `provision`, `undo`, `pack`, `equip`, `eat`, `goldPile`, `replaceLoot`, `discardLoot`, `leaveLoot`, `returnHome` and `continue`. Bag indexes start at zero.
+Choose actions from each response. At an optional Numeric-Dice site use `chooseCheck` with the listed attribute, then `roll` without a value. Use `reroll` with the attribute name, or without a value during a Sanity risk check. Inventory actions include `provision`, `undo`, `pack`, `equip`, `eat`, `goldPile`, `takeLoot`, `takeAll`, `placeLoot`, `discardLoot`, `leaveLoot`, `returnHome` and `continue`. Bag and loot indexes start at zero. Use the listed `placeLoot` value to target a display slot, for example `1:5` for the second find and sixth slot.
 
 Browser saves use `hell-prom.experiments.<preset>.v1`. Each active save includes metrics. Returning to the lobby or restarting archives up to 20 runs under the same key with a `.metrics` suffix. Records stay local. Review the party, starting kit, offered choices, resource levels, rerolls, route, boss attempts, losses and settlement together. Compare costs and alternatives across parties and routes. Ask pilots about readability, perceived value and willingness to continue. A log alone cannot establish how difficult a decision felt.
 

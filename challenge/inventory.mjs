@@ -54,22 +54,66 @@ export function pay(r, qty) {
   if (r.bag) take(r, 'Gold', qty);
   else r.silver -= qty;
 }
-export function gain(r, item, qty = 1) {
+// Found stacks stay outside the bag until the player transfers them.
+// Explicit provision purchases in the lobby already have the bag in view.
+export function offerLoot(r, item, qty = 1) {
   const max = limit(r, item);
-  for (const stack of r.bag) {
-    if (stack.item !== item) continue;
+  while (qty > 0) {
+    const amount = Math.min(max, qty);
+    r.loot.push({ item, qty: amount });
+    qty -= amount;
+  }
+}
+
+// Keep the bag dense for prices, equipment and settlement. The display slot
+// stays with a stack even if a different stack is spent or discarded.
+export function bagSlots(r) {
+  const slots = Array(r.settings.capacity).fill(null);
+  for (const stack of r.bag) slots[stack.slot] = stack;
+  return slots;
+}
+
+function stow(r, item, qty) {
+  const max = limit(r, item);
+  const slots = bagSlots(r);
+  for (const stack of slots) {
+    if (stack?.item !== item) continue;
     const n = Math.min(qty, max - stack.qty);
     stack.qty += n;
     qty -= n;
-    if (!qty) return;
+    if (!qty) return 0;
   }
-  while (qty > 0) {
-    const stack = { item, qty: Math.min(max, qty) };
-    if (r.bag.length < r.settings.capacity) r.bag.push(stack);
-    else r.loot.push(stack);
-    qty -= stack.qty;
+  for (const [slot, stack] of slots.entries()) {
+    if (stack || !qty) continue;
+    const amount = Math.min(max, qty);
+    r.bag.push({ item, qty: amount, slot });
+    qty -= amount;
+  }
+  return qty;
+}
+
+export function gain(r, item, qty = 1) {
+  offerLoot(r, item, stow(r, item, qty));
+}
+
+function placeLoot(r, index, slot) {
+  const incoming = r.loot[index];
+  const held = bagSlots(r)[slot];
+  if (!held) {
+    r.bag.push({ ...incoming, slot });
+    r.loot.splice(index, 1);
+  } else if (held.item === incoming.item) {
+    const moved = Math.min(incoming.qty, limit(r, held.item) - held.qty);
+    held.qty += moved;
+    incoming.qty -= moved;
+    if (!incoming.qty) r.loot.splice(index, 1);
+  } else {
+    // Swaps are reversible until the player leaves the tray.
+    r.loot[index] = { item: held.item, qty: held.qty };
+    Object.assign(held, incoming);
   }
 }
+
 export function settle(r, bank) {
   const carried = [...r.bag.map((s) => s.item), r.equipped].filter((k) => trinkets[k]);
   const gold = count(r, 'Gold') + 25 * count(r, 'Gem'),
@@ -115,7 +159,14 @@ export function dropLoot(r, rooms, act) {
 }
 export function inventoryActions(r, add) {
   if (r.loot.length) {
-    r.bag.forEach((_, i) => add('replaceLoot', i));
+    const slots = bagSlots(r);
+    if (r.loot.some((s) => space(r, s.item))) add('takeAll');
+    r.loot.forEach(({ item }, index) => {
+      if (space(r, item)) add('takeLoot', index);
+      slots.forEach((held, slot) => {
+        if (held?.item !== item || held.qty < limit(r, item)) add('placeLoot', index + ':' + slot);
+      });
+    });
     add('discardLoot');
     add('leaveLoot');
     return;
@@ -162,7 +213,7 @@ export function manage(r, { type, value }) {
       const offer = r.pending.provisions.find((o) => o.item === value);
       pay(r, offer.cost);
       offer.sold = true;
-      gain(r, value);
+      offerLoot(r, value);
       break;
     }
     case 'eat':
@@ -184,10 +235,16 @@ export function manage(r, { type, value }) {
     case 'store':
       r.equipped = null;
       break;
-    case 'replaceLoot': {
-      r.bag.splice(value, 1);
-      const stack = r.loot.shift();
-      gain(r, stack.item, stack.qty);
+    case 'takeLoot':
+    case 'takeAll':
+      r.loot = r.loot.filter((stack, i) => {
+        if (type === 'takeAll' || i === value) stack.qty = stow(r, stack.item, stack.qty);
+        return stack.qty > 0;
+      });
+      break;
+    case 'placeLoot': {
+      const [index, slot] = value.split(':').map(Number);
+      placeLoot(r, index, slot);
       break;
     }
     case 'discardLoot':
