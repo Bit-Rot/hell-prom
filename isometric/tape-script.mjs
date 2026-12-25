@@ -393,12 +393,10 @@ export async function intro(a) {
   await a.scene([
     N('The gym doors are propped open with a chair, and the prom is leaking out of them: a slow song, a rented light, four hundred people pretending tonight is the last one.'),
     N("Sofia Kravchenko has come out for air. The air out here is floor wax and somebody else's cucumber-melon body spray."),
-    N('There is a red light in the heating vent by the trophy case. There is, faintly, chanting. It is not the DJ.'),
-    ['smarts', 'Heating vents do not chant. It is in the handbook, or it should be.'],
     ['charity:smug', 'Oh my God, Sofia. Did the dress come with the jacket, or did the jacket come with a gas station?'],
     ['sofia:smug', "It's 2004, Charity. You can just say you don't like it."],
     ['wendy:smug', "She doesn't like it."],
-    ['charm', "Wendy Ma has repeated Charity Brookman's opinion within two seconds for four years. It is the most stable relationship in this building."],
+    ['charm', 'Wendy Ma has repeated and affirmed every opinion Charity Brookman has ever said, without fail, for four years straight. It might be the most stable relationship in the building.'],
     ['sofia', "Dime-store, Wendy? Dime stores don't exist any more. If they did, everything in one would still cost more than your IQ."],
     ['wendy:angry', "Your IQ is about to not exist. That's what linoleum is for."],
     ['mirlande:angry', 'Leave her alone, you two. As student body president, it is within my authority to...'],
