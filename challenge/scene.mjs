@@ -7,13 +7,13 @@ import { props } from '../isometric/prop-data.mjs';
 import { ward } from '../isometric/ward.mjs';
 import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
 import { arc, composition, dialogueScale, entrance, returnToMap, smooth, squash } from './framing.mjs?v=65';
-import { defaults, tuning, ease, timing } from './tuning.mjs?v=5';
+import { defaults, tuning, ease, timing } from './tuning.mjs?v=70';
 import { loadEnvironment } from './environment.mjs?v=3';
-import { foeFor } from './combat.mjs?v=66';
+import { foeFor } from './combat.mjs?v=70';
 import { directions } from './floor.mjs?v=61';
-import { available, classmates, hearts, has } from './unlocks.mjs?v=61';
-import { cast, inWorld } from './dice.mjs?v=66';
-import { doors, destination } from './run.mjs?v=66';
+import { available, classmates, hearts, has } from './unlocks.mjs?v=70';
+import { cast, inWorld } from './dice.mjs?v=70';
+import { doors, destination } from './run.mjs?v=70';
 
 const vec = (x = 0, z = 0, y = 0) => new T.Vector3(x, y, z);
 const toward = vec(1, 1).normalize(),
@@ -172,8 +172,10 @@ export async function createScene(canvas, overlay, handle, world) {
       resident(file, pos, 2.35);
       mark(pos, 'person ' + op, aria, op, '', { html: icon(glyph) + label });
     };
-    npc(-12, 14, mannequin, 'vendor', 'Vendor', 'pack', 'Utility vendor');
-    npc(12, 14, 'isometric/riso/cast/hue', 'simulator', 'Simulate', 'scout', 'Simulate a run');
+    if (state.bag) npc(-12, 14, mannequin, 'vendor', 'Provisions', 'pack');
+    else if (!state.mode) npc(-12, 14, mannequin, 'vendor', 'Vendor', 'pack', 'Utility vendor');
+    if (!state.mode)
+      npc(12, 14, 'isometric/riso/cast/hue', 'simulator', 'Simulate', 'scout', 'Simulate a run');
     npc(0, 11, 'isometric/riso/cast/briar', 'unlocks', 'Unlocks', 'key');
     const shop = has(state, 'exchange');
     if (shop) npc(-6, 20, 'isometric/riso/cast/rina', 'exchange', 'Exchange', 'fund', 'Gift exchange');
@@ -254,6 +256,7 @@ export async function createScene(canvas, overlay, handle, world) {
     }
     if (pile) {
       const coins = sprite('challenge/silver-pile', 1.08, invalidate, true);
+      if (r.bag) coins.material.color.set(0xffc34a);
       coins.name = features.silverPile;
       coins.scale.set(1.58, 1.08, 1);
       const pile = new T.Group();
@@ -402,10 +405,17 @@ export async function createScene(canvas, overlay, handle, world) {
         const model = models.get(id).model;
         const pos = model.userData[feature].clone().add(model.position);
         if (layout) pos.y = 0;
-        mark(pos, 'feature ' + feature, label + ' in room ' + id, feature, id === r.current ? '' : id, {
-          prop: featureModel(model, feature),
-          html: layout ? label : undefined,
-        });
+        mark(
+          pos,
+          'feature ' + feature,
+          (r.bag && feature === 'silverPile' ? 'Gold Pile' : label) + ' in room ' + id,
+          feature,
+          id === r.current ? '' : id,
+          {
+            prop: featureModel(model, feature),
+            html: layout ? label : undefined,
+          },
+        );
       }
     }
   }
@@ -539,7 +549,7 @@ export async function createScene(canvas, overlay, handle, world) {
     // A legacy party replacement defers rolling the formation until the new party is ready.
     if (p.type === 'fight' && !p.combat) return;
     if (p.type === 'shop') return 'caravan';
-    if (p.type === 'fight' || p.type === 'reward') return p.foe ?? foeFor(p.kind);
+    if (p.type === 'fight' || p.type === 'reward' || p.type === 'extraction') return p.foe ?? foeFor(p.kind);
     if (mysteries[p.source] || p.source === 'campfire' || p.source === 'forge') return p.source;
   }
   function frameSubjects(r, fresh) {
@@ -560,7 +570,8 @@ export async function createScene(canvas, overlay, handle, world) {
       members = arriving ?? encounterActors(p, source, model.position);
       [subject] = members;
       for (const [i, body] of members.entries())
-        if (p.type === 'reward' || p.combat?.battle.enemies[i].hp === 0) showActor(body, false);
+        if (p.type === 'reward' || p.type === 'extraction' || p.combat?.battle.enemies[i].hp === 0)
+          showActor(body, false);
       arriving = null;
       if (fresh && source === 'caravan')
         hero.position.copy(model.position).addScaledVector(right, -encounterSpacing(source));

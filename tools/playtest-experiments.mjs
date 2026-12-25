@@ -1,7 +1,7 @@
 import {isDeepStrictEqual} from 'node:util';
 import {lobby, step, report as challengeReport} from '../challenge/run.mjs';
 import {preview} from '../challenge/combat.mjs';
-import {character} from '../challenge/dice.mjs';
+import {character,pool} from '../challenge/dice.mjs';
 import {begin} from '../isometric/expedition.mjs';
 import {report} from '../isometric/report.mjs';
 import {presets} from '../experiments/config.mjs';
@@ -11,9 +11,9 @@ export class ExperimentSession {
   serial = 0;
   attempt = null;
   constructor(preset, settings, revision) {
-    if (preset === 'challenge') {
+    if (['challenge','numeric-dice','isometric-inventory'].includes(preset)) {
       this.challenge = true;
-      this.run = lobby(settings);
+      this.run = lobby({...settings, mode:preset==='challenge'?undefined:preset});
       this.profile = {};
       this.trace = {kind:'experiment', version:1, revision, preset, settings, steps:[]};
       return;
@@ -42,7 +42,7 @@ export class ExperimentSession {
       return {current:preview(card), upgrade:preview({...card,up:true})};
     }
     if (this.challenge && request.die) {
-      const die = [...state.utility, ...(state.sanity ?? []), ...state.party.map(name=>character(name,state))].find(d => d.id === request.die);
+      const die = [...state.utility, ...(state.sanity ?? []), ...(state.mode ? state.pending?.dice ? pool(this.run) : [] : state.party.map(name=>character(name,state)))].find(d => d.id === request.die);
       if (!die) throw new Error('Choose a visible die.');
       return die;
     }
@@ -67,7 +67,7 @@ export class ExperimentSession {
     return state;
   }
   result(failure) { return {status:this.run.status, failure, ...this.run.metrics, curses:this.run.curses}; }
-  metricsRecord(result) { return {kind:'experiment', revision:this.trace.revision, settings:this.run.settings, result}; }
+  metricsRecord(result) { return {kind:'experiment', preset:this.trace.preset, revision:this.trace.revision, settings:this.run.settings, result}; }
 }
 
 export function replayExperiment(trace) {

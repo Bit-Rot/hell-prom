@@ -1,4 +1,20 @@
-import { afflictions, afflict, afflicted, purify, resolveAfflictions } from './afflictions.mjs?v=61';
+import { inventory, numeric, tune, totals, rollAttributes } from './variants.mjs';
+import {
+  balance,
+  pay,
+  gain,
+  take,
+  count,
+  provisionStock,
+  settle,
+  depart,
+  dropLoot,
+  inventoryActions,
+  manage,
+  bill,
+  trinkets,
+} from './inventory.mjs';
+import { afflictions, afflict, afflicted, purify, resolveAfflictions } from './afflictions.mjs?v=70';
 import { features, mysteries, encounters, cinderSites, boothServices } from './encounters.mjs?v=66';
 import { simulateCinder } from './simulation.mjs?v=61';
 import { distances, migrateWeights } from './floor.mjs?v=61';
@@ -13,9 +29,11 @@ import {
   capacity,
   offered,
   normalizeUnlocks,
+  classmates,
+  relevant,
   sanityLimit,
   tier,
-} from './unlocks.mjs?v=61';
+} from './unlocks.mjs?v=70';
 import { cards } from '../content.mjs';
 import { combatSnapshot } from '../game.mjs';
 import {
@@ -31,7 +49,7 @@ import {
   takeMove,
   battleView,
   preview,
-} from './combat.mjs?v=66';
+} from './combat.mjs?v=70';
 import { configure, defaults, floor, arcane, mundane, rules, route, random } from './floor.mjs?v=61';
 import {
   names,
@@ -51,7 +69,7 @@ import {
   locked,
   socketOf,
   place,
-} from './dice.mjs?v=66';
+} from './dice.mjs?v=70';
 
 export const utility = [...mundane, ...arcane];
 export const saveVersion = 18;
@@ -72,7 +90,8 @@ function awardBoss(r) {
   r.lifetimeEssence++;
 }
 export function recipients(r) {
-  const canGive = r.status === 'playing' ? !r.pending : r.status === 'lobby' && r.simulatedGift;
+  const canGive =
+    r.status === 'playing' ? !r.pending && !r.loot?.length : r.status === 'lobby' && r.simulatedGift;
   return r.gifts && canGive ? r.party.filter((n) => hearts(r, n) < maxHearts) : [];
 }
 const vendorPrices = [1, 3, 5];
@@ -92,6 +111,7 @@ export const dieCost = 15;
 export const cleanseCost = 15;
 // Upgrades expand the lobby selection. The traveling shop only sells the highest tier.
 export function diceOffers(r) {
+  if (r.mode) return [];
   const shop = r.pending?.type === 'shop';
   const highest = tier(r, 'utility');
   const space = r.utility.length < capacity(r);
@@ -134,8 +154,14 @@ function shop(r, old) {
   return {
     type: 'shop',
     offers: stock,
-    diceStock: tier(r, 'utility') === 3 ? ['Hammer', 'Rope', 'Heal'] : shopDice,
-    dieCost,
+    ...(r.bag
+      ? { provisions: provisionStock(r) }
+      : r.mode
+        ? {}
+        : {
+            diceStock: tier(r, 'utility') === 3 ? ['Hammer', 'Rope', 'Heal'] : shopDice,
+            dieCost,
+          }),
     ...(has(r, 'shop-cleanse') ? { cleanseCost } : {}),
   };
 }
@@ -148,8 +174,15 @@ export const labels = {
   mystery: 'Mystery',
 };
 export function lobby(input = {}) {
-  const { party = [], loadout = [], unlocks: ids, ...settings } = input;
-  const progress = { unlocks: normalizeUnlocks(ids) };
+  const { party = [], loadout = [], unlocks: ids = [], mode, ...settings } = input;
+  if (mode) {
+    tune(mode, settings);
+    if (loadout.length) throw Error('Utility dice are unavailable.');
+  }
+  const unlocked = mode
+    ? ['shop', ...classmates.slice(3).map((n) => 'join-' + n), ...ids.filter((id) => relevant(mode, id))]
+    : ids;
+  const progress = { unlocks: normalizeUnlocks(unlocked) };
   settings.sanity ??= sanityLimit(progress);
   if (
     !Array.isArray(party) ||
@@ -170,7 +203,8 @@ export function lobby(input = {}) {
     ...relationships(),
     plots: progress.unlocks.filter((id) => id.startsWith('plot-')).map(() => null),
     resources: {},
-    silver: 0,
+    ...(mode ? { mode } : {}),
+    ...(mode === inventory ? { bag: [], loot: [], bank: 0, collection: [], equipped: null } : { silver: 0 }),
     nextUtility: loadout.length,
     fractals: startingFractals,
     status: 'lobby',
@@ -183,10 +217,12 @@ export function lobby(input = {}) {
 export function restart(r, settings = r.settings) {
   const fresh = lobby({
     ...settings,
+    mode: r.mode,
     ...(r.legacyRun ? { sanity: sanityLimit(r) } : {}),
     unlocks: r.unlocks,
   });
   for (const key of Object.keys(relationships())) fresh[key] = structuredClone(r[key]);
+  if (r.bag) Object.assign(fresh, { bank: r.bank, collection: [...r.collection] });
   fresh.fractals = r.fractals;
   fresh.plots = structuredClone(r.plots);
   return fresh;
@@ -194,7 +230,9 @@ export function restart(r, settings = r.settings) {
 export function resumeSave(r) {
   if (
     ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, saveVersion].includes(r.version) ||
-    !['lobby', 'playing', 'hp', 'sanity', 'abandoned', 'won'].includes(r.status)
+    !['lobby', 'playing', 'hp', 'sanity', 'abandoned', 'won', ...(r.bag ? ['returned'] : [])].includes(
+      r.status,
+    )
   )
     throw Error('Unknown save format.');
   // Retire the old room feature without resolving or charging for a practice roll.
@@ -452,12 +490,23 @@ function addFeatures(r, rooms, act) {
     return candidates[pick(candidates.length)];
   };
   const first = choose(early.length ? early : pool);
-  first[cinderSite(r, act)] = true;
-  const other = choose(pool.filter((d) => d !== first));
-  other[pick(2) ? 'locker' : 'booth'] = true;
+  if (r.mode) {
+    const sites = [...featureKeys];
+    let room = first;
+    while (sites.length) {
+      room[sites.splice(pick(sites.length), 1)[0]] = true;
+      pool.splice(pool.indexOf(room), 1);
+      if (sites.length) room = choose(pool);
+    }
+  } else {
+    first[cinderSite(r, act)] = true;
+    const other = choose(pool.filter((d) => d !== first));
+    other[pick(2) ? 'locker' : 'booth'] = true;
+  }
   if (!act) {
-    const adjacent = pool.filter((d) => dist[d.id] === 1);
-    const crate = pool.find((d) => d.hallucination);
+    const candidates = r.mode ? rooms : pool;
+    const adjacent = candidates.filter((d) => dist[d.id] === 1);
+    const crate = candidates.find((d) => d.hallucination);
     if (crate && adjacent.length && !adjacent.some((d) => d.hallucination)) {
       delete crate.hallucination;
       adjacent[pick(adjacent.length)].hallucination = true;
@@ -470,6 +519,7 @@ function generate(r, act) {
   if (!has(r, 'shop')) for (const room of rooms) if (room.kind === 'shop') room.kind = 'empty';
   if (act === 1) placeGift(rooms, r.settings.seed);
   addFeatures(r, rooms, act);
+  if (r.bag) dropLoot(r, rooms, act);
   return rooms;
 }
 function beginAct(r, act) {
@@ -517,6 +567,7 @@ export const healing = (r) => Math.ceil(r.settings.hp / 3);
 function end(r, status) {
   r.pending = null;
   r.status = status;
+  if (r.bag) settle(r, status === 'returned' || status === 'won');
   if (status !== 'won') r.utility = [];
 }
 function result(r, source, title, message) {
@@ -552,6 +603,11 @@ function openFeature(r, source) {
   if (room.attempt) {
     const p = (r.pending = room.attempt);
     delete room.attempt;
+    if (r.mode) {
+      // Keep every surviving roll. Restored Sanity points supply new dice.
+      if (!r.bag) rollAttributes(r);
+      return;
+    }
     const active = pool(r);
     const held = p.frozen.map((i) => p.dice[i].id);
     p.dice = active.map((d) => ({
@@ -561,7 +617,7 @@ function openFeature(r, source) {
     p.frozen = p.dice.flatMap((d, i) => (held.includes(d.id) ? [i] : []));
     for (const [key, id] of Object.entries(p.slots))
       if (!active.some((d) => d.id === id)) delete p.slots[key];
-  } else if (source === 'booth') r.pending = { type: 'booth', source };
+  } else if (!r.mode && source === 'booth') r.pending = { type: 'booth', source };
   else check(r, source);
 }
 function closeFeature(r, source) {
@@ -617,7 +673,20 @@ function accept(r, index) {
   }
 }
 
-function resolveEffect(r, { effect, consumes }, source, copies = [], dieId) {
+function resolveEffect(
+  r,
+  { effect, consumes, item, name, attribute, total, required, rewards },
+  source,
+  copies = [],
+  dieId,
+) {
+  if (r.mode) {
+    record(r, { source, name, effect, item, attribute, total, required, rewards });
+    if (item) take(r, item);
+    if (effect.gold < 0) pay(r, -effect.gold);
+    if (effect.gold > 0) gain(r, 'Gold', effect.gold);
+    for (const loot of effect.loot ?? []) gain(r, loot);
+  }
   closeFeature(r, source);
   const spent = new Set([consumes].flat().filter(Boolean));
   if (spent.size) {
@@ -636,7 +705,7 @@ function resolveEffect(r, { effect, consumes }, source, copies = [], dieId) {
   r.luck += effect.luck ?? 0;
   if (effect.luck < 0) r.metrics.luckSpent -= effect.luck;
   if (effect.sanity) restore(r, 'sanity');
-  r.silver += effect.silver ?? 0;
+  if (!r.bag) r.silver += effect.silver ?? 0;
   r.fractals += effect.fractals ?? 0;
   r.hp = Math.max(0, Math.min(r.settings.hp, r.hp + (effect.hp ?? 0)));
   if (!r.hp) end(r, 'hp');
@@ -685,9 +754,16 @@ function simulate(r, outcome) {
   r.utility = [];
 }
 
+function record(r, entry) {
+  if (r.mode && r.metrics) r.metrics.decisions.push({ act: r.act, room: r.current, ...entry });
+}
 export function actions(r) {
   const list = [];
   const add = (type, value) => list.push(value == null ? { type } : { type, value });
+  if (r.bag) {
+    inventoryActions(r, add);
+    if (r.loot.length) return [...list, { type: 'abandon' }];
+  }
   if (r.pending?.source === 'dummy') {
     checkOptions(r).choices.forEach(({ used }, i) => {
       if (used) add('accept', i);
@@ -711,7 +787,7 @@ export function actions(r) {
     for (const n of names)
       if (available(r, n) && (r.party.length < 3 || r.party.includes(n))) add('select', n);
     if (r.party.length === 3) add('start');
-    for (const outcome of Object.keys(simulations)) add('simulate', outcome);
+    if (!r.mode) for (const outcome of Object.keys(simulations)) add('simulate', outcome);
     return list;
   }
   if (r.status !== 'playing') return [{ type: 'lobby' }];
@@ -723,7 +799,8 @@ export function actions(r) {
       if (!here) add('travel', id);
       for (const d of doors(r, id)) if (here || !d.seen) add('enter', here ? d.dir : id + '/' + d.dir);
       for (const feature of ['hallucination', 'silverPile', 'gift', 'rest', 'treasure', ...featureKeys])
-        if (r.rooms[id][feature]) add(feature, here ? undefined : id);
+        if (r.rooms[id][feature])
+          add(r.bag && feature === 'silverPile' ? 'goldPile' : feature, here ? undefined : id);
     }
   } else
     switch (p.type) {
@@ -740,7 +817,14 @@ export function actions(r) {
       case 'check':
         if (features[p.source]) {
           add('leave');
-          add('finishAttempt');
+          if (!r.mode) add('finishAttempt');
+        }
+        if (r.mode && p.target == null) {
+          if (r.luck > 0) for (const stat of new Set(p.dice.map((d) => d.attribute))) add('reroll', stat);
+          checkOptions(r).choices.forEach((o, i) => {
+            if (o.used) add('accept', i);
+          });
+          break;
         }
         if (!p.dice) {
           if (p.source === 'boss' || pool(r).length) add('roll');
@@ -782,9 +866,12 @@ export function actions(r) {
       case 'reward':
       case 'treasure':
         p.cards.forEach((key) => add('card', key));
+        if (p.type === 'treasure' && r.bag && count(r, 'Key'))
+          for (const key of p.cards) add('unlockChest', key);
         add(p.type === 'reward' ? 'skip' : 'leave');
         break;
       case 'rest':
+        if (r.bag && count(r, 'Food')) add('restore', 'both');
         add('restore', 'hp');
         add('restore', 'sanity');
         if (p.source === 'bed') add('leave');
@@ -794,11 +881,15 @@ export function actions(r) {
         break;
       case 'shop':
         for (const offer of diceOffers(r)) if (offer.available) add('buy', offer.value);
-        for (const { key, cost, sold } of p.offers) if (!sold && r.silver >= cost) add('buyCard', key);
-        if (has(r, 'shop-cleanse') && r.silver >= cleanseCost) {
+        for (const { key, cost, sold } of p.offers) if (!sold && balance(r) >= cost) add('buyCard', key);
+        if (has(r, 'shop-cleanse') && balance(r) >= cleanseCost) {
           if (curses(r).length) add('cleanse');
           for (const d of afflicted(r)) add('cleanse', d.id);
         }
+        add('continue');
+        break;
+      case 'extraction':
+        add('returnHome');
         add('continue');
         break;
       case 'result':
@@ -819,6 +910,28 @@ export function step(state, action) {
   const r = structuredClone(state),
     p = r.pending;
   delete r.simulatedGift;
+  if (r.mode && r.metrics && type !== 'lobby') {
+    const checks = p?.type === 'check' ? checkOptions(r).choices : undefined;
+    record(r, {
+      ...action,
+      source: p?.source ?? p?.type,
+      hp: r.hp,
+      luck: r.luck,
+      sanity: r.sanity.length,
+      alternatives: checks
+        ?.flatMap((c) => c.rewards ?? [c])
+        .map((c) => ({
+          name: c.name,
+          available: !!c.used,
+          attribute: c.attribute,
+          item: c.item,
+          total: c.total,
+          required: c.required,
+        })),
+      ...(p?.target ? { target: p.target, sum: p.dice?.reduce((n, d) => n + d.value, 0) } : {}),
+      ...(r.bag ? { bag: r.bag.map((s) => ({ ...s })), loot: [...r.loot], equipped: r.equipped } : {}),
+    });
+  }
   switch (type) {
     case 'bank':
       break;
@@ -862,13 +975,13 @@ export function step(state, action) {
     }
     case 'buyCard': {
       const offer = p.offers.find((o) => o.key === value);
-      r.silver -= offer.cost;
+      pay(r, offer.cost);
       offer.sold = true;
       addCard(r, value);
       break;
     }
     case 'cleanse':
-      r.silver -= cleanseCost;
+      pay(r, cleanseCost);
       if (value) purify(r.sanity.find((d) => d.id === value));
       else delete curses(r)[0].obstruction;
       break;
@@ -881,6 +994,7 @@ export function step(state, action) {
       break;
     case 'start':
       delete r.practiceRolls;
+      if (r.mode === numeric) r.settings.sanity = totals(r).Sanity;
       Object.assign(r, {
         status: 'playing',
         hp: r.settings.hp,
@@ -889,12 +1003,22 @@ export function step(state, action) {
         rolls: 0,
         metrics: { rooms: 0, utilityUsed: 0, luckSpent: 0, sanityLost: 0, bossAttempts: 0 },
       });
+      if (r.mode)
+        Object.assign(r.metrics, {
+          party: [...r.party],
+          decisions: [],
+          seed: r.settings.seed,
+          ...(r.bag ? {} : { stats: totals(r) }),
+        });
+      if (r.bag) depart(r);
       buildDeck(r);
       beginAct(r, 0);
       break;
     case 'enter': {
       const d = destination(r, action).exit;
       r.current = d.from;
+      if (d.boss)
+        record(r, { source: 'boss', type: 'approach', target: threshold(r), sanity: r.sanity.length });
       if (d.boss && threshold(r) > 0) check(r, 'boss', { target: threshold(r), to: d.to });
       else {
         if (d.boss) r.metrics.bossAttempts++;
@@ -919,13 +1043,20 @@ export function step(state, action) {
       break;
     case 'gift':
     case 'hallucination':
+    case 'goldPile':
     case 'silverPile': {
       if (value != null) r.current = value;
       if (type === 'gift') r.gifts++;
-      else if (type === 'silverPile')
-        r.silver += 12 + random([r.settings.seed, r.act, r.current, type].join('/'))(7);
-      else r.fractals += hallucinationReward(r.settings, r.act, r.current);
-      delete r.rooms[r.current][type];
+      else if (type === 'silverPile' || type === 'goldPile') {
+        const amount = 12 + random([r.settings.seed, r.act, r.current, type].join('/'))(7);
+        if (r.bag) gain(r, 'Gold', amount);
+        else r.silver += amount;
+      } else {
+        r.fractals += hallucinationReward(r.settings, r.act, r.current);
+        const drop = r.rooms[r.current].drop;
+        if (drop) gain(r, drop);
+      }
+      delete r.rooms[r.current][type === 'goldPile' ? 'silverPile' : type];
       break;
     }
     case 'kiln':
@@ -961,7 +1092,12 @@ export function step(state, action) {
       delete p.service;
       delete p.row;
       break;
+    case 'unlockChest':
     case 'card':
+      if (type === 'unlockChest') {
+        take(r, 'Key');
+        gain(r, 'Gem');
+      }
       if (p.type === 'smith') {
         const choice = checkOptions(r).choices[p.row];
         const selected = [...(p.selected ?? []), value];
@@ -978,6 +1114,7 @@ export function step(state, action) {
       }
       break;
     case 'restore':
+      if (value === 'both') take(r, 'Food');
       restore(r, value);
       break;
     case 'roll':
@@ -999,7 +1136,8 @@ export function step(state, action) {
     case 'reroll':
       r.luck--;
       r.metrics.luckSpent++;
-      roll(r);
+      if (value) rollAttributes(r, value);
+      else roll(r);
       break;
     case 'freeze':
       toggle(p.frozen, value);
@@ -1014,8 +1152,12 @@ export function step(state, action) {
       }
       r.pending = null;
       break;
+    case 'returnHome':
+      end(r, 'returned');
+      break;
     case 'skip':
     case 'continue':
+      if (p.type === 'extraction') beginAct(r, r.act + 1);
       r.pending = null;
       break;
     case 'abandon':
@@ -1026,6 +1168,8 @@ export function step(state, action) {
       if (r.status === 'won') Object.assign(next, { utility: r.utility, nextUtility: r.nextUtility });
       return next;
     }
+    default:
+      manage(r, action);
   }
   return r;
 }
@@ -1046,6 +1190,7 @@ export function resolveCombat(state, perform) {
   else if (r.pending.kind === 'boss') {
     awardBoss(r);
     if (r.act === 2) end(r, 'won');
+    else if (r.bag) r.pending = { type: 'extraction', foe: r.pending.foe };
     else beginAct(r, r.act + 1);
   } else r.pending = { type: 'reward', foe: r.pending.foe, cards: offers(r, 'reward') };
   return r;
@@ -1073,13 +1218,27 @@ export function report(r) {
         cost: cost(id),
         affordable: affordable(r, id),
       }));
-  if (r.status === 'lobby' && r.party.length === 3) {
+  if (!r.mode && r.status === 'lobby' && r.party.length === 3) {
     const site = cinderSite(r);
     visible.cinderPreview = {
       site,
       name: features[site],
       symbols: encounters[site].flatMap((row) => row.needs),
     };
+  }
+  if (r.mode === numeric) {
+    visible.attributes = totals(r);
+    if (r.sanity) visible.attributes.Sanity = r.sanity.length;
+  }
+  if (r.bag) {
+    const publicLayer = ({ silverPiles, ...s }) =>
+      silverPiles == null ? s : { ...s, goldPiles: silverPiles };
+    visible.settings = { ...publicLayer(r.settings), acts: r.settings.acts.map(publicLayer) };
+    Object.assign(visible, {
+      gold: balance(r),
+      bill: bill(r),
+      trinkets: Object.fromEntries(Object.entries(trinkets).map(([k, v]) => [k, v.description])),
+    });
   }
   if (r.pending?.type === 'booth')
     visible.pending = {
@@ -1091,7 +1250,11 @@ export function report(r) {
       })),
     };
   if (afflicted(r).length)
-    visible.afflictions = afflicted(r).map((d) => ({ die: d.id, ...afflictions[d.affliction] }));
+    visible.afflictions = afflicted(r).map((d) => ({
+      die: d.id,
+      ...afflictions[d.affliction],
+      ...(r.bag ? { description: afflictions[d.affliction].description.replace('Silver', 'Gold') } : {}),
+    }));
   if (r.pending?.type === 'fight')
     visible.pending = { type: 'fight', kind: r.pending.kind, foe: r.pending.foe, battle: battleView(r) };
   if (r.pending?.type === 'replace') visible.pending = { type: 'replace', kept: r.pending.kept };
@@ -1125,7 +1288,7 @@ export function report(r) {
       feature: featureKeys.find((k) => rooms[id][k]),
       gift: !!rooms[id].gift,
       hallucination: !!hallucination,
-      silverPile: !!silverPile,
+      [r.bag ? 'goldPile' : 'silverPile']: !!silverPile,
       rest: !!rest,
       treasure: !!treasure,
     };

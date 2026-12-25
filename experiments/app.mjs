@@ -41,6 +41,8 @@ const cataloguePresets = {
   floor: presets.floor,
   'interior-art-1': ['Interior 3D Asset Test',
     'Explore painted rooms with Stasi, Mirlande and Hunter. Look for small arrows over objects you can use. This version saves separately.'],
+  'numeric-dice': ['Numeric-Dice', 'Strength · Speed · Sanity · Intelligence'],
+  'isometric-inventory': ['Isometric-Inventory', 'Provisions · Trinkets · Extraction'],
   'challenge': ['Challenge Dice',
     'Choose three characters, build a deck and battle through three shifting floors. How far will you go before risking the boss door?'],
   'exterior-art-1': ['Exterior 3D Asset Test',
@@ -519,6 +521,10 @@ root.addEventListener('click', async event => {
         if (value === 'interior-art-1' || value === 'exterior-art-1') {
           const page = value === 'interior-art-1' ? './isometric-art-1.html' : './isometric-exterior-1.html';
           location.assign(page + (type === 'prepare' ? '?setup=1' : ''));
+          return;
+        }
+        if (value === 'numeric-dice' || value === 'isometric-inventory') {
+          location.assign('./' + value + '.html' + (type === 'prepare' ? '?setup=1' : ''));
           return;
         }
         if (value === 'challenge') {

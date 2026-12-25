@@ -1,10 +1,10 @@
-import { diceInspector } from './dice-inspect.mjs?v=64';
+import { diceInspector } from './dice-inspect.mjs?v=70';
 import { cardLayer } from './card-layer.mjs?v=65';
 import * as T from '../isometric/three.mjs';
 import { puff } from './dust.mjs';
 import { parkOffset, rollPath, smooth } from './framing.mjs';
-import { locked, matches } from './dice.mjs?v=61';
-import { dieFactory, faceRotation } from './die-material.mjs?v=69';
+import { locked, matches } from './dice.mjs?v=70';
+import { dieFactory, faceRotation } from './die-material.mjs?v=70';
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const rotation = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z));
@@ -308,7 +308,10 @@ export async function diceLayer(canvas, panel, world) {
         el.closest('.roster [aria-pressed=true]') !== null,
         result,
         // Lust locks the result of a throw but does not skip its first tumble.
-        toss && index >= 0 && (!live.get(id)?.landing || !locked(before, index)),
+        toss &&
+          index >= 0 &&
+          (!check.rolled || result.attribute === check.rolled) &&
+          (!live.get(id)?.landing || !locked(before, index)),
         relevant,
       );
     }

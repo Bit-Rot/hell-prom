@@ -1,10 +1,12 @@
+import { balance } from './inventory.mjs';
+import { pack } from './pack-ui.mjs';
 import { dialogueFrames } from './dialogue-frames.mjs';
-import { installTuning } from './tuning.mjs?v=5';
-import { createScene } from './scene.mjs?v=67';
-import { inWorld } from './dice.mjs?v=66';
+import { installTuning } from './tuning.mjs?v=70';
+import { createScene } from './scene.mjs?v=70';
+import { inWorld } from './dice.mjs?v=70';
 import { placement } from './placement.mjs?v=61';
-import { diceLayer } from './dice-layer.mjs?v=69';
-import { sanityLimit, has } from './unlocks.mjs?v=61';
+import { diceLayer } from './dice-layer.mjs?v=70';
+import { sanityLimit, has } from './unlocks.mjs?v=70';
 import {
   featureKeys,
   recipients,
@@ -14,11 +16,11 @@ import {
   step,
   resumeSave,
   saveVersion,
-} from './run.mjs?v=66';
+} from './run.mjs?v=70';
 import { configure, defaults, rules, emptyCount } from './floor.mjs?v=61';
-import * as ui from './ui.mjs?v=68';
+import * as ui from './ui.mjs?v=70';
 import { autoTurn } from '../combat-ai.mjs';
-import { endFight, placeAndCast } from './combat.mjs?v=66';
+import { endFight, placeAndCast } from './combat.mjs?v=70';
 import { gallery, combatInput } from './card-ui.mjs?v=65';
 let chamber,
   opening = false;
@@ -30,7 +32,26 @@ let upgraded = false,
   animating = false;
 const shortcuts = { autoTurn, endFight, winFight: (game) => game.winFight() };
 const { btn, head } = ui;
-const key = 'hell-prom.experiments.challenge.v1';
+const mode = document.documentElement.dataset.mode;
+const key = 'hell-prom.experiments.' + (mode ?? 'challenge') + '.v1';
+let selectedItem;
+function archive(status) {
+  if (!mode || !state.metrics) return;
+  try {
+    const history = JSON.parse(localStorage.getItem(key + '.metrics') ?? '[]');
+    const entry = {
+      ...state.metrics,
+      status,
+      settings: state.settings,
+      hearts: state.hearts,
+      unlocks: state.unlocks,
+      ...(status === 'restart' ? { bag: state.bag, equipped: state.equipped } : {}),
+    };
+    localStorage.setItem(key + '.metrics', JSON.stringify([...history.slice(-19), entry]));
+  } catch {
+    notify('Could not save metrics.');
+  }
+}
 const hideUnlockedKey = key + '.hideUnlocked';
 function setHideUnlocked(checked) {
   hideEarned = checked;
@@ -70,18 +91,18 @@ function resume() {
   try {
     hideEarned = localStorage.getItem(hideUnlockedKey) === 'true';
     const r = JSON.parse(localStorage.getItem(key));
-    if (!r) return lobby();
+    if (!r || r.mode !== mode) return lobby({ mode });
     const migrate = r.version < saveVersion;
     const restored = resumeSave(r);
     if (migrate) save(restored);
     return restored;
   } catch {
     notify('Could not read the saved experiment. Opening a fresh lobby.');
-    return lobby();
+    return lobby({ mode });
   }
 }
-async function switchChamber(mode) {
-  if (opening || !stage || animating || stage.busy() || layer.rolling()) return;
+async function switchChamber(chamberMode) {
+  if (state?.mode || opening || !stage || animating || stage.busy() || layer.rolling()) return;
   stage.stopWalking();
   if (chamber) return chamber.exit();
   const original = state;
@@ -105,7 +126,7 @@ async function switchChamber(mode) {
   try {
     const { mount } = await import('./chamber/controller.mjs');
     const ready = () => !animating && !stage.busy() && !layer.rolling();
-    chamber = mount({ original, mode, replace, ready, exit });
+    chamber = mount({ original, mode: chamberMode, replace, ready, exit });
 
     url.searchParams.set('chamber', '1');
     history.replaceState(null, '', url);
@@ -134,8 +155,12 @@ function menu() {
     btn('Restart same seed', 'reset') +
     btn('New seed', 'new') +
     btn('Card gallery', 'gallery') +
-    btn('Test Chamber', 'chamber') +
-    (state.status === 'playing' ? btn('Test a copy', 'testCopy') : '') +
+    (mode ? '' : btn('Test Chamber', 'chamber')) +
+    (state.status === 'playing'
+      ? mode
+        ? btn('Abandon run', 'abandon')
+        : btn('Test a copy', 'testCopy')
+      : '') +
     btn('Tune experiment', 'settings') +
     btn('Experiments', 'experiments') +
     btn('Main Menu', 'mainMenu') +
@@ -161,7 +186,7 @@ function dialog(content, mode = '') {
     (mode.startsWith('required')
       ? ''
       : '<div class="corner">' +
-        (page === 'vendor'
+        (page === 'vendor' && !state.mode
           ? '<button class="square" popovertarget="utility-help" aria-label="About Utility Dice">?</button>'
           : '') +
         btn('×', 'close', '', 'square', false, 'aria-label="Close"') +
@@ -208,7 +233,7 @@ function render(purchase, toss = false, previousSlots = {}) {
       ?.focus({ preventScroll: true });
   layer.cards.sync();
   function startDice() {
-    world.inert = !!page || !!world.dataset.framing;
+    world.inert = !!state.loot?.length || !!page || !!world.dataset.framing;
     hud.innerHTML = ui.hud(state);
     layout();
     layer.sync(ui.definitions(state), purchase, world.hidden ? null : check, toss, previousSlots);
@@ -218,6 +243,9 @@ function render(purchase, toss = false, previousSlots = {}) {
   else startDice();
 }
 function showPanel() {
+  if (state.loot?.length && !page) return dialog(pack(state, selectedItem), 'required pack-panel');
+  if (state.bag && ['vendor', 'inventory'].includes(page))
+    return dialog(pack(state, selectedItem), 'pack-panel');
   switch (page) {
     case 'gallery':
     case 'draw':
@@ -254,7 +282,9 @@ function reset(settings, wipe = false) {
   if (
     !confirm(
       wipe
-        ? 'Reset all progress? All hearts, resources, unlocks, dice, plots and the current run will be lost. You will start with 2 Fractals.'
+        ? mode
+          ? 'Reset all progress and the current run?'
+          : 'Reset all progress? All hearts, resources, unlocks, dice, plots and the current run will be lost. You will start with 2 Fractals.'
         : 'Restart with an empty loadout? Your permanent progress will be kept.',
     )
   )
@@ -264,7 +294,10 @@ function reset(settings, wipe = false) {
     category = 'All';
   }
   notify('');
-  state = wipe ? lobby() : restart(state, settings);
+  const fresh = wipe ? lobby({ mode }) : restart(state, settings);
+  if (wipe && mode) localStorage.removeItem(key + '.metrics');
+  else if (!wipe) archive(state.status === 'playing' ? 'restart' : state.status);
+  state = fresh;
   page = '';
   save();
   render();
@@ -288,6 +321,11 @@ async function handle(op, value = '', target) {
     const approach = stage.approachMarker(op, value);
     if (approach && !(await approach)) return;
   }
+  if (op === 'inspectItem') {
+    selectedItem = value;
+    return render();
+  }
+  if (op === 'abandon' && !confirm('Abandon run?')) return;
   if (op === 'versions') {
     upgraded = !upgraded;
     render();
@@ -302,6 +340,7 @@ async function handle(op, value = '', target) {
       'menu',
       'depart',
       'vendor',
+      'inventory',
       'simulator',
       'gifts',
       'exchange',
@@ -316,6 +355,7 @@ async function handle(op, value = '', target) {
       state = step(state, { type: 'bank' });
       save();
     }
+    selectedItem = undefined;
     page = op === 'close' ? '' : op;
     upgraded = false;
     render();
@@ -331,7 +371,13 @@ async function handle(op, value = '', target) {
       page = 'talk';
       return render();
     case 'defaults':
-      dialog(ui.settingsView({ ...defaults, sanity: sanityLimit(state) }, state), 'wide');
+      dialog(
+        ui.settingsView(
+          { ...(mode ? lobby({ mode }).settings : defaults), sanity: sanityLimit(state) },
+          state,
+        ),
+        'wide',
+      );
       return frameChoices();
     case 'wipe':
       return reset(defaults, true);
@@ -340,12 +386,16 @@ async function handle(op, value = '', target) {
     case 'new':
       return reset({ ...state.settings, seed: crypto.getRandomValues(new Uint32Array(1))[0].toString(36) });
   }
-  const action = { type: op };
+  const action = { type: state.bag && op === 'silverPile' ? 'goldPile' : op };
   if (value !== '')
     action.value = [
       'gift',
       ...featureKeys,
       'service',
+      'discard',
+      'equip',
+      'unpack',
+      'replaceLoot',
       'hallucination',
       'silverPile',
       'rest',
@@ -368,7 +418,10 @@ async function handle(op, value = '', target) {
   } else next = Object.hasOwn(shortcuts, op) ? resolveCombat(state, shortcuts[op]) : step(state, action);
   const victory =
     old.pending?.type === 'fight' &&
-    (next.pending?.type === 'reward' || next.act !== old.act || next.status === 'won');
+    (next.pending?.type === 'reward' ||
+      next.pending?.type === 'extraction' ||
+      next.act !== old.act ||
+      next.status === 'won');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fallen = (old.pending?.combat?.battle.enemies ?? [])
     .filter((e) => e.hp > 0 && (victory || next.pending?.combat?.battle.enemies[e.id]?.hp === 0))
@@ -447,7 +500,7 @@ async function handle(op, value = '', target) {
       hud.innerHTML = ui.hud(next);
       layer.sync(ui.definitions(next));
     }
-    const reached = await stage.travel(action, next, target, (roomState) => {
+    const reached = await stage.travel({ ...action, type: op }, next, target, (roomState) => {
       state = chamber ? chamber.commit(state, roomState, { type: 'travel' }) : roomState;
       save();
       render();
@@ -456,13 +509,50 @@ async function handle(op, value = '', target) {
     if (op === 'gift') stage.collect(next.current, op, ui.richText('+1 [Gift]'));
     if (op === 'silverPile' || op === 'hallucination') {
       const silver = op === 'silverPile';
-      const amount = silver ? next.silver - old.silver : next.fractals - old.fractals;
-      stage.collect(next.current, op, ui.richText('+' + amount + (silver ? ' [Silver]' : ' [Fractal]')));
+      const amount = silver
+        ? balance(next) -
+          balance(old) +
+          (next.loot?.filter((s) => s.item === 'Gold').reduce((n, s) => n + s.qty, 0) ?? 0)
+        : next.fractals - old.fractals;
+      const drop = !silver && next.rooms[next.current].drop;
+      stage.collect(
+        next.current,
+        op,
+        ui.richText(
+          '+' +
+            amount +
+            (silver ? (next.bag ? ' [Gold]' : ' [Silver]') : ' [Fractal]') +
+            (drop ? ' + ' + drop : ''),
+        ),
+      );
     }
   }
+  if (op === 'lobby') archive(state.status);
   state = chamber ? chamber.commit(old, next, action) : next;
+  selectedItem = undefined;
   if (op === 'start' || op === 'lobby') notify('');
-  if (!['buy', 'select', 'unlock', 'plant', 'harvest', 'starter', 'exchangeGift'].includes(op)) page = '';
+  if (
+    ![
+      'buy',
+      'select',
+      'unlock',
+      'plant',
+      'harvest',
+      'starter',
+      'exchangeGift',
+      'provision',
+      'undo',
+      'equip',
+      'unequip',
+      'store',
+      'pack',
+      'unpack',
+      'wear',
+      'eat',
+      'discard',
+    ].includes(op)
+  )
+    page = '';
   if ((op === 'gift' || next.simulatedGift) && recipients(next).length) page = 'gifts';
   save();
   render(
@@ -480,13 +570,13 @@ async function handle(op, value = '', target) {
     op === 'exchangeGift' ||
     next.bossEssence > old.bossEssence
   ) {
-    const silver = state.silver - old.silver;
+    const silver = state.bag && state.status !== 'playing' ? 0 : balance(state) - balance(old);
     const fractals = state.fractals - old.fractals;
     const essence = next.bossEssence - old.bossEssence;
     const gifts = next.gifts - old.gifts;
     const cinder = next.cinder - old.cinder;
     const gains = [
-      silver ? (silver > 0 ? '+' : '') + silver + ' [Silver]' : '',
+      silver ? (silver > 0 ? '+' : '') + silver + (state.bag ? ' [Gold]' : ' [Silver]') : '',
       fractals || op === 'simulate' ? '+' + fractals + ' [Fractals]' : '',
       cinder > 0 ? '+' + cinder + ' [Cinder]' : '',
       gifts > 0 ? '+' + gifts + ' [Gift]' : '',
@@ -517,7 +607,8 @@ panel.addEventListener('submit', (e) => {
     }
     reset(configure({ ...chosen, autoSlot: state.settings.autoSlot }));
   } catch (error) {
-    find('.error').textContent = error.message;
+    find('.error').textContent =
+      mode === 'isometric-inventory' ? error.message.replaceAll('Silver', 'Gold') : error.message;
   }
 });
 panel.addEventListener('input', (e) => {
@@ -549,7 +640,7 @@ document.addEventListener('keydown', (e) => {
     stage &&
     !stage.busy() &&
     !layer.rolling() &&
-    !find('#utility-help').matches(':popover-open')
+    !find('#utility-help')?.matches(':popover-open')
   ) {
     e.preventDefault();
     handle(panel.open ? 'close' : 'menu');

@@ -1,3 +1,4 @@
+import { balance, pay } from './inventory.mjs';
 import { random } from './floor.mjs?v=61';
 export const afflictions = {
   pride: { name: 'Pride', description: 'Cannot roll in Sanity checks.' },
@@ -32,7 +33,7 @@ export function resolveAfflictions(r, rolls) {
     const d = r.sanity.find((d) => d.id === id);
     switch (d?.affliction) {
       case 'greed':
-        r.silver = Math.max(0, r.silver - 10);
+        pay(r,Math.min(balance(r),10));
         break;
       case 'wrath':
         r.hp = Math.max(0, r.hp - 2);

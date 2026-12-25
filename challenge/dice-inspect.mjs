@@ -1,7 +1,7 @@
-import { faceNet } from './die-material.mjs?v=64';
+import { faceNet } from './die-material.mjs?v=70';
 import { maskPosition } from './atlas.mjs?v=61';
 import { seals } from './die-effects.mjs?v=61';
-import { afflictions } from './afflictions.mjs?v=61';
+import { afflictions } from './afflictions.mjs?v=70';
 
 function element(parent, tag, cls, text) {
   const el = document.createElement(tag);
@@ -56,7 +56,14 @@ function describe(tip, item) {
   mark.setAttribute('aria-hidden', 'true');
   mark.innerHTML = '<path fill="currentColor" fill-rule="evenodd" d="' + path + '"/>';
   title.prepend(mark);
-  element(section, 'div', 'die-desc', description);
+  element(
+    section,
+    'div',
+    'die-desc',
+    document.documentElement.dataset.mode === 'isometric-inventory'
+      ? description.replace('Silver', 'Gold')
+      : description,
+  );
 }
 
 // Anchor above the die. Use the space below or beside it only when the chart cannot fit.

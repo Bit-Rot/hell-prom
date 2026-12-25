@@ -1,8 +1,9 @@
+import { trinkets } from './inventory.mjs';
 import { bonds } from './bonds.mjs';
 import { formationFor, profiles } from './formations.mjs?v=51';
 import { cards } from '../content.mjs';
 import { gameData } from '../game-data.mjs';
-import { content, sourceId, classmates, earned, maxHearts } from './unlocks.mjs?v=61';
+import { content, sourceId, classmates, earned, maxHearts } from './unlocks.mjs?v=70';
 import { cardRarityWeights } from '../progression.mjs';
 import { enemyIntent, standaloneCombat, combatSnapshot, seededRandom, canUpgrade } from '../game.mjs';
 import { applyCombatMove, combatMoves, battleObservation, handIndex } from '../combat-actions.mjs';
@@ -89,6 +90,7 @@ export function combatGame(r) {
   }
   // The opening snapshot already includes these effects on every subsequent load.
   if (!combat) {
+    if(r.equipped) trinkets[r.equipped].open(game);
     for (const name of r.party) if (earned(r, name, maxHearts)) bonds[name].open(game);
   }
   return game;

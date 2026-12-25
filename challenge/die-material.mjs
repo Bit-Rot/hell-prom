@@ -78,7 +78,15 @@ void main(){
   #include <colorspace_fragment>
 }`;
 
-const colors = { utility: 0x5078ad, character: 0xffb918, sanity: 0xbcf128 };
+const colors = {
+  Strength: 0xff7155,
+  Speed: 0xffc041,
+  Sanity: 0xbcf128,
+  Intelligence: 0x65cfff,
+  utility: 0x5078ad,
+  character: 0xffb918,
+  sanity: 0xbcf128,
+};
 // Mesh normals run +Z, -Z, +X, -X, +Y, -Y. Use this same order for
 // painting the faces and turning the rolled face toward the camera.
 const order = (die) => (die.family === 'sanity' ? [4, 0, 2, 5, 1, 3] : [0, 1, 2, 3, 4, 5]);

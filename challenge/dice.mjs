@@ -1,9 +1,11 @@
-import { canAfflict } from './afflictions.mjs?v=61';
+import { attributeDice, rollAttributes, variantChecks, numeric } from './variants.mjs';
+import { balance } from './inventory.mjs';
+import { canAfflict } from './afflictions.mjs?v=70';
 import { encounters } from './encounters.mjs?v=66';
-import { smithable } from './combat.mjs?v=66';
+import { smithable } from './combat.mjs?v=70';
 import { arcane, mundane, random } from './floor.mjs?v=61';
 
-import { earned, tier } from './unlocks.mjs?v=61';
+import { earned, tier } from './unlocks.mjs?v=70';
 export const magic = {
   Holleigh: 'Illusion',
   Wendy: 'Illusion',
@@ -63,12 +65,14 @@ export const character = (name, r) => ({
 });
 export const sanityDie = (i) => die('sanity', 'Sanity ' + (i + 1), 'sanity-' + i);
 export function owned(r) {
+  if (r.mode) return r.status === 'playing' ? r.sanity : [];
   if (r.status === 'lobby') return r.utility;
   return r.status === 'playing' ? [...r.utility, ...r.party.map((n) => character(n, r)), ...r.sanity] : [];
 }
 export function pool(run) {
   if (run.pending.source === 'dummy') return [sanityDie(0)];
   if (run.pending.target != null) return run.sanity.filter((d) => d.affliction !== 'pride');
+  if (run.mode) return run.bag ? [] : attributeDice(run);
   const needs = outcomes(run.pending).flatMap((o) => o.needs);
   const all = [
     ...run.party.map((n) => character(n, run)),
@@ -87,7 +91,7 @@ export function singleRoll(p) {
   return p.source === 'dummy';
 }
 export function hudDice(r) {
-  if (inWorld(r.pending)) return [];
+  if (inWorld(r.pending) || r.mode === numeric) return [];
   return owned(r);
 }
 export function locked(p, index) {
@@ -99,6 +103,11 @@ export function locked(p, index) {
 }
 export function roll(run) {
   const p = run.pending;
+  if (run.mode && p.target == null) {
+    if (run.mode === numeric) rollAttributes(run);
+    else p.dice = [];
+    return;
+  }
   const dice = pool(run);
   if (!dice.length) {
     p.dice = [];
@@ -181,6 +190,7 @@ export function outcomes(p) {
 // Check costs and required targets here. Recovery caps apply only when resolving the reward.
 export function unavailable(r, e) {
   if (e.method && smithable(r, e.method).length < (e.count ?? 1)) return 'No eligible cards';
+  if (e.gold < 0 && balance(r) < -e.gold) return 'Not enough Gold';
   if (e.silver < 0 && r.silver < -e.silver) return 'Not enough Silver';
   if (e.luck < 0 && r.luck < -e.luck) return 'No Luck left';
   if (e.afflict && !canAfflict(r)) return 'All dice afflicted';
@@ -201,6 +211,7 @@ function matchAll(needs, dice, accept, used = []) {
 export function checkOptions(r) {
   const p = r.pending;
   const dice = p.dice ?? [];
+  if (r.mode && p.target == null) return variantChecks(r, outcomes(p), unavailable);
   const available = pool(r);
   let improves = false;
   const choices = outcomes(p).map((choice, i) => {

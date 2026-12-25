@@ -46,7 +46,10 @@ const groups = {
   'Dialogue & dice': ['dialogueMs', 'dialogueEase', 'overshoot', 'apex', 'diceDelay'],
   'Return to map': ['returnMs', 'returnEase'],
 };
-const storage = 'hell-prom.experiments.challenge.transitions.v1';
+const storage =
+  'hell-prom.experiments.' +
+  (globalThis.document?.documentElement?.dataset?.mode ?? 'challenge') +
+  '.transitions.v1';
 const entries = Object.entries(fields);
 export const defaults = Object.freeze(Object.fromEntries(entries.map(([id, [, value]]) => [id, value])));
 export let tuning = defaults;

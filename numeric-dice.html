@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-mode="numeric-dice">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#160f20" />
+    <title>Numeric-Dice · Hell Prom</title>
+    <link rel="icon" href="./assets/favicon.png" />
+    <link rel="preload" as="image" href="./assets/challenge/caravan.webp" crossorigin />
+    <link rel="preload" as="image" href="./assets/challenge/forge.webp" crossorigin />
+    <link rel="preload" as="image" href="./assets/challenge/campfire.webp" crossorigin />
+    <link rel="preload" as="image" href="./assets/challenge/blinkfang.webp" crossorigin />
+    <link rel="preload" as="image" href="./assets/challenge/bell-ringer.webp" crossorigin />
+    <link rel="stylesheet" href="./challenge/buttons.css" />
+    <link rel="stylesheet" href="./challenge/dice-inspect.css?v=64" />
+    <link rel="stylesheet" href="./challenge/game.css?v=61" />
+    <link rel="stylesheet" href="./challenge/cards.css?v=68" />
+    <link rel="stylesheet" href="./challenge/combatants.css?v=65" />
+    <link rel="stylesheet" href="./challenge/chamber/chamber.css" />
+    <link rel="stylesheet" href="./challenge/variants.css" />
+  </head>
+  <body>
+    <main>
+      <canvas tabindex="0" aria-label="Click the floor to walk. Drag to pan and scroll to zoom."></canvas>
+      <div id="markers"></div>
+    </main>
+    <div id="shade" hidden></div>
+    <div id="hud"></div>
+    <section id="encounter" hidden></section>
+    <canvas id="underlay" hidden aria-hidden="true"></canvas>
+    <dialog aria-labelledby="panel-title"></dialog>
+    <canvas id="dice-layer" aria-hidden="true"></canvas>
+    <output role="status">Opening the lobby…</output>
+    <script type="module" src="./challenge/app.mjs?v=70"></script>
+  </body>
+</html>

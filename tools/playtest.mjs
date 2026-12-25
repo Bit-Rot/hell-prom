@@ -58,6 +58,7 @@ function settings(json = '{}') {
 }
 
 async function play(options) {
+  if (!options.seed && ['numeric-dice','isometric-inventory'].includes(options.experiment)) options.seed=['first-bell'];
   if (options.seed?.length !== 1) throw new Error('play requires exactly one --seed');
   const dialogueFile = options['dialogue-fixture'];
   if (options.fixture && dialogueFile) throw new Error('Use one fixture type per run');

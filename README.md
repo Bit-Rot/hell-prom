@@ -16,6 +16,8 @@ The game opens on the **Main Menu**. Select **New Game** to choose 2–5 charact
 
 [Challenge Dice](isometric-challenge.html) combines isometric exploration, Sanity checks and card battles. See the [Challenge guide](docs/challenge-dice.md) for controls and save migration.
 
+[Numeric-Dice](numeric-dice.html) and [Isometric-Inventory](isometric-inventory.html) start with the full roster and traveling shop. Both use the same default school layout and have independent saves. See the [playtest guide](docs/expeditions.md).
+
 Choose **Experiments** from the main menu to play a school wing with adjustable traversal, scouting, and boss rules. The [experiment guide](docs/experiments.md) describes the presets and the direct CLI workflow.
 
 ## Dialogue

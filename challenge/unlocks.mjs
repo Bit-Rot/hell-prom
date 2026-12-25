@@ -107,9 +107,15 @@ export function affordable(r, id) {
   const { fractals, cinder, essence } = cost(id);
   return r.fractals >= fractals && (r.cinder ?? 0) >= cinder && (r.lifetimeEssence ?? 0) >= essence;
 }
+export function relevant(mode, id) {
+  return (
+    !mode || (!/^(utility|capacity|plot)-/.test(id) && !(mode === 'numeric-dice' && id.startsWith('sanity-')))
+  );
+}
 export const offered = (r) =>
   unlocks.filter(
     (u) =>
+      relevant(r.mode, u.id) &&
       u.requires.every((id) => has(r, id)) &&
       (has(r, u.id) || (r.lifetimeEssence ?? 0) >= cost(u.id).essence),
   );
