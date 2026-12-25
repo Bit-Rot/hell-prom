@@ -7,7 +7,7 @@ import { props } from '../isometric/prop-data.mjs';
 import { ward } from '../isometric/ward.mjs';
 import { projectedModel, projectedTextures } from '../isometric/projected.mjs';
 import { arc, composition, dialogueScale, entrance, returnToMap, smooth, squash } from './framing.mjs?v=65';
-import { tuning, ease, timing } from './tuning.mjs?v=5';
+import { defaults, tuning, ease, timing } from './tuning.mjs?v=5';
 import { loadEnvironment } from './environment.mjs?v=3';
 import { foeFor } from './combat.mjs?v=66';
 import { directions } from './floor.mjs?v=61';
@@ -21,8 +21,14 @@ const toward = vec(1, 1).normalize(),
 const radial = Math.PI / 180;
 // Leave a clear gap between the horse's head and the player before the zoom.
 const encounterSpacing = (source) => (source === 'caravan' ? 1.6 : 0.96);
-const lobbyScale = 1.88;
-const dummyHeight = 4.15,
+const middleStop = (settings) => settings.midZoom / 50 - 1;
+// Space the cast along screen-right and camera depth in the same world units as the run.
+const lobbySpot = (u, v) =>
+  right
+    .clone()
+    .multiplyScalar(u * 0.32)
+    .addScaledVector(toward, v * 0.29 - 1);
+const dummyHeight = 2.45,
   dummyWidth = dummyHeight * (497 / 600);
 const mannequin = 'challenge/mannequin';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -48,7 +54,7 @@ const crate = {
   shadows: { crate: [0.51, 0.49] },
   placements: [{ id: 'crate', group: 'crate', at: [0, 0.035, 0], scale: 1.55 }],
 };
-const lobbyRoom = { id: 'lobby', rect: [-2, -2, 4, 4], exits: {} };
+const lobbyRoom = { id: 'lobby', rect: [-1.125, -1.125, 2.25, 2.25], exits: {} };
 
 function roomPlan(r, id) {
   const a = r.rooms[id];
@@ -151,42 +157,43 @@ export async function createScene(canvas, overlay, handle, world) {
     }
     scene.add(hall);
     models.set('lobby', { model: hall });
-    const spot = (u, v) => vec((u + v) / 2, (v - u) / 2);
     const unlocked = classmates.filter((n) => available(state, n));
     unlocked.forEach((name, i) => {
       // Keep the founding party centered even as the second row fills.
       const x = i < 5 ? [0, -10, 10, -20, 20][i] : (i - 7) * 10;
-      const pos = spot(x, i < 5 ? -21 + Math.abs(x) * 0.55 : -3 + Math.abs(x) * 0.32);
-      resident('isometric/riso/cast/' + cast[name][1], pos, 4.15);
+      const pos = lobbySpot(x, i < 5 ? -21 + Math.abs(x) * 0.55 : -3 + Math.abs(x) * 0.32);
+      resident('isometric/riso/cast/' + cast[name][1], pos, 2.3);
       mark(pos, 'person', name, 'talk', name, {
         html: name + '<small class="bond-count" aria-hidden="true">' + hearts(state, name) + '</small>',
       });
     });
     const npc = (u, v, file, op, label, glyph, aria = label) => {
-      const pos = spot(u, v);
-      resident(file, pos, 4.25);
+      const pos = lobbySpot(u, v);
+      resident(file, pos, 2.35);
       mark(pos, 'person ' + op, aria, op, '', { html: icon(glyph) + label });
     };
     npc(-12, 14, mannequin, 'vendor', 'Vendor', 'pack', 'Utility vendor');
     npc(12, 14, 'isometric/riso/cast/hue', 'simulator', 'Simulate', 'scout', 'Simulate a run');
-    npc(0, 10, 'isometric/riso/cast/briar', 'unlocks', 'Unlocks', 'key');
+    npc(0, 11, 'isometric/riso/cast/briar', 'unlocks', 'Unlocks', 'key');
     const shop = has(state, 'exchange');
     if (shop) npc(-6, 20, 'isometric/riso/cast/rina', 'exchange', 'Exchange', 'fund', 'Gift exchange');
     if (state.plots.length)
-      mark(spot(shop ? 6 : 0, shop ? 20 : 17), 'person garden', 'Magic Seeds', 'garden', '', {
+      mark(lobbySpot(shop ? 6 : 0, shop ? 19 : 17), 'person garden', 'Magic Seeds', 'garden', '', {
         html: icon('supplies') + 'Seeds',
       });
     const dummy = new T.Group();
     dummy.name = 'dummy';
-    dummy.position.copy(spot(27, 3));
+    dummy.position.copy(lobbySpot(19, 23.5));
     const straw = sprite('challenge/practice-dummy', dummyHeight, invalidate, true);
     straw.scale.set(dummyWidth, dummyHeight, 1);
     straw.position.y = 0.05;
-    dummy.add(shadow(0.95), straw);
+    dummy.add(shadow(0.56), straw);
     hall.add(dummy);
     environment.prepare(hall);
     mark(dummy.position, 'feature dummy', 'Test dummy', 'dummy', '', { prop: dummy });
-    mark(spot(0, 27.5), 'departure witch primary', 'Depart', 'depart', '', { html: icon('door') + 'Depart' });
+    mark(lobbySpot(0, 27.5), 'departure witch primary', 'Depart', 'depart', '', {
+      html: icon('door') + 'Depart',
+    });
   }
   // Active trim can change on a crossing. Keep every wall in place.
   function reveal(r, id, focusId) {
@@ -497,11 +504,9 @@ export async function createScene(canvas, overlay, handle, world) {
       if (!r.rooms) lobby();
       if (!old || old.act == null || !r.rooms) setZoom(0, !!old);
       const center = point(room(r.current));
-      hero = actor(
-        mannequin,
-        r.rooms ? center.clone().add(vec(0.4, 0.4)) : vec(-1.25, -5.75),
-        r.rooms ? 2.15 : 3.65,
-      );
+      const start = center.clone().add(vec(0.4, 0.4));
+      if (!r.rooms) start.addScaledVector(right, 1.6);
+      hero = actor(mannequin, start, 2.15);
       focus(center, 0);
     }
     if (r.rooms) {
@@ -747,7 +752,7 @@ export async function createScene(canvas, overlay, handle, world) {
     const spot = pin.pos
       .clone()
       .setY(0)
-      .addScaledVector(right, side * 2.4);
+      .addScaledVector(right, side * (state.rooms ? 2.4 : 1.45));
     if (hero.position.distanceTo(spot) < 0.25) return;
     return walkTo([spot], [], false);
   }
@@ -941,18 +946,13 @@ export async function createScene(canvas, overlay, handle, world) {
     if (lens.tick(now)) invalidate();
     if (shot?.duration) animateFrame(now);
     if (shot?.defeat) animateDefeat(now);
-    // The lobby spans a much wider area. Track the subjects as they move so
-    // the zoom never overtakes the dummy on the far side of the hall.
+    // Follow the subjects during practice so the camera never overtakes the dummy.
     const mix = shot ? ease(shot.tuning.cameraEase, state.rooms ? shot.progress : shot.motion) : 0;
     const layout = shot && composition(w, h, shot.combat, shot.source === 'caravan');
     camera.aspect = w / h;
     const { dist: base, pitch, height } = framing(lens.value + (1 - lens.value) * mix, camera.aspect, 1);
     const wide = layoutOverride?.(state.current)?.distance ?? 1;
-    const dist = state.rooms ? base * (1 + (wide - 1) * (1 - mix)) : base * lobbyScale;
-    if (layout && !state.rooms) {
-      layout.offset *= lobbyScale;
-      layout.maxWidth *= lobbyScale;
-    }
+    const dist = base * (1 + (wide - 1) * (1 - mix));
     const look = target.clone().setY(height * (1 - mix));
     camera.position.copy(look).addScaledVector(toward, dist * Math.cos(pitch * radial));
     camera.position.y += dist * Math.sin(pitch * radial);
@@ -995,8 +995,14 @@ export async function createScene(canvas, overlay, handle, world) {
       }
     }
     if (!state.rooms)
-      overlay.style.setProperty('--pin-scale', Math.min(1, framing(-0.23, camera.aspect, 1).dist / base));
-    overlay.style.setProperty('--scale', Math.min(1, Math.max(0.55, (h / dist) * 0.078)));
+      overlay.style.setProperty(
+        '--pin-scale',
+        Math.min(1, framing(middleStop(defaults), camera.aspect, 1).dist / base),
+      );
+    overlay.style.setProperty(
+      '--scale',
+      Math.min(1, Math.max(0.55, (h / dist) * (state.rooms ? 0.078 : 0.045))),
+    );
     paintPickups(now, w, h);
     renderer.render(scene, camera);
   }
@@ -1008,9 +1014,10 @@ export async function createScene(canvas, overlay, handle, world) {
   new ResizeObserver(resize).observe(canvas);
   function setZoom(stop, animate) {
     zoomLevel = stop;
-    // Map the exploration percentage onto the lens range [-1, 1]. The lobby frames the full cast.
-    const stops = state.rooms ? [-1, tuning.midZoom / 50 - 1, 1] : [-0.56, -0.23, 0.5];
-    const goal = stops[stop + 1];
+    const mid = middleStop(tuning);
+    // Keep labels readable in the single-room lobby overview, even with a custom middle stop.
+    const far = state.rooms ? -1 : Math.max(-1, Math.min(-0.08, mid - 0.33));
+    const goal = [far, mid, 1][stop + 1];
     lens.set(goal, performance.now(), animate && !reduced());
     zoomDistance = Math.abs(goal - lens.value);
     invalidate();
@@ -1105,7 +1112,7 @@ export async function createScene(canvas, overlay, handle, world) {
     drag.moved = true;
     tween = null;
     const { dist, pitch } = framing(lens.value, camera.aspect, 1);
-    const ratio = ((state.rooms ? 2 : 3.76) * dist * Math.tan(17 * radial)) / innerHeight;
+    const ratio = (2 * dist * Math.tan(17 * radial)) / innerHeight;
     target
       .copy(drag.at)
       .addScaledVector(right, dx * ratio)
@@ -1135,7 +1142,7 @@ export async function createScene(canvas, overlay, handle, world) {
     stopWalking,
     approachMarker,
     refreshMidZoom() {
-      if (state?.rooms && zoomLevel === 0) setZoom(0, true);
+      if (state && zoomLevel === 0) setZoom(0, true);
     },
     busy: () => busy || !!world.dataset.framing,
   };

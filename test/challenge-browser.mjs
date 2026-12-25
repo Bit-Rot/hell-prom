@@ -1117,6 +1117,17 @@ async function tuningChecks() {
   const copy = panel.locator('.primary');
   await snap('dummy-lobby');
   await toggle();
+  // The same camera slider moves the lobby at its middle stop.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const dummyX = () => dummy.evaluate((el) => parseFloat(el.style.left));
+  const lobbyMid = await dummyX();
+  await midZoom.fill('75');
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  assert.ok((await dummyX()) > lobbyMid);
+  await panel.locator('.reset').click();
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  assert.equal(await dummyX(), lobbyMid);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await panel.locator('summary').click();
   assert.ok(await panel.locator('#t-popMs').isHidden());
   await panel.locator('summary').click();
