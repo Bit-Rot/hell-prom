@@ -86,8 +86,8 @@ export function newFight(foe, hp, maxHP, dice, perks = [], act = 0, random = Mat
     foe, random, dice, perks, turn: 0, hp, maxHP, scale,
     foeHP: foeMax, foeMax, foeGuard: foe.armor ?? 0,
     bonus: opts.practice ? 0 : Math.max(0, sting[Math.min(4, act)] - (opts.known ? 1 : 0)), known: !!opts.known, charge: 0, at: Math.floor(random() * foe.moves.length),
-    rerolls: baseRerolls + extra - (foe.sticky ? 1 : 0) + (perks.includes('sparehand') ? 1 : 0) + (perks.includes('mixtape') ? 1 : 0),
-    opening: (perks.includes('nightlight') ? 2 : 0) + (perks.includes('letterman') ? 2 : 0) + (opts.guard ?? 0),
+    rerolls: baseRerolls + extra - (foe.sticky ? 1 : 0) + (perks.includes('sparehand') ? 1 : 0) + (perks.includes('mixtape') ? 1 : 0) + (perks.includes('tripod') ? 1 : 0),
+    opening: (perks.includes('nightlight') ? 2 : 0) + (perks.includes('letterman') ? 2 : 0) + (perks.includes('tiara') ? 2 : 0) + (opts.guard ?? 0),
     burn: 0, exposed: 0, bank: { guard: 0, daze: 0 }, log: [],
     // Tricks played on you: an ache that takes a little each turn until it
     // fades (healing eases it), and one die made to sit a turn out.
@@ -131,8 +131,8 @@ export function tally(s, faces) {
   let dealt = sum('hit') + s.exposed * hits.length;
   const pierce = hits.filter((x) => x.pierce).reduce((n, x) => n + x.hit + s.exposed, 0);
   let extra = 0;
-  if (s.turn === 0 && s.perks.includes('pep') && dealt) extra += 2;
-  if (s.turn % 3 === 2 && s.perks.includes('backbeat') && dealt) extra += 3;
+  if (s.turn === 0 && dealt) extra += (s.perks.includes('pep') ? 2 : 0) + (s.perks.includes('whistle') ? 2 : 0);
+  if (s.turn % 3 === 2 && dealt) extra += (s.perks.includes('backbeat') ? 3 : 0) + (s.perks.includes('stub') ? 3 : 0);
   if (s.perks.includes('partner')) extra += 2;
   dealt += extra;
   const blocked = Math.min(s.foeGuard, Math.max(0, dealt - pierce));

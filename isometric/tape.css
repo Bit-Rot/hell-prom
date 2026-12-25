@@ -457,3 +457,11 @@ html[data-look="tape"] #battle[data-mode="infinite"] .battle-banner::before {con
 #night-dice.ready {border-color:#ffd23a;animation:td-ready 1.2s steps(2) infinite}
 @keyframes td-ready {50% {background:#3a2c05}}
 @media (max-width:760px) {#tape-dice .td-table {grid-template-columns:1fr}}
+
+/* ---- The third night: the one behind the last door gets bigger, and now and then looks like him again. */
+html[data-look="tape"] #battle[data-foe="principal"] .battle-foe > img {height:calc(100% * var(--grow,1));max-width:none;transition:height 1.4s steps(9)}
+html[data-look="tape"] #battle[data-foe="principal"].lured .battle-foe > img {height:82%;transition:none;filter:brightness(1.12) saturate(1.15) drop-shadow(0 0 14px #ffe9a8) drop-shadow(0 0 40px #ffd98a88);animation:none}
+html[data-look="tape"] #battle[data-foe="principal"].lured {box-shadow:inset 0 0 0 100vmax #ffd98a1f}
+html[data-look="tape"] #battle[data-foe="principal"].lured .foe-intent b {color:#ffe9a8}
+html.sunny #osd .rec b {animation:none}
+html.sunny #osd .stamp {color:#fff}

@@ -330,6 +330,8 @@ export function roomModel(room, active, cleared, doors, padding = 0) {
       break;
     case 'auditorium':
     case 'bell':
+      // Experiment 2, third night: the last room is the vice principal's office.
+      if (tape.on && room.id === 'bell' && tape.office(room, { box, tri, glow }, W, D, H)) break;
       block(0, back + 0.55, W * 0.89, 0.47, 2.1, wood);
       for (const s of [-1, 1]) {
         block(s * W * 0.32, back, W * 0.21, 2.32, 0.58, 0x8c2639);

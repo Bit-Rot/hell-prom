@@ -48,6 +48,8 @@ export const state = {
   // when it started to go.
   build: { day: false }, dayRoom: null, turnAt: 1e9, twin: null, egg: 0, eggAt: null, waveAt: -99, melt: 0, rain: 0.25,
   rewAt: -99, poses: {}, spots: null, spotsRoom: null, keys: {}, near: null, lastDoor: -9,
+  // The third night: the room as it would be if nothing had happened, shown for a few frames (sunAt, sunFor) or held (sunHold).
+  sunAt: -99, sunFor: '', sunHold: false, held: 19 * 3600 + 58 * 60 + 14, growth: 0,
 };
 export const now = () => state.manual ?? performance.now() / 1000;
 const FRAME = 1 / 15;
@@ -55,10 +57,19 @@ const FRAME = 1 / 15;
 // them, then nothing else. 1 is the ordinary room.
 const turning = '111101111011100111001100010011000100001000000100000';
 export function day(t) {
-  if (!state.dayRoom) return 0;
+  if (!state.dayRoom) {
+    // Later on, the ordinary evening comes back for a moment at a time, to whoever is still looking.
+    if (!state.twin) return 0;
+    if (state.sunHold) return 1;
+    const f = Math.floor((t - state.sunAt) / FRAME);
+    return f >= 0 && f < state.sunFor.length ? +state.sunFor[f] : 0;
+  }
   const k = Math.floor((t - state.turnAt) / FRAME);
   return k < 0 ? 1 : k >= turning.length ? 0 : +turning[k];
 }
+// A look at the world going on without you: a stutter, then a held breath of it, then gone.
+const glances = ['1101111111', '111011111111110', '10111111', '1111111111111111101'];
+export function sun(pattern) { state.sunFor = pattern ?? glances[Math.floor(Math.random() * glances.length)]; state.sunAt = now(); repaint(); return state.sunFor.length * FRAME; }
 // Ordinary lightning: two hard frames, a gap, then a longer one that dies
 // away. It is pale and it only lights things.
 const strike = [1, 1, 0, 0.9, 0.75, 0.5, 0.3, 0.15];
@@ -610,6 +621,76 @@ export function classroom(room, { box, tri, glow }, W, D) {
   }
 }
 
+// The vice principal's office, on the third night. By its own light it is the
+// office it was at one second to eight: desk, blotter, two chairs for whoever
+// has been sent down. With the light off it is what has been living in it.
+// Returns false on any other night, and the room keeps the furniture it had.
+export const katzChair = [-2.0, -2.35];
+export function office(room, { box, tri, glow }, W, D, H = 3) {
+  if (!state.night?.sunny?.(room.id)) return false;
+  const day = state.build.day, rand = rng('office'), nz = -D / 2, wx = -W / 2;
+  const wood = 0x9a6a44, dark = 0x7d5536, steel = 0x9aa0a8, flesh = 0x4a0e13, wet = 0x7a1820, pale = 0xe9e0c9;
+  const [kx, kz] = katzChair;
+  if (day) {
+    // A rug the district paid for, and the desk on it.
+    box(kx, 0.02, kz + 0.9, 4.2, 0.03, 3.4, 0x8c2639); box(kx, 0.03, kz + 0.9, 3.8, 0.03, 3.0, 0xa6404a);
+    box(kx, 0.86, kz, 2.2, 0.08, 1.0, wood); box(kx, 0.44, kz, 2.06, 0.76, 0.86, dark);
+    box(kx - 0.55, 0.92, kz + 0.05, 0.6, 0.03, 0.42, 0x2f6b4f); box(kx + 0.7, 0.98, kz - 0.2, 0.12, 0.16, 0.12, 0xf2efe6);
+    box(kx + 0.3, 1.0, kz - 0.3, 0.34, 0.26, 0.04, 0xd9c27a); box(kx - 0.9, 0.95, kz - 0.25, 0.1, 0.1, 0.1, 0xb5332e);
+    // The nameplate. It took him nine years to get the VICE taken off the door and it is still on the desk.
+    box(kx, 0.94, kz + 0.42, 0.7, 0.1, 0.06, 0x2b2b30); glow(3); box(kx, 0.94, kz + 0.455, 0.56, 0.05, 0.01, 0xd9c27a); glow(0);
+    box(kx, 0.5, kz - 0.85, 0.6, 0.08, 0.56, 0x2b2b30); box(kx, 1.0, kz - 1.1, 0.6, 1.0, 0.08, 0x2b2b30);
+    // Two chairs for the sent-down.
+    for (const dx of [-0.75, 0.75]) { box(kx + dx, 0.46, kz + 1.5, 0.5, 0.06, 0.46, 0x3f7fb5); box(kx + dx, 0.82, kz + 1.74, 0.5, 0.5, 0.05, 0x3f7fb5); for (const [ax, az] of [[-0.2, -0.18], [0.2, -0.18], [-0.2, 0.2], [0.2, 0.2]]) box(kx + dx + ax, 0.22, kz + 1.5 + az, 0.035, 0.46, 0.035, steel); }
+    // Filing cabinets. Eleven years of other people's permanent records.
+    for (let i = 0; i < 4; i++) { const x = 0.7 + i * 0.62; box(x, 0.7, nz + 0.36, 0.56, 1.4, 0.62, i % 2 ? 0x8f9a8c : 0x9aa593); for (let k = 0; k < 4; k++) { box(x, 0.24 + k * 0.33, nz + 0.675, 0.46, 0.26, 0.02, 0xb4bfae); box(x, 0.27 + k * 0.33, nz + 0.69, 0.16, 0.03, 0.02, 0x5c5a60); } }
+    box(1.65, 1.5, nz + 0.36, 0.5, 0.2, 0.4, 0xd9c27a); box(2.5, 1.55, nz + 0.36, 0.16, 0.3, 0.16, 0xd9c27a);
+    // Diplomas, the clock, a pennant.
+    for (const [x, y] of [[-0.6, 2.05], [-0.05, 2.05], [-0.6, 1.5]]) { box(x, y, nz + 0.05, 0.44, 0.36, 0.03, 0x2b2b30); box(x, y, nz + 0.07, 0.36, 0.28, 0.02, 0xf2efe6); }
+    box(-3.2, 2.45, nz + 0.05, 0.4, 0.4, 0.05, 0xf2efe6); box(-3.2, 2.45, nz + 0.08, 0.03, 0.16, 0.02, 0x1c1c20); box(-3.12, 2.45, nz + 0.08, 0.16, 0.03, 0.02, 0x1c1c20);
+    box(2.9, 2.2, nz + 0.05, 0.9, 0.3, 0.02, 0x8c2639); box(2.9, 2.2, nz + 0.065, 0.5, 0.1, 0.02, 0xd9c27a);
+    // A ficus he waters himself, the flag, the hat stand.
+    box(3.4, 0.25, nz + 0.6, 0.5, 0.5, 0.5, 0xb9643c); box(3.4, 0.9, nz + 0.6, 0.08, 0.9, 0.08, 0x6b4a32);
+    chunk(tri, [3.4, 1.6, nz + 0.6], [1.1, 0.9, 1.0], 0.5, 0.1, 0x3f8a3a); chunk(tri, [3.3, 2.15, nz + 0.65], [0.7, 0.6, 0.7], 1.1, -0.1, 0x57a548);
+    box(wx + 0.5, 1.3, nz + 0.5, 0.05, 2.6, 0.05, 0xd9c27a); box(wx + 0.84, 2.2, nz + 0.52, 0.66, 0.46, 0.03, 0xb5332e); box(wx + 0.68, 2.31, nz + 0.525, 0.3, 0.24, 0.03, 0x2f3f86);
+    box(3.5, 0.9, 2.6, 0.06, 1.8, 0.06, dark); box(3.5, 1.7, 2.6, 0.4, 0.05, 0.4, dark); chunk(tri, [3.42, 1.35, 2.52], [0.3, 0.7, 0.2], 0.4, 0.05, 0x6b6468);
+    // The bin of confiscated things, on its own little table, under the window.
+    box(wx + 0.55, 0.36, 2.2, 0.7, 0.72, 0.9, dark); box(wx + 0.55, 0.9, 2.2, 0.5, 0.34, 0.6, 0x8a8f96); box(wx + 0.55, 1.08, 2.2, 0.54, 0.03, 0.64, 0x6b6468);
+    box(wx + 0.5, 1.12, 2.1, 0.16, 0.06, 0.2, 0xe64166); box(wx + 0.62, 1.12, 2.34, 0.12, 0.07, 0.12, 0xf1b337);
+    return true;
+  }
+  // After. The rug goes all the way under it now, and is not a rug.
+  box(kx + 0.3, 0.03, kz + 1.5, 4.4, 0.05, 4.6, wet);
+  for (let i = 0; i < 9; i++) box(kx - 1.6 + i * 0.45 + rand() * 0.1, 0.07, kz + 1.5 + (rand() - 0.5) * 0.3, 0.12, 0.05, 3.6 + rand() * 0.8, flesh);
+  // The desk, the chairs: pushed outward, the way the detention desks were.
+  chunk(tri, [kx + 2.4, 0.55, kz + 0.2], [2.2, 0.08, 1.0], 1.1, 0.5, 0x6b4a32); chunk(tri, [kx + 2.3, 0.3, kz + 0.25], [2.06, 0.6, 0.86], 1.1, 0.5, 0x5a3f2c);
+  chunk(tri, [kx + 1.7, 0.2, kz + 2.9], [0.5, 0.06, 0.46], 2.2, 1.3, 0x4a5d6e); chunk(tri, [kx - 1.2, 0.26, kz + 3.2], [0.5, 0.5, 0.05], 0.7, 1.2, 0x4a5d6e);
+  // The cabinets have been gone through. Every drawer, every file. Something read all of them.
+  for (let i = 0; i < 4; i++) {
+    const x = 0.7 + i * 0.62, lean = (rand() - 0.5) * 0.24;
+    chunk(tri, [x, 0.7, nz + 0.38], [0.56, 1.4, 0.62], 0, lean, 0x5c5a60);
+    for (let k = 0; k < 4; k++) if (rand() < 0.7) box(x + lean * (0.3 + k * 0.3), 0.24 + k * 0.33, nz + 0.9 + rand() * 0.3, 0.46, 0.24, 0.5, 0x6b6468);
+  }
+  glow(6);
+  for (let i = 0; i < 26; i++) { const x = -0.6 + rand() * 4.2, z = nz + 0.9 + rand() * 4.6; chunk(tri, [x, 0.05 + rand() * 0.03, z], [0.22, 0.01, 0.3], rand() * 6.28, 0, 0xcfc8b4); }
+  glow(0);
+  // What it has grown into the corner: up the wall, across where the ceiling was.
+  for (let i = 0; i < 16; i++) {
+    const a = rand() * 1.4, r = 0.5 + rand() * 2.4, y = 0.3 + rand() * (H + 0.6);
+    chunk(tri, [wx + 0.4 + Math.cos(a) * r * (1 - y / (H + 2)), y, nz + 0.4 + Math.sin(a) * r * (1 - y / (H + 2))], [0.7 + rand() * 1.1, 0.5 + rand() * 0.9, 0.7 + rand() * 1.1], rand() * 6.28, (rand() - 0.5) * 0.9, [flesh, 0x2a0a10, wet, 0x1c0a0e][Math.floor(rand() * 4)]);
+  }
+  // Teeth, or the drawer handles of every desk he ever sat behind. Pale: a flash finds them.
+  for (let i = 0; i < 11; i++) { const a = -0.2 + i * 0.17; chunk(tri, [wx + 0.6 + Math.cos(a) * 2.5, 0.22, nz + 0.6 + Math.sin(a) * 2.5], [0.14, 0.44 + rand() * 0.3, 0.14], a, (rand() - 0.5) * 0.5, pale); }
+  // The stalk. It comes out of the corner, goes up, and ends in the strip light. The light is the end of it.
+  const from = [wx + 1.2, 2.6, nz + 1.3], to = [0.7, H + 0.32, 0];
+  for (let i = 0; i <= 8; i++) { const k = i / 8, y = from[1] + (to[1] - from[1]) * k + Math.sin(k * Math.PI) * 1.5; chunk(tri, [from[0] + (to[0] - from[0]) * k, y, from[2] + (to[2] - from[2]) * k], [0.34 - k * 0.14, 0.34 - k * 0.14, 0.5], 0.7, k * 1.2 - 0.4, i % 2 ? flesh : 0x2a0a10); }
+  // The bin landed the right way up. It would.
+  box(wx + 0.55, 0.2, 2.2, 0.5, 0.34, 0.6, 0x5c5a60); box(wx + 0.55, 0.38, 2.2, 0.54, 0.03, 0.64, 0x4a474e);
+  // His nameplate, where it fell. Somebody has scratched a word off it.
+  box(kx + 1.2, 0.08, kz + 2.2, 0.7, 0.1, 0.06, 0x2b2b30); glow(3); box(kx + 1.33, 0.08, kz + 2.235, 0.3, 0.05, 0.01, 0xd9c27a); glow(0);
+  return true;
+}
+
 // Where a room's light switch is: beside its north door, or on the bare back wall.
 export function switchAt(room, W, D) {
   const door = room.exits?.n;
@@ -1034,7 +1115,10 @@ class Tears {
 // One object the stage talks to: sizes the two canvases, moves the lights,
 // and keeps the tape rolling when nothing else is happening.
 export const lit = (room) => !!state.lights[room];
-let play, tears, stageRef, heard = -9, placed = -1;
+let play, tears, stageRef, heard = -9, placed = -1, wasSunny = false, restamp = () => {};
+// The ordinary evening's clock: it starts at 7:52 and stops when the egg lights.
+let early = 19 * 3600 + 52 * 60;
+export const clock = (t = state.held) => { const h = Math.floor(t / 3600) % 24, m = Math.floor(t / 60) % 60, sec = t % 60, two = (n) => String(n).padStart(2, '0'); return (((h + 11) % 12) + 1) + ':' + two(m) + ':' + two(sec) + (h < 12 ? ' AM' : ' PM'); };
 export function mount(stage) {
   stageRef = stage;
   repaint = () => stage.invalidate();
@@ -1050,7 +1134,7 @@ export function mount(stage) {
   requestAnimationFrame(roll);
   // The room itself is re-shot at camcorder speed.
   setInterval(() => { if (!state.frozen && state.manual === null && stage.game && !document.hidden) stage.invalidate(); }, 1000 / 15);
-  globalThis.__tape = { state, u, play, stage, strike: lightning, glimpse: look, tear, film, begin, turn, settle, wave, pose };
+  globalThis.__tape = { state, u, play, stage, strike: lightning, glimpse: look, tear, film, begin, turn, settle, wave, pose, sun, model };
   keys();
   readout();
 }
@@ -1076,7 +1160,7 @@ export const lightning = () => { state.boltAt = now(); };
 // The evening before, and the moment it stops being one.
 const html = globalThis.document?.documentElement;
 export function begin(room) { state.dayRoom = room; state.turnAt = 1e9; state.egg = 0; html?.classList.add('day'); }
-export function turn() { state.turnAt = now(); return turning.length * FRAME; }
+export function turn() { state.turnAt = now(); state.held = early; return turning.length * FRAME; }
 export function settle() { state.dayRoom = null; state.turnAt = 1e9; state.twin = null; html?.classList.remove('day'); }
 export const wave = () => { state.waveAt = now(); };
 export const rewind = () => { state.rewAt = now(); };
@@ -1084,7 +1168,8 @@ export const egg = (level) => { state.egg = level; };
 // How somebody is holding themselves, for a while or until told otherwise.
 export function pose(id, clip, seconds) { if (clip) state.poses[id] = { clip, until: seconds ? now() + seconds : null }; else delete state.poses[id]; repaint(); }
 export function twin(room, model, make, world) {
-  if (state.dayRoom !== room.id) return;
+  model.userData.tapeRoom = room.id;
+  if (state.dayRoom !== room.id && !(stageRef?.game?.current === room.id && state.night?.sunny?.(room.id))) return;
   state.build.day = true;
   let d;
   try { d = make(); } finally { state.build.day = false; }
@@ -1135,20 +1220,23 @@ function readout() {
     if (op === 'fight') bout();
   });
   // Prom night. The clock runs, but it does not always run forwards.
-  let late = 21 * 3600 + 47 * 60, early = 19 * 3600 + 52 * 60;
+  let late = 21 * 3600 + 47 * 60;
   const two = (n) => String(n).padStart(2, '0');
   const tick = () => {
     // Before, the clock is a clock.
     if (state.dayRoom && now() < state.turnAt) early += 1;
     else late += Math.random() < 0.035 + state.mind * 0.3 ? -Math.ceil(Math.random() * 40) : 1;
-    const t = state.dayRoom && now() < state.turnAt ? early : late;
+    // In a glance of the ordinary evening the clock reads the second it all stopped at, and does not move.
+    const glance = !state.dayRoom && !!day(now());
+    const t = glance ? state.held : state.dayRoom && now() < state.turnAt ? early : late;
     const h = Math.floor(t / 3600) % 24, m = Math.floor(t / 60) % 60, s = t % 60;
     stamp.textContent = 'MAY. 22 2004  ' + two(((h + 11) % 12) + 1) + ':' + two(m) + ':' + two(s) + (h < 12 ? ' AM' : ' PM');
     const g = stageRef.game;
-    mode.textContent = !g ? '' : state.dayRoom ? 'AUTO  ·  SP' : (state.lamp ? 'LAMP ON' : 'LAMP OFF') + '  ·  ' + (state.lights[g.current] ? 'POWER ON' : 'NO POWER');
+    mode.textContent = !g ? '' : state.dayRoom || glance ? 'AUTO  ·  SP' : (state.lamp ? 'LAMP ON' : 'LAMP OFF') + '  ·  ' + (state.lights[g.current] ? 'POWER ON' : 'NO POWER');
   };
   tick();
   setInterval(tick, 1000);
+  restamp = () => { const was = late; tick(); late = was; };
   setInterval(() => {
     track.hidden = state.danger < 0.4;
     track.textContent = 'TRACKING ' + '▮'.repeat(1 + Math.round(state.danger * 5)) + '▯'.repeat(5 - Math.round(state.danger * 5));
@@ -1162,10 +1250,15 @@ export function light(stage, seconds) {
   u.tTime.value = t;
   const g = stage.game;
   if (!g) return;
+  // One room on the third night is the ordinary evening for as long as its light is on.
+  state.sunHold = !state.dayRoom && !!state.twin && !!state.night?.sunHeld?.(g.current);
   const sunny = day(t);
   u.tDay.value = sunny;
   if (state.twin) { state.twin.day.visible = !!sunny; state.twin.night.visible = !sunny; }
-  u.tMelt.value = state.dayRoom ? Math.max(0, Math.min(1, (t - state.turnAt) / 3.2)) : 1;
+  // In a glance of the ordinary evening there is only the room you are in, and a lawn.
+  if (state.twin && !state.dayRoom) for (const c of stage.world.children) if (c.userData.tapeRoom && c !== state.twin.night) c.visible = !sunny;
+  if (!!sunny !== wasSunny) { wasSunny = !!sunny; if (!state.dayRoom) { html?.classList.toggle('sunny', wasSunny); restamp(); if (state.manual === null) sound.sun?.(wasSunny); } }
+  u.tMelt.value = state.dayRoom ? Math.max(0, Math.min(1, (t - state.turnAt) / 3.2)) : sunny ? 0 : 1;
   walk(stage, g, t);
   const walker = stage.party?.[Math.min(1, (stage.party?.length ?? 1) - 1)];
   const lead = state.spots?.[0] && !state.dayRoom ? { position: { x: state.spots[0].x, z: state.spots[0].z } } : walker;
@@ -1201,7 +1294,7 @@ export function light(stage, seconds) {
   if (state.manual === null) {
     if (u.tBolt.value > 0.9 && wasBolt < 0.5 && t - heard > 1.5) { heard = t; sound.sfx('reveal'); }
     else if (u.tPale.value > 0.9 && wasPale === 0 && t - heard > 1.5) { heard = t; sound.sfx('thunder'); }
-    if (Math.floor(t * 2) !== placed) { placed = Math.floor(t * 2); sound.place({ day: !!state.dayRoom && t < state.turnAt, lit: here || !!sunny, danger: state.danger }); }
+    if (Math.floor(t * 2) !== placed) { placed = Math.floor(t * 2); sound.place({ day: (!!state.dayRoom && t < state.turnAt) || (!state.dayRoom && !!sunny), lit: here || !!sunny, danger: state.danger }); }
   }
   const truth = u.tBolt.value > 0.5;
   const showing = (u.tFlash.value = flash(t));
@@ -1226,8 +1319,10 @@ export function light(stage, seconds) {
     } else {
       m.userData.pose(posed ?? f.clip ?? 'idle', t + (f.offset ?? 0));
       // Fear is a pose and a tremor.
-      if (f.home) { const shake = posed === 'cower' ? 0.012 : 0; m.position.set(f.home.x + Math.sin(t * 47 + f.offset) * shake, f.home.y, f.home.z + Math.cos(t * 39 + f.offset) * shake); }
+      if (f.home) { const shake = posed === 'cower' ? 0.012 : 0, o = f.offset ?? 0; m.position.set(f.home.x + Math.sin(t * 47 + o) * shake, f.home.y, f.home.z + Math.cos(t * 39 + o) * shake); }
     }
+    // Some things in here are not a fixed size.
+    if (f.grow) { f.size = (f.size ?? 1) + ((1 + (state.growth ?? 0) * f.grow) * (1 + 0.02 * Math.sin(t * 1.7)) - (f.size ?? 1)) * 0.2; m.scale.setScalar(f.size); }
     // Whatever is waiting in this room keeps its front to whoever holds the light.
     if (f.role === 'foe') { face(); if (f.here) risk = Math.max(risk, 0.8); }
     if (f.role === 'watcher') {
@@ -1244,8 +1339,18 @@ export function light(stage, seconds) {
     }
     if (f.role === 'cast' && f.looks && !posed && !f.seated) face();
   }
+  // What belongs to one evening is not in the other.
+  if (state.twin && !state.dayRoom) for (const f of state.figures) {
+    if (f.sun === 'day') f.model.visible = !!sunny;
+    else if (f.sun === 'night') f.model.visible = !sunny && !(f.meal && (state.growth ?? 0) > 0.12);
+    else if (f.sun === 'both') f.model.visible = true;
+    else if (sunny && ['foe', 'watcher', 'phantom'].includes(f.role)) f.model.visible = false;
+    else if (!sunny && f.role === 'foe') f.model.visible = true;
+  }
   // The tape runs worse near anything that means harm.
   state.danger += (Math.max(risk, state.dangerBase) - state.danger) * 0.12;
+  // The ordinary evening is a clean picture. That is the worst thing about it.
+  if (sunny && !state.dayRoom) state.danger = 0;
   if (play && stage.pose) play.pan = [stage.pose.target.x - stage.pose.target.z, stage.pose.target.x + stage.pose.target.z];
 }
 // Called straight after the room is drawn.
@@ -1257,7 +1362,8 @@ export const foe = () => 'isometric/tape/foes/stuffhead-tv';
 const centre = (room) => { const [x, z, w, d] = room.rect; return new T.Vector3((x + w / 2) * 8, 0, (z + d / 2) * 8); };
 export function dress(stage, g, pending) {
   state.figures = [];
-  if (!state.dayRoom) state.twin = null;
+  // A twin built for this drawing of the school is kept; one left over from the last is not.
+  if (!state.dayRoom && !state.twin?.night?.parent) state.twin = null;
   html?.classList.toggle('day', !!state.dayRoom);
   const add = (m, at, extra) => { m.position.copy(at); stage.world.add(m); state.figures.push({ model: m, home: at.clone(), ...extra }); return m; };
   const night = state.night, live = !pending && g.run.status === 'playing' && !g.fighting;
@@ -1274,7 +1380,7 @@ export function dress(stage, g, pending) {
     for (const f of night?.figures(id) ?? []) {
       const at = c.clone().add(new T.Vector3((f.at[0] * W) / 2, 0, (f.at[1] * D) / 2)), tall = f.height ?? 2.04;
       at.y = f.lift ?? 0;
-      const m = add(model(f.model, tall, { fallback: f.fallback ?? 'talia', screen: f.screen }), at, { id: f.id, role: f.role ?? 'cast', clip: f.clip ?? 'idle', looks: f.looks, seated: f.seated, offset: f.at[0] * 7 });
+      const m = add(model(f.model, tall, { fallback: f.fallback ?? 'talia', screen: f.screen }), at, { id: f.id, role: f.role ?? 'cast', clip: f.clip ?? 'idle', looks: f.looks, seated: f.seated, sun: f.sun, grow: f.grow, meal: f.meal, offset: f.at[0] * 7 });
       m.rotation.y = f.turn ?? Math.PI / 4;
       if (f.egg) state.eggAt = [at.x + f.egg[0], at.z + f.egg[1]];
       if (live && f.pin && !state.dayRoom) { const pin = at.clone(); pin.y = tall + 0.3; stage.mark(pin, f.pin, f.id, f.label, f.html ?? '…'); }
@@ -1299,7 +1405,8 @@ export function dress(stage, g, pending) {
     if (a.body.name !== 'enemy') continue;
     a.body.visible = a.disc.visible = false;
     const spec = night?.foeModel(a.body.userData.room) ?? { model: 'stuffhead-tv', height: 2.75, screen: [0.8, 0.5] };
-    add(model(spec.model, spec.height ?? 2.6, { fallback: 'stuffhead-tv', screen: spec.screen }), a.body.position, { id: 'foe', role: 'foe', clip: 'idle', here: a.body.userData.room === g.current });
+    if (spec.hide) continue;
+    add(model(spec.model, spec.height ?? 2.6, { fallback: 'stuffhead-tv', screen: spec.screen }), a.body.position, { id: 'foe', role: 'foe', clip: 'idle', here: a.body.userData.room === g.current, grow: spec.grow });
   }
   // The party are models that follow the game's own walkers, which stay hidden.
   const names = night?.party?.() ?? ['talia'];
@@ -1387,6 +1494,7 @@ export function flip(id) {
   document.querySelector('#markers .light-pin[data-value="' + id + '"]')?.classList.toggle('live', state.lights[id]);
   document.documentElement.dataset.power = Object.values(state.lights).some(Boolean) ? 'on' : 'off';
   repaint();
+  state.onFlip?.(id, state.lights[id]);
 }
 
 // ---------------------------------------------------------------- fights

@@ -40,6 +40,7 @@ const risoLook = document.documentElement.dataset.look === 'riso';
 let settings = configure({ ...(risoLook ? { length: 'three' } : {}), ...Object.fromEntries(params) });
 // Experiment 2 can be opened straight at its second night, which is laid out in the Field House.
 if (tapeLook && params.get('night') === '2') settings = configure({ ...settings, layout: 'field', seed: 'second-bell' });
+if (tapeLook && params.get('night') === '3') settings = configure({ ...settings, layout: 'east', seed: 'third-bell' });
 let bonus = ['0', '1'].includes(params.get('scoutingBonus')) ? Number(params.get('scoutingBonus')) : undefined;
 let game,
   stage,
@@ -333,7 +334,7 @@ function decision() {
   const boss = room.kind === 'boss';
   const stats = encounters[room.kind];
   const info = [
-    !art && !riso && room.name,
+    !art && !riso && (tapeLook ? night.roomName(game.current, room.name) : room.name),
     riso ? '<b>' + foeData.foes[foeData.foeFor(room, game.w.layout, game.run.act)].name + '</b>' : tapeLook ? '<b>' + night.foeFor(room).name + '</b>' : icon('heart') + ' −' + game.damage(room.kind),
     stats.supplies && icon('supplies') + ' +' + (stats.supplies + game.stat('supplies')),
     stats.relic && icon('relic'),
@@ -404,7 +405,7 @@ function drawHUD() {
       ? decision()
       : '<div class="bottom">' +
         (art ? '' : '<div class="location"><span class="eyebrow">' +
-          game.layouts[w.layout].name + '</span><strong>' + (tapeLook ? night.roomName(game.current, game.encounter.name) : game.encounter.name) + '</strong></div>') +
+          (tapeLook ? night.wingName(game.layouts[w.layout].name) : game.layouts[w.layout].name) + '</span><strong>' + (tapeLook ? night.roomName(game.current, game.encounter.name) : game.encounter.name) + '</strong></div>') +
         '<div class="inventory row">' +
         inventory +
         (highlight ? btn('Clear highlight', 'highlight') : '') +
@@ -429,7 +430,7 @@ function drawHUD() {
     // Experiment 2: a cleared wing is the end of a tape, not of the game, and dying does not take.
   } else if (run.status !== 'playing') {
     show(
-      riso ? (run.status === 'cleared' ? 'You got out. It is tomorrow, which is to say tonight.' : 'Lights out') : tapeLook ? 'End of tape · Night two' : run.status === 'cleared' ? 'Expedition cleared' : 'Expedition ended',
+      riso ? (run.status === 'cleared' ? 'You got out. It is tomorrow, which is to say tonight.' : 'Lights out') : tapeLook ? 'End of tape · Night ' + night.nightWord() : run.status === 'cleared' ? 'Expedition cleared' : 'Expedition ended',
       Object.entries(run.metrics)
         .map(
           ([key, n]) =>
@@ -766,7 +767,7 @@ night?.setup({
   commit: async () => { await save(game, session?.dialogue); await update('social'); },
   // A new tape: the same people and dice, a different wing outside the door.
   begin: async (layout) => {
-    settings = configure({ ...game.s, layout, seed: layout === 'field' ? 'second-bell' : 'first-bell' });
+    settings = configure({ ...game.s, layout, seed: layout === 'field' ? 'second-bell' : layout === 'east' ? 'third-bell' : 'first-bell' });
     const next = begin(settings, account, bonus, false, layoutsFor());
     await save(next);
     game = next;

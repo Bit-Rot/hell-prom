@@ -14,6 +14,7 @@ import * as infinite from './tape-infinite.mjs';
 import { foe as infiniteFoe } from './tape-infinite-data.mjs';
 import { rooms as rooms1, foes, cast, voices, barks, intro, outro, perkNames, moods, sins, knackKinds } from './tape-script.mjs';
 import { rooms as rooms2, camp, pairs, outro2, talk2 } from './tape-script-2.mjs';
+import { rooms as rooms3, camp3, outro3, talk3, barks3, bondNames } from './tape-script-3.mjs';
 
 // Bumped with the rebuilt dice (24 Dec): an older night would carry the old ones.
 const KEY = 'hell-prom.experiments.tape-3.night';
@@ -44,7 +45,9 @@ export const party = () => S.party;
 export const state = () => S;
 export const isBusy = () => busy > 0;
 export const finished = () => !!S.flags.over;
-const rooms = () => (S.night === 2 ? rooms2 : rooms1);
+const rooms = () => (S.night === 3 ? rooms3 : S.night === 2 ? rooms2 : rooms1);
+// Each night the door of Detention Hall opens on a different part of the school.
+const wing = () => ['west', 'west', 'field', 'east'][S.night] ?? 'west';
 const wait = (ms) => new Promise((r) => setTimeout(r, globalThis.__fast ? 0 : ms));
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const lit = (room) => !!tape.state.lights[room];
@@ -359,14 +362,14 @@ async function rebirth() {
   if (start) { S = { ...fresh(), ...JSON.parse(start) }; S.start = start; }
   S.flags.died = (S.flags.died ?? 0) + 1;
   // On the second night you may send different people the second time.
-  if (S.night === 2) S.flags.left = false;
+  if (S.night >= 2) S.flags.left = false;
   S.flags.ended = null;
   S.flags.unmaking = false;
   keep();
   drawMind();
   for (const k of Object.keys(tape.state.lights)) delete tape.state.lights[k];
   busy--;
-  await host.begin(S.night === 2 ? 'field' : 'west');
+  await host.begin(wing());
 }
 
 // ---------------------------------------------------------------- the voices, tested
@@ -468,7 +471,7 @@ export function perk(id, name) {
   toast(name, 'good');
 }
 // The dice menu: every die laid open. On the second night all six of you are in it.
-const menuDice = () => (S.night === 2 ? [...S.party, ...Object.keys(roster).filter((id) => !S.party.includes(id))] : S.party).map((id) => ({ ...dieOf(id), away: !S.party.includes(id) }));
+const menuDice = () => (S.night >= 2 ? [...S.party, ...Object.keys(roster).filter((id) => !S.party.includes(id))] : S.party).map((id) => ({ ...dieOf(id), away: !S.party.includes(id) }));
 function diceNotes() {
   return '<p><b>MIND</b> ' + S.sanity.map((d) => '<span class="sdn sd-' + d.state + '" title="' + esc(d.state === 'cracked' ? sins[d.sin].name + ': ' + sins[d.sin].text : d.state) + '">' + (d.state === 'lost' ? '—' : tiers[d.tier].map((v, k) => (d.dead.includes(k) ? '·' : v)).join('')) + (d.sin ? ' ' + esc(sins[d.sin].name) : '') + '</span>').join(' ') +
     ' &nbsp; <b>LUCK</b> ' + S.luck + (S.utility.length ? ' &nbsp; <b>BOUGHT</b> ' + S.utility.map((u) => '[' + esc(u) + ']').join(' ') : '') + '</p>' +
@@ -490,12 +493,35 @@ function showDice(opts) {
   return dicebox.open(opts);
 }
 
+// Two people who have come to mean something to each other. It is worth a little guard whenever both are out there.
+function bond(x, y, kind = 'close') {
+  const id = [x, y].sort().join('+');
+  S.bonds = { ...(S.bonds ?? {}), [id]: kind };
+  keep();
+  sound.sfx('good');
+  toast(roster[x].name.toUpperCase() + ' + ' + roster[y].name.toUpperCase() + ' · ' + (bondNames[kind] ?? kind) + ' · +2 guard at the start of a fight, when both go', 'good');
+}
+const bondGuard = () => Object.keys(S.bonds ?? {}).filter((id) => id.split('+').every(here)).length * 2;
+// The glances. Now and then, for less than a second, the room is the room it was at 7:52.
+let nextSun = 0;
+function glances() {
+  const g = host?.game?.();
+  if (S.night !== 3 || !S.flags.left || busy || document.hidden || host.auto || tape.state.dayRoom || !g || g.fighting || g.run.status !== 'playing' || sunHeld(g.current)) return;
+  const t = performance.now();
+  if (!nextSun) nextSun = t + 9000;
+  if (t < nextSun) return;
+  nextSun = t + (24 + Math.random() * 30) * 1000;
+  const sec = tape.sun();
+  S.flags.suns = (S.flags.suns ?? 0) + 1;
+  setTimeout(() => { if (busy) return; partyBark(barks3.sun); if (Math.random() < 0.3) sanity(3, 'the weather out there', { quick: true }); }, sec * 1000 + 350);
+}
+
 // ---------------------------------------------------------------- fights
 export const foeFor = (room) => {
   const r = rooms()[room.id], foe = foes[r?.foe ?? (room.kind === 'boss' ? 'mammatus' : room.kind === 'elite' ? 'chaperone' : 'tv')];
   return r?.tune ? r.tune(S, foe) : foe;
 };
-export const foeModel = (roomId) => { const f = foes[rooms()[roomId]?.foe ?? 'tv']; return { model: f.model, height: f.height, screen: f.screen }; };
+export const foeModel = (roomId) => { const r = rooms()[roomId], f = foes[r?.foe ?? 'tv']; return { model: f.model, height: f.height, screen: f.screen, hide: !!r?.hideFoe?.(S), grow: f.grow }; };
 // What the screen says when a fight stops. Nobody cheers in this one.
 const stops = {
   won: ['IT STOPS MOVING.', 'THAT IS ALL OF IT.', 'IT IS ONLY FURNITURE NOW.', 'QUIET. KEEP WALKING.', 'IT FOLDS UP LIKE A CHAIR.', 'NOBODY SAYS ANYTHING FOR A MOMENT.', 'WHATEVER WAS WEARING IT HAS LEFT.'],
@@ -515,21 +541,26 @@ export async function battle(foe, opts = {}) {
   const result = await fight({
     foe, art: last ? blankArt : './assets/isometric/tape/foes/' + foe.art + '.webp', hp: opts.hp ?? (opts.practice ? host.maxHP() : host.hp()), maxHP: host.maxHP(), dice: partyDice(),
     perks: opts.practice ? [] : S.perks, act: 0, rerolls: S.rerolls - sloth, practice: opts.practice, auto: host.auto || !!globalThis.__autoFight,
+    guard: opts.practice || last ? 0 : bondGuard(),
     quiet: true, linger: last ? 2600 : 1500,
     banner: (won, practice) => pick(stops[(last ? 'infinite' : practice ? 'practice' : '') + (last || practice ? (won ? 'Won' : 'Lost') : won ? 'won' : 'lost')]),
     // The last one is staged differently: see tape-infinite.mjs.
     mode: last ? 'infinite' : '', opening: last ? 'look' : undefined,
-    onOpen: last ? (el, s) => infinite.open(el, s, opts.met ?? 0) : undefined,
-    onDraw: last ? () => infinite.draw() : undefined,
-    onClose: last ? () => infinite.close() : undefined,
+    onOpen: last ? (el, s) => infinite.open(el, s, opts.met ?? 0) : foe.stage?.open,
+    onDraw: last ? () => infinite.draw() : foe.stage?.draw,
+    onClose: last ? () => infinite.close() : foe.stage?.close,
     // Some of what lives here does not only hurt the body.
     onTurn: (out) => {
       if (out.move?.dmg && !out.won) sound.strike(foe.sound ?? foe.model);
       if (last && (out.dealt >= 5 || out.taken >= 6)) infinite.clap(0.9);
       if (!last && !opts.practice && out.move?.mind && !out.won) sanity(3 + out.move.mind, foe.name, { quick: true });
+      foe.stage?.turn?.(out, api);
     },
   });
   tape.state.dangerBase = 0;
+  tape.state.growth = 0;
+  // Some of them leave something behind in the room, and the room is still on screen.
+  if (result.won && foe.after && !opts.practice) await foe.after(api);
   sound.music(theme());
   busy--;
   return result;
@@ -561,12 +592,15 @@ export const roomName = (id, fallback) => rooms()[id]?.name ?? fallback;
 tape.state.roomName = roomName;
 export const watcher = (id) => !!rooms()[id]?.watcher;
 export const hideParty = () => !!S.flags.cardUp;
+// The third night: any room can show, for a moment, the evening that is still going on without you.
+export const sunny = () => S.night === 3;
+export const sunHeld = (id) => S.night === 3 && !!rooms()[id]?.lure && lit(id);
 export function figures(id) {
   const g = host.game(), r = rooms()[id];
   const list = (tape.state.dayRoom === id ? r?.before : r?.people) ?? [];
   return list.filter((p) => (!p.when || p.when(S, g)) && !(roster[p.id] && here(p.id) && tape.state.dayRoom !== id)).map((p) => ({
     id: p.id, model: p.model ?? cast[p.id]?.model ?? p.id, at: p.at, turn: p.turn, looks: p.looks ?? true, seated: p.seated, clip: p.clip, lift: p.lift, egg: p.egg, role: p.role,
-    fallback: p.fallback ?? false, height: p.height ?? cast[p.id]?.height, screen: cast[p.id]?.screen,
+    fallback: p.fallback ?? false, height: p.height ?? cast[p.id]?.height, screen: cast[p.id]?.screen, sun: p.sun, grow: p.grow, meal: p.meal,
     pin: p.talk === false ? null : 'cast-pin' + (S.done['talk' + S.night + '-' + p.id] ? ' spent' : ''), label: 'Talk to ' + (cast[p.id]?.name ?? ''), html: '…',
   }));
 }
@@ -574,7 +608,7 @@ export function beats(id) {
   return (rooms()[id]?.beats ?? []).filter((b) => !S.done[b.id] && (!b.when || b.when(S, api)) && (b.needs !== 'dark' || !lit(id))).map((b) => ({ id: b.id, at: b.at, label: b.label, dark: b.needs === 'dark' }));
 }
 export const fakeDoor = true;
-const theme = () => (tape.state.dayRoom ? 'day' : host?.game()?.current === 'lobby' && S.night === 2 && !S.flags.left ? 'camp' : 'night');
+const theme = () => (tape.state.dayRoom ? 'day' : host?.game()?.current === 'lobby' && S.night >= 2 && !S.flags.left ? 'camp' : 'night');
 const api = {
   get S() { return S; }, show, scene, ask, check, mind, sanity, challenge, luck, spark, give, perk, bark, toast, keep, lit, card,
   heal: (n) => { host.heal(n); sound.sfx('mend'); }, hurt: (n) => { host.setHP(Math.max(1, host.hp() - n)); sound.sfx('hurt'); }, supply: (n) => host.supply(n), supplies: () => host.supplies(), spend: (n) => host.spend(n),
@@ -591,8 +625,14 @@ const api = {
   upgradeSanity: (why) => { const d = S.sanity.filter((x) => x.state !== 'lost').sort((a, b) => a.tier - b.tier)[0]; if (d && d.tier < 3) { d.tier++; keep(); drawMind(); sound.sfx('good'); toast('A SANITY DIE IS NOW TIER ' + d.tier + (why ? '  ·  ' + why : ''), 'good'); } },
   pose: (id, clip, sec) => tape.pose(id, clip, sec), sfx: (n, o) => sound.sfx(n, o), music: (m) => sound.music(m), cry: (id) => sound.cry(id),
   egg: (v) => { tape.egg(v); sound.place({ egg: v }); }, wave: () => { tape.wave(); sound.sfx('shock'); },
-  turn: async () => { const sec = tape.turn(); sound.music(null); await wait(sec * 1000 + 150); tape.settle(); sound.music('night'); await host.commit(); },
+  turn: async () => { const sec = tape.turn(); S.flags.clock = tape.state.held; sound.music(null); await wait(sec * 1000 + 150); tape.settle(); sound.music('night'); await host.commit(); },
   redraw: () => host.commit(),
+  // The third night. A glance of the ordinary evening; a light that is on or off because the story says so; two people who have each other's backs.
+  sun: (pattern) => wait(tape.sun(pattern) * 1000 + 140),
+  light: (id, on) => { tape.state.lights[id] = !!on; sound.sfx('switch'); document.documentElement.dataset.power = Object.values(tape.state.lights).some(Boolean) ? 'on' : 'off'; },
+  bond, bonded: (x, y) => S.bonds?.[[x, y].sort().join('+')],
+  grow: (v) => { tape.state.growth = v; }, clock: () => tape.clock(),
+  together: (list) => list.find((p) => !S.done['pair3-' + p.id] && p.who.every((id) => here(id))),
   // The breakers: every room you know about comes up at once.
   power: () => { const g = host.game(); for (const id of Object.keys(g.school)) if (g.known(id)) tape.state.lights[id] = true; document.documentElement.dataset.power = 'on'; sound.sfx('switch'); },
 };
@@ -606,7 +646,7 @@ async function run(fn) {
 }
 // Talking to somebody standing in the room.
 export const talk = (id) => run(async () => {
-  const key = 'talk' + S.night + '-' + id, p = cast[id], fn = S.night === 2 ? talk2[id] ?? p?.talk : p?.talk;
+  const key = 'talk' + S.night + '-' + id, p = cast[id], fn = S.night === 3 ? talk3[id] ?? p?.talk : S.night === 2 ? talk2[id] ?? p?.talk : p?.talk;
   if (fn) await fn(api, S.done[key]);
   S.done[key] = true;
 });
@@ -630,26 +670,31 @@ export function touch(id) {
 export function setup(h) {
   host = h;
   mount();
-  tape.state.night = { roomName, watcher, figures, beats, foeModel, party, hideParty, fakeDoor };
+  tape.state.night = { roomName, watcher, figures, beats, foeModel, party, hideParty, fakeDoor, sunny, sunHeld };
+  tape.state.onFlip = (id, on) => { const f = rooms()[id]?.flip; if (f && !busy) run((a) => f(a, on)); };
+  setInterval(glances, 1000);
   // The rare kind of lightning gets a word out of whoever saw it, and asks something of them.
   tape.state.onReveal = (why) => { if (why === 'storm' && !busy && S.flags.intro) { setTimeout(() => partyBark(barks.reveal), 500); sanity(4, 'what was standing in it', { quick: true }); } };
-  if (query.get('night') === '2' && S.night !== 2) skipTo2();
+  if (['2', '3'].includes(query.get('night')) && S.night !== +query.get('night')) skipTo(+query.get('night'));
   if (S.night === 1 && !S.flags.intro) tape.begin('lobby');
+  if (S.flags.clock) tape.state.held = S.flags.clock;
   drawMind();
 }
-function skipTo2() {
+function skipTo(n) {
   S = fresh();
-  S.night = 2;
+  S.night = n;
   S.flags.intro = true;
   S.flags.talia = true;
   S.perks = ['pep', 'nightlight'];
   S.sanity[0].tier = 2;
+  // Opened straight at the third night: roughly what two nights leave you with.
+  if (n === 3) { S.flags.water = true; S.flags.gym = true; S.perks.push('tripod'); S.sanity[1].tier = 2; S.sparks = 2; S.luck = 4; }
   const want = (query.get('party') ?? '').split(',').filter((id) => roster[id]);
   if (want.length === 3) { S.party = want; S.flags.picked = true; }
   snapshot();
 }
 export function newRun() {
-  if (query.get('night') === '2') skipTo2();
+  if (['2', '3'].includes(query.get('night'))) skipTo(+query.get('night'));
   else { S = fresh(); keep(); tape.begin('lobby'); }
   for (const k of Object.keys(tape.state.lights)) delete tape.state.lights[k];
   drawMind();
@@ -667,16 +712,16 @@ export async function after() {
     if (run_.status !== 'cleared') { busy++; await scene(outro.dead(S)); busy--; return rebirth(); }
     busy++;
     tape.reveal('end');
-    await scene(S.night === 2 ? outro2.cleared(S, api) : outro.cleared(S));
+    await scene(S.night === 3 ? outro3.cleared(S, api) : S.night === 2 ? outro2.cleared(S, api) : outro.cleared(S));
     busy--;
-    if (S.night === 1) {
-      // The second night: the same room, the same people, a different school outside the door.
-      S.night = 2; S.flags.ended = null; S.flags.at = null; S.seen = {}; S.done = Object.fromEntries(Object.entries(S.done).filter(([k]) => !k.startsWith('talk')));
+    if (S.night < 3) {
+      // The next night: the same room, the same people, a different school outside the door.
+      S.night += 1; S.flags.ended = null; S.flags.at = null; S.flags.camp = false; S.flags.left = false; S.seen = {}; S.done = Object.fromEntries(Object.entries(S.done).filter(([k]) => !k.startsWith('talk')));
       api.upgradeSanity('you came back');
       S.luck = Math.max(S.luck, 3);
       snapshot();
       for (const k of Object.keys(tape.state.lights)) delete tape.state.lights[k];
-      return host.begin('field');
+      return host.begin(wing());
     }
     S.flags.over = true;
     keep();
@@ -692,10 +737,10 @@ export async function after() {
     snapshot();
     return host.commit();
   }
-  if (S.night === 2 && !S.flags.camp) {
+  if (S.night >= 2 && !S.flags.camp) {
     busy++;
     host.setHP(host.maxHP());
-    await camp(api);
+    await (S.night === 3 ? camp3 : camp)(api);
     S.flags.camp = true;
     S.seen.lobby = true;
     busy--;
@@ -707,7 +752,7 @@ export async function after() {
 }
 // Leaving Detention Hall on the second night: say who is going.
 export async function leave() {
-  if (S.night !== 2 || S.flags.left) return true;
+  if (S.night < 2 || S.flags.left) return true;
   busy++;
   const ok = await choose();
   busy--;
@@ -742,12 +787,12 @@ function choose() {
 }
 // Walking into a room for the first time, and walking into any room in the dark.
 async function arrive(g) {
-  const id = g.current, r = rooms()[id];
-  if (S.flags.at === id) return;
+  const id = g.current, r = rooms()[id], again = !!r?.replay?.(S) && !!S.seen[id] && S.flags.at === id;
+  if (S.flags.at === id && !again) return;
   S.flags.at = id;
   keep();
   busy++;
-  if (r?.enter && !S.seen[id]) { S.seen[id] = true; await scene(typeof r.enter === 'function' ? r.enter(S, api) : r.enter); }
+  if (r?.enter && (!S.seen[id] || r.replay?.(S))) { S.seen[id] = true; await scene(typeof r.enter === 'function' ? r.enter(S, api) : r.enter); }
   // The dark asks a small question of you every time.
   if (!lit(id) && id !== 'lobby' && Math.random() < 0.6) { if (!(await sanity(4, 'the dark in here', { quick: true }))) partyBark(barks.dark); }
   busy--;
@@ -765,4 +810,6 @@ async function entrance(g) {
   busy--;
   await host.play({ type: 'resolve', choice: options[n].i });
 }
+export const nightWord = () => ['', 'one', 'two', 'three'][S.night] ?? '';
+export const wingName = (fallback) => (S.night === 3 ? 'Front Office' : fallback);
 globalThis.__night = { get S() { return S; }, mind, sanity, challenge, spark, check, talk, touch, bark, api, showDice, roster, rebirth, unmade };

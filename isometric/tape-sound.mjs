@@ -184,6 +184,15 @@ export class Sound {
       case 'heart': this.tone(58, t, 0.13, { to: 40, gain: 0.5 }); this.tone(52, t + 0.2, 0.15, { to: 36, gain: 0.4 }); break;
       case 'chalk': for (let i = 0; i < 4; i++) this.noise(t + i * 0.09, 0.07, { freq: 4200 + r() * 800, q: 9, gain: 0.08 }); break;
       case 'birds': for (let i = 0; i < 3 + Math.floor(r() * 3); i++) { const f = 2600 + r() * 1700, at = t + i * (0.09 + r() * 0.07); this.tone(f, at, 0.06, { to: f * (r() > 0.5 ? 1.35 : 0.75), gain: 0.03, out: this.amb }); } break;
+      // The third night: a glance of the ordinary evening. A mower, birds, somebody's slow song from the gym, and then the tape again.
+      case 'sun': { this.sfx('birds'); this.sfx('birds', { delay: 0.22 }); this.sfx('birds', { delay: 0.5 });
+        for (const [n, at] of [[72, 0], [76, 0.02], [79, 0.04]]) this.tone(midi(n), t + at, 0.9, { type: 'triangle', gain: 0.045, attack: 0.05 });
+        this.noise(t, 1.0, { type: 'lowpass', freq: 240, gain: 0.07, attack: 0.1 }); break; }
+      case 'sunoff': this.noise(t, 0.05, { type: 'highpass', freq: 2800, gain: 0.3 }); this.tone(74, t, 0.5, { type: 'sawtooth', to: 42, gain: 0.16 }); break;
+      case 'lure': this.tone(118, t, o.dur ?? 1.6, { type: 'sawtooth', gain: 0.07, attack: 0.3, vib: 3, vibRate: 0.7 }); this.fm(midi(84), t + 0.2, 1.2, { ratio: 2, index: 40, gain: 0.05 }); break;
+      case 'gulp': this.tone(140, t, 0.5, { to: 38, gain: 0.5 }); this.noise(t + 0.05, 0.6, { type: 'lowpass', freq: 600, to: 90, gain: 0.4 }); this.tone(52, t + 0.5, 0.9, { type: 'sawtooth', to: 30, gain: 0.25 }); break;
+      case 'phone': for (let i = 0; i < 2; i++) for (let k = 0; k < 9; k++) this.fm(k % 2 ? 1320 : 1080, t + i * 0.9 + k * 0.045, 0.05, { ratio: 2.1, index: 500, gain: 0.07 }); break;
+      case 'needle': this.noise(t, 0.4, { type: 'highpass', freq: 3600, gain: 0.08 }); for (const [n, at] of [[67, 0.4], [72, 0.75], [76, 1.1], [74, 1.6], [72, 2.0], [67, 2.5]]) this.fm(midi(n), t + at, 0.7, { ratio: 1, index: 30, gain: 0.07, attack: 0.05 }); break;
       default: break;
     }
   }
@@ -299,6 +308,11 @@ export class Sound {
       case 'concessions': for (let i = 0; i < (strike ? 8 : 20); i++) this.noise(t + r() * (strike ? 0.4 : 1.2), 0.012, { type: 'bandpass', freq: 1200 + r() * 2500, q: 3, gain: 0.3 }); this.fm(2000, t + (strike ? 0.4 : 1.2), 0.3, { ratio: 2.9, index: 1400, gain: 0.1 }); break;
       case 'promqueen': { const tune = [76, 79, 84, 83, 79, 76, 72]; tune.slice(0, strike ? 3 : 7).forEach((n, i) => this.fm(midi(n), t + i * 0.17, 0.5, { ratio: 4, index: 250, gain: 0.09, detune: -30 })); this.noise(t + 0.4, 1.2, { freq: 3000, q: 0.5, gain: 0.07, attack: 0.5 }); break; }
       case 'usher': this.noise(t, strike ? 0.5 : 1.3, { freq: 5200, q: 1.5, gain: 0.16, attack: 0.3 }); this.tone(55, t, strike ? 0.6 : 1.8, { type: 'sawtooth', gain: 0.16, attack: 0.5 }); this.tone(82.5, t, strike ? 0.6 : 1.8, { type: 'sawtooth', gain: 0.1, attack: 0.5 }); this.noise(t + (strike ? 0.1 : 1.2), 0.02, { type: 'highpass', freq: 2000, gain: 0.4 }); break;
+      // The third night.
+      case 'hold': for (let i = 0; i < (strike ? 1 : 2); i++) for (let k = 0; k < 9; k++) this.fm(k % 2 ? 1320 : 1080, t + i * 0.8 + k * 0.045, 0.05, { ratio: 2.1, index: 500, gain: 0.08 }); this.tone(350, t + (strike ? 0.45 : 1.6), 0.6, { gain: 0.06 }); this.tone(440, t + (strike ? 0.45 : 1.6), 0.6, { gain: 0.06 }); break;
+      case 'tardy': for (let i = 0; i < (strike ? 3 : 8); i++) this.noise(t + i * 0.22, 0.02, { type: 'highpass', freq: i % 2 ? 3200 : 2500, gain: 0.3 }); this.fm(1480, t + (strike ? 0.66 : 1.8), 0.5, { ratio: 2.4, index: 1600, gain: 0.12 }); break;
+      case 'substitute': for (let i = 0; i < (strike ? 2 : 5); i++) this.noise(t + i * 0.12, 0.08, { freq: 4300 + r() * 700, q: 9, gain: 0.1 }); this.noise(t + (strike ? 0.25 : 0.7), 0.16, { freq: 1200, q: 1.2, gain: 0.3 }); this.growl(t + (strike ? 0.3 : 0.8), { pitch: 150, dur: strike ? 0.3 : 0.8, rasp: 23, open: 900, gain: 0.2 }); break;
+      case 'principal': this.growl(t, { pitch: strike ? 46 : 34, dur: strike ? 0.7 : 2.2, rasp: 13, open: 380, gain: 0.42 }); for (let i = 0; i < (strike ? 3 : 7); i++) { const at = t + 0.1 + r() * (strike ? 0.5 : 1.8); this.noise(at, 0.07, { freq: 300 + r() * 300, q: 1.5, gain: 0.3 }); this.tone(90, at, 0.08, { to: 50, gain: 0.3 }); } this.tone(118, t, strike ? 0.6 : 2.2, { type: 'sawtooth', gain: 0.05, vib: 3, vibRate: 0.7 }); break;
       case 'infinite': for (const [n, d] of [[26, 0], [33, 14], [38, -19], [45, 23], [50.5, 0]]) this.tone(midi(n), t, strike ? 0.9 : 3.4, { type: 'sawtooth', gain: 0.07, attack: strike ? 0.08 : 1.3, detune: d, vib: 2, vibRate: 0.3 + n * 0.01 }); if (!strike) { this.sfx('thunder'); this.noise(t + 0.4, 2.8, { freq: 180, to: 2600, q: 1.2, gain: 0.09, attack: 1.9 }); } break;
       default: this.growl(t, { pitch: 64, dur: strike ? 0.4 : 0.9 }); this.static_(t, 0.3, 0.12);
     }
@@ -445,6 +459,7 @@ const call = (name) => (...a) => { if (live && live.ctx.state === 'running') ret
 export const sound = {
   sfx: call('sfx'), talk: call('talk'), hush: call('hush'), cry: call('cry'), strike: call('strike'), music: (theme) => { pending.theme = theme; call('music')(theme); },
   place: (p) => { Object.assign(pending.place, p); call('place')(pending.place); }, duck: call('duck'),
+  sun: (on) => call('sfx')(on ? 'sun' : 'sunoff'),
   get on() { return prefs.on; },
   toggle() { prefs.on = !prefs.on; store(); live?.mute(!prefs.on); return prefs.on; },
   volume(v) { prefs.volume = clamp(v, 0, 1); store(); live?.volume(prefs.volume); },
