@@ -19,6 +19,8 @@ try {
     const { stage } = __tape;
     // Control the walk and sweep clocks together.
     stage.invalidate = () => {};
+    // Drain the frame queued by leaveTitle before starting the manual clock.
+    await new Promise(requestAnimationFrame);
     window.present = async (g, action) => {
       let done = false;
       const pending = stage.present(g, { action }).finally(() => { done = true; });
