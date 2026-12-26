@@ -735,17 +735,7 @@ function showReward(action, reward, next) {
 
 async function play(action, reward) {
   if (busy || (tapeLoop && night.isBusy())) return;
-  if (crossing?.active) {
-    if (action.type === 'move' && action.point) {
-      main.inert = busy = true;
-      try {
-        await crossing.move(action);
-      } finally {
-        main.inert = busy = false;
-      }
-    }
-    return;
-  }
+  if (crossing?.active) return;
   let fought = null;
   if ((riso || tapeLook) && !action.diced && ['resolve', 'resolve-boss'].includes(action.type) && game.fighting) {
     if (tapeLook && night.isBusy()) return;

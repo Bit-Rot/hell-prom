@@ -58,7 +58,7 @@ export function crossings({ game, stage, night, save, error }) {
   }
   function moved() {
     clearTimeout(timer);
-    timer = setTimeout(() => { if (visit && !state.crossing) save().catch(error); }, 180);
+    timer = setTimeout(() => { if (visit && !state.crossing && !stage().walk) save().catch(error); }, 180);
   }
   async function show(next, origin) {
     const map = next ? visitMap(game(), next, night.state().hub.explored?.upsideDown) : game();
@@ -155,15 +155,6 @@ export function crossings({ game, stage, night, save, error }) {
     },
     leave() {
       if (visit && stage().game.portal) cross(null, visit.origin).catch(error);
-    },
-    async move(action) {
-      const view = stage();
-      if (state.crossing || view.busy) return;
-      clearTimeout(timer);
-      const map = view.game;
-      map.apply(action);
-      await view.present(map, { action: 'move' });
-      if (view.game === map && !state.crossing) moved();
     },
   };
 }

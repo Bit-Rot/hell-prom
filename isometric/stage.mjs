@@ -13,6 +13,7 @@ import { sweep, transitionFor } from './tape-sweep.mjs';
 
 // Challenge Dice's run lens. The tape lobby is also a multi-room map.
 const tapeMap = tape.on && document.documentElement.dataset.mech !== 'cards';
+const roomWalkMs = 360;
 const zoomStops = [-1, 0.25, 1]; // 0%, 62.5%, 100% on the shared framing curve.
 const rad = Math.PI / 180,
   clamp = (x, min = 0, max = 1) => Math.max(min, Math.min(max, x));
@@ -246,13 +247,15 @@ export class Stage {
         v = (hit.z / unit - z) / d;
       if (u < 0 || v < 0 || u >= 1 || v >= 1) continue;
       if (!this.game.w.cleared.includes(id)) return this.inspect?.(id);
+      if (this.game.visit && id === this.game.current) {
+        this.walkWithinRoom([clamp(u, .025, .975), clamp(v, .025, .975)]);
+        return;
+      }
       this.move({
         type: 'move',
         room: id,
         cell: [Math.floor(u * 5), Math.floor(v * 5)],
-        point: this.game.visit
-          ? [clamp(u, .025, .975), clamp(v, .025, .975)]
-          : [clamp(u, 0.14, 0.86), this.game.plan[id].decor === 'corridor' ? clamp(v, 0.01, 0.99) : clamp(v, 0.14, 0.86)],
+        point: [clamp(u, 0.14, 0.86), this.game.plan[id].decor === 'corridor' ? clamp(v, 0.01, 0.99) : clamp(v, 0.14, 0.86)],
       });
       break;
     }
@@ -374,6 +377,45 @@ export class Stage {
       return p;
     });
   }
+  partyOrigins() {
+    return this.party?.map((b, i) => {
+      // A keyboard walk may have left the figures far from their last click.
+      const spot = tapeMap && tape.state.spots?.[i];
+      return spot ? new T.Vector3(spot.x, 0, spot.z) : b.position.clone();
+    });
+  }
+  startWalk(origins, positions, route, duration, resolve) {
+    const lag = 105;
+    this.canvas.dataset.moving = 'true';
+    this.walk = {
+      start: performance.now(),
+      duration, lag,
+      total: duration + lag * (this.party.length - 1),
+      paths: positions.map((p, i) => [origins[i], ...route, p]),
+      beat: -1,
+      resolve,
+    };
+    this.invalidate();
+  }
+  walkWithinRoom(destination) {
+    // The visit is a live room. Retarget its existing actors, even mid-stride.
+    const map = this.game;
+    map.w.point = destination;
+    const positions = this.partyPositions();
+    this.keyboardLead = null;
+    // Keep the floor under the pointer when the entire room is in view.
+    if (this.zoom > 0) this.focus();
+    if (!reduced()) {
+      this.startWalk(this.partyOrigins(), positions, [], roomWalkMs, map.moved);
+    } else {
+      this.walk = null;
+      delete this.canvas.dataset.moving;
+      this.party.forEach((body, i) => body.position.copy(positions[i]));
+      tape.state.spots = null;
+      this.paint(performance.now());
+      map.moved();
+    }
+  }
   async openDoor(id) {
     const leaf = this.world.getObjectByName(id);
     if (!leaf) return;
@@ -399,11 +441,12 @@ export class Stage {
       }
     }
     const prev = this.game;
-    const origins = this.party?.map((b, i) => {
-      // A keyboard walk may have left the figures far from their last click.
-      const spot = tapeMap && tape.state.spots?.[i];
-      return spot ? new T.Vector3(spot.x, 0, spot.z) : b.position.clone();
-    });
+    if (prev?.visit && this.walk) {
+      // An active portal can take us back before the last follower arrives.
+      this.walk = null;
+      delete this.canvas.dataset.moving;
+    }
+    const origins = this.partyOrigins();
     const first = !prev || prev.run.act !== game.run.act || action === 'restart' || action === 'next-floor';
     const g = game, pending = g.run.pending;
     const doors = g.doors;
@@ -646,9 +689,7 @@ export class Stage {
       else if (step !== g.travel.at(-1)) route.push(point(g.school[step.room]));
     }
     // A crossing takes twice the previous 240 ms. Teammates leave in succession.
-    const duration = moving ? (crossings ? crossings * 480 : Math.max(360, (g.travel?.length || 1) * 270)) : 0;
-    const lag = 105;
-    const total = moving ? duration + lag * (this.party.length - 1) : 0;
+    const duration = moving ? (crossings ? crossings * 480 : Math.max(roomWalkMs, (g.travel?.length || 1) * 270)) : 0;
     const opening = arrival && this.openDoor(arrival.id);
     if (first || action === 'move' || prev.current !== g.current || prev.fighting !== g.fighting)
       this.keyboardLead = null;
@@ -673,21 +714,12 @@ export class Stage {
       });
     }
     const reveal = transition && sweep(this, transition.kind, transition.rooms);
-    this.invalidate();
-    if (!moving) return reveal;
+    if (!moving) {
+      this.invalidate();
+      return reveal;
+    }
     this.busy = true;
-    this.canvas.dataset.moving = 'true';
-    await new Promise((resolve) => {
-      this.walk = {
-        start: performance.now(),
-        duration,
-        total,
-        lag,
-        paths: positions.map((p, i) => [origins[i], ...route, p]),
-        beat: -1,
-        resolve,
-      };
-    });
+    await new Promise(resolve => this.startWalk(origins, positions, route, duration, resolve));
     if (opening) await opening;
     if (reveal) await reveal;
     this.busy = false;
@@ -909,6 +941,7 @@ export class Stage {
       });
       if (t >= w.total) {
         this.walk = null;
+        if (!this.busy) delete this.canvas.dataset.moving;
         w.resolve();
       }
     }

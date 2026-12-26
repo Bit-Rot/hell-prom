@@ -68,6 +68,22 @@ try {
     await page.keyboard.up(key);
     await page.evaluate(() => __tape.film(__tape.state.manual + .36));
   };
+  const clickFloor = async (x, z) => {
+    const pixel = await page.evaluate(([x, z]) => {
+      const { pose, camera } = __tape.stage;
+      const p = pose.target.clone().set(x, 0, z).project(camera);
+      return [innerWidth * (1 + p.x) / 2, innerHeight * (1 - p.y) / 2];
+    }, [x, z]);
+    await page.mouse.click(...pixel);
+  };
+  const arrived = async (x, z) => {
+    // Wait for real frames and check the visible models, not just the route.
+    await page.waitForFunction(() => !__tape.stage.walk);
+    const party = await page.evaluate(() => __tape.state.figures.filter(f => f.follow)
+      .map(f => [f.model.position.x, f.model.position.z]));
+    assert.equal(party.length, 3);
+    assert.ok(party.every(([a, b]) => Math.hypot(a - x, b - z) < 1.6), JSON.stringify(party));
+  };
   await load(true);
   await walk('ArrowLeft');
   await sequence('102012'); // all on, wrong order, all off
@@ -109,6 +125,16 @@ try {
     await page.locator('.map-door.locked svg').innerHTML());
   await shot('lit');
   const litCamera = await camera();
+  // The very first click after entering must work without a keyboard step.
+  await page.evaluate(() => { window.firstModel = __tape.state.figures.find(f => f.follow).model; });
+  await clickFloor(4, -2);
+  await arrived(4, -2);
+  await shot('walk');
+  await clickFloor(1, 5);
+  assert.ok(await page.evaluate(() => !document.querySelector('#game').inert && !__tape.stage.busy));
+  await clickFloor(-7, 2);
+  await arrived(-7, 2);
+  assert.ok(await page.evaluate(() => window.firstModel === __tape.state.figures.find(f => f.follow).model));
   await mark('mosaic').click();
   await shot('dark');
   assert.deepEqual(await camera(), litCamera);
@@ -131,12 +157,7 @@ try {
   await walk('ArrowUp');
   const moved = await here();
   assert.ok(moved.spots[0].z > before.spots[0].z && moved.spots[0].x > before.spots[0].x);
-  const center = await page.evaluate(() => {
-    const { pose, camera } = __tape.stage;
-    const p = pose.target.clone().set(0, 0, 0).project(camera);
-    return [innerWidth * (1 + p.x) / 2, innerHeight * (1 - p.y) / 2];
-  });
-  await page.mouse.click(...center);
+  await clickFloor(0, 0);
   const motion = await page.evaluate(() => {
     const { stage } = __tape;
     const { duration, lag, paths } = stage.walk;
@@ -146,6 +167,7 @@ try {
   assert.deepEqual(motion, { duration: 360, lag: 105, origin: [moved.spots[0].x, moved.spots[0].z] });
   await ready();
   assert.ok((await here()).spots[0].x > moved.spots[0].x + 3);
+  await arrived(0, 0);
   await shot('party');
   assert.ok(await page.evaluate(() => __tape.state.figures.filter(f => f.follow).every(f => {
     let opaque = true;
@@ -168,6 +190,8 @@ try {
   assert.deepEqual((await here()).spots, inside.spots);
   assert.equal((await here()).lights.mosaic, false);
   await shot('resume');
+  await clickFloor(4, 3);
+  await arrived(4, 3);
   const darkCamera = await camera();
   await mark('mosaic').click();
   await shot('relit');
@@ -199,6 +223,8 @@ try {
   await page.evaluate(() => window.finishLoading());
   await ready();
   assert.equal((await here()).lights.mosaic, true);
+  await clickFloor(-3, -4);
+  await arrived(-3, -4);
   await mark('return').click();
   await ready();
   assert.deepEqual(await here(), origin);

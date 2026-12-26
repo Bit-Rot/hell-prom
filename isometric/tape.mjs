@@ -2168,7 +2168,7 @@ function walk(stage, g, t) {
   // For tests: how far each door's mark is from the nearest place the lead can stand.
   if (globalThis.__gaps) { const [rx, rz, rw, rd] = g.school[g.current].rect; globalThis.__gaps = stage.marks.filter((m) => m.el.classList.contains('map-door')).map((m) => [m.el.dataset.value, +Math.hypot(m.p.x - Math.max(rx * 8 + 0.5, Math.min((rx + rw) * 8 - 0.5, m.p.x)), m.p.z - Math.max(rz * 8 + 0.5, Math.min((rz + rd) * 8 - 0.5, m.p.z))).toFixed(2)]); }
   let mx = 0, mz = 0;
-  if (idle() && !stage.busy && !g.fighting && g.run.status === 'playing') for (const [code, [r, f]] of Object.entries(moves)) if (state.keys[code]) { mx += r; mz += f; }
+  if (idle() && !stage.busy && !stage.walk && !g.fighting && g.run.status === 'playing') for (const [code, [r, f]] of Object.entries(moves)) if (state.keys[code]) { mx += r; mz += f; }
   const lead = state.spots[0];
   if (mx || mz) {
     const dir = new T.Vector3();
