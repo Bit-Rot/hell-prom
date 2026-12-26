@@ -853,6 +853,30 @@ export function model(name, height, opts = {}) {
 // ---------------------------------------------------------------- playback
 const VERT = `#version 300 es
 in vec2 p; out vec2 v; void main() { v = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }`;
+const TV_SNOW = `
+// A fresh monochrome field for each 60 Hz TV tick. Give each cell its
+// own index across time so a later field cannot be a pan of this one.
+// PCG RXS-M-XS, Jarzynski & Olano, https://jcgt.org/published/0009/03/02/
+float tvSnow(vec2 frame) {
+  highp uvec2 cell = uvec2(frame * uRes);
+  highp uint index = (uint(uSeed) * uint(uRes.y) + cell.y) * uint(uRes.x) + cell.x;
+  highp uint state = index * 747796405u + 2891336453u;
+  highp uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+  float sampleValue = float(word ^ (word >> 22u)) / 4294967296.0;
+  // Clip the darkest and brightest specks under a fixed scanline mask.
+  float luma = clamp((sampleValue - 0.16) * 1.25, 0.0, 1.0);
+  vec2 edge = frame - 0.5;
+  return luma * (0.91 + 0.09 * sin(frame.y * uRes.y * 3.14159)) * (1.0 - 0.55 * dot(edge, edge));
+}
+`;
+// Full signal loss needs no textures, chroma filtering or tape history.
+const STATIC = `#version 300 es
+precision highp float;
+in vec2 v; out vec4 o;
+uniform vec2 uRes;
+uniform float uSeed;
+${TV_SNOW}
+void main() { o = vec4(vec3(tvSnow(v)), 1.0); }`;
 const FRAG = overlay => `#version 300 es
 precision highp float;
 in vec2 v; out vec4 o;
@@ -961,6 +985,7 @@ vec3 picture(vec2 uv) {
   vec4 s = texture(uScene, uv);
   return mix(s.rgb + sky(uInverted > .5 ? 1. - uv : uv) * (1.0 - s.a), vec3(0.026, 0.112, 0.865), uBlue);
 }
+${TV_SNOW}
 void main() {
   vec2 frame = overlay ? (v - 0.5) * uCrop + 0.5 : v;
   vec2 uv = frame;
@@ -1042,13 +1067,13 @@ void main() {
   // Tape grain, dropouts, and the noise in the tracking band.
   vec2 cell = floor(uv * uRes);
   float n = hash(cell + tick * 7.13);
-  // Keep full-frame snow random even when a long-running clock loses precision.
-  if (uSnow > 0.0) n = hash(cell + vec2(mod(tick, 61.0), mod(tick, 37.0)));
+  float trackingSnow = uTear > 0.0 ? uSnow : 0.0;
+  if (trackingSnow > 0.0) n = hash(cell + vec2(mod(tick, 61.0), mod(tick, 37.0)));
   c += (n - 0.5) * (0.075 * (0.5 + 0.5 * worn) + bad * 0.09 + uRew * 0.25);
   c += vec3(1.0, 0.5, 0.8) * ring * 0.55;
   float drop = step(0.9985 - bad * 0.03, hash(vec2(line, tick))) * step(hash(vec2(floor(uv.x * 70.0), line * 1.7 + tick)), 0.1 + bad * 0.25);
   if (!steady) c += drop * 0.55;
-  c = mix(c, vec3(n * 0.75), clamp(tr * 0.75 + foot * 0.85 + snowband + uSnow, 0.0, 1.0));
+  c = mix(c, vec3(n * 0.75), clamp(tr * 0.75 + foot * 0.85 + snowband + trackingSnow, 0.0, 1.0));
 
   // Fifteen-bit colour, ordered dither.
   c = floor(c * 30.0 + bayer(cell)) / 30.0;
@@ -1061,6 +1086,8 @@ void main() {
   c *= 1.0 - (steady ? .025 : .12) * (1.0 - sin(frame.y * uRes.y * 3.14159));
   vec2 e = frame - 0.5;
   c *= 1.0 - dot(e, e) * (0.72 - 0.34 * uDay);
+  // Only the return from full snow needs both pictures.
+  if (uSnow > 0.0 && uTear == 0.0) c = mix(c, vec3(tvSnow(frame)), uSnow);
   o = vec4(c * alpha, alpha);
 }`;
 
@@ -1077,12 +1104,21 @@ class Playback {
       if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
       return s;
     };
-    const prog = (this.prog = gl.createProgram());
-    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
-    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG(!!deck)));
-    gl.bindAttribLocation(prog, 0, 'p');
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    const vertex = sh(gl.VERTEX_SHADER, VERT);
+    const link = fragment => {
+      const program = gl.createProgram();
+      gl.attachShader(program, vertex);
+      gl.attachShader(program, sh(gl.FRAGMENT_SHADER, fragment));
+      gl.bindAttribLocation(program, 0, 'p');
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+      return program;
+    };
+    if (!deck) {
+      const program = link(STATIC);
+      this.staticPass = { program, res: gl.getUniformLocation(program, 'uRes'), seed: gl.getUniformLocation(program, 'uSeed') };
+    }
+    const prog = (this.prog = link(FRAG(!!deck)));
     gl.useProgram(prog);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -1141,6 +1177,15 @@ class Playback {
   draw(seconds, scripted = false) {
     const gl = this.gl, l = this.loc, { width, height } = this.canvas;
     const deck = this.deck;
+    if (scripted && deck.snow === 1) {
+      const { program, res, seed } = this.staticPass;
+      gl.useProgram(program);
+      gl.uniform2f(res, ...deck.res);
+      gl.uniform1f(seed, deck.seed);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.useProgram(this.prog);
+      return;
+    }
     gl.uniform2f(l.uRes, ...deck.res);
     gl.uniform2f(l.uCrop, this.res[0] / deck.res[0], this.res[1] / deck.res[1]);
     gl.uniform2f(l.uPan, ...deck.pan);

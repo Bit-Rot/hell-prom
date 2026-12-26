@@ -88,9 +88,16 @@ export async function runPlayback(stage, deck, u, state, make) {
             approach(stage, camera, screen, (elapsed - start) / (screenFilled - start));
           }
 
-          stage.renderer.render(watching ? scene : stage.scene, camera);
-          deck.capture(stage.canvas);
-          deck.seed = Math.floor(elapsed * 15);
+          // The TV refreshes independently of the tape's 15 fps. While the
+          // picture is completely lost, skip the room render and texture upload.
+          if (signal >= 0 && signal < staticSeconds) {
+            deck.res = [stage.canvas.width, stage.canvas.height];
+            if (state.manual === null) stage.invalidate();
+          } else {
+            stage.renderer.render(watching ? scene : stage.scene, camera);
+            deck.capture(stage.canvas);
+          }
+          deck.seed = signal >= 0 ? Math.round(signal * 60) : Math.floor(elapsed * 15);
           const field = tracking[Math.floor((elapsed - reveal) * 15) + 2];
           if (field) {
             [deck.roll, deck.tear, deck.snow, deck.blue] = field;

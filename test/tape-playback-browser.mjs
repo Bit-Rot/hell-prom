@@ -179,6 +179,41 @@ try {
   await film(8.53);
   assert.equal(await page.evaluate(() => __tape.play.snow), 1);
   await shot('static');
+  // Look for a frozen field or the same grain sliding across the screen.
+  const correlations = await page.evaluate(clock => {
+    const { play, film } = __tape;
+    const { gl, canvas } = play;
+    const k = canvas.height / play.res[1], size = 96, width = size * k;
+    const pixels = new Uint8Array(width * width * 4);
+    function field(t) {
+      film(clock + t);
+      gl.readPixels((canvas.width - width) / 2, (canvas.height - width) / 2,
+        width, width, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      // Sample the same point on each scanline to exclude the CRT mask.
+      const values = Float32Array.from({ length: size * size }, (_, i) =>
+        pixels[4 * k * (Math.floor(i / size) * width + i % size)]);
+      const mean = values.reduce((a, b) => a + b) / values.length;
+      return values.map(v => v - mean);
+    }
+    const fields = [8.54, 8.56, 8.61, 8.68, 8.75].map(field);
+    return fields.slice(1).map((b, i) => {
+      const a = fields[i];
+      let peak = 0;
+      for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) {
+        let aa = 0, bb = 0, ab = 0;
+        for (let j = 3 * size; j < a.length - 3 * size; j++) {
+          const v = a[j], w = b[j + y * size + x];
+          aa += v * v;
+          bb += w * w;
+          ab += v * w;
+        }
+        peak = Math.max(peak, Math.abs(ab) / Math.sqrt(aa * bb));
+      }
+      return peak;
+    });
+  }, clock);
+  console.log('Peak static correlations', correlations);
+  assert.ok(correlations.every(r => r < 0.1), 'Static frame correlations ' + correlations);
   await film(10.98);
   assert.equal(await page.evaluate(() => __tape.play.snow), 1);
   assert.deepEqual(await snapshot(), before);
