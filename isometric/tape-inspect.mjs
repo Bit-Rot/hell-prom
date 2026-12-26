@@ -76,7 +76,7 @@ export async function inspectItem(item, { pickup = false } = {}) {
   readout.inert = true;
   readout.className = 'inspect-readout';
   dialog.append(readout);
-  readout.append(...document.querySelectorAll('#game > :is(#hud,#osd,#night-controls,#night-keys)'));
+  readout.append(...document.querySelectorAll('#game > :is(#hud,#osd,#night-controls)'));
   let view;
   try {
     view = display(item.model, dialog);

@@ -427,12 +427,13 @@ function drawHUD() {
         (highlight ? btn('Clear highlight', 'highlight') : '') +
         '</div>' +
         (game.doors.length && game.doors.every((d) => d.to === 'bell') ? act('Face the boss', { type: 'boss' }, 'primary') : '') +
-        '<div class="row controls end">' +
-        btn(icon('minus'), 'out', '', '', false, 'Zoom out') +
-        btn(icon('center'), 'center', '', '', false, 'Recenter map') +
-        btn(icon('plus'), 'in', '', '', false, 'Zoom in') +
-        btn(icon('deck'), 'overview', '', '', false, 'School overview') +
-        '</div></div>');
+        (tapeLoop ? '' : '<div class="row controls end">' +
+          btn(icon('minus'), 'out', '', '', false, 'Zoom out') +
+          btn(icon('center'), 'center', '', '', false, 'Recenter map') +
+          btn(icon('plus'), 'in', '', '', false, 'Zoom in') +
+          btn(icon('deck'), 'overview', '', '', false, 'School overview') +
+          '</div>') +
+        '</div>');
   if (art && run.status === 'cleared') {
     // The carried balance resets when each wing is banked.
     show(

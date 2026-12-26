@@ -143,10 +143,12 @@ function mount() {
   snd.onclick = () => { sound.toggle(); label(); };
   label();
   controls.append(snd);
-  const keys = document.createElement('div');
-  keys.id = 'night-keys';
-  keys.textContent = 'WASD · ARROWS  WALK     E  USE';
-  hud.append(keys);
+  if (CARDS) {
+    const keys = document.createElement('div');
+    keys.id = 'night-keys';
+    keys.textContent = 'WASD · ARROWS  WALK     E  USE';
+    hud.append(keys);
+  }
   const card = document.createElement('div');
   card.id = 'night-card';
   card.hidden = true;

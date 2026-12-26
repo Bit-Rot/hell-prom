@@ -60,10 +60,12 @@ try {
   assert.match(await dialogue(), /weren’t stairs/);
   await ready('stairs');
   assert.equal(await page.locator('.map-door.locked:disabled').count(), 1);
+  const wheel = deltaY => page.locator('#game canvas:first-child').evaluate((el, deltaY) =>
+    el.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true })), deltaY);
   const zoom = () => page.evaluate(() => __tape.stage.lens.goal);
   assert.equal(await zoom(), 0.25);
   await shot('stairs');
-  await page.locator('#hud [data-op="out"]').click();
+  await wheel(1);
   assert.equal(await zoom(), -1);
   await page.locator('[data-value="descend"]').click();
   await dialogue();
@@ -200,12 +202,12 @@ try {
       await ready('landing');
       assert.equal(await page.evaluate(() => __game().run.hp), 32);
     }
-    await page.locator('#hud [data-op="out"]').click();
+    await wheel(1);
     assert.equal(await zoom(), -1);
     await mark('descend');
     await dialogue();
     assert.equal(await zoom(), -1); // The next floor keeps the exploration stop.
-    await page.locator('#hud [data-op="center"]').click();
+    await wheel(-1);
     assert.equal(await zoom(), 0.25);
     assert.equal(await page.evaluate(() => __game().run.hp), night === 1 ? 32 : 7);
   }

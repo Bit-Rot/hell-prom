@@ -262,7 +262,7 @@ export class Stage {
       const next = this.zoom + Math.sign(delta);
       if (next < -1 || next > 1) return;
       this.zoom = next;
-      // Only the dedicated overview button moves to the school's midpoint.
+      // A school overview moves to the school's midpoint.
       // Leave ordinary wheel zoom and deliberate panning anchored in place.
       if (this.overview && !this.panned) return this.focus();
     } else {
@@ -704,7 +704,8 @@ export class Stage {
     const scale = tapeMap ? clamp(innerHeight * 0.078 / this.pose.dist, 0.55, 1) : 1;
     if (tapeMap) {
       this.overlay.style.setProperty('--pin-scale', scale);
-      for (const controls of document.querySelectorAll('#hud .controls, #night-controls')) {
+      const controls = document.getElementById('night-controls');
+      if (controls) {
         const { x, y, width, height } = controls.getBoundingClientRect();
         taken.push([x + width / 2, y + height / 2, width / 2, height / 2]);
       }

@@ -14,7 +14,6 @@ try {
     for (const deltaY of values) el.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }));
     return __tape.stage.lens.goal;
   }, deltas);
-  const button = op => page.locator('#hud [data-op="' + op + '"]').click();
   const target = () => page.evaluate(() => { const { x, z } = __tape.stage.pose.target; return [x, z]; });
   const check = async (stop, shot) => {
     const { width, height } = page.viewportSize();
@@ -24,6 +23,7 @@ try {
       return Math.abs(pose.dist - distance) < 0.001 && Math.abs(pose.pitch - pitch) < 0.001;
     }, [expected.dist, expected.pitch]);
     assert.equal(await page.evaluate(() => __tape.stage.lens.goal), stop);
+    assert.equal(await page.locator('#hud .controls, #night-keys').count(), 0);
     if (shot && process.env.EXPERIMENTS_EVIDENCE) {
       await page.evaluate(() => __tape.film(performance.now() / 1000));
       await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/lp-camera-' + shot + '.jpg' });
@@ -54,13 +54,13 @@ try {
   await check(1, 'close');
   await clickable();
   assert.equal(await wheel(-1600), 1);
-  await button('out');
+  await wheel(1);
   await check(0.25);
-  await button('overview');
+  await wheel(1);
   await check(-1, 'far');
   await clickable();
   assert.equal(await wheel(1), -1);
-  await button('center');
+  await wheel(-1);
   await check(0.25);
 
   // Right dragging a door must neither use it nor move the party.
@@ -73,7 +73,7 @@ try {
   const panned = await target();
   assert.notDeepEqual(panned, start);
   assert.equal(await page.evaluate(() => __game().current), 'lobby');
-  await button('in');
+  await wheel(-1);
   await check(1);
   assert.deepEqual(await target(), panned);
   await page.mouse.move(240, 340);
@@ -81,8 +81,8 @@ try {
   await page.mouse.move(280, 360, { steps: 3 });
   await page.mouse.up();
   assert.notDeepEqual(await target(), panned);
-  await button('center');
-  assert.deepEqual(await target(), start);
+  await wheel(1);
+  await check(0.25);
 
   // Exercise the real pointer capture and pinch lifecycle in Chromium.
   const session = await page.context().newCDPSession(page);
@@ -116,7 +116,7 @@ try {
   await check(0.25);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   // Position the party along the hallway, then resume keyboard walking near
-  // its far end. Recenter must use the walker, not the old doorway.
+  // its far end. Zoom must stay anchored near the walker.
   await page.evaluate(async () => {
     const g = __game();
     g.w.room = 'corridor';
@@ -130,11 +130,12 @@ try {
   await page.keyboard.down('w');
   await page.waitForFunction(() => __tape.stage.pose.target.z > 45);
   await page.keyboard.up('w');
-  await button('overview');
+  const afterWalk = await target();
+  await wheel(1);
   await check(-1);
   await wheel(-1);
   await check(0.25);
-  assert.ok((await target())[1] > 50);
+  assert.deepEqual(await target(), afterWalk);
   await page.evaluate(() => localStorage.clear());
   await load(true);
   await wheel(1);
@@ -157,7 +158,7 @@ try {
   await wheel(-1);
   await check(1);
   assert.deepEqual(errors, []);
-  console.log('Three stops, wheel gating, both pans, camera buttons, pinch and combat framing passed.');
+  console.log('Three stops, wheel gating, both pans, minimal HUD, pinch and combat framing passed.');
 } finally {
   await browser.close();
   server.close();
