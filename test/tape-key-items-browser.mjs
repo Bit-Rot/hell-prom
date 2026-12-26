@@ -15,12 +15,11 @@ try {
   const menu = page.locator('#tape-cheats');
   const toggle = menu.locator('[data-item-id="summer-hits"]');
   const replay = menu.locator('[data-cheat="replay"]');
-  const jingle = menu.getByRole('combobox', { name: 'Pickup jingle' });
   const trackPickup = () => page.evaluate(() => {
     const play = __sound.sfx.bind(__sound);
-    window.pickups = [];
+    window.pickups = 0;
     __sound.sfx = (name, options) => {
-      if (name === 'pickup') window.pickups.push(options.jingle.id);
+      if (name === 'pickup') window.pickups++;
       return play(name, options);
     };
   });
@@ -64,25 +63,11 @@ try {
   await expand();
   assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
   await shot('off');
-  const before = await saved();
+  assert.equal(await menu.getByText('Pickup Jingle', { exact: true }).count(), 0);
   await trackPickup();
-  await menu.getByText('Pickup Jingle', { exact: true }).click();
-  assert.equal(await jingle.inputValue(), '100');
-  assert.equal(await jingle.locator('option').count(), 24);
-  await jingle.selectOption({ label: 'Second Wind' });
-  await menu.getByRole('button', { name: 'Next jingle' }).click();
-  assert.equal(await jingle.inputValue(), 'C1');
-  await menu.getByRole('button', { name: 'Previous jingle' }).click();
-  await jingle.selectOption({ label: 'Lost and Found (Supersaw)' });
-  await menu.locator('[data-jingle="stop"]').click();
-  assert.ok(await page.evaluate(() => !__sound.stopPickup));
-  await menu.locator('[data-jingle="play"]').click();
-  assert.deepEqual(await page.evaluate(() => window.pickups), ['B4', 'C1', 'B4', 'C2', 'C2']);
-  assert.equal(await saved(), before);
-  await shot('jingles');
   await preview();
   await preview();
-  assert.deepEqual(await page.evaluate(() => window.pickups.slice(5)), ['C2', 'C2']);
+  assert.equal(await page.evaluate(() => window.pickups), 2);
   assert.ok(await pin.isVisible());
   await toggle.click();
   await pin.waitFor({ state: 'detached' });
@@ -117,8 +102,6 @@ try {
   assert.equal(await pin.count(), 0);
   await shot('on');
   await trackPickup();
-  await menu.getByText('Pickup Jingle', { exact: true }).click();
-  assert.equal(await jingle.inputValue(), 'C2');
   await toggle.click();
   await pin.click();
   await page.locator('#tape-inspect > button').click();
@@ -126,7 +109,7 @@ try {
   await pin.waitFor({ state: 'detached' });
   assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
   assert.deepEqual(await owned(), ['summer-hits']);
-  assert.deepEqual(await page.evaluate(() => window.pickups), ['C2']);
+  assert.equal(await page.evaluate(() => window.pickups), 1);
   assert.deepEqual(errors, []);
   console.log('F2 key items, repeat previews, inventory sync, reload and real pickup passed.');
 } finally {

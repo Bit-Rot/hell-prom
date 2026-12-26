@@ -123,48 +123,34 @@ try {
   assert.equal(await page.evaluate(() => __game().current), 'av');
   assert.equal(await page.locator('.key-item').count(), 0);
   assert.deepEqual(await page.evaluate(() => __night.S.hub.inventory), ['summer-hits']);
-  // Measure the pickup before the camcorder's shared pitch wobble.
+  // Check Glass Choir's five melody notes before the deck applies pitch wobble.
   const audio = await page.evaluate(async () => {
     const { Sound } = await import('./isometric/tape-sound.mjs');
     const rate = 48000;
-    const ctx = new OfflineAudioContext(2, 18 * rate, rate);
+    const ctx = new OfflineAudioContext(2, 6 * rate, rate);
     new Sound(ctx, { tape: false }).sfx('pickup');
     const buffer = await ctx.startRendering();
     const left = buffer.getChannelData(0), right = buffer.getChannelData(1);
-    // Quarter-second windows resolve 4 Hz bins on either side of the center saw.
-    return [1, 4, 6.5, 7.1, 16, 17.7].map(start => {
-      let mid = 0, side = 0;
-      const offset = Math.round(start * rate), length = rate / 4;
-      for (let j = offset; j < offset + length; j++) {
-        mid += (left[j] + right[j]) ** 2;
-        side += (left[j] - right[j]) ** 2;
+    function sample(start, hz) {
+      let sin = 0, cos = 0, side = 0;
+      const offset = Math.round(start * rate), length = rate / 5;
+      for (let i = 0; i < length; i++) {
+        const l = left[offset + i], r = right[offset + i], angle = 2 * Math.PI * hz * i / rate;
+        sin += (l + r) * Math.sin(angle);
+        cos += (l + r) * Math.cos(angle);
+        side += (l - r) ** 2;
       }
-      const tone = hz => {
-        let sin = 0, cos = 0;
-        for (let i = 0; i < length; i++) {
-          const sum = left[offset + i] + right[offset + i], angle = 2 * Math.PI * hz * i / rate;
-          sin += sum * Math.sin(angle);
-          cos += sum * Math.cos(angle);
-        }
-        return 2 * (sin ** 2 + cos ** 2) / (length * mid || 1);
-      };
-      // The outer pairs hold at ±72 and ±100 cents. Include both bins around each peak.
-      return {
-        width: side / (mid || 1), energy: mid + side,
-        low: tone(488) + tone(492) + tone(496) + tone(500),
-        center: tone(520),
-        high: tone(540) + tone(544) + tone(548) + tone(552),
-      };
-    });
+      return { tone: Math.hypot(sin, cos) / length, side };
+    }
+    const notes = [[.64, 440], [1.26, 698.46], [2, 659.25], [2.58, 880], [3.49, 1318.51]];
+    const silent = channel => channel.subarray(5.75 * rate).every(x => Math.abs(x) < 1e-6);
+    return { notes: notes.map(([start, hz]) => sample(start, hz)), ended: silent(left) && silent(right) };
   });
-  const [early, middle, rising, held, late, ended] = audio;
-  assert.ok(early.width < middle.width && middle.width < rising.width && late.width > 0.1);
-  assert.ok(rising.center < 0.1);
-  for (const sample of [held, late]) {
-    assert.ok(sample.low + sample.center + sample.high > 0.2);
-    assert.ok(sample.low > 0.01 && sample.high > 0.01, 'pickup lost its outer voices');
+  for (const note of audio.notes) {
+    assert.ok(note.tone > .01, 'missing Glass Choir melody note');
+    assert.ok(note.side > 1, 'missing stereo spread');
   }
-  assert.ok(ended.energy < 1e-6);
+  assert.ok(audio.ended);
   assert.deepEqual(errors, []);
   console.log('VHS pickup, static, yaw, both exits, quiet reinspection and reload passed.');
 } finally {

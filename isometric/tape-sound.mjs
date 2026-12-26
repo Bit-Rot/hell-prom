@@ -55,6 +55,44 @@ export function cadence(text, max = 16) {
   return out;
 }
 
+// Glass Choir. Four stereo pairs narrow in pitch as they spread around a center saw.
+const choirPairs = [[.08, .21], [-.29, .49], [.58, .74], [-1, 1]];
+const choirCurve = Float32Array.from({ length: 2049 }, (_, i) => Math.tanh(3.1 * (i / 1024 - 1)));
+
+function choirNote(out, t, key, seconds, gain, {
+  from = key, glide = .055, spread = 92, hold = 14, pan = 0,
+  attack = .015, sustain = .64, release = .49, peak = 3400, cutoff = 740,
+} = {}) {
+  const c = out.context, stop = t + seconds, lock = t + Math.min(glide, seconds * .9);
+  const bus = c.createWaveShaper(), tone = c.createBiquadFilter(), amp = c.createGain();
+  bus.curve = choirCurve;
+  tone.type = 'lowpass';
+  tone.Q.value = .6;
+  tone.frequency.setValueAtTime(Math.max(180, peak * .25), t);
+  tone.frequency.exponentialRampToValueAtTime(peak, t + attack);
+  tone.frequency.exponentialRampToValueAtTime(cutoff, stop);
+  amp.gain.setValueAtTime(0, t);
+  amp.gain.linearRampToValueAtTime(gain, t + attack);
+  amp.gain.exponentialRampToValueAtTime(gain * sustain, t + Math.max(attack + .001, seconds * (1 - release)));
+  amp.gain.exponentialRampToValueAtTime(.0001, stop);
+  bus.connect(tone).connect(amp).connect(out);
+
+  function voice(deviation, position) {
+    const osc = c.createOscillator(), mix = c.createGain(), field = c.createStereoPanner();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(midi(from + deviation * spread / 100), t);
+    osc.frequency.exponentialRampToValueAtTime(midi(key + deviation * hold / 100), lock);
+    const edge = (1 - Math.abs(pan)) * position;
+    field.pan.setValueAtTime(pan + edge * .08, t);
+    field.pan.linearRampToValueAtTime(pan + edge, lock);
+    mix.gain.value = deviation ? .19 : .29;
+    osc.connect(mix).connect(field).connect(bus);
+    osc.start(t); osc.stop(stop);
+  }
+  voice(0, 0);
+  for (const [d, p] of choirPairs) { voice(d, p); voice(-d, -p); }
+}
+
 export class Sound {
   constructor(ctx, { tape = true } = {}) {
     const c = (this.ctx = ctx);
@@ -141,65 +179,24 @@ export class Sound {
     const t = this.t + (o.delay ?? 0), r = this.rand;
     switch (name) {
       case 'pickup': {
-        // Narrow the pitch spread as the stereo field opens, leaving a chorus through the fade.
-        const lock = t + 7, end = t + 17.6;
-        // Replaying a pickup replaces the previous voices and static.
-        this.stopPickup?.();
-        const c = this.ctx, jingle = o.jingle;
-        const output = c.createGain(), voices = [];
-        output.connect(this.fx);
-        const stop = () => {
-          const at = c.currentTime;
-          this.stopPickup = null;
-          output.gain.setValueAtTime(output.gain.value, at);
-          output.gain.linearRampToValueAtTime(0, at + 0.008);
-          for (const saw of voices) saw.stop(at + 0.008);
-        };
-        this.stopPickup = stop;
-        if (jingle?.play) {
-          // Route just this arrangement through the cancellable pickup bus.
-          const part = Object.create(this);
-          part.fx = output;
-          output.gain.value = jingle.gain;
-          jingle.play(part, t);
-          break;
+        // Fade the previous choir on repeat pickups, including its scheduled echoes.
+        if (this.pickupOut) {
+          const level = this.pickupOut.gain;
+          level.setValueAtTime(level.value, this.t);
+          level.linearRampToValueAtTime(0, this.t + .008);
         }
-        const drive = c.createWaveShaper(), level = c.createGain();
-        const curve = new Float32Array(4097);
-        for (let i = 0; i < curve.length; i++) {
-          const saturated = Math.tanh((i / 2048 - 1) * 5);
-          curve[i] = Math.round(saturated * 31) / 31;
-        }
-        drive.curve = curve;
-        drive.connect(level).connect(output);
-        level.gain.setValueAtTime(0, t);
-        level.gain.linearRampToValueAtTime(0.065, t + 0.24);
-        level.gain.linearRampToValueAtTime(0.12, lock);
-        level.gain.linearRampToValueAtTime(0.18, end - 0.55);
-        level.gain.linearRampToValueAtTime(0, end);
-        const voice = (startCents, holdCents, pan, gain) => {
-          const saw = c.createOscillator(), mix = c.createGain(), stereo = c.createStereoPanner();
-          saw.type = 'sawtooth';
-          saw.frequency.setValueAtTime(65 * 2 ** (startCents / 1200), t);
-          saw.frequency.exponentialRampToValueAtTime(520 * 2 ** (holdCents / 1200), lock);
-          stereo.pan.setValueAtTime(pan * 0.12, t);
-          stereo.pan.linearRampToValueAtTime(pan, lock);
-          mix.gain.value = gain;
-          saw.connect(mix).connect(stereo).connect(drive);
-          voices.push(saw);
-          saw.start(t);
-          saw.stop(end);
-        };
-        voice(0, 0, 0, 0.24);
-        voices[0].onended = () => { if (this.stopPickup === stop) this.stopPickup = null; };
-        // Mirror each pair around the center saw, alternating which side is higher.
-        const spread = jingle?.spread ?? [12, -28, 48, -72, 100];
-        for (const [i, [start, width]] of [[23, 0.24], [-96, 0.46], [178, 0.68], [-309, 0.86], [620, 1]].entries()) {
-          const hold = spread[i];
-          voice(start, hold, width, 0.16);
-          voice(-start, -hold, -width, 0.16);
-        }
-        this.noise(t, 0.75, { freq: 1200, to: 5100, gain: 0.28, q: 0.45, out: output });
+        const out = this.pickupOut = this.ctx.createGain();
+        out.gain.value = 1.1254;
+        out.connect(this.fx);
+        // A soft held pedal, a canon across the speakers and a luminous ninth.
+        choirNote(out, t, 50, 5.64, .105, { from: 38, glide: 1.14, spread: 510, attack: .67, sustain: .72, peak: 950, cutoff: 330 });
+        [69, 77, 76, 81, 88].forEach((key, i) => {
+          const at = t + [0, .62, 1.36, 1.94, 2.85][i], pan = i % 2 ? -.48 : .48;
+          choirNote(out, at, key, 2.82, .086, { pan, attack: .42, release: .73, from: key - .55,
+            glide: .61, spread: 145, hold: 13, peak: 3200, cutoff: 930 });
+          choirNote(out, at + .316, key - 12, 2.12, .047, { pan: -pan, attack: .3, peak: 1710, cutoff: 650 });
+          this.fm(midi(key), at + .38, 1.62, { out, ratio: 3.015, index: 184, gain: .047, attack: .024 });
+        });
         break;
       }
       case 'blip': this.tone(880, t, 0.05, { type: 'square', gain: 0.07 }); break;
@@ -535,12 +532,8 @@ export function unlock() {
   return live;
 }
 const call = (name) => (...a) => { if (live && live.ctx.state === 'running') return live[name](...a); };
-const playEffect = call('sfx');
 export const sound = {
-  pickupJingle: null,
-  stopPickup: () => live?.stopPickup?.(),
-  sfx: (name, options) => playEffect(name, name === 'pickup' ? { jingle: sound.pickupJingle, ...options } : options),
-  talk: call('talk'), hush: call('hush'), cry: call('cry'), strike: call('strike'), music: (theme) => { pending.theme = theme; call('music')(theme); },
+  sfx: call('sfx'), talk: call('talk'), hush: call('hush'), cry: call('cry'), strike: call('strike'), music: (theme) => { pending.theme = theme; call('music')(theme); },
   place: (p) => { Object.assign(pending.place, p); call('place')(pending.place); }, duck: call('duck'),
   sun: (on) => call('sfx')(on ? 'sun' : 'sunoff'),
   // Whether sound is actually running yet. A browser may let it start with the page, or may wait for a click or a key.

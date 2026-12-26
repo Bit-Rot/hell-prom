@@ -2,43 +2,6 @@
 import { icon } from './sprites.mjs';
 import { permanentItems } from './tape-lobby.mjs';
 import { inspectItem } from './tape-inspect.mjs';
-import { groups } from './tape-jingles/index.mjs';
-import { sound } from './tape-sound.mjs';
-
-function installJingles(panel) {
-  const key = 'hell-prom.experiments.tape.debug.pickup';
-  const select = panel.querySelector('select');
-  const jingles = [];
-  for (const [label, cues] of groups) {
-    const group = document.createElement('optgroup');
-    group.label = label;
-    for (const cue of cues) {
-      group.append(new Option(cue.title, cue.id));
-      jingles.push(cue);
-    }
-    select.append(group);
-  }
-  let saved;
-  try { saved = sessionStorage.getItem(key); } catch {}
-  sound.pickupJingle = jingles.find(cue => cue.id === saved) ?? jingles[0];
-  select.value = sound.pickupJingle.id;
-
-  function preview() {
-    sound.pickupJingle = jingles[select.selectedIndex];
-    try { sessionStorage.setItem(key, select.value); } catch {}
-    sound.sfx('pickup');
-  }
-  select.onchange = preview;
-  panel.onclick = event => {
-    const action = event.target.closest('button')?.dataset.jingle;
-    if (!action) return;
-    event.stopPropagation();
-    if (action === 'stop') return sound.stopPickup();
-    const step = action === 'next' ? 1 : action === 'prev' ? -1 : 0;
-    select.selectedIndex = (select.selectedIndex + step + jingles.length) % jingles.length;
-    preview();
-  };
-}
 
 // Temporary pickup preview. Bypass the room interaction and its save entirely.
 function addReplayButton(list, item, error) {
@@ -68,18 +31,7 @@ export function install({ game, night, save, redraw, refreshRoom, error }) {
     <button type="button" data-cheat="spark">Add Spark <b>+1</b></button>
     <button type="button" data-cheat="supplies">Add Supplies <b>+5</b></button>
     <button type="button" data-cheat="autoWin">Auto Win Fights</button>
-    <details><summary>Key Items</summary></details>
-    <details class="jingles">
-      <summary>Pickup Jingle</summary>
-      <select data-cheat="jingle" aria-label="Pickup jingle"></select>
-      <div class="transport">
-        <button type="button" data-jingle="prev" aria-label="Previous jingle">◀</button>
-        <button type="button" data-jingle="play">▶ Play</button>
-        <button type="button" data-jingle="stop">■ Stop</button>
-        <button type="button" data-jingle="next" aria-label="Next jingle">▶</button>
-      </div>
-    </details>`;
-  installJingles(menu.querySelector('.jingles'));
+    <details><summary>Key Items</summary></details>`;
   const list = menu.querySelector('details');
   for (const item of permanentItems) {
     const toggle = document.createElement('button');
@@ -101,11 +53,6 @@ export function install({ game, night, save, redraw, refreshRoom, error }) {
       box-shadow:0 3px 14px #0009; font:700 12px/1.2 ui-monospace,monospace;
     }
     #tape-cheats:has(details[open]) { width:min(210px,88vw) }
-    #tape-cheats:has(.jingles[open]) { width:min(262px,88vw) }
-    #tape-cheats select { width:100%; font:inherit; padding:7px 5px; color:inherit; background:#18111b; border:1px solid #e9e0c966 }
-    #tape-cheats .transport { display:grid; grid-template-columns:auto 1fr 1fr auto; gap:4px; margin:5px 0 1px }
-    #tape-cheats .transport button { justify-content:center; border-color:#e9e0c944; padding:7px 10px }
-    #tape-cheats [data-jingle="play"] { color:#ffd23a }
     #tape-dice #tape-cheats { left:auto; right:4.2vw }
     #tape-inspect #night-inventory { visibility:visible }
     #tape-cheats::backdrop { pointer-events:none; background:transparent }
@@ -218,9 +165,7 @@ export function install({ game, night, save, redraw, refreshRoom, error }) {
   }
 
   // Leave keyboard focus with the game, including a selected die or inventory tab.
-  menu.onmousedown = event => {
-    if (event.target.tagName !== 'SELECT') event.preventDefault();
-  };
+  menu.onmousedown = event => event.preventDefault();
   menu.onclick = event => {
     event.stopPropagation();
     const target = event.target.closest('button');
