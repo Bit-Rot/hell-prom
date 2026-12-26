@@ -41,7 +41,9 @@ cp out/playtest/iso-renderer/node_modules/three/LICENSE isometric/THREE-LICENSE.
 Open [the tape experiment](../isometric-tape.html). The dice version uses a separate
 `tape-4` save. A campaign starts in detention. The stairwell starts a run, and
 the same party stays together through all three nights. The first return opens
-the hallway and enables party selection on the next descent.
+the hallway and enables party selection on the next descent. The campaign
+remembers explored rooms separately in the lobby and the Upside Down across
+deaths, descents and reloads. Each generated floor starts with its own map.
 
 - `tape-sweep.mjs` uses Challenge's spherical brush for level changes and
   first reveals. New rooms spread from their doorway with TV snow at the

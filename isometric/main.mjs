@@ -121,6 +121,7 @@ async function save(next, dialogue) {
   function write() {
     if (read(sessionKey)?.revision !== session?.revision)
       throw Error('Expedition changed in another tab. Reload to resume.');
+    if (tapeLoop) night.rememberRooms(next);
     const data = {
       run: next.run,
       ...(tapeLoop ? { night: night.state(), upsideDown: crossing.checkpoint() } : {}),
@@ -679,6 +680,7 @@ async function launch(mode) {
     const r = structuredClone(session.run);
     r.settings = configure(r.settings);
     game = new Expedition(r, account, layoutsFor(r.settings.seed));
+    if (tapeLoop) night.rememberRooms(game);
   } else {
     const restart = mode === 'restart';
     if (

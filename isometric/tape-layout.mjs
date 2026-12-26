@@ -1,5 +1,26 @@
 import { wings } from './content.mjs';
 
+// Only the two fixed maps carry room knowledge across runs. Keep scouted
+// rooms distinct from cleared ones, which are available for return travel.
+const roomLists = ['visited', 'cleared', 'scouted'];
+
+export function restoreExploration(map, previous) {
+  if (!previous) return;
+  for (const key of roomLists) {
+    for (const id of previous[key] ?? []) {
+      if (Object.hasOwn(map.plan, id) && !map.w[key].includes(id)) map.w[key].push(id);
+    }
+  }
+}
+
+export function syncExploration(map, hub) {
+  const area = map.visit ? 'upsideDown' : map.layouts[map.w.layout].hub ? 'lobby' : null;
+  if (!area) return;
+  const explored = hub.explored ??= {};
+  restoreExploration(map, explored[area]);
+  explored[area] = Object.fromEntries(roomLists.map(key => [key, [...map.w[key]]]));
+}
+
 // In the isometric view east is down-right. Rotate the floor plan so the
 // corridor runs along Z, with detention at the near end of the stairs.
 function fixed(name, rect, decor, template = 'hall') {

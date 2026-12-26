@@ -9,7 +9,7 @@ try {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  const url = (process.env.EXPERIMENTS_URL ?? base) + 'isometric-tape.html?calm=1';
+  const url = new URL('isometric-tape.html?calm=1', new URL(process.env.EXPERIMENTS_URL ?? '.', base)).href;
   const shot = async name => {
     if (!process.env.EXPERIMENTS_EVIDENCE) return;
     await page.waitForTimeout(750);
@@ -129,6 +129,8 @@ try {
   await ready('lobby');
   assert.deepEqual(await page.evaluate(() => [__night.S.luck, __night.S.dice.sofia.length,
     __night.S.sanity[0].tier, __game().run.supplies, __game().run.hp]), [3, 6, 1, 0, 32]);
+  assert.deepEqual(await page.evaluate(() => __game().w.visited), ['lobby', 'stairs']);
+  assert.equal(await page.evaluate(() => __game().known('corridor')), false);
   await page.click('#night-inventory');
   await page.getByRole('button', { name: 'Test item' }).click();
   assert.equal(await page.locator('.td-description p').textContent(), 'Test description');
@@ -215,6 +217,26 @@ try {
   assert.deepEqual(await page.evaluate(() => [__night.S.hub.returns, __night.S.inLobby, __night.S.night,
     __tape.state.lights.bank1, __game().run.hp]), [2, true, 1, true, 32]);
   assert.deepEqual(await page.evaluate(() => __night.S.hub.inventory), ['fixture', 'summer-hits']);
+  const remembered = async () => {
+    const rooms = ['lobby', 'stairs', 'corridor', 'rehearsal', 'av'];
+    assert.deepEqual(await page.evaluate(() => __game().w.visited), rooms);
+    assert.deepEqual(await page.evaluate(() => __game().w.cleared), rooms);
+    assert.ok(await page.evaluate(() => __game().w.visited.every(id =>
+      __game().known(id) && __tape.stage.world.getObjectByName(id))));
+    assert.equal(await page.evaluate(() => __game().known('class-w3')), false);
+  };
+  await remembered();
+  await load();
+  await page.evaluate(() => __night.leaveTitle());
+  await ready('lobby');
+  await remembered();
+  await mark('lobby/e');
+  await ready('stairs');
+  await mark('stairs/e');
+  await ready('corridor');
+  await mark('corridor/w7');
+  await ready('av');
+  await remembered();
   assert.deepEqual(errors, []);
   console.log('Tape lobby, death, party selection, landings, resume and final return passed.');
 } finally {

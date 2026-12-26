@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { begin, Expedition } from '../isometric/expedition.mjs';
 import { furnish, island } from '../isometric/tape.mjs';
 import { doorPoint, unit } from '../isometric/rooms.mjs';
-import { floorLayout, lobbyLayout } from '../isometric/tape-layout.mjs';
+import { floorLayout, lobbyLayout, syncExploration } from '../isometric/tape-layout.mjs';
 
 function reachable(game) {
   const ids = new Set(['lobby']);
@@ -41,6 +41,31 @@ test('only returning unlocks the hall and all eight classroom doors stay locked'
     assert.throws(() => hall.step({ type: 'enter', door: 'corridor/w3' }));
     assert.deepEqual(hall.doors.map(d => d.to), ['rehearsal', 'av']);
   }
+});
+
+test('an older lobby save seeds persistent rooms without revealing generated floors', () => {
+  const lobby = () => begin({}, undefined, 0, true, lobbyLayout(true));
+  const hub = { returns: 1 };
+  const old = lobby().step({ type: 'enter', door: 'lobby/e' }).step({ type: 'enter', door: 'stairs/e' });
+  old.reveal(['av']);
+  syncExploration(old, hub);
+  const saved = JSON.parse(JSON.stringify(hub));
+  const floor = begin({}, undefined, 0, true, floorLayout('west'));
+  syncExploration(floor, saved);
+  assert.deepEqual(saved, hub);
+  assert.deepEqual(floor.w.visited, ['lobby']);
+
+  const back = lobby();
+  syncExploration(back, saved);
+  syncExploration(back, saved);
+  assert.equal(back.current, 'lobby');
+  assert.deepEqual(back.w.visited, ['lobby', 'stairs', 'corridor']);
+  assert.deepEqual(back.w.cleared, back.w.visited);
+  assert.deepEqual(back.w.scouted, ['av']);
+  assert.ok(back.known('av') && !back.known('rehearsal'));
+  assert.ok(!back.known('class-w3'));
+  assert.equal(back.run.metrics.rooms, 0);
+  assert.deepEqual(lobby().w.visited, ['lobby']);
 });
 
 test('lobby lockers fit between west doorframes and leave every entrance clear', () => {

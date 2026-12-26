@@ -1,4 +1,5 @@
 import { Expedition } from './expedition.mjs';
+import { restoreExploration } from './tape-layout.mjs';
 import { banks, musicSequence } from './tape-fixtures.mjs';
 
 // Progress is local to a continuous visit to the rehearsal room. Derive the
@@ -41,7 +42,7 @@ export function startVisit(entrance, origin) {
 
 // A local map for Stage. The expedition in the save remains the school,
 // including its actual wing, seed, pending events and every run resource.
-export function visitMap(game, visit) {
+export function visitMap(game, visit, explored) {
   const wing = {
     layout: 'fixed', room: visit.room, movement: 0, cell: [2, 2], visited: [visit.room],
     cleared: [visit.room], scouted: [], unlocked: [], resolved: {},
@@ -53,6 +54,7 @@ export function visitMap(game, visit) {
   };
   const map = new Expedition(run, {}, { fixed: { localDoors: true, plan: rooms } });
   map.visit = visit;
+  restoreExploration(map, explored);
   const entry = entrances[visit.entrance];
   if (entry.room === visit.room) map.portal = entry.portal;
   return map;

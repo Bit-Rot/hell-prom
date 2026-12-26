@@ -51,7 +51,10 @@ export function crossings({ game, stage, night, save, error }) {
   let visit, timer;
   function checkpoint() {
     if (!visit) return;
-    if (stage().game?.visit === visit) visit.position = location(stage());
+    if (stage().game?.visit === visit) {
+      visit.position = location(stage());
+      night.rememberRooms(stage().game);
+    }
     return visit;
   }
   function moved() {
@@ -59,7 +62,7 @@ export function crossings({ game, stage, night, save, error }) {
     timer = setTimeout(() => { if (visit && !state.crossing) save().catch(error); }, 180);
   }
   async function show(next, origin) {
-    const map = next ? visitMap(game(), next) : game();
+    const map = next ? visitMap(game(), next, night.state().hub.explored?.upsideDown) : game();
     if (next) map.moved = moved;
     state.lights = next ? next.lights : { ...origin.lights };
     html.dataset.power = Object.values(state.lights).some(Boolean) ? 'on' : 'off';

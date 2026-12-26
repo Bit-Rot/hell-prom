@@ -3,7 +3,7 @@
 // rules of the school and of the fights are the team's and Experiment 1's;
 // this file is the nights laid over them, plus two things from the team's
 // 12/24 design notes: Sanity Dice (MIND) and dice checks against the rooms.
-import { lobbyLayout, floorLayout } from './tape-layout.mjs';
+import { lobbyLayout, floorLayout, syncExploration } from './tape-layout.mjs';
 import { permanentItems, greetings, lobbyRooms, returnScene, meeting, fatalPlayback } from './tape-lobby.mjs';
 import * as tape from './tape.mjs';
 import { sound } from './tape-sound.mjs';
@@ -86,6 +86,7 @@ const detention = {
 };
 const rooms = () => CARDS ? [null, rooms1, rooms2, rooms3][S.night]
   : S.inLobby ? (S.flags.intro ? detention : rooms1) : entries[S.night];
+export const rememberRooms = map => syncExploration(map, S.hub);
 export const layouts = () => S.inLobby ? lobbyLayout(S.hub.returns > 0) : floorLayout(wing());
 // Each night the door of Detention Hall opens on a different part of the school.
 const wing = () => ['west', 'west', 'field', 'east'][S.night] ?? 'west';
@@ -1323,7 +1324,11 @@ export function setup(h) {
   // The session checkpoint and the live script must describe the same floor
   // even if a reload interrupted a rewind or descent between storage writes.
   if (!CARDS && h.saved?.floorId !== S.floorId) S = h.saved ?? fresh();
-  if (!CARDS) S.hub.inventory ??= [];
+  if (!CARDS) {
+    S.hub.inventory ??= [];
+    // A room move can reach the expedition checkpoint before the dialogue save.
+    S.hub.explored = h.saved?.hub?.explored ?? S.hub.explored ?? {};
+  }
   if (S.inLobby) {
     Object.assign(tape.state.lights, S.hub.lights);
     document.documentElement.dataset.power = Object.values(S.hub.lights).some(Boolean) ? 'on' : 'off';

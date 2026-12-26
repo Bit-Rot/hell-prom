@@ -92,6 +92,7 @@ try {
   origin.facing = (await saved()).upsideDown.origin.spots.map(s => s.facing);
   assert.deepEqual((await saved()).run, run);
   assert.equal((await here()).room, 'mosaic');
+  assert.deepEqual((await saved()).night.hub.explored.upsideDown.visited, ['mosaic']);
   assert.equal(await page.locator('.map-door.locked:disabled').count(), 1);
   assert.equal(await page.locator('#markers .light-pin.live').count(), 1);
   assert.ok(await mark('return').isVisible());
@@ -155,6 +156,7 @@ try {
   const inside = await here();
   await page.setViewportSize(wide);
   await load(false);
+  assert.deepEqual(await page.evaluate(() => __night.S.hub.explored.upsideDown.visited), ['mosaic']);
   assert.deepEqual((await here()).spots, inside.spots);
   assert.equal((await here()).lights.mosaic, false);
   await shot('resume');
@@ -167,6 +169,8 @@ try {
   assert.deepEqual(await here(), origin);
   assert.deepEqual((await saved()).run, run);
   assert.ok(!(await saved()).upsideDown);
+  assert.deepEqual((await saved()).night.hub.explored.upsideDown.visited, ['mosaic']);
+  assert.deepEqual((await saved()).night.hub.explored.lobby.visited, ['lobby', 'stairs', 'corridor', 'rehearsal']);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   // Hold the destination open past the three-second minimum.
   await page.evaluate(() => {
@@ -236,8 +240,26 @@ try {
   assert.deepEqual((await here()).spots, fixture.spots.map(({ x, z }) => ({ x, z })));
   assert.deepEqual(await page.evaluate(() => __game().plan), fixture.plan);
   assert.deepEqual((await saved()).run, fixture.run);
+  // End the generated run, then reopen the save after the return to detention.
+  const explored = (await saved()).night.hub.explored;
+  await page.evaluate(() => {
+    window.__fast = true;
+    Object.assign(__game().run, { status: 'dead', hp: 0 });
+    __night.after();
+  });
+  await page.waitForFunction(() => {
+    const box = document.querySelector('#night');
+    if (!box.hidden) box.click();
+    return __night.S.inLobby && !__night.isBusy() && !document.querySelector('#game').inert;
+  }, null, { polling: 100 });
+  assert.deepEqual((await saved()).night.hub.explored, explored);
+  await load(false);
+  assert.equal((await here()).room, 'lobby');
+  assert.deepEqual(await page.evaluate(() => __night.S.hub.explored), explored);
+  assert.deepEqual(await page.evaluate(() => __game().w.visited), explored.lobby.visited);
+  assert.equal(await page.evaluate(() => __game().known('av')), false);
   assert.deepEqual(errors, []);
-  console.log('Music Room, inverted travel, video loss, movement, desktop and portrait camera, reload and exact return passed.');
+  console.log('Music Room, inverted travel, video loss, movement, desktop and portrait camera, exact return and exploration after death and reload passed.');
 } finally {
   await browser.close();
   server.close();
