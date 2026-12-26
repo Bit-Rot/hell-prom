@@ -554,10 +554,11 @@ html[data-look="tape"] #tape-inspect {
   border:0;padding:0;margin:0;overflow:hidden;background:transparent;box-shadow:none;
   color:var(--ink);font:inherit;user-select:none;
 }
+#tape-inspect[open] {display:grid;place-content:center}
 #tape-inspect::backdrop {background:transparent}
 #tape-inspect .inspect-dim {position:absolute;inset:0;background:radial-gradient(ellipse,#211422b8,#050306eb 76%)}
 #tape-inspect .inspect-model {
-  position:absolute;inset:0;margin:auto;width:min(max(39vw,340px),90vw,88vh);height:auto;aspect-ratio:1.35;
+  grid-area:1/1;position:relative;width:min(max(39vw,340px),90vw,88vh);height:auto;aspect-ratio:1.35;
   cursor:grab;filter:drop-shadow(0 14px 20px #000b);
 }
 #tape-inspect .inspect-model:active {cursor:grabbing}
@@ -565,16 +566,25 @@ html[data-look="tape"] #tape-inspect {
 #tape-inspect #hud {visibility:visible}
 #tape-inspect #tape-hit {z-index:2}
 html[data-look="tape"] #tape-inspect > button {
-  position:absolute;z-index:4;right:calc(4.2vw + 68px);top:max(12px,8vh);width:44px;height:44px;
+  grid-area:1/1;place-self:start end;z-index:4;width:44px;height:44px;
+  /* Keep the bottom edge in the clear space above the rotating item. */
+  margin:9% 0 0;transform:translateY(-100%);
   padding:0;color:var(--ink);border:1px solid currentColor;background:#100912;
   font:28px/1 ui-monospace,monospace;
 }
 html[data-look="tape"] #tape-inspect > button:hover {color:#100912;background:var(--ink)}
 @media (max-width:440px) {
   #tape-inspect #osd .mode {bottom:3vh}
-  html[data-look="tape"] #tape-inspect > button {top:2vh}
+}
+/* Leave room for the close target on compact screens. */
+@media (max-width:620px) and (min-height:481px) and (max-height:760px) {
+  #tape-inspect #osd .rec {top:4vh}
+  #tape-inspect #night-controls {top:15vh;grid-auto-flow:column;align-items:center}
+}
+@media (max-height:480px), (max-width:620px) and (max-height:760px) {
+  html[data-look="tape"] #tape-inspect #hud .top {padding-top:0}
+  #tape-inspect #hud .top > button:last-child {display:none}
 }
 @media (max-height:480px) {
   #tape-inspect #osd .rec {top:10vh}
-  #tape-inspect #hud .top > button:last-child {visibility:hidden}
 }

@@ -51,7 +51,11 @@ try {
     await dialog.waitFor();
     await canvas.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
     assert.equal(await canvas.evaluate(el => getComputedStyle(el).opacity), '1');
-    assert.ok((await canvas.boundingBox()).width > 360);
+    const item = await canvas.boundingBox();
+    const close = await dialog.getByRole('button', { name: 'Close inspection' }).boundingBox();
+    assert.ok(item.width > 360);
+    assert.ok(Math.abs(close.x + close.width - (item.x + item.width)) < 1, 'X should align with the item’s right edge');
+    assert.ok(Math.abs(close.y - item.y) < close.height, 'X should sit near the item’s top edge');
     assert.ok(await dialog.locator('#hud').isVisible());
   };
   await shot('desk');
