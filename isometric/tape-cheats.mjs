@@ -1,21 +1,6 @@
 // Only imported by the non-shipping tape entry. No settings go in a campaign save.
 import { icon } from './sprites.mjs';
 import { permanentItems } from './tape-lobby.mjs';
-import { inspectItem } from './tape-inspect.mjs';
-
-// Temporary pickup preview. Bypass the room interaction and its save entirely.
-function addReplayButton(list, item, error) {
-  if (!item.model) return;
-  const replay = document.createElement('button');
-  replay.type = 'button';
-  replay.dataset.cheat = 'replay';
-  replay.textContent = '▶ Replay Pickup';
-  replay.onclick = event => {
-    event.stopPropagation();
-    inspectItem(item, { pickup: true }).catch(error);
-  };
-  list.append(replay);
-}
 
 export function install({ game, night, save, redraw, refreshRoom, error }) {
   const resume = history.state?.tapeInterrupt;
@@ -43,7 +28,6 @@ export function install({ game, night, save, redraw, refreshRoom, error }) {
     image.src = item.icon;
     toggle.append(image, item.name);
     list.append(toggle);
-    addReplayButton(list, item, error);
   }
   const style = document.createElement('style');
   style.textContent = `
@@ -54,7 +38,6 @@ export function install({ game, night, save, redraw, refreshRoom, error }) {
     }
     #tape-cheats:has(details[open]) { width:min(210px,88vw) }
     #tape-dice #tape-cheats { left:auto; right:4.2vw }
-    #tape-inspect #night-inventory { visibility:visible }
     #tape-cheats::backdrop { pointer-events:none; background:transparent }
     #tape-cheats button {
       display:flex; justify-content:space-between; align-items:center; width:100%;
@@ -63,11 +46,10 @@ export function install({ game, night, save, redraw, refreshRoom, error }) {
     }
     #tape-cheats details { border-top:1px solid #e9e0c944; margin-top:3px }
     #tape-cheats summary { color:inherit; padding:7px 8px; cursor:pointer; text-transform:uppercase; letter-spacing:.03em }
-    #tape-cheats summary::marker, #tape-cheats [data-cheat="replay"] { color:#ffd23a }
+    #tape-cheats summary::marker { color:#ffd23a }
     #tape-cheats [data-cheat="key-item"] { justify-content:flex-start; gap:5px; text-align:left }
     #tape-cheats [data-cheat="key-item"]::after { margin-left:auto }
     #tape-cheats img { width:20px; height:20px; image-rendering:pixelated }
-    #tape-cheats [data-cheat="replay"] { padding-left:32px; font-size:11px }
     #tape-cheats summary:hover, #tape-cheats button:hover:enabled { border-color:currentColor; background:#ffffff12 }
     #tape-cheats button:disabled { opacity:.38; cursor:default }
     #tape-cheats [data-cheat="kill"] { color:#ff7082 }
@@ -100,9 +82,7 @@ export function install({ game, night, save, redraw, refreshRoom, error }) {
     button('spark').disabled = button('supplies').disabled = !playing();
     for (const control of list.querySelectorAll('button')) {
       control.disabled = !playing();
-      if (control.dataset.itemId) {
-        control.setAttribute('aria-pressed', night.state().hub.inventory.includes(control.dataset.itemId));
-      }
+      control.setAttribute('aria-pressed', night.state().hub.inventory.includes(control.dataset.itemId));
     }
     for (const key of ['god', 'autoWin']) button(key).setAttribute('aria-pressed', controls[key]);
   }

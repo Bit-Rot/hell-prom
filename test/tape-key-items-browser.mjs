@@ -14,7 +14,6 @@ try {
   };
   const menu = page.locator('#tape-cheats');
   const toggle = menu.locator('[data-item-id="summer-hits"]');
-  const replay = menu.locator('[data-cheat="replay"]');
   const trackPickup = () => page.evaluate(() => {
     const play = __sound.sfx.bind(__sound);
     window.pickups = 0;
@@ -26,7 +25,6 @@ try {
   const pin = page.locator('#markers .key-item');
   const item = page.locator('#td-inventory [data-item]');
   const owned = () => page.evaluate(() => __night.S.hub.inventory);
-  const saved = () => page.evaluate(() => localStorage.getItem('hell-prom.experiments.tape-4.expedition.v4'));
   const ready = () => page.waitForFunction(() => window.__game?.()?.w && !document.querySelector('#game').inert);
   const expand = async () => {
     await page.keyboard.press('F2');
@@ -34,17 +32,6 @@ try {
     assert.ok(await toggle.isHidden());
     await menu.getByText('Key Items', { exact: true }).click();
     await toggle.waitFor();
-  };
-  const preview = async () => {
-    const before = await saved(), inventory = await owned();
-    await replay.click();
-    await page.locator('#tape-inspect[open] .inspect-model').waitFor();
-    assert.ok(!await menu.isVisible());
-    assert.equal(await page.locator('#tape-inspect #tape-hit').count(), 1);
-    await page.keyboard.press('Escape');
-    await replay.waitFor();
-    assert.deepEqual(await owned(), inventory);
-    assert.equal(await saved(), before);
   };
   await page.goto((process.env.EXPERIMENTS_URL ?? base) + 'isometric-tape.html?calm=1');
   await ready();
@@ -64,10 +51,8 @@ try {
   assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
   await shot('off');
   assert.equal(await menu.getByText('Pickup Jingle', { exact: true }).count(), 0);
+  assert.equal(await menu.getByRole('button', { name: /Replay Pickup/i }).count(), 0);
   await trackPickup();
-  await preview();
-  await preview();
-  assert.equal(await page.evaluate(() => window.pickups), 2);
   assert.ok(await pin.isVisible());
   await toggle.click();
   await pin.waitFor({ state: 'detached' });
@@ -78,7 +63,12 @@ try {
   await shot('inventory');
   const slots = await page.locator('.td-grid .tf').count();
   await item.click();
-  await preview();
+  await page.click('[data-inspect]');
+  await page.locator('#tape-inspect[open] .inspect-model').waitFor();
+  assert.ok(!await menu.isVisible());
+  await page.keyboard.press('Escape');
+  await toggle.waitFor();
+  assert.equal(await page.evaluate(() => window.pickups), 0);
   assert.ok(await item.evaluate(el => el.classList.contains('sel')));
   await toggle.click();
   await pin.waitFor({ state: 'attached' });
@@ -88,7 +78,7 @@ try {
   await toggle.click();
   await pin.waitFor({ state: 'detached' });
   await page.keyboard.press('Escape');
-  await replay.waitFor();
+  await toggle.waitFor();
   await page.reload();
   await ready();
   await page.evaluate(async () => {
@@ -105,13 +95,13 @@ try {
   await toggle.click();
   await pin.click();
   await page.locator('#tape-inspect > button').click();
-  await replay.waitFor();
+  await toggle.waitFor();
   await pin.waitFor({ state: 'detached' });
   assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
   assert.deepEqual(await owned(), ['summer-hits']);
   assert.equal(await page.evaluate(() => window.pickups), 1);
   assert.deepEqual(errors, []);
-  console.log('F2 key items, repeat previews, inventory sync, reload and real pickup passed.');
+  console.log('F2 key items, inventory inspection, inventory sync, reload and real pickup passed.');
 } finally {
   await browser.close();
   server.close();

@@ -79,10 +79,8 @@ off on a fresh page. Resource grants (+1 Spark or +5 Supplies) use the
 normal run save and reset on return to detention.
 
 Expand **Key Items** to add or remove permanent items in the current save.
-Switching an item off restores its pickup in the world. **Replay Pickup**
-temporarily previews the reveal without changing ownership. Both the preview
-and the actual pickup play Glass Choir. Close the preview with Escape or ×
-to return to the expanded menu.
+Switching an item off restores its pickup in the world. Pick it up again
+to test the full reveal and Glass Choir sound.
 
 Run `npm run build:shipping` from the repository root to stage a static site
 in a fresh directory under `out/playtest/`. The command prints the output
