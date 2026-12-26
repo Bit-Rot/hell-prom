@@ -60,10 +60,10 @@ export async function runPlayback(stage, deck, u, state, make) {
     state.night.controls?.refresh();
     document.addEventListener('visibilitychange', pause);
     sound.sfx('insert');
-    const recording = make(scene, stage.game, state.night.party());
-    await recording.ready;
+    const recording = make(scene, stage.game);
     Object.assign(deck, quiet);
-    const reveal = 3.25, end = reveal + recording.duration;
+    const start = 0.65, screenFilled = 2.05, reveal = screenFilled + 0.25;
+    const end = reveal + recording.duration;
     await new Promise((resolve, reject) => {
       stage.vhs = { frame(ms) {
         if (document.hidden) return;
@@ -85,7 +85,7 @@ export async function runPlayback(stage, deck, u, state, make) {
             recording.frame(elapsed - reveal, camera, u);
           } else if (elapsed < reveal) {
             u.tBlue.value = Number(elapsed >= 0.52);
-            approach(stage, camera, screen, (elapsed - 0.8) / 2.2);
+            approach(stage, camera, screen, (elapsed - start) / (screenFilled - start));
           }
 
           stage.renderer.render(watching ? scene : stage.scene, camera);
@@ -96,7 +96,7 @@ export async function runPlayback(stage, deck, u, state, make) {
             [deck.roll, deck.tear, deck.snow, deck.blue] = field;
           } else {
             deck.roll = deck.tear = 0;
-            deck.blue = elapsed < reveal ? ease((elapsed - 3) / 0.12) : 0;
+            deck.blue = elapsed < reveal ? ease((elapsed - screenFilled) / 0.12) : 0;
             // Hard cut on the first lost frame. Only the return fades.
             deck.snow = signal < 0 ? 0 : 1 - ease((signal - staticSeconds) / 0.15);
           }
@@ -118,7 +118,6 @@ export async function runPlayback(stage, deck, u, state, make) {
     game.inert = inert;
     state.night.controls?.refresh();
     stage.invalidate();
-    // The model cache owns the textures, only these instances are temporary.
     scene.traverse(o => {
       o.geometry?.dispose();
       o.material?.dispose();

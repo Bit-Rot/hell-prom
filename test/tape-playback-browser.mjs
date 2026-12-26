@@ -96,9 +96,9 @@ try {
     assert.equal(await page.locator('#hud:visible,#osd:visible,#markers:visible,#night-controls:visible,#tape-cheats:visible').count(), 0);
   };
   const finish = async saved => {
-    await film(21.9);
+    await film(11.35);
     await ready();
-    clock += 22;
+    clock += 12;
     await film(0);
     assert.deepEqual(await snapshot(), saved);
     assert.ok(await monitor.isVisible());
@@ -113,22 +113,40 @@ try {
       ctx.drawImage(__tape.play.canvas, 0, 0, 16, 16);
       const data = ctx.getImageData(0, 0, 16, 16).data;
       return data.every((v, i) => i % 4 !== 2 || v > 110 && v > data[i - 1] + 60);
-    }, clock + 3);
+    }, clock + 2.05);
     assert.ok(filled, 'screen edges still visible before the blue cover');
   };
   await page.keyboard.press('F2');
   assert.equal(await menu.isVisible(), !shipping);
   await start('Enter');
-  await film(1.95);
+  await film(1.35);
   await shot('slot');
   await blue();
   await shot('blue');
-  for (const t of [3.21, 3.29, 3.41, 3.62]) {
+  for (const t of [2.26, 2.34, 2.46, 2.67]) {
     await film(t);
     assert.ok(await page.evaluate(() => __tape.play.tear > 0 && __tape.play.roll !== 0));
     await shot('tracking-' + t);
   }
-  await film(3.8);
+  // Inspect the actual recording scene throughout the switch sequence.
+  await page.evaluate(() => {
+    const { stage } = __tape;
+    const render = stage.renderer.render;
+    const frames = [];
+    window.finishCapture = () => {
+      stage.renderer.render = render;
+      return frames;
+    };
+    stage.renderer.render = function(scene, camera) {
+      if (scene !== stage.scene) {
+        let actors = 0;
+        scene.traverse(o => { if (o.userData.pose) actors++; });
+        frames.push({ actors, position: camera.position.toArray(), rotation: camera.quaternion.toArray() });
+      }
+      return render.call(this, scene, camera);
+    };
+  });
+  await film(2.95);
   assert.deepEqual(await page.evaluate(() => {
     const { roll, tear, blue, snow } = __tape.play;
     return [roll, tear, blue, snow];
@@ -141,7 +159,7 @@ try {
   await page.mouse.wheel(0, 100);
   assert.ok(await menu.isHidden());
   await page.evaluate(() => { __tape.strike(); __tape.glimpse(); });
-  for (const [t, bits] of [[3.8,'111'], [5.2,'011'], [9.1,'010'], [13,'110'], [15.5,'100'], [17.95,'000']]) {
+  for (const [t, bits] of [[3.05,'111'], [3.72,'011'], [4.72,'010'], [5.72,'110'], [6.72,'100'], [7.72,'000']]) {
     await film(t);
     const frame = await page.evaluate(() => {
       const { u } = __tape;
@@ -151,16 +169,20 @@ try {
     assert.deepEqual(frame, [bits, 0, 0, 0, 0, 0]);
     await shot(bits);
   }
+  const frames = await page.evaluate(() => finishCapture());
+  assert.ok(frames.length >= 6);
+  assert.equal(frames[0].actors, 0);
+  for (const frame of frames) assert.deepEqual(frame, frames[0]);
   // One camcorder frame separates the last dark image from full snow.
-  await film(18.98);
+  await film(8.47);
   assert.equal(await page.evaluate(() => __tape.play.snow), 0);
-  await film(19.04);
+  await film(8.53);
   assert.equal(await page.evaluate(() => __tape.play.snow), 1);
   await shot('static');
-  await film(21.48);
+  await film(10.98);
   assert.equal(await page.evaluate(() => __tape.play.snow), 1);
   assert.deepEqual(await snapshot(), before);
-  await film(21.68);
+  await film(11.18);
   await shot('return');
   await finish(before);
   assert.equal(await menu.isVisible(), !shipping);
@@ -204,7 +226,7 @@ try {
     Object.assign(__tape.state.lights, { av: true, bank0: false, bank1: true, bank2: true });
     Object.assign(__night.S.hub.lights, __tape.state.lights);
     await __redraw();
-    __tape.film(122);
+    __tape.film(112);
   });
   await page.setViewportSize(narrow);
   await open();
@@ -229,26 +251,26 @@ try {
     assert.equal(saved.lens, zoom);
     await start('2');
     await blue();
-    await film(4.95);
+    await film(3.45);
     await shot('portrait');
     await page.evaluate(() => {
       Object.defineProperty(document, 'hidden', { configurable: true, value: true });
       document.dispatchEvent(new Event('visibilitychange'));
     });
-    await film(34.95);
+    await film(33.45);
     await page.evaluate(() => {
       delete document.hidden;
       document.dispatchEvent(new Event('visibilitychange'));
     });
     clock += 30;
-    await film(4.95);
+    await film(3.45);
     assert.equal(await page.evaluate(() => effects.at(-1)), 'insert');
     await page.setViewportSize(wide);
-    await film(5.2);
+    await film(3.72);
     assert.equal(await page.evaluate(() => effects.at(-1)), 'switch');
     await shot('alternate');
     await page.setViewportSize(narrow);
-    await film(19.7);
+    await film(9.2);
     await finish(saved);
   }
   // A bad recording must release its meshes and input lock even mid-frame.

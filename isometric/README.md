@@ -58,8 +58,9 @@ the hallway and enables party selection on the next descent.
 ### A/V Room
 
 The left cart plays owned VHS tapes. Use the arrow keys to select a tape,
-Enter to play it and Escape to cancel. Summer Hits ’87 shows the current
-party in a copy of the Music Room. Watching never changes the real switches.
+Enter to play it and Escape to cancel. Summer Hits ’87 shows an empty Music
+Room. The switches flip on their own, one click per second. Watching the
+tape leaves the real switches unchanged.
 
 The signal loss uses a 2.5-second excerpt of [ANALOG TV Static by CHallSmith](https://freesound.org/people/CHallSmith/sounds/870607/)
 ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). The local mono
@@ -68,8 +69,8 @@ with a short fade at each edge to prevent clicks.
 
 For a new tape, set the permanent item's `recording` ID in `tape-lobby.mjs`
 and register its scene factory in `tape-recordings.mjs`. The factory returns
-a readiness promise, duration in seconds and a frame function driven by
-elapsed time. `tape-playback.mjs` handles the camera, transitions and cleanup.
+a duration in seconds and a frame function driven by elapsed time.
+`tape-playback.mjs` handles the camera, transitions and cleanup.
 Run `node test/tape-playback-browser.mjs` with the browser harness to check
 the picker, lighting sequence and return to the original scene.
 

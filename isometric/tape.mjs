@@ -807,7 +807,7 @@ export function model(name, height, opts = {}) {
     }).catch(() => null);
     models.set(name, data);
   }
-  group.userData.ready = data.then((d) => {
+  data.then((d) => {
     if (!d) {
       // Not modelled yet: stand somebody else in, so the room is never empty.
       if (opts.fallback) { const sub = model(opts.fallback, height, { ...opts, fallback: null }); group.add(sub); group.userData.pose = (...a) => sub.userData.pose(...a); }
