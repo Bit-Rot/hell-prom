@@ -834,11 +834,12 @@ export function model(name, height, opts = {}) {
 // ---------------------------------------------------------------- playback
 const VERT = `#version 300 es
 in vec2 p; out vec2 v; void main() { v = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }`;
-const FRAG = `#version 300 es
+const FRAG = overlay => `#version 300 es
 precision highp float;
 in vec2 v; out vec4 o;
 uniform sampler2D uScene, uPrev, uSky;
-uniform vec2 uRes, uOut, uPan;
+uniform vec2 uRes, uCrop, uPan;
+const bool overlay = ${overlay};
 uniform vec4 uSun;
 uniform float uTime, uMind, uSkyOn, uAspect, uDanger, uBolt, uPale, uTruth, uTear, uSeed, uDay, uDusk, uWave, uRain, uRew;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -930,12 +931,17 @@ vec3 sky(vec2 uv) {
   c = mix(c, vec3(0.07, 0.004, 0.014), smoothstep(0.0, -0.52, q.y) * 0.62 * (1.0 - uBolt * 0.5));
   return c;
 }
+// A transparent inspection layer is a centred crop of the same video frame.
+// Work in full-frame coordinates so scanlines, snow and tracking stay in sync.
+vec2 localUV(vec2 uv) { return (uv - 0.5) / uCrop + 0.5; }
 vec3 picture(vec2 uv) {
+  if (overlay) return texture(uScene, localUV(uv)).rgb;
   vec4 s = texture(uScene, uv);
   return s.rgb + sky(uv) * (1.0 - s.a);
 }
 void main() {
-  vec2 uv = v;
+  vec2 frame = overlay ? (v - 0.5) * uCrop + 0.5 : v;
+  vec2 uv = frame;
   float line = floor(uv.y * uRes.y);
   float tick = floor(uTime * 15.0);
   // Held back on purpose: the picture should worry you, not stop you reading the room.
@@ -968,6 +974,8 @@ void main() {
   uv.x += pull * 0.34 * uTear;
   float snowband = step(0.8, hash(vec2(blk, uSeed + 5.0))) * uTear;
 
+  float alpha = overlay ? texture(uScene, localUV(uv)).a : 1.0;
+  if (alpha == 0.0) { o = vec4(0.0); return; }
   vec2 px = 1.0 / uRes;
   // Sharp luma, smeared and late chroma.
   vec3 here = toYIQ(picture(uv));
@@ -1007,16 +1015,17 @@ void main() {
   c = mix(c * vec3(0.97, 0.95, 1.0) + vec3(0.022, 0.012, 0.03), c * vec3(1.03, 1.0, 0.94) + vec3(0.02, 0.016, 0.012), uDay);
   // The evening before: everything a little amber, the dark parts a little plum.
   c = mix(c, c * vec3(1.08, 0.93, 0.78) + vec3(0.035, 0.006, 0.025) * (1.0 - dot(c, vec3(0.33))), uDusk * 0.9);
-  c *= 0.88 + 0.12 * sin(v.y * uRes.y * 3.14159);
-  vec2 e = v - 0.5;
+  c *= 0.88 + 0.12 * sin(frame.y * uRes.y * 3.14159);
+  vec2 e = frame - 0.5;
   c *= 1.0 - dot(e, e) * (0.72 - 0.34 * uDay);
-  o = vec4(c, 1.0);
+  o = vec4(c * alpha, alpha);
 }`;
 
 class Playback {
-  constructor(canvas) {
+  constructor(canvas, deck = null) {
     this.canvas = canvas;
-    const gl = (this.gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: false }));
+    this.deck = deck ?? this;
+    const gl = (this.gl = canvas.getContext('webgl2', { antialias: false, alpha: !!deck, preserveDrawingBuffer: false }));
     if (!gl) throw new Error('The tape needs WebGL 2.');
     const sh = (type, src) => {
       const s = gl.createShader(type);
@@ -1027,7 +1036,7 @@ class Playback {
     };
     const prog = (this.prog = gl.createProgram());
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
-    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG(!!deck)));
     gl.bindAttribLocation(prog, 0, 'p');
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
@@ -1049,7 +1058,7 @@ class Playback {
     };
     this.scene = tex(0, gl.NEAREST);
     this.prev = tex(1, gl.LINEAR);
-    const names = ['uScene', 'uPrev', 'uSky', 'uRes', 'uOut', 'uPan', 'uTime', 'uMind', 'uSkyOn', 'uAspect', 'uDanger', 'uBolt', 'uPale', 'uTruth', 'uTear', 'uSeed', 'uDay', 'uDusk', 'uWave', 'uRain', 'uRew', 'uSun'];
+    const names = ['uScene', 'uPrev', 'uSky', 'uRes', 'uCrop', 'uPan', 'uTime', 'uMind', 'uSkyOn', 'uAspect', 'uDanger', 'uBolt', 'uPale', 'uTruth', 'uTear', 'uSeed', 'uDay', 'uDusk', 'uWave', 'uRain', 'uRew', 'uSun'];
     this.loc = Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(prog, n)]));
     gl.uniform1i(this.loc.uScene, 0);
     gl.uniform1i(this.loc.uPrev, 1);
@@ -1067,7 +1076,7 @@ class Playback {
       };
       img.src = asset(file);
     };
-    plate(2, 'void.webp', gl.LINEAR, () => (this.skyOn = 1));
+    if (!deck) plate(2, 'void.webp', gl.LINEAR, () => (this.skyOn = 1));
   }
   // Take the frame the room renderer has just drawn. Must be called in the
   // same task as the render, before the browser clears its buffer.
@@ -1088,25 +1097,26 @@ class Playback {
   }
   draw(seconds) {
     const gl = this.gl, l = this.loc, { width, height } = this.canvas;
-    gl.uniform2f(l.uRes, ...this.res);
-    gl.uniform2f(l.uOut, width, height);
-    gl.uniform2f(l.uPan, ...this.pan);
+    const deck = this.deck;
+    gl.uniform2f(l.uRes, ...deck.res);
+    gl.uniform2f(l.uCrop, this.res[0] / deck.res[0], this.res[1] / deck.res[1]);
+    gl.uniform2f(l.uPan, ...deck.pan);
     gl.uniform1f(l.uTime, seconds);
-    gl.uniform1f(l.uMind, this.mind);
-    gl.uniform1f(l.uSkyOn, this.skyOn);
-    gl.uniform1f(l.uAspect, width / height);
-    gl.uniform1f(l.uDanger, this.danger);
-    gl.uniform1f(l.uBolt, this.bolt);
-    gl.uniform1f(l.uPale, this.pale ?? 0);
-    gl.uniform1f(l.uTruth, this.truth);
-    gl.uniform1f(l.uTear, this.tear);
-    gl.uniform1f(l.uSeed, this.seed);
-    gl.uniform1f(l.uDay, this.day);
-    gl.uniform1f(l.uDusk, this.dusk ?? 0);
-    gl.uniform1f(l.uWave, this.wave);
-    gl.uniform1f(l.uRain, this.rain);
-    gl.uniform1f(l.uRew, this.rew);
-    gl.uniform4f(l.uSun, ...this.sun);
+    gl.uniform1f(l.uMind, deck.mind);
+    gl.uniform1f(l.uSkyOn, deck.skyOn);
+    gl.uniform1f(l.uAspect, deck.canvas.width / deck.canvas.height);
+    gl.uniform1f(l.uDanger, deck.danger);
+    gl.uniform1f(l.uBolt, deck.bolt);
+    gl.uniform1f(l.uPale, deck.pale ?? 0);
+    gl.uniform1f(l.uTruth, deck.truth);
+    gl.uniform1f(l.uTear, deck.tear);
+    gl.uniform1f(l.uSeed, deck.seed);
+    gl.uniform1f(l.uDay, deck.day);
+    gl.uniform1f(l.uDusk, deck.dusk ?? 0);
+    gl.uniform1f(l.uWave, deck.wave);
+    gl.uniform1f(l.uRain, deck.rain);
+    gl.uniform1f(l.uRew, deck.rew);
+    gl.uniform4f(l.uSun, ...deck.sun);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     // Keep this frame to ghost under the next one.
     gl.activeTexture(gl.TEXTURE1);
@@ -1178,7 +1188,7 @@ class Tears {
 // One object the stage talks to: sizes the two canvases, moves the lights,
 // and keeps the tape rolling when nothing else is happening.
 export const lit = (room) => room === 'rehearsal' ? banks.some(({ id }) => state.lights[id]) : !!state.lights[room];
-let play, tears, stageRef, heard = -9, placed = -1, wasSunny = false, restamp = () => {};
+let play, inspection, tears, stageRef, heard = -9, placed = -1, wasSunny = false, restamp = () => {};
 // The ordinary evening's clock: it starts at 7:52 and stops when the egg lights.
 let early = 19 * 3600 + 52 * 60;
 export const clock = (t = state.held) => { const h = Math.floor(t / 3600) % 24, m = Math.floor(t / 60) % 60, sec = t % 60, two = (n) => String(n).padStart(2, '0'); return (((h + 11) % 12) + 1) + ':' + two(m) + ':' + two(sec) + (h < 12 ? ' AM' : ' PM'); };
@@ -1218,6 +1228,7 @@ function playback(t) {
   play.tear = tearing ? Math.max(0, 1 - k / (state.tearKind === 'pickup' ? pickupFrames : 5)) : 0;
   play.seed = Math.floor(t * 15);
   play.draw(t);
+  if (inspection?.canvas.isConnected) inspection.draw(t);
   fight(t);
 }
 export const lightning = () => { state.boltAt = now(); };
@@ -1263,13 +1274,33 @@ export function film(seconds) {
   stageRef.paint(seconds * 1000);
   playback(seconds);
 }
+// The model only needs reshooting on input. Keep replaying that exposure
+// through the same deck while the player holds it still.
+const playbackScale = () => Math.max(2, Math.min(4, Math.round(innerHeight * Math.min(devicePixelRatio, 2) / state.lines)));
+export function inspectionScreen() {
+  inspection ??= new Playback(document.createElement('canvas'), play);
+  return {
+    canvas: inspection.canvas,
+    resize(renderer) {
+      const scale = state.lines / innerHeight, k = playbackScale();
+      const w = Math.round(inspection.canvas.clientWidth * scale);
+      const h = Math.round(inspection.canvas.clientHeight * scale);
+      renderer.setSize(w, h, false);
+      inspection.size(w * k, h * k);
+    },
+    capture(source) {
+      inspection.capture(source);
+      inspection.draw(now());
+    },
+  };
+}
 export function size(renderer) {
   const h = state.lines, w = Math.round((h * innerWidth) / innerHeight / 2) * 2;
   renderer.setPixelRatio(1);
   renderer.setSize(w, h, false);
   u.tGrid.value.set([w / 2.4, h / 2.4]);
   u.tRes.value.set([w, h]);
-  const k = Math.max(2, Math.min(4, Math.round((innerHeight * Math.min(devicePixelRatio, 2)) / h)));
+  const k = playbackScale();
   play?.size(w * k, h * k);
 }
 

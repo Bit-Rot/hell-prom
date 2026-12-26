@@ -141,7 +141,8 @@ export class Sound {
     const t = this.t + (o.delay ?? 0), r = this.rand;
     switch (name) {
       case 'pickup': {
-        // A detuned saw bank winds up through a slipping tape head.
+        // All seven voices climb three octaves together through the final fade.
+        const end = t + 17.6;
         const c = this.ctx, drive = c.createWaveShaper(), level = c.createGain();
         const curve = new Float32Array(4097);
         for (let i = 0; i < curve.length; i++) {
@@ -151,25 +152,24 @@ export class Sound {
         drive.curve = curve;
         drive.connect(level).connect(this.fx);
         level.gain.setValueAtTime(0, t);
-        level.gain.linearRampToValueAtTime(0.08, t + 0.09);
-        level.gain.linearRampToValueAtTime(0.22, t + 0.87);
-        level.gain.exponentialRampToValueAtTime(0.0001, t + 1.75);
+        level.gain.linearRampToValueAtTime(0.065, t + 0.24);
+        level.gain.linearRampToValueAtTime(0.12, t + 12);
+        level.gain.linearRampToValueAtTime(0.18, end - 0.55);
+        level.gain.linearRampToValueAtTime(0, end);
         for (const cents of [-33, -18, -7, 0, 9, 17, 32]) {
           const saw = c.createOscillator(), flutter = c.createOscillator(), depth = c.createGain();
           saw.type = 'sawtooth';
           saw.detune.value = cents;
-          saw.frequency.setValueAtTime(54 + r() * 40, t);
-          saw.frequency.exponentialRampToValueAtTime(164, t + 0.61);
-          saw.frequency.exponentialRampToValueAtTime(330, t + 0.91);
-          saw.frequency.exponentialRampToValueAtTime(323, t + 1.45);
+          saw.frequency.setValueAtTime(65, t);
+          saw.frequency.exponentialRampToValueAtTime(520, end);
           flutter.frequency.value = 3.2 + r() * 4;
-          depth.gain.setValueAtTime(74, t);
-          depth.gain.exponentialRampToValueAtTime(12, t + 1);
+          depth.gain.setValueAtTime(5, t);
+          depth.gain.exponentialRampToValueAtTime(3, end);
           flutter.connect(depth).connect(saw.detune);
           const mix = c.createGain();
           mix.gain.value = 0.19;
           saw.connect(mix).connect(drive);
-          for (const wave of [saw, flutter]) { wave.start(t); wave.stop(t + 1.76); }
+          for (const wave of [saw, flutter]) { wave.start(t); wave.stop(end); }
         }
         this.noise(t, 0.75, { freq: 1200, to: 5100, gain: 0.28, q: 0.45 });
         break;

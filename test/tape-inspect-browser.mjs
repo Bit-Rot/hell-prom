@@ -55,8 +55,12 @@ try {
   assert.ok(await dialog.locator('#tape-hit').isHidden());
   await shot('front');
 
-  // Hold the background still and compare the pixels under the label.
+  // The same stationary label should change as the tape runs. Freeze the
+  // deck again for the drag comparisons so grain can't masquerade as yaw.
   const pixels = () => page.screenshot({ clip: { x: 530, y: 320, width: 120, height: 120 } });
+  const still = await pixels();
+  await page.evaluate(() => __tape.film(__tape.state.tearAt + 1.4));
+  assert.ok(!still.equals(await pixels()), 'stationary tape missed the playback pass');
   await page.mouse.move(590, 380);
   await page.mouse.down();
   const front = await pixels();
@@ -79,6 +83,9 @@ try {
   assert.equal(await dialog.locator('#tape-hit').count(), 0);
   assert.equal(await page.evaluate(() => window.pickups), 1);
   await shot('review');
+  const review = await pixels();
+  await page.evaluate(() => __tape.film(102));
+  assert.ok(!review.equals(await pixels()), 'inventory tape missed the playback pass');
   await page.click('#tape-inspect > button');
   await dialog.waitFor({ state: 'detached' });
   assert.ok(await page.locator('#td-inventory [aria-pressed=true]').isVisible());

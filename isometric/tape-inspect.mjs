@@ -1,13 +1,14 @@
 import * as T from './three.mjs';
-import { pickupStatic } from './tape.mjs';
+import { inspectionScreen, pickupStatic } from './tape.mjs';
 import { sound } from './tape-sound.mjs';
 
 // Reuse one small drawing surface. The scene only changes on a drag or resize.
 let renderer;
 const models = new Map();
 function display(make, dialog) {
-  renderer ??= new T.WebGLRenderer({ alpha: true, antialias: true });
-  const canvas = renderer.domElement;
+  renderer ??= new T.WebGLRenderer({ alpha: true, antialias: false });
+  const screen = inspectionScreen();
+  const { canvas } = screen;
   canvas.className = 'inspect-model';
   dialog.append(canvas);
   const scene = new T.Scene();
@@ -22,15 +23,16 @@ function display(make, dialog) {
   const model = models.get(make);
   model.rotation.y = -0.39;
   scene.add(model, key, rim, new T.HemisphereLight(0xfffaff, 0xc6bada, 1.85));
-  const draw = () => renderer.render(scene, camera);
+  const draw = () => {
+    renderer.render(scene, camera);
+    screen.capture(renderer.domElement);
+  };
   const resize = () => {
-    const width = Math.min(1536, Math.round(canvas.clientWidth * Math.max(devicePixelRatio, 1.5)));
-    renderer.setSize(width, Math.round(width / camera.aspect), false);
+    screen.resize(renderer);
     draw();
   };
   resize();
-  const observer = new ResizeObserver(resize);
-  observer.observe(canvas);
+  window.addEventListener('resize', resize);
 
   let lastX;
   canvas.onpointerdown = e => {
@@ -51,7 +53,7 @@ function display(make, dialog) {
     draw();
   };
   return { canvas, dispose() {
-    observer.disconnect();
+    window.removeEventListener('resize', resize);
     canvas.onpointerdown = canvas.onpointermove = null;
     scene.clear();
   } };
