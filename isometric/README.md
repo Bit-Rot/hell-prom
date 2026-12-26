@@ -55,6 +55,20 @@ the hallway and enables party selection on the next descent.
   dialogue, movement, save and reset fixtures. Set `EXPERIMENTS_EVIDENCE` to a
   screenshot directory to inspect the rooms.
 
+### Map camera
+
+Detention and all three nights use Challenge Dice’s run camera. The three
+stops are 0%, 62.5% and 100% on the shared framing curve. Wheel inputs and
+the zoom buttons move one stop at a time. Another step is accepted in the
+last 5% of travel. A two-finger pinch moves one stop after 12 pixels of
+travel. Drag with either mouse button to pan, including right-drag over a
+map marker. The school overview centers the known map at the far stop.
+Recenter returns to the middle stop. The current stop carries between
+nights, with a temporary close-up for combat.
+
+Run `node test/tape-camera-browser.mjs` with the browser harness for camera
+framing, pinch, panning, keyboard tracking, combat and portrait fixtures.
+
 ### Builds and cheats
 
 The checked-in tape page on GitHub Pages is a non-shipping build. Press F2

@@ -1950,7 +1950,7 @@ function titleLight(stage, t) {
 // other two fall in behind. Walk into a door to go through it. E, Enter or
 // Space uses whatever is nearest.
 const moves = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-const idle = () => !html.classList.contains('talking') && !html.classList.contains('dicing') && (document.querySelector('#battle')?.hidden ?? true) && !document.querySelector('dialog[open]') && !state.dayRoom && !state.title;
+export const idle = () => !html.classList.contains('talking') && !html.classList.contains('dicing') && (document.querySelector('#battle')?.hidden ?? true) && !document.querySelector('dialog[open]') && !state.dayRoom && !state.title;
 function keys() {
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName ?? '')) return;

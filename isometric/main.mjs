@@ -813,7 +813,8 @@ night?.setup({
       game = next;
       scouting = false;
       highlight = '';
-      return update('restart');
+      const nextFloor = carry && night.state().night > 1;
+      return update(nextFloor ? 'next-floor' : 'restart');
     }
     settings = configure({ ...game.s, layout, seed: layout === 'field' ? 'second-bell' : layout === 'east' ? 'third-bell' : 'first-bell' });
     const next = begin(settings, account, bonus, false, layoutsFor());

@@ -45,6 +45,10 @@ html[data-look="tape"] #hud .bottom {padding-bottom:10.5vh;padding-left:4.2vw;pa
 html[data-look="tape"] #hud .location {text-shadow:1px 0 0 #ff2a4d88,-1px 0 0 #2a6bff88,0 0 6px #000}
 html[data-look="tape"] #hud .location .eyebrow {color:#ff5a6e;letter-spacing:.2em}
 html[data-look="tape"] #hud .location strong {font-size:clamp(17px,1.9vw,26px);letter-spacing:.06em;text-transform:uppercase}
+html[data-look="tape"]:not([data-mech="cards"]) #markers button {
+  transform-origin:0 0;
+  scale:var(--pin-scale,1);
+}
 /* Doors are focus brackets, like a viewfinder picking something out. */
 html[data-look="tape"] #markers button.map-door {
   width:42px;height:42px;border-radius:0;border:0;background:

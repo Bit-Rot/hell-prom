@@ -37,7 +37,10 @@ try {
   const load = async () => {
     await page.goto(url);
     await page.waitForFunction(() => window.__game?.()?.w);
-    await page.evaluate(() => { window.__fast = true; });
+    await page.evaluate(freeze => {
+      window.__fast = true;
+      __tape.state.frozen = freeze;
+    }, !process.env.EXPERIMENTS_EVIDENCE);
   };
   await load();
   await page.evaluate(() => __night.leaveTitle());
@@ -57,10 +60,15 @@ try {
   assert.match(await dialogue(), /weren’t stairs/);
   await ready('stairs');
   assert.equal(await page.locator('.map-door.locked:disabled').count(), 1);
+  const zoom = () => page.evaluate(() => __tape.stage.lens.goal);
+  assert.equal(await zoom(), 0.25);
   await shot('stairs');
+  await page.locator('#hud [data-op="out"]').click();
+  assert.equal(await zoom(), -1);
   await page.locator('[data-value="descend"]').click();
   await dialogue();
   await ready('lobby');
+  assert.equal(await zoom(), 0.25); // A new run starts at the middle stop.
   // Run supplies, tools and keys never occupy permanent slots.
   await page.evaluate(() => {
     __game().run.supplies = 20;
@@ -129,6 +137,7 @@ try {
   await mark('bank1');
   assert.equal(await page.locator('.light-pin.live').count(), 2);
   await mark('bank1');
+  assert.equal(await zoom(), 0.25);
   await shot('lit');
   await mark('rehearsal/e');
   await ready('corridor');
@@ -183,8 +192,13 @@ try {
       await ready('landing');
       assert.equal(await page.evaluate(() => __game().run.hp), 32);
     }
+    await page.locator('#hud [data-op="out"]').click();
+    assert.equal(await zoom(), -1);
     await mark('descend');
     await dialogue();
+    assert.equal(await zoom(), -1); // The next floor keeps the exploration stop.
+    await page.locator('#hud [data-op="center"]').click();
+    assert.equal(await zoom(), 0.25);
     assert.equal(await page.evaluate(() => __game().run.hp), night === 1 ? 32 : 7);
   }
   await ready('lobby');
