@@ -16,8 +16,17 @@ import { rooms as rooms1, foes, cast, voices, barks, intro, outro, perkNames, mo
 import { rooms as rooms2, camp, pairs, outro2, talk2, moves as moves2 } from './tape-script-2.mjs';
 import { rooms as rooms3, camp3, outro3, talk3, barks3, bondNames } from './tape-script-3.mjs';
 
+// Chris Mechanic Experiment 1 is this same night with the dice fight taken out and a small deck put in.
+// Everything it changes is behind CARDS, and it keeps its own save.
+const CARDS = globalThis.document?.documentElement.dataset.mech === 'cards';
+const cardset = CARDS ? await import('./tape-cards.mjs') : null;
+const cardFight = CARDS ? (await import('./tape-card-battle.mjs')).fight : null;
+const deckbox = CARDS ? await import('./tape-deck.mjs') : null;
+// What is only in a room while the light is off, and the creatures some of it turns out to be.
+const darkset = CARDS ? await import('./tape-dark.mjs') : null;
+if (darkset) Object.assign(foes, darkset.foes);
 // Bumped with the rebuilt dice (24 Dec): an older night would carry the old ones.
-const KEY = 'hell-prom.experiments.tape-3.night';
+const KEY = CARDS ? 'hell-prom.experiments.cards-1.night' : 'hell-prom.experiments.tape-3.night';
 const query = new URLSearchParams(globalThis.location?.search);
 // Each student is one die, a voice, and the things the team's notes say they are good at.
 export const roster = {
@@ -34,9 +43,13 @@ const fresh = () => ({
   dice: Object.fromEntries(Object.entries(roster).map(([id, r]) => [id, r.faces()])),
   sanity: Array.from({ length: SANITY }, () => ({ tier: 1, state: 'whole', sin: null, dead: [] })),
   start: null,
+  ...(CARDS ? { cards: cardset.starterCards() } : {}),
 });
 let S = fresh();
 try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved?.sanity && saved?.dice?.sofia) S = { ...fresh(), ...saved }; } catch {}
+// An Encore kept from before it was halved still says "twice" in the save: make it the new one.
+const reEncore = () => { for (const list of Object.values(S.cards ?? {})) for (const inst of list) if (inst.own?.name === 'Encore' && inst.own.fx?.twice) { delete inst.own.fx.twice; inst.own.fx.echo = true; } };
+if (CARDS) reEncore();
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const snapshot = () => { S.start = null; S.start = JSON.stringify(S); keep(); };
 
@@ -82,7 +95,7 @@ function mount() {
   const dice = document.createElement('button');
   dice.id = 'night-dice';
   dice.type = 'button';
-  dice.innerHTML = 'DICE';
+  dice.innerHTML = CARDS ? 'DECK' : 'DICE';
   dice.onclick = () => { if (!busy) showDice(); };
   hud.append(dice);
   const snd = document.createElement('button');
@@ -105,10 +118,53 @@ function mount() {
   drawMind();
 }
 const steps = () => S.sanity.reduce((n, d) => n + (d.state === 'whole' ? 2 : d.state === 'cracked' ? 1 : 0), 0);
+// ---------------------------------------------------------------- what you are out here for (the card version)
+// One line at the bottom of the screen: what the party is looking for, from what has happened so far. A second, smaller line if something is running out.
+function mission() {
+  const g = host?.game();
+  if (!CARDS || !g || titled || !S.flags.intro || tape.state.dayRoom || g.run?.status !== 'playing' || g.fighting) return ['', ''];
+  const hp = host.hp(), need = hp <= 10 ? 'YOU ARE HURT. FIND SOMEWHERE TO REST.' : steps() <= 3 ? 'YOUR HEAD IS GOING. LOOK AFTER IT.' : '';
+  if (S.night >= 2 && g.current === 'lobby' && !S.flags.left) return ['DECIDE WHO GOES OUT TONIGHT', 'talk to whoever is here first; three of you leave by the door'];
+  const name = (id) => (rooms()[id]?.name ?? id).toUpperCase();
+  if (S.night === 1) return [S.flags.talia ? 'FIND THE WAY UP TO THE ' + name('bell') : 'FIND ANYONE WHO IS LEFT', need || (S.flags.talia ? 'the weather is coming from up there' : 'and the way up to the ' + name('bell').toLowerCase())];
+  if (S.night === 2) return [!S.flags.water ? 'FIND WATER' : !g.w?.cleared?.includes('gym') ? 'FIND OUT WHAT HAPPENED IN THE GYM' : 'FIND THE WAY OUT: THE ' + name('bell'), need || (!S.flags.water ? 'the pool is somewhere in the Field House' : '')];
+  if (S.night === 3) return [!S.flags.ledger ? "FIND MR. KATZ'S LEDGER" : (S.flags.office ?? 0) < 1 ? "FIND THE VICE PRINCIPAL'S OFFICE" : 'GET OUT OF THE OFFICE', need || (!S.flags.ledger ? 'whose egg was it, and who has Mirlande been counting' : '')];
+  return ['', ''];
+}
+// A little less to find in the card version: of every three supplies a room would have given, one is not there.
+function trimSupplies() {
+  const g = host?.game?.(), proto = g && Object.getPrototypeOf(g);
+  if (!proto?.supply || proto.supply.trimmed) return;
+  const supply = proto.supply;
+  proto.supply = function (n) { return supply.call(this, n > 0 ? n - Math.floor(n / 3) : n); };
+  proto.supply.trimmed = true;
+}
+let missionEl = null;
+function drawMission() {
+  if (!CARDS) return;
+  trimSupplies();
+  if (!missionEl) { missionEl = document.createElement('div'); missionEl.id = 'mission'; missionEl.setAttribute('aria-live', 'polite'); document.body.append(missionEl); }
+  const [what, sub] = mission();
+  const html = what ? '<b>' + what + '</b>' + (sub ? '<small>' + sub + '</small>' : '') : '';
+  if (missionEl.dataset.now !== html) { missionEl.dataset.now = html; missionEl.innerHTML = html; missionEl.hidden = !what; if (what) { missionEl.classList.remove('new'); void missionEl.offsetWidth; missionEl.classList.add('new'); } }
+}
 function drawMind() {
   diceButton();
+  drawMission();
   if (!meter) return;
   const total = SANITY * 2, now = steps(), frayed = now < total / 2;
+  if (CARDS) {
+    // One bar of ten. Below half you can no longer quite read it.
+    meter.classList.toggle('fray', frayed);
+    meter.classList.toggle('gone', now <= 2);
+    const shown = frayed && Math.random() < 0.3 ? Math.max(0, Math.min(total, now + pick([-2, -1, 1, 2]))) : now;
+    meter.innerHTML = '<b>SANITY</b><span class="ticks" title="Sanity: ' + now + ' of ' + total + '">' + Array.from({ length: total }, (_, k) => '<i class="' + (k < shown ? '' : 'off') + '"></i>').join('') + '</span><em>' + (frayed ? pick(['?', '??', 'OK', 'FINE', '—', 'NO SIGNAL']) : now + '/' + total) + '</em><b class="luck">LUCK ' + (frayed && Math.random() < 0.3 ? '?' : S.luck) + '</b>';
+    tape.state.mind = Math.max(0, Math.min(0.9, ((total - now) / total) * 0.95));
+    const low = !!host?.game?.() && host.game().run.status === 'playing' && host.hp() <= 8 && !tape.state.dayRoom && !titled;
+    document.documentElement.classList.toggle('low-hp', low);
+    if (low && ++beat % 3 === 0 && !document.hidden) sound.sfx('heart');
+    return;
+  }
   meter.classList.toggle('fray', frayed);
   meter.classList.toggle('gone', now <= 2);
   const lie = () => (frayed && Math.random() < 0.3 ? pick(['whole', 'cracked', 'lost']) : null);
@@ -126,6 +182,12 @@ function drawMind() {
 let beat = 0;
 const label = (id) => voices[id]?.name ?? cast[id]?.name ?? '';
 function show(who, text, options) {
+  if (CARDS) {
+    // A card somebody has just offered you is settled before anybody says anything else.
+    if (offersDue()) return offers().then(() => show(who, text, options));
+    text = cardWords(text);
+    if (options?.choices) options = { ...options, choices: options.choices.map((c) => ({ ...c, label: cardWords(c.label), note: c.note && cardWords(c.note) })) };
+  }
   mount();
   const { id, mood } = split(who);
   // A voice only speaks if somebody who has it is in the party.
@@ -213,9 +275,23 @@ function card(text) {
 // ---------------------------------------------------------------- MIND, as Sanity Dice
 // Five dice. Whole, then cracked (it carries a sin until mended), then gone.
 // Every loss is one step on one die; every check rolls whatever is left.
-export function mind(delta, why) {
+export function mind(delta, why, quiet = false) {
   if (!delta) return;
   const before = steps();
+  if (CARDS) {
+    // The same ten steps, kept as a bar: no sins, no dice. (Stored in the old shape so the rest of the night can read it.)
+    for (let n = Math.abs(delta); n > 0; n--) {
+      if (delta < 0) { const d = S.sanity.find((x) => x.state === 'whole') ?? S.sanity.find((x) => x.state === 'cracked'); if (!d) break; d.state = d.state === 'whole' ? 'cracked' : 'lost'; d.sin = null; }
+      else { const d = S.sanity.find((x) => x.state === 'cracked') ?? S.sanity.find((x) => x.state === 'lost'); if (!d) break; d.state = d.state === 'lost' ? 'cracked' : 'whole'; d.sin = null; }
+    }
+    const got = steps() - before;
+    if (!got) return;
+    if (!quiet) { toast('SANITY ' + (got > 0 ? '+' : '−') + Math.abs(got) + '  ·  ' + steps() + ' of ' + SANITY * 2 + (why ? '  ·  ' + why : ''), got > 0 ? 'good' : 'bad'); sound.sfx(got > 0 ? 'mindgain' : 'mindloss'); if (got < 0) tape.tear('hit'); }
+    keep();
+    drawMind();
+    if (got < 0 && !quiet) tape.look();
+    return;
+  }
   for (let n = Math.abs(delta); n > 0; n--) {
     if (delta < 0) {
       const live = S.sanity.filter((d) => d.state !== 'lost');
@@ -257,7 +333,7 @@ function sinsBite(rolled) {
     if (r.sin === 'greed' && host.supplies() > 0) { host.spend(2); said.push('GREED −2 supplies'); }
     if (r.sin === 'wrath') { host.setHP(Math.max(1, host.hp() - 2)); said.push('WRATH −2 HP'); }
     if (r.sin === 'envy' && !d.dead.includes(r.k) && tiers[d.tier][r.k] > 0) { d.dead.push(r.k); said.push('ENVY blanks a face'); }
-    if (r.sin === 'sloth') { S.flags.sloth = true; said.push('SLOTH −1 reroll next fight'); }
+    if (r.sin === 'sloth') { S.flags.sloth = true; said.push(CARDS ? 'SLOTH one card short, first hand of the next fight' : 'SLOTH −1 reroll next fight'); }
   }
   return said;
 }
@@ -266,6 +342,19 @@ function sinsBite(rolled) {
 export async function sanity(need, why, { quick = false, cost = 1 } = {}) {
   mount();
   if (!S.sanity.some((d) => d.state !== 'lost')) return false;
+  if (CARDS) {
+    // No dice: a flat chance that it gets in. Luck, if you have any, can be spent to keep it out.
+    let ok = Math.random() >= cardset.tune.sanityRisk;
+    if (!ok && S.luck > 0 && !quick && !host.auto) {
+      const n = await ask('', '<b>SANITY CHECK.</b> ' + (why ? 'It is ' + why + '. ' : '') + 'It is getting in.', [{ label: 'Spend 1 LUCK. Nothing gets in.', note: 'LUCK ' + S.luck + ' → ' + (S.luck - 1) }, { label: 'Let it in.', note: 'SANITY −' + cost }]);
+      if (n === 0) { S.luck--; ok = true; }
+    }
+    if (ok) { if (!host.auto) toast('SANITY CHECK · held' + (why ? '  ·  ' + why : ''), 'good'); sound.sfx('ok'); }
+    else { mind(-cost, why); if (Math.random() < cardset.tune.checkLeaves) leaveBad('IT GOT IN, AND IT LEFT SOMETHING'); }
+    keep();
+    drawMind();
+    return ok;
+  }
   let rolled = rollSanity();
   const sum = () => rolled.reduce((n, r) => n + (r?.v ?? 0), 0);
   if (!quick && !host.auto) {
@@ -342,7 +431,7 @@ async function unmade() {
     sound.sfx('mindgain');
     tape.reveal('end');
     await scene(outro.back(S));
-    toast('MIND · ALL FIVE DICE WHOLE', 'good');
+    toast(CARDS ? 'SANITY · ALL OF IT BACK' : 'MIND · ALL FIVE DICE WHOLE', 'good');
     busy--;
     await host.commit?.();
     return false;
@@ -359,7 +448,7 @@ async function rebirth() {
   sound.sfx('rewind');
   await wait(1100);
   const start = S.start;
-  if (start) { S = { ...fresh(), ...JSON.parse(start) }; S.start = start; }
+  if (start) { S = { ...fresh(), ...JSON.parse(start) }; S.start = start; if (CARDS) reEncore(); }
   S.flags.died = (S.flags.died ?? 0) + 1;
   // On the second night you may send different people the second time.
   if (S.night >= 2) { S.flags.left = false; S.flags.out = false; }
@@ -370,6 +459,8 @@ async function rebirth() {
   for (const k of Object.keys(tape.state.lights)) delete tape.state.lights[k];
   busy--;
   await host.begin(wing());
+  // The card version: you come round as you were when this night began, not mended. (Never below a floor, or one bad night could not be got out of.)
+  if (CARDS && S.hpCarry != null) { host.setHP(Math.max(cardset.tune.rebirthFloor, S.hpCarry)); keep(); drawMind(); await host.commit(); }
 }
 
 // ---------------------------------------------------------------- the voices, tested
@@ -377,9 +468,25 @@ async function rebirth() {
 // roll, if two do). Whatever you have done to that die is what you bring.
 const levels = { easy: [1, 'Easy'], medium: [3, 'Medium'], hard: [4, 'Hard'] };
 const pips = (x) => { const f = whole(x); return f.hit + f.guard + f.mend + f.daze + f.burn + f.thorn + f.expose + (f.encore ? 2 : 0); };
-export async function check(skill, level, lines) {
+export async function check(skill, level, lines, opts = {}) {
   const dice = partyDice().filter((d) => d.id === skill), [need, word] = levels[level];
   if (!dice.length) return false;
+  if (CARDS) {
+    // No dice. Sometimes it simply works. When it does not, a thing can be forced, and that comes out of your head.
+    // A person cannot be forced (opts.with): said wrong, it stays said, and the script says what that costs.
+    let ok = Math.random() < (cardset.tune[opts.with ? 'checkPassPerson' : 'checkPass'][level] ?? 0.65), pushed = false;
+    if (globalThis.__checkFails) ok = false;
+    if (!ok && steps() > 1 && !opts.with) {
+      const n = await show(skill, 'Not like that. You could push.', { tag: word, tagClass: 'no', choices: [{ label: 'Push it.', note: 'SANITY −1', avoid: steps() <= 4 }, { label: 'Let it go.' }] });
+      if (n === 0) { mind(-1, 'pushing'); ok = pushed = true; }
+    }
+    sound.sfx(ok ? 'ok' : 'no');
+    await show(skill, ok ? lines[0] : lines[1], { tag: word + ' · ' + (pushed ? 'Pushed · Success' : ok ? 'Success' : 'Failure'), tagClass: ok ? 'ok' : 'no' });
+    hide();
+    // A thing that went wrong can stay with you. (People have their own ways of doing that: see fallout.)
+    if (!ok && !opts.with && Math.random() < cardset.tune.checkLeaves) leaveBad('THAT WENT WRONG, AND IT STAYED WITH YOU');
+    return ok;
+  }
   const rolls = dice.map((die) => die.faces[Math.floor(Math.random() * die.faces.length)]);
   const rolled = rolls.reduce((a, b) => (pips(b) > pips(a) ? b : a)), got = pips(rolled), ok = got >= need;
   const tag = word + ' ' + need + '+ · rolled ' + (isBlank(whole(rolled)) ? 'blank' : got) + ' · ' + (ok ? 'Success' : 'Failure');
@@ -406,6 +513,26 @@ function meets(need, faces) {
 }
 export async function challenge(title, text, options) {
   mount();
+  if (CARDS) {
+    // No dice: what the three of you can do is what you can do. One knack short of something better, it can be pushed for.
+    const have = () => [...new Set([...S.party.flatMap((id) => roster[id].knacks), ...S.utility])];
+    const lacks = (o) => o.need.filter((n) => !have().includes(n));
+    let at = options.reduce((b, o, i) => (lacks(o).length === 0 ? i : b), 0);
+    const reach = options.reduce((b, o, i) => (i > at && lacks(o).length === 1 ? i : b), -1);
+    const frayed = steps() < SANITY;
+    const needs = options.map((o, i) => (i === at ? '<b>' : '') + (o.need.length ? o.need.map((n) => '[' + n + ']').join(' ') : '[Nothing]') + ' → ' + o.label + (i === at ? '</b>' : ''));
+    const line = (text ? text + '<br>' : '') + '<small>' + esc(title) + ' · between you: ' + have().map((n) => '[' + n + ']').join(' ') + (frayed ? '<br>You cannot hold the rest of it in your head right now.' : '<br>' + needs.join('<br>')) + '</small>';
+    if (reach > at && steps() > 1) {
+      const n = await ask('', line, [{ label: 'Take what you can do.', note: options[at].label }, { label: 'Push for more.', note: 'SANITY −1 · ' + options[reach].label + ' (you are short [' + lacks(options[reach])[0] + '])', avoid: true }]);
+      if (n === 1) { mind(-1, 'pushing'); at = reach; }
+    } else { await show('', line); hide(); }
+    const won = options[at];
+    for (const n of won.need) { const i = S.utility.indexOf(n); if (i >= 0 && !S.party.some((id) => roster[id].knacks.includes(n))) S.utility.splice(i, 1); }
+    sound.sfx(at > 0 ? 'ok' : 'no');
+    keep();
+    await won.run(api);
+    return at;
+  }
   const who = S.party.map((id) => ({ id, faces: [roster[id].knacks[0], roster[id].knacks[0], roster[id].knacks[1], roster[id].knacks[2], roster[id].knacks[3], null] }));
   const rollOne = (w) => w.faces[Math.floor(Math.random() * 6)];
   let rolled = who.map(rollOne);
@@ -442,6 +569,15 @@ export async function challenge(title, text, options) {
 // A Spark: one face of one die, one better. You say which die; it picks the face.
 export async function spark(from) {
   S.sparks = (S.sparks || 0) + 1;
+  if (CARDS) {
+    if (host?.auto) { S.sparks = deckbox.autoSpend(cardset.deckFor(S.cards, S.party), S.sparks); keep(); return; }
+    keep();
+    diceButton();
+    sound.sfx('spark');
+    const n = await ask('', '<b>A SPARK</b>' + (from ? ' · ' + from : '') + '<br>It sharpens one card (1 Spark the first time, then 2, then 3), or ' + cardset.tune.removeCost + ' of them tear a card out of the deck for good. It keeps until you spend it.', [{ label: 'Open the deck.' }, { label: 'Later.', note: 'DECK, top right' }]);
+    if (n === 0) await showDice();
+    return;
+  }
   // The automatic player spends it at once, where it does the most good.
   if (host?.auto) {
     const dice = partyDice(), best = dice.map((d) => [d, dicebox.bestFace(d)]).filter(([, i]) => i >= 0).sort((a, b) => (value(whole(dicebox.raise(b[0].who, b[0].faces[b[1]]))) - value(whole(b[0].faces[b[1]]))) - (value(whole(dicebox.raise(a[0].who, a[0].faces[a[1]]))) - value(whole(a[0].faces[a[1]]))))[0];
@@ -458,6 +594,7 @@ export async function spark(from) {
 // A new face for whoever in the party has that voice (or, by name, for that student).
 export function give(to, faceSpec, name) {
   const id = roster[to] ? to : S.party.find((p) => roster[p].voice === to) ?? S.party[0];
+  if (CARDS) { offered.push({ who: id, face: faceSpec, name }); return; }
   graft([dieOf(id)], roster[id].voice, special(faceSpec, name));
   keep();
   sound.sfx('good');
@@ -466,26 +603,124 @@ export function give(to, faceSpec, name) {
 export function perk(id, name) {
   if (S.perks.includes(id)) return;
   S.perks.push(id);
+  if (CARDS && cardset.cards[id]) {
+    S.cards.shared.push({ id, up: 0 });
+    keep();
+    sound.sfx('good');
+    toast(cardset.cards[id].name.toUpperCase() + ' · goes in the deck · ' + cardset.actText({ id, up: 0 }).replace(/<[^>]+>/g, ''), 'good');
+    return;
+  }
   keep();
   sound.sfx('good');
   toast(name, 'good');
 }
+// ---- the deck (Chris Mechanic Experiment 1)
+// Something somebody said that is worth keeping: it is offered beside two things from the Row, and you take one or none.
+const offered = [];
+const offersDue = () => offered.length > 0 && !offering;
+let offering = false;
+async function offers() {
+  if (offering) return;
+  offering = true;
+  while (offered.length) {
+    const o = offered.shift();
+    if (!o.forced && chosen() >= cardset.tune.cap) { toast('THE DECK IS FULL · ' + cardset.tune.cap + ' chosen cards · nothing more can be carried until something goes', 'bad'); continue; }
+    // Something that went wrong between you and somebody. This one is not offered.
+    if (o.forced) {
+      await deckbox.pick({ title: o.title ?? 'WHAT THAT LEFT WITH YOU', sub: 'This one is not a choice. It goes in the deck and it stays there until something tears it out.', cards: [o.forced], none: 'Carry it.', sfx: (k) => sound.sfx(k), auto: host?.auto });
+      S.cards.shared.push(o.forced);
+      sound.sfx('no');
+      keep();
+      continue;
+    }
+    // Something you said or did to somebody: it is one card, and it is that card. You carry it or you do not.
+    if (o.fixed) {
+      const n = await deckbox.pick({ title: o.title ?? 'WHAT THAT LEFT WITH YOU', sub: 'How you left a mark on each other. It goes in the deck, where anybody can act it.', cards: [o.fixed], none: 'Do not carry it.', sfx: (k) => sound.sfx(k), auto: host?.auto });
+      if (n >= 0) S.cards.shared.push(o.fixed);
+      keep();
+      continue;
+    }
+    const story = cardset.storyCard(o.name, o.who, o.face);
+    const own = cardset.pools[o.who].filter((id) => !S.cards[o.who].some((x) => x.id === id));
+    const other = S.party.filter((p) => p !== o.who).flatMap((p) => cardset.pools[p].map((id) => [p, id])).filter(([p, id]) => !S.cards[p].some((x) => x.id === id));
+    const a = own.length ? pick(own) : null, b = other.length ? pick(other) : null;
+    const list = [[o.who, story, 'What ' + (cast[o.who]?.name ?? roster[o.who].name).split(' ')[0] + ' takes from this.'], a && [o.who, { id: a, up: 0 }, 'Or what it reminds them of.'], b && [b[0], { id: b[1], up: 0 }, 'Or it gives ' + roster[b[0]].name + ' an idea.']].filter(Boolean);
+    const n = await deckbox.pick({ title: 'SOMETHING TO KEEP', sub: 'One of these goes into the deck for good. Or none of them does.', cards: list.map((x) => x[1]), notes: list.map((x) => x[2]), none: 'Take nothing. Keep the deck small.', sfx: (k) => sound.sfx(k), auto: host?.auto });
+    if (n >= 0) { S.cards[list[n][0]].push(list[n][1]); toast(roster[list[n][0]].name.toUpperCase() + ' keeps ' + cardset.defOf(list[n][1]).name, 'good'); }
+    keep();
+  }
+  offering = false;
+}
+// After a fight: of what you bought with your Nerve in there, one card stays.
+async function keepOne(bought) {
+  if (!bought.length) return;
+  const n = bought.length === 1 && host?.auto ? 0 : await deckbox.pick({
+    title: bought.length === 1 ? 'YOU THOUGHT OF THIS IN THERE' : 'WHAT YOU THOUGHT OF IN THERE', sub: bought.length === 1 ? 'Keep it, and it is in the deck from now on. Or let it go.' : 'It was a lot to think of at once. <b>One</b> of them stays with you. The rest you will not remember by morning.',
+    cards: bought.map((b) => b.inst), notes: bought.map((b) => (b.slot === 'found' ? 'Everybody’s.' : roster[b.slot].name + '’s.')), none: 'Let it all go.', sfx: (k) => sound.sfx(k), auto: host?.auto });
+  if (n >= 0) { const b = bought[n]; S.cards[b.slot === 'found' ? 'shared' : b.slot].push({ id: b.inst.id, up: 0 }); }
+  keep();
+}
+// What each of them is, for the few frames in which nothing is wrong.
+const benign = { charity: 'CHARITY AND WENDY, BY THE LOCKERS', katzthing: 'MR. KATZ, TAKING ATTENDANCE', 'stuffhead-tv': 'A TELEVISION ON A CART', mirrorball: 'A MIRROR BALL, SLOWLY', megaphone: 'THE HALL MONITOR', projector: 'AN OVERHEAD PROJECTOR', chaperone: 'A CHAPERONE WITH A LADLE', mammatus: 'WEATHER',
+  physed: 'A GYM TEACHER', pictureday: 'THE SCHOOL PHOTOGRAPHER', lifeguard: 'A LIFEGUARD CHAIR', mvp: 'A TROPHY IN A CASE', concessions: 'THE SNACK BAR', promqueen: 'THE PROM QUEEN, WAVING', usher: 'AN USHER WITH A TORCH', hold: 'A TELEPHONE, RINGING', tardy: 'THE CLOCK ABOVE THE DOOR', substitute: 'A SUBSTITUTE TEACHER', principal: 'VICE PRINCIPAL KATZ' };
+const cardGroups = () => [...(S.night >= 2 ? [...S.party, ...Object.keys(roster).filter((id) => !S.party.includes(id))] : S.party).map((id) => ({ id, name: roster[id].name, face: face(id), away: !S.party.includes(id), cards: S.cards[id] })),
+  { id: 'shared', name: 'Everybody’s', cards: S.cards.shared }];
+// The same few lines of the script talk about dice. Here they talk about cards.
+const wordsFor = [
+  [/<b>THREE DICE\.<\/b>[^]*?leaves a mark\./, 'You draw six cards. The gold ones are <b>resources</b>: click one and it becomes Nerve. Nerve is what the other cards cost to ACT, and what the cards on the Row cost to BUY, and whatever you do not spend is still there next turn. Each of you may act one card a turn. This one is a teen scuffle. Nothing here leaves a mark.'],
+  ['Keep the guard die when it is winding up.', 'Hold a guard card back for when it is winding up.'],
+  ['Each is one die and one voice', 'Each brings their own cards and one voice'],
+  ['a die goes in: better, or cursed', 'something goes in: better, or cursed'],
+  ['What comes out of the fire is still a face of a die, but it has been thought about by something, and it comes out blank.', 'What comes out of the fire is not what went in. It has been thought about by something, and it comes home in your pocket.'],
+  ['Forged: one die, twice better', 'Forged: two Sparks'],
+  ['GUTS learns Barbed Wire', 'a card to choose: Barbed Wire'],
+  [/<b>MIND\.<\/b> Top left: five Sanity Dice\.[^]*?nobody is holding the camera\./, '<b>SANITY.</b> Top left: ten points of it, beside your health. Some rooms will try to take one, and some things in fights will. When a thing does not go your way you can push it, and that costs one too. A few cards give it back. Lose all ten, and nobody can help you.'],
+  ['Take the sin off a cracked die.', 'Something for your nerves.'],
+  ['CHARM learns Hex: a slow burn', 'a card to choose: Hex, a slow burn'],
+  ['mends MIND, and one Sanity Die gets better for good', 'MIND +5'],
+  ['Take the sin off something.', 'Something for your nerves.'],
+  ['mends a cracked Sanity Die', 'MIND +2'],
+  ['A die that only lands one way.', 'A knack, good for one use.'],
+  ['3 supplies · pick a face, use it once in a dice check', '3 supplies · pick one; the next room that asks for it gets it'],
+  ['One face, six times over!', 'One knack, guaranteed!'],
+  ['The last of the dice goes.', 'The last of it goes.'],
+  [/SANITY CHECK \d+/, 'SANITY CHECK'],
+  ['mends three steps of MIND', 'MIND +3'],
+  ['costs a step of MIND', 'MIND −1'],
+  [/<b>DICE CHECKS\.<\/b>[^]*?once\./, '<b>KNACKS.</b> Some things in the rooms ask for particular knacks: a Hammer, a Pick, an Eye. If one of the three of you has it, you have it. One short, you can push for it, and that costs a point of sanity. Anything bought from Goescia counts once.'],
+  ['when a room asks for a roll', 'when a room asks something of you'],
+
+  ['Five. It is always five dice. I hate that it is dice.', 'Ten. It is always out of ten. I hate that it is a whole number.'],
+  ["It's dice. Five of them. Small numbers. And when one of them breaks it doesn't just break, it picks up a... habit. Mine kept costing me things. I called it Greed, as a joke, and then it answered to it.", "It's a count. Ten, and it only goes down in ones. And when one goes, it doesn't just go: something comes in where it was. A thought that isn't mine. I gave the first one a name, as a joke, and then it answered to it."],
+  ['Hold one, throw the rest: the expected value is better than it has any right to be.', 'Spend the cheap thing first and keep the dear thing back: the expected value is better than it has any right to be.'],
+  [/Sanity Dic?e/g, 'sanity'], [/\bdice check/g, 'check'], [/\bdice\b/gi, 'cards'],
+  // Last of all: in this version the bar is called what it is.
+  [/\bMIND\b/g, 'SANITY'],
+  ['LUCK rerolls a dice check. You have three.', 'LUCK is three second chances. Spend one when a room is getting into your head and it does not; spend one in a fight to throw your hand away and draw another.'],
+];
+const cardWords = (text) => (typeof text === 'string' ? wordsFor.reduce((t, [a, b]) => t.replace(a, b), text) : text);
 // The dice menu: every die laid open. On the second night all six of you are in it.
 const menuDice = () => (S.night >= 2 ? [...S.party, ...Object.keys(roster).filter((id) => !S.party.includes(id))] : S.party).map((id) => ({ ...dieOf(id), away: !S.party.includes(id) }));
+const chosen = () => Object.values(S.cards).flat().filter((x) => !cardset.isBad(x)).length;
 function diceNotes() {
+  if (CARDS) return '<p><b>SANITY</b> ' + steps() + ' of ' + SANITY * 2 + ' &nbsp; <b>LUCK</b> ' + S.luck + ' &nbsp; <b>CHOSEN CARDS</b> ' + chosen() + ' of ' + cardset.tune.cap + (S.utility.length ? ' &nbsp; <b>BOUGHT</b> ' + S.utility.map((u) => '[' + esc(u) + ']').join(' ') : '') + '</p><p>What the school has left with you does not count toward the ' + cardset.tune.cap + '. It does not need the room.</p>';
   return '<p><b>MIND</b> ' + S.sanity.map((d) => '<span class="sdn sd-' + d.state + '" title="' + esc(d.state === 'cracked' ? sins[d.sin].name + ': ' + sins[d.sin].text : d.state) + '">' + (d.state === 'lost' ? '—' : tiers[d.tier].map((v, k) => (d.dead.includes(k) ? '·' : v)).join('')) + (d.sin ? ' ' + esc(sins[d.sin].name) : '') + '</span>').join(' ') +
     ' &nbsp; <b>LUCK</b> ' + S.luck + (S.utility.length ? ' &nbsp; <b>BOUGHT</b> ' + S.utility.map((u) => '[' + esc(u) + ']').join(' ') : '') + '</p>' +
-    '<p>' + (S.perks.length ? S.perks.map((p) => esc(perkNames[p] ?? p)).join(' · ') : 'Nothing borrowed yet.') + '</p>';
+    (CARDS ? '' : '<p>' + (S.perks.length ? S.perks.map((p) => esc(perkNames[p] ?? p)).join(' · ') : 'Nothing borrowed yet.') + '</p>');
 }
 function diceButton() {
   const el = document.querySelector('#night-dice');
   if (!el) return;
   const n = S.sparks || 0;
-  el.innerHTML = 'DICE' + (n ? ' <b>✦' + n + '</b>' : '');
+  el.innerHTML = (CARDS ? 'DECK' : 'DICE') + (n ? ' <b>✦' + n + '</b>' : '');
   el.classList.toggle('ready', n > 0);
 }
 function showDice(opts) {
   mount();
+  if (CARDS) {
+    deckbox.setup({ groups: cardGroups, count: () => [chosen(), cardset.tune.cap], sparks: () => S.sparks || 0, useSparks: (n) => { S.sparks = Math.max(0, (S.sparks || 0) - n); }, notes: diceNotes, keep, sfx: (n) => sound.sfx(n), closed: diceButton });
+    return deckbox.open(opts);
+  }
   dicebox.setup({
     dice: menuDice, notes: diceNotes, sparks: () => S.sparks || 0, useSpark: () => { S.sparks = Math.max(0, (S.sparks || 0) - 1); }, bought: () => S.bought || 0, addBought: () => { S.bought = (S.bought || 0) + 1; },
     supplies: () => host.supplies(), spend: (n) => host.spend(n), rerolls: () => S.rerolls, addReroll: () => { S.rerolls++; }, keep, sfx: (n) => sound.sfx(n), closed: diceButton,
@@ -527,6 +762,7 @@ const stops = {
   won: ['IT STOPS MOVING.', 'THAT IS ALL OF IT.', 'IT IS ONLY FURNITURE NOW.', 'QUIET. KEEP WALKING.', 'IT FOLDS UP LIKE A CHAIR.', 'NOBODY SAYS ANYTHING FOR A MOMENT.', 'WHATEVER WAS WEARING IT HAS LEFT.'],
   lost: ['THE PICTURE GOES.', 'NOBODY IS HOLDING THE CAMERA.', 'THE TAPE RUNS ON WITHOUT YOU.'],
   practiceWon: ['CALLED OFF. NOBODY WON, EXACTLY.'], practiceLost: ['CALLED OFF. THEY THINK THEY WON.'],
+  practiceCalled: ['A STERN VOICE CRIES OUT. NOBODY WINS THIS TIME.'],
   infiniteWon: ['IT BLINKS FIRST.'], infiniteLost: ['IT KEEPS LOOKING.'],
 };
 const blankArt = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
@@ -535,15 +771,45 @@ export async function battle(foe, opts = {}) {
   tape.state.dangerBase = 0.55;
   sound.music(foe.kind === 'boss' ? 'boss' : 'fight');
   sound.cry(foe.sound ?? foe.model);
-  const sloth = S.flags.sloth ? 1 : 0;
+  const sloth = S.flags.sloth ? 1 : 0, rattled = CARDS && !opts.practice && !!S.flags.rattled;
   S.flags.sloth = false;
+  if (rattled) S.flags.rattled = false;
   const last = !!opts.infinite;
-  const result = await fight({
+  // Something an imaginary door gave you is spent on the next real fight.
+  const gift = CARDS && !opts.practice && !last && S.flags.gift ? S.flags.gift : null;
+  if (gift) { S.flags.gift = null; toast('What the door gave you goes in with you.', 'good'); }
+  if (CARDS) await offers();
+  const result = CARDS ? await cardFight({
+    foe, art: last ? blankArt : './assets/isometric/tape/foes/' + foe.art + '.webp', hp: opts.hp ?? (opts.practice ? host.maxHP() : host.hp()), maxHP: host.maxHP(),
+    // Somebody who is not in this one (opts.party) leaves an empty seat, and their cards stay out of it, except the ones anybody can act.
+    party: opts.party ?? S.party, slots: S.party, rounds: opts.rounds, teach: !!opts.teach, art2: foe.also ? './assets/isometric/tape/foes/' + foe.also + '.webp' : null,
+    deck: opts.party ? [...cardset.deckFor(S.cards, opts.party), ...S.party.filter((id) => !opts.party.includes(id)).flatMap((id) => (S.cards[id] ?? []).filter((inst) => cardset.defOf(inst).who === 'any'))] : cardset.deckFor(S.cards, S.party),
+    names: Object.fromEntries(S.party.map((id) => [id, roster[id].name])), face: (id) => face(id),
+    practice: opts.practice, auto: host.auto || !!globalThis.__autoFight, guard: (opts.practice || last ? 0 : bondGuard()) + (gift?.guard ?? 0), shortFirst: !!sloth, nerve: rattled ? 0 : undefined,
+    haunts: foe.haunts, frozen: foe.frozen, frozenTip: foe.frozenTip,
+    stall: !opts.practice && !last && !!S.flags.intro, double: foe.kind === 'boss' && !opts.practice && !last && !!S.flags.intro, gift,
+    mind: opts.practice || last ? null : steps(), mindMax: SANITY * 2, room: opts.practice ? 99 : Math.max(0, cardset.tune.cap - chosen()),
+    deals: opts.practice || last ? null : cardset.dealsFor(foe), luck: () => S.luck, useLuck: () => { S.luck = Math.max(0, S.luck - 1); keep(); drawMind(); },
+    sfx: (n) => sound.sfx(n), linger: last ? 2600 : 1500,
+    // Hit hard, the tape shows a few frames of the evening that is still going on without you; a card from further down brings the storm in.
+    fx: (kind) => { if (kind === 'aligned') { tape.sun('1101'); sound.sfx('sun'); } else if (kind === 'deep') { tape.lightning(); sound.sfx('shock'); } },
+    benign: benign[foe.art] ?? darkset?.benign[foe.art], unease: opts.practice ? 0 : foe.kind === 'boss' ? 0.55 : foe.kind === 'elite' ? 0.3 : 0,
+    banner: (won, practice) => (won && !practice && !last && foe.gone) || (practice && pick(stops.practiceCalled)) || pick(stops[(last ? 'infinite' : practice ? 'practice' : '') + (last || practice ? (won ? 'Won' : 'Lost') : won ? 'won' : 'lost')]),
+    mode: last ? 'infinite' : '', opening: last ? 'look' : undefined,
+    onOpen: last ? (el, s) => infinite.open(el, s, opts.met ?? 0) : foe.stage?.open,
+    onDraw: last ? () => infinite.draw() : foe.stage?.draw,
+    onClose: last ? () => infinite.close() : foe.stage?.close,
+    onTurn: (out) => {
+      if (out.move?.dmg && !out.won) sound.strike(foe.sound ?? foe.model);
+      if (last && (out.dealt >= 5 || out.taken >= 6)) infinite.clap(0.9);
+      foe.stage?.turn?.(out, api);
+    },
+  }) : await fight({
     foe, art: last ? blankArt : './assets/isometric/tape/foes/' + foe.art + '.webp', hp: opts.hp ?? (opts.practice ? host.maxHP() : host.hp()), maxHP: host.maxHP(), dice: partyDice(),
     perks: opts.practice ? [] : S.perks, act: 0, rerolls: S.rerolls - sloth, practice: opts.practice, auto: host.auto || !!globalThis.__autoFight,
     guard: opts.practice || last ? 0 : bondGuard(),
     quiet: true, linger: last ? 2600 : 1500,
-    banner: (won, practice) => pick(stops[(last ? 'infinite' : practice ? 'practice' : '') + (last || practice ? (won ? 'Won' : 'Lost') : won ? 'won' : 'lost')]),
+    banner: (won, practice) => (won && !practice && !last && foe.gone) || pick(stops[(last ? 'infinite' : practice ? 'practice' : '') + (last || practice ? (won ? 'Won' : 'Lost') : won ? 'won' : 'lost')]),
     // The last one is staged differently: see tape-infinite.mjs.
     mode: last ? 'infinite' : '', opening: last ? 'look' : undefined,
     onOpen: last ? (el, s) => infinite.open(el, s, opts.met ?? 0) : foe.stage?.open,
@@ -559,6 +825,18 @@ export async function battle(foe, opts = {}) {
   });
   tape.state.dangerBase = 0;
   tape.state.growth = 0;
+  tape.state.meal = 0;
+  if (CARDS && !opts.practice) {
+    // What it put in your pockets stays there. What was used up is gone. Of what you bought, one card stays.
+    for (const inst of result.left ?? []) S.cards.shared.push({ id: inst.id, up: 0 });
+    for (const inst of result.gone ?? []) for (const list of Object.values(S.cards)) { const k = list.indexOf(inst); if (k >= 0) list.splice(k, 1); }
+    // Everything you bought in there is yours now. Whatever it did to your head, it did.
+    if (result.won) for (const b of result.bought ?? []) S.cards[b.slot === 'found' ? 'shared' : b.slot].push({ id: b.inst.id, up: 0 });
+    if (result.mind != null && !last) mind(result.mind - steps(), foe.name, true);
+    keep();
+    drawMind();
+    if (result.won && (result.bought ?? []).length && !host.auto) toast('KEPT · ' + result.bought.map((b) => cardset.cards[b.inst.id].name).join(' · '), 'good');
+  }
   // Some of them leave something behind in the room, and the room is still on screen.
   if (result.won && foe.after && !opts.practice) await foe.after(api);
   sound.music(theme());
@@ -571,6 +849,7 @@ export async function afterFight(room, won) {
   busy++;
   if (r?.won) await scene(typeof r.won === 'function' ? r.won(S, api) : r.won);
   if (room.kind === 'elite') await spark('It left this on the floor.');
+  if (CARDS) await offers();
   busy--;
   await unmade();
 }
@@ -597,14 +876,48 @@ export const sunny = () => S.night === 3;
 export const sunHeld = (id) => S.night === 3 && !!rooms()[id]?.lure && lit(id);
 // Whether there is anything new left to hear from somebody standing here: what they have to say anywhere, and what being in this place has added.
 const said = (p) => (p.main === false || !!S.done['talk' + S.night + '-' + p.id]) && (!p.say || !!S.done['talk' + S.night + '-' + p.id + '-' + p.key]);
+// Something that went wrong outside a fight leaves a card in the deck: one of the ones that can be acted away.
+const strays = ['pinkslip', 'lethargy', 'popquiz', 'holdmusic'];
+function leaveBad(title) {
+  offered.push({ forced: { id: pick(strays), up: 0 }, title });
+  if (!busy) run(async () => {});
+}
+// ---------------------------------------------------------------- what the dark has in it (the card version)
+const shadesIn = (id) => (!darkset || tape.state.dayRoom || !S.flags.intro ? [] : (darkset.shades[S.night] ?? []).filter((x) => x.room === id && !S.done['shade-' + x.key] && (!x.when || x.when(S))));
+const shadeFigures = (id) => shadesIn(id).flatMap((x) => (typeof x.models === 'function' ? x.models(S) : x.models).map((f, i) => ({
+  id: 'shade:' + x.key, model: f.model, at: f.at, turn: f.turn, looks: f.looks ?? false, role: 'shade', clip: 'idle', fallback: false, height: f.height, glow: i === 0,
+  pin: i === 0 && !lit(id) ? 'beat-pin dark-only shade-pin' : null, label: x.label, html: '<i></i>',
+})));
+// The first time you are in the dark with it.
+async function shadeSeen(id) {
+  for (const x of shadesIn(id)) {
+    if (lit(id) || S.seen['shade-' + x.key]) continue;
+    S.seen['shade-' + x.key] = true;
+    tape.tear('glitch');
+    await x.see(api);
+    hide();
+  }
+}
+// The light comes on while you are standing in the room.
+async function shadeLit(id) {
+  for (const x of shadesIn(id)) {
+    S.done['shade-' + x.key] = true;
+    keep();
+    await host.commit();
+    // Lit before anybody had looked: there is only the length of one flicker to see it in.
+    if (!S.seen['shade-' + x.key] && !x.fights) { await show('', 'As the tube catches, for the length of one flicker, there is something else in the room. Then there is the room.'); await sanity(4, 'one flicker', { quick: true }); continue; }
+    await x.light(api);
+    hide();
+  }
+}
 export function figures(id) {
   const g = host.game(), r = rooms()[id];
   const list = (tape.state.dayRoom === id ? r?.before : r?.people) ?? [];
-  return list.filter((p) => (!p.when || p.when(S, g)) && !(roster[p.id] && here(p.id) && tape.state.dayRoom !== id)).map((p) => ({
+  return [...shadeFigures(id), ...list.filter((p) => (!p.when || p.when(S, g)) && !(roster[p.id] && here(p.id) && tape.state.dayRoom !== id)).map((p) => ({
     id: p.id, model: p.model ?? cast[p.id]?.model ?? p.id, at: p.at, turn: p.turn, looks: p.looks ?? true, seated: p.seated, clip: p.clip, lift: p.lift, egg: p.egg, role: p.role,
     fallback: p.fallback ?? false, height: p.height ?? cast[p.id]?.height, screen: cast[p.id]?.screen, sun: p.sun, grow: p.grow, meal: p.meal,
     pin: p.talk === false ? null : 'cast-pin' + (said(p) ? ' spent' : ''), label: 'Talk to ' + (cast[p.id]?.name ?? ''), html: '…',
-  }));
+  }))];
 }
 export function beats(id) {
   return (rooms()[id]?.beats ?? []).filter((b) => !S.done[b.id] && (!b.when || b.when(S, api)) && (b.needs !== 'dark' || !lit(id))).map((b) => ({ id: b.id, at: b.at, label: b.label, dark: b.needs === 'dark' }));
@@ -615,16 +928,34 @@ const api = {
   get S() { return S; }, show, scene, ask, check, mind, sanity, challenge, luck, spark, give, perk, bark, toast, keep, lit, card,
   heal: (n) => { host.heal(n); sound.sfx('mend'); }, hurt: (n) => { host.setHP(Math.max(1, host.hp() - n)); sound.sfx('hurt'); }, supply: (n) => host.supply(n), supplies: () => host.supplies(), spend: (n) => host.spend(n),
   // A fight the script starts, not the room: what it does to you still counts.
-  fight: async (id, opts = {}) => { const r = await battle(foes[id], opts); if (!opts.practice && S.flags.intro) host.setHP(Math.max(1, r.won ? r.hp : 1)); return r; },
+  fight: async (id, opts = {}) => { if (CARDS) hide(); const r = await battle(foes[id], opts); if (!opts.practice && S.flags.intro) host.setHP(Math.max(1, r.won ? r.hp : 1)); return r; },
   // The forge, going badly: somebody's best face comes out blank.
-  ruin: () => { const id = pick(S.party), faces = S.dice[id], i = faces.reduce((b, x, k) => (value(whole(x)) > value(whole(faces[b])) ? k : b), 0); const was = faceText(faces[i]); faces[i] = blank(); keep(); toast(roster[id].name.toUpperCase() + ' loses ' + was, 'bad'); sound.sfx('no'); },
+  // A conversation that leaves a mark (the card version only; the scripts call it as a.keepsake?.()).
+  keepsake: CARDS ? (def) => { const { title, ...own } = def; offered.push({ fixed: { own: { kind: 'story', mind: true, ...own }, up: 0 }, title }); } : undefined,
+  // A conversation that went wrong (the card version only; scripts call it as a.fallout?.()).
+  // card: a bad card of its own, or id: one of the school's; rattled / short: the next fight starts worse; luck: lost.
+  cards: CARDS,
+  // A comfort that can never fill the bar on its own: it stops one short of whole.
+  soothe: (n, why) => { const room = SANITY * 2 - 1 - steps(); if (room > 0) mind(Math.min(n, room), why); else toast('It helps. You were already about as well as this place allows.', 'good'); },
+  fallout: CARDS ? ({ card, id, title, rattled, short, luck: lost, why }) => {
+    if (card || id) offered.push({ forced: card ? { own: { kind: 'bad', who: 'any', fx: {}, cost: 0, mind: true, ...card }, up: 0 } : { id, up: 0 }, title });
+    if (rattled) { S.flags.rattled = true; toast((why ?? 'RATTLED') + ' · no Nerve at the start of the next fight', 'bad'); }
+    if (short) { S.flags.sloth = true; toast((why ?? 'OFF BALANCE') + ' · the first hand of the next fight is a card short', 'bad'); }
+    if (lost) { S.luck = Math.max(0, S.luck - lost); toast((why ?? 'THAT WAS LUCK') + ' · LUCK −' + lost, 'bad'); drawMind(); }
+    sound.sfx('no');
+    keep();
+  } : undefined,
+  ruin: () => {
+    if (CARDS) { S.cards.shared.push({ id: 'dread', up: 0 }); keep(); toast('IT FOLLOWED YOU · goes in the deck', 'bad'); sound.sfx('no'); return; }
+    const id = pick(S.party), faces = S.dice[id], i = faces.reduce((b, x, k) => (value(whole(x)) > value(whole(faces[b])) ? k : b), 0); const was = faceText(faces[i]); faces[i] = blank(); keep(); toast(roster[id].name.toUpperCase() + ' loses ' + was, 'bad'); sound.sfx('no');
+  },
   reveal: (why) => tape.reveal(why), lightning: () => tape.lightning(), tear: (k) => tape.tear(k), wait,
   done: (id) => { S.done[id] = true; keep(); },
   here, voice: hasVoice, has: (knack) => S.utility.includes(knack) || S.party.some((p) => roster[p].knacks.includes(knack)),
   opt: (label, v, extra = {}) => ({ label, note: voices[v].name + (extra.note ? ' · ' + extra.note : ''), off: !hasVoice(v), ...extra }),
-  buy: (knack) => { S.utility.push(knack); keep(); toast('[' + knack.toUpperCase() + '] · a die that always lands that way, once', 'good'); },
-  mend: () => { const d = S.sanity.find((x) => x.state === 'cracked'); if (d) { d.state = 'whole'; d.sin = null; keep(); drawMind(); sound.sfx('mindgain'); } return !!d; },
-  upgradeSanity: (why) => { const d = S.sanity.filter((x) => x.state !== 'lost').sort((a, b) => a.tier - b.tier)[0]; if (d && d.tier < 3) { d.tier++; keep(); drawMind(); sound.sfx('good'); toast('A SANITY DIE IS NOW TIER ' + d.tier + (why ? '  ·  ' + why : ''), 'good'); } },
+  buy: (knack) => { S.utility.push(knack); keep(); toast('[' + knack.toUpperCase() + '] · ' + (CARDS ? 'yours once, in a room that asks for it' : 'a die that always lands that way, once'), 'good'); },
+  mend: () => { if (CARDS) { const was = steps(); mind(2, 'something for your nerves'); return steps() > was; } const d = S.sanity.find((x) => x.state === 'cracked'); if (d) { d.state = 'whole'; d.sin = null; keep(); drawMind(); sound.sfx('mindgain'); } return !!d; },
+  upgradeSanity: (why) => { if (CARDS) return mind(2, why); const d = S.sanity.filter((x) => x.state !== 'lost').sort((a, b) => a.tier - b.tier)[0]; if (d && d.tier < 3) { d.tier++; keep(); drawMind(); sound.sfx('good'); toast('A SANITY DIE IS NOW TIER ' + d.tier + (why ? '  ·  ' + why : ''), 'good'); } },
   pose: (id, clip, sec) => tape.pose(id, clip, sec), sfx: (n, o) => sound.sfx(n, o), music: (m) => sound.music(m), cry: (id) => sound.cry(id),
   egg: (v) => { tape.egg(v); sound.place({ egg: v }); }, wave: () => { tape.wave(); sound.sfx('shock'); },
   turn: async () => { const sec = tape.turn(); S.flags.clock = tape.state.held; sound.music(null); await wait(sec * 1000 + 150); tape.settle(); sound.music('night'); await host.commit(); },
@@ -633,7 +964,7 @@ const api = {
   sun: (pattern) => wait(tape.sun(pattern) * 1000 + 140),
   light: (id, on) => { tape.state.lights[id] = !!on; sound.sfx('switch'); document.documentElement.dataset.power = Object.values(tape.state.lights).some(Boolean) ? 'on' : 'off'; },
   bond, bonded: (x, y) => S.bonds?.[[x, y].sort().join('+')],
-  grow: (v) => { tape.state.growth = v; }, clock: () => tape.clock(),
+  grow: (v) => { tape.state.growth = v; }, eat: (v) => { tape.state.meal = v; }, clock: () => tape.clock(),
   together: (list) => list.find((p) => !S.done['pair3-' + p.id] && p.who.every((id) => here(id))),
   // The breakers: every room you know about comes up at once.
   power: () => { const g = host.game(); for (const id of Object.keys(g.school)) if (g.known(id)) tape.state.lights[id] = true; document.documentElement.dataset.power = 'on'; sound.sfx('switch'); },
@@ -641,7 +972,7 @@ const api = {
 async function run(fn) {
   if (busy) return;
   busy++;
-  try { await fn(api); } finally { busy--; hide(); }
+  try { await fn(api); if (CARDS) { hide(); await offers(); } } finally { busy--; hide(); }
   keep();
   await host.commit();
   await unmade();
@@ -658,11 +989,40 @@ export const talk = (id) => run(async () => {
 // Something in the room worth a look.
 export function touch(id) {
   const room = host.game().current;
+  if (id === 'fake-door' && CARDS) return run(async () => {
+    S.seen['door-' + room] = true;
+    await show('', 'A door. It has always been there, between the windows and the corner. You have walked past it for four years.');
+    if (Math.random() >= cardset.tune.doorOpens) {
+      await show('', 'It is locked. From the other side, something tries the handle too. It is more patient about it than you are.');
+      mind(-1, 'the door that is not there');
+      await show('smarts', 'There is no door on this wall. There is paint. Somebody drew a door, in the dark, in a colour that only shows in the dark.');
+      return;
+    }
+    sound.sfx('ok');
+    const gift = pick([
+      { nerve: 4, say: 'It opens. Behind it is the main hallway on a Friday in May, for exactly as long as it takes to breathe in once. You breathe in.', toast: 'NERVE +4 at the start of the next fight' },
+      { guard: 8, say: 'It opens. Behind it is a coat cupboard, and in it your coat from second grade, the one with your name in the collar. It fits.', toast: 'GUARD 8 at the start of the next fight' },
+      { hand: 1, boost: 3, say: 'It opens. Behind it is the room you are standing in, a few seconds from now. You watch what you are about to do, and how it goes.', toast: 'Next fight: one more card in the first hand, and your first card does 3 more' },
+    ]);
+    await show('', gift.say);
+    await show('', 'Then it is a wall again. You are still holding what you took out of it.');
+    S.flags.gift = { nerve: gift.nerve, guard: gift.guard, hand: gift.hand, boost: gift.boost };
+    toast('THE DOOR OPENED · ' + gift.toast, 'good');
+    keep();
+  });
   if (id === 'fake-door') return run(async () => {
     await show('', 'A door. It has always been there, between the windows and the corner. You have walked past it for four years.');
     if (await sanity(4, 'the door that is not there')) await show('smarts', 'There is no door on this wall. There is paint. Somebody drew a door, in the dark, in a colour that only shows in the dark.');
     else await show('', 'It is locked. From the other side, something tries the handle too.');
   });
+  if (id.startsWith('shade:')) {
+    const x = shadesIn(room).find((y) => 'shade:' + y.key === id);
+    if (!x || lit(room)) return;
+    // A closer look is had once. After that it only lets you stand there.
+    if (S.seen['looked-' + x.key]) return run(() => show('', x.again ?? 'You have been as close to it as you are going to get. It lets you stand there.'));
+    // (A look that comes back false was not taken: you may change your mind.)
+    return run(async (a) => { if ((await x.look(a)) !== false) { S.seen['looked-' + x.key] = true; keep(); } });
+  }
   const b = (rooms()[room]?.beats ?? []).find((x) => x.id === id);
   if (!b) return;
   return run(async () => {
@@ -688,7 +1048,9 @@ function showTitle() {
   titleEl.id = 'tape-title';
   titleEl.innerHTML = '<h1 class="tt-logo" aria-label="Hell Prom">' + word('HELL') + word('PROM') + '</h1>' +
     '<div class="tt-menu"><button type="button" class="tt-start" hidden></button><p class="tt-wake">CLICK OR PRESS ANY KEY</p></div>' +
-    '<small class="tt-foot">EXPERIMENT 2 · THREE TAPES · BEST WITH HEADPHONES</small>';
+    '<small class="tt-foot">EXPERIMENT 2 · THREE TAPES · BEST WITH HEADPHONES</small>' +
+    // The card version says which copy this is, so a browser showing an old one can be told at a glance.
+    (CARDS && cardset?.build ? '<small class="tt-build">MECHANICAL EXPERIMENT 1 (DECKBUILDER) · BUILD ' + cardset.build + '</small>' : '');
   document.body.append(titleEl);
   retitle();
   const start = titleEl.querySelector('.tt-start'), prompt = titleEl.querySelector('.tt-wake');
@@ -753,8 +1115,18 @@ async function leaveTitle() {
 export function setup(h) {
   host = h;
   mount();
-  tape.state.night = { roomName, watcher, figures, beats, foeModel, party, hideParty, fakeDoor, sunny, sunHeld };
-  tape.state.onFlip = (id, on) => { const f = rooms()[id]?.flip; if (f && !busy) run((a) => f(a, on)); };
+  // In the card version a room's imaginary door is tried once.
+  tape.state.night = { roomName, watcher, figures, beats, foeModel, party, hideParty, get fakeDoor() { return !CARDS || !S.seen['door-' + host.game()?.current]; }, sunny, sunHeld };
+
+  tape.state.onFlip = (id, on) => {
+    const f = rooms()[id]?.flip, mine = id === host.game()?.current && shadesIn(id).length;
+    if (busy) return;
+    if (f) return run((a) => f(a, on));
+    // Something was in here with the light off. Either it goes, or it was waiting for exactly this.
+    if (mine) return run(() => (on ? shadeLit(id) : shadeSeen(id)));
+    if (CARDS) host.commit();
+  };
+  if (CARDS) setInterval(lingering, 1000);
   setInterval(glances, 1000);
   // The rare kind of lightning gets a word out of whoever saw it, and asks something of them.
   tape.state.onReveal = (why) => { if (why === 'storm' && !busy && S.flags.intro) { setTimeout(() => partyBark(barks.reveal), 500); sanity(4, 'what was standing in it', { quick: true }); } };
@@ -773,6 +1145,13 @@ function skipTo(n) {
   S.sanity[0].tier = 2;
   // Opened straight at the third night: roughly what two nights leave you with.
   if (n === 3) { S.flags.water = true; S.flags.gym = true; S.perks.push('tripod'); S.sanity[1].tier = 2; S.sparks = 2; S.luck = 4; }
+  // And roughly the deck: the two things borrowed, something bought for each of the first three, something left in a pocket.
+  if (CARDS) {
+    S.cards.shared.push({ id: 'pep', up: 0 }, { id: 'nightlight', up: 0 }, { id: 'mop', up: 0 }, { id: 'pinkslip', up: 0 });
+    S.cards.hunter.push({ id: 'crowbar', up: 0 }); S.cards.mirlande.push({ id: 'seatingchart', up: 0 }); S.cards.sofia.push({ id: 'firstaid', up: 0 });
+    S.sparks = n === 3 ? 3 : 1;
+    if (n === 3) { S.cards.shared.push({ id: 'tripod', up: 0 }, { id: 'dread', up: 0 }); S.cards.shaun.push({ id: 'rally', up: 0 }); S.cards.nidal.push({ id: 'hypothesis', up: 0 }); S.cards.caleb.push({ id: 'lullaby', up: 0 }); S.cards.hunter[0].up = 1; S.cards.sofia[1].up = 1; }
+  }
   const want = (query.get('party') ?? '').split(',').filter((id) => roster[id]);
   if (want.length === 3) { S.party = want; S.flags.picked = true; }
   snapshot();
@@ -803,10 +1182,12 @@ export async function after() {
     if (S.night < 3) {
       // The next night: the same room, the same people, a different school outside the door.
       S.night += 1; S.flags.ended = null; S.flags.at = null; S.flags.camp = false; S.flags.left = false; S.seen = {}; S.done = Object.fromEntries(Object.entries(S.done).filter(([k]) => !k.startsWith('talk')));
-      api.upgradeSanity('you came back');
+      // In the card version nothing is given back at the end of a night: health and sanity carry over as they stand.
+      if (CARDS) S.hpCarry = host.hp(); else api.upgradeSanity('you came back');
       S.luck = Math.max(S.luck, 3);
       snapshot();
       for (const k of Object.keys(tape.state.lights)) delete tape.state.lights[k];
+      if (CARDS) { await host.begin(wing()); host.setHP(Math.max(1, S.hpCarry)); keep(); drawMind(); return host.commit(); }
       return host.begin(wing());
     }
     S.flags.over = true;
@@ -854,9 +1235,10 @@ function choose() {
   document.documentElement.classList.add('talking');
   const going = new Set(S.party);
   const draw = () => {
-    el.innerHTML = '<div class="pick"><h2>WHO GOES</h2><p>Three of you. The rest hold the room. Who you send decides which voices you hear, what you can roll, and who says what to whom out there.</p><div class="p-row">' +
+    el.innerHTML = '<div class="pick"><h2>WHO GOES</h2><p>Three of you. The rest hold the room. Who you send decides which voices you hear, ' + (CARDS ? 'whose cards are in the deck' : 'what you can roll') + ', and who says what to whom out there.</p><div class="p-row">' +
       Object.entries(roster).map(([id, r]) => '<button type="button" class="p-one' + (going.has(id) ? ' in' : '') + '" data-id="' + id + '"><img alt="" src="' + face(id) + '"><b>' + r.name.toUpperCase() + '</b><i class="v-' + r.voice + '">' + voices[r.voice].name + '</i>' +
-        '<span class="faces">' + S.dice[id].map((x) => '<span class="die k-' + (isBlank(whole(x)) ? 'blank' : 'on') + '" title="' + esc(faceText(x)) + '">' + faceHTML(x) + '</span>').join('') + '</span><small>' + r.knacks.map((k) => '[' + k + ']').join(' ') + '</small></button>').join('') +
+        (CARDS ? '<span class="brings">' + S.cards[id].map((x) => '<span class="' + (cardset.isBad(x) || cardset.defOf(x).bag ? 'bag' : '') + '" title="' + esc(cardset.actText(x).replace(/<[^>]+>/g, '')) + '">' + esc(cardset.defOf(x).name) + (x.up ? ' ' + '✦'.repeat(x.up) : '') + '</span>').join('') + '</span>'
+          : '<span class="faces">' + S.dice[id].map((x) => '<span class="die k-' + (isBlank(whole(x)) ? 'blank' : 'on') + '" title="' + esc(faceText(x)) + '">' + faceHTML(x) + '</span>').join('') + '</span>') + '<small>' + r.knacks.map((k) => '[' + k + ']').join(' ') + '</small></button>').join('') +
       '</div><div class="c-go"><button type="button" data-go="stay">Not yet.</button><button type="button" data-go="go"' + (going.size === 3 ? '' : ' disabled') + '>' + (going.size === 3 ? 'Open the door.' : 'Pick three (' + going.size + ')') + '</button></div></div>';
   };
   draw();
@@ -875,6 +1257,18 @@ function choose() {
 function shuffle(id, g) {
   for (const m of S.night === 1 ? moves1 : S.night === 2 ? moves2 : []) if (!S.flags[m.flag] && id !== m.from && m.when(S, g)) S.flags[m.flag] = true;
 }
+// Standing about in a dark room is asked about too (the card version): every so often, and oftener with company. Three times a room at most.
+let stayed = 0, asked = 0;
+function lingering() {
+  const g = host?.game();
+  if (!g || busy || g.fighting || g.run?.status !== 'playing' || tape.state.dayRoom || !S.flags.intro || g.current === 'lobby' || lit(g.current) || document.hidden) { return; }
+  const every = cardset.tune.darkEvery;
+  if (++stayed < every) return;
+  stayed = 0;
+  if (asked >= cardset.tune.darkAsks || Math.random() >= (shadesIn(g.current).length ? cardset.tune.darkRiskWatched : cardset.tune.darkRisk)) return;
+  asked++;
+  sanity(4, shadesIn(g.current).length ? 'not being alone in here' : 'how long you have been in the dark', { quick: true }).then((ok) => { if (!ok) partyBark(barks.dark); });
+}
 // Walking into a room for the first time, and walking into any room in the dark.
 async function arrive(g) {
   const id = g.current, r = rooms()[id], again = !!r?.replay?.(S) && !!S.seen[id] && S.flags.at === id;
@@ -886,6 +1280,7 @@ async function arrive(g) {
   if (r?.enter && (!S.seen[id] || r.replay?.(S))) { S.seen[id] = true; await scene(typeof r.enter === 'function' ? r.enter(S, api) : r.enter); }
   // The dark asks a small question of you every time.
   if (!lit(id) && id !== 'lobby' && Math.random() < 0.6) { if (!(await sanity(4, 'the dark in here', { quick: true }))) partyBark(barks.dark); }
+  if (CARDS) { stayed = 0; asked = 0; await shadeSeen(id); }
   busy--;
   keep();
   await unmade();
@@ -903,4 +1298,4 @@ async function entrance(g) {
 }
 export const nightWord = () => ['', 'one', 'two', 'three'][S.night] ?? '';
 export const wingName = (fallback) => (S.night === 3 ? 'Front Office' : fallback);
-globalThis.__night = { get titled() { return titled; }, leaveTitle, get S() { return S; }, mind, sanity, challenge, spark, check, talk, touch, bark, api, showDice, roster, rebirth, unmade, shuffle };
+globalThis.__night = { after, isBusy, darkset, get titled() { return titled; }, leaveTitle, get S() { return S; }, mind, sanity, challenge, spark, check, talk, touch, bark, api, showDice, roster, rebirth, unmade, shuffle };

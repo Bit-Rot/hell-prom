@@ -1,0 +1,164 @@
+// Chris Mechanic Experiment 1: the deck, laid out on the desk. Whose cards are
+// whose, what a Spark can do to one of them, and the two small screens where
+// a card is offered to you: after a moment with somebody, and after a fight.
+import * as C from './tape-cards.mjs';
+import { esc } from './riso-ui.mjs';
+
+let host, root, view = null, closed = null, sel = null, sure = false;
+const $ = (q) => root.querySelector(q);
+
+function mount() {
+  if (root) return;
+  root = document.createElement('section');
+  root.id = 'tape-deck';
+  root.hidden = true;
+  root.setAttribute('aria-label', 'The deck');
+  root.innerHTML = '<div class="dk-sheet"><header><h2>THE DECK</h2><p class="dk-sub"></p><div class="dk-purse"></div><button type="button" class="dk-close" aria-label="Close">CLOSE · ESC</button></header>' +
+    '<div class="dk-table"><div class="dk-groups"></div><aside class="dk-inspect" aria-live="polite"></aside></div>' +
+    '<footer class="dk-foot"></footer></div>';
+  document.body.append(root);
+  root.addEventListener('click', click);
+  addEventListener('keydown', (e) => { if (view && e.key === 'Escape') { e.preventDefault(); close(); } });
+}
+// h: { groups(): [{ id, name, face, away, cards: [inst] }], sparks(), useSparks(n), notes(), keep(), sfx(name), closed() }
+export function setup(h) { host = h; }
+export const showing = () => !!view;
+
+const find = () => { if (!sel) return null; const g = host.groups().find((x) => x.id === sel[0]); return g && g.cards[sel[1]] ? { g, inst: g.cards[sel[1]], i: sel[1] } : null; };
+const canRemove = (g) => g.id === 'shared' || g.cards.length > C.tune.minOwn;
+function draw() {
+  const groups = host.groups(), sparks = host.sparks(), going = groups.filter((g) => !g.away).reduce((n, g) => n + g.cards.length, 0);
+  const [have, cap] = host.count?.() ?? [0, 0];
+  $('.dk-sub').textContent = going + ' cards go out of the door with you. A hand is ' + C.tune.hand + '.' + (cap ? ' ' + have + ' of ' + cap + ' chosen cards among all of you.' : '');
+  $('.dk-purse').innerHTML = '<b class="dk-sparks' + (sparks ? ' have' : '') + '">✦ ' + sparks + '</b> ' + (sparks === 1 ? 'SPARK' : 'SPARKS');
+  $('.dk-groups').innerHTML = groups.map((g) =>
+    '<section class="dk-group' + (g.away ? ' away' : '') + '" style="--who:' + (C.owners[g.id]?.colour ?? '#e9e0c9') + '"><h3>' + (g.face ? '<img alt="" src="' + g.face + '">' : '') + esc(g.name.toUpperCase()) + ' <small>' + g.cards.length + (g.away ? ' · staying behind' : '') + '</small></h3><div class="dk-cards">' +
+    (g.cards.map((inst, i) => C.cardHTML(inst, { cls: 'mini' + (sel && sel[0] === g.id && sel[1] === i ? ' marked' : ''), attrs: 'data-g="' + g.id + '" data-c="' + i + '"' })).join('') || '<p class="dk-none">Nothing yet.</p>') + '</div></section>').join('');
+  const at = find(), box = $('.dk-inspect');
+  if (!at) {
+    box.innerHTML = '<p class="dk-hint"><b>Pick a card.</b> Right-click one to look at it properly.</p><p>A <b>Spark</b> sharpens one card: its main number goes up by 1. The first time costs 1, the second 2, the third 3.</p><p><b>' + C.tune.removeCost + ' Sparks</b> tear a card out of the deck for good. So do a few cards on the Row.</p>' +
+      '<p>Gold cards are <b>resources</b>: played, they turn into Nerve. Every other card belongs to somebody, costs Nerve to act, and only goes out of the door when its owner does. The cards at the bottom are everybody’s.</p>';
+  } else {
+    const { g, inst } = at, d = C.defOf(inst), cost = C.upCost(inst), can = C.canUp(inst), next = { ...inst, up: (inst.up || 0) + 1 };
+    const noUp = !can ? (C.isBad(inst) ? 'There is no making this better.' : 'As sharp as it gets.') : sparks < cost ? 'Needs ' + cost + (cost === 1 ? ' Spark.' : ' Sparks.') : '';
+    const noOut = !canRemove(g) ? g.name + ' has to keep at least ' + C.tune.minOwn + '.' : sparks < C.tune.removeCost ? 'Needs ' + C.tune.removeCost + ' Sparks.' : '';
+    box.innerHTML = C.cardHTML(inst, { cls: 'big', say: true }) +
+      '<p class="dk-kept">' + (d.res ? 'A resource card: free to play, and it uses nobody’s turn.' : d.cant ? 'It cannot be played.' : 'Acted by <b>' + esc(C.owners[d.who]?.name ?? '') + '</b>, for <b>' + (d.cost ?? 0) + '</b> Nerve.') + '</p>' +
+      '<button type="button" class="dk-up"' + (noUp ? ' disabled' : '') + '>SHARPEN <b>✦' + cost + '</b>' + (can ? '<small>' + C.actText(next).replace(/<[^>]+>/g, '') + '</small>' : '') + (noUp ? '<small class="no">' + noUp + '</small>' : '') + '</button>' +
+      '<button type="button" class="dk-out' + (sure ? ' sure' : '') + '"' + (noOut ? ' disabled' : '') + '>' + (sure ? 'TEAR IT OUT. SURE?' : 'TEAR OUT') + ' <b>✦' + C.tune.removeCost + '</b>' + (noOut ? '<small class="no">' + noOut + '</small>' : '<small>Gone for good.</small>') + '</button>';
+  }
+  $('.dk-foot').innerHTML = host.notes?.() ?? '';
+}
+function click(e) {
+  if (e.target.closest('.dk-close') || e.target === root) return close();
+  const card = e.target.closest('.dk-groups .tcard');
+  if (card) { sel = [card.dataset.g, +card.dataset.c]; sure = false; host.sfx?.('keep'); return draw(); }
+  const at = find();
+  if (!at) return;
+  if (e.target.closest('.dk-up')) {
+    const cost = C.upCost(at.inst);
+    if (!C.canUp(at.inst) || host.sparks() < cost) return host.sfx?.('no');
+    host.useSparks(cost);
+    at.inst.up = (at.inst.up || 0) + 1;
+    host.keep(); host.sfx?.('spark');
+    sure = false;
+    draw();
+    const el = $('.dk-inspect .tcard'); el?.classList.add('flash');
+  } else if (e.target.closest('.dk-out')) {
+    if (!canRemove(at.g) || host.sparks() < C.tune.removeCost) return host.sfx?.('no');
+    if (!sure) { sure = true; host.sfx?.('keep'); return draw(); }
+    host.useSparks(C.tune.removeCost);
+    at.g.cards.splice(at.i, 1);
+    host.keep(); host.sfx?.('tear');
+    sel = null; sure = false;
+    draw();
+  }
+}
+export function open() {
+  mount();
+  sel = null; sure = false;
+  root.hidden = false;
+  document.documentElement.classList.add('decking');
+  draw();
+  return new Promise((done) => { view = true; closed = done; });
+}
+export function close() {
+  if (!view) return;
+  view = null;
+  root.hidden = true;
+  document.documentElement.classList.remove('decking');
+  host.closed?.();
+  closed?.();
+}
+// The automatic player spends Sparks where they do the most: the dearest card that can still be sharpened.
+export function autoSpend(list, sparks) {
+  for (let guard = 0; guard < 20; guard++) {
+    const c = list.filter((x) => C.canUp(x) && C.mainOf(C.defOf(x)) && C.upCost(x) <= sparks).sort((a, b) => (a.up || 0) - (b.up || 0) || (C.defOf(b).price ?? 3) - (C.defOf(a).price ?? 3))[0];
+    if (!c) break;
+    sparks -= C.upCost(c);
+    c.up = (c.up || 0) + 1;
+  }
+  return sparks;
+}
+
+// ---------------------------------------------------------------- being offered a card
+let offer;
+// opts: { title, sub, cards: [inst], notes: [string], none, sfx, auto } → index chosen, or -1.
+export function pick(opts) {
+  if (!offer) {
+    offer = document.createElement('section');
+    offer.id = 'tape-pick';
+    offer.hidden = true;
+    offer.setAttribute('role', 'dialog');
+    document.body.append(offer);
+  }
+  if (opts.auto) return Promise.resolve(opts.cards.length ? 0 : -1);
+  offer.innerHTML = '<div class="pk-sheet"><h2>' + esc(opts.title) + '</h2><p class="pk-sub">' + (opts.sub ?? '') + '</p><div class="pk-cards">' +
+    opts.cards.map((inst, i) => '<div class="pk-slot" style="--n:' + i + '">' + C.cardHTML(inst, { cls: 'big', say: true, key: i + 1, attrs: 'data-p="' + i + '"' }) + (opts.notes?.[i] ? '<small>' + esc(opts.notes[i]) + '</small>' : '') + '</div>').join('') +
+    '</div><button type="button" class="pk-none" data-p="-1">' + esc(opts.none ?? 'Take nothing.') + ' <kbd>0</kbd></button></div>';
+  offer.hidden = false;
+  document.documentElement.classList.add('decking');
+  opts.sfx?.('reveal');
+  return new Promise((done) => {
+    const finish = (n) => { offer.hidden = true; offer.onclick = null; removeEventListener('keydown', keys, true); document.documentElement.classList.remove('decking'); opts.sfx?.(n < 0 ? 'next' : 'good'); done(n); };
+    const keys = (e) => { const n = +e.key; if (e.key === '0' || (n >= 1 && n <= opts.cards.length)) { e.preventDefault(); e.stopPropagation(); finish(n - 1); } else if (['Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); } };
+    setTimeout(() => addEventListener('keydown', keys, true), 250);
+    offer.onclick = (e) => { const b = e.target.closest('[data-p]'); if (b) finish(+b.dataset.p); };
+  });
+}
+
+// ---------------------------------------------------------------- looking at one properly
+// Any card, anywhere: right-click it (or press E with the pointer on it) and it is held up to the light.
+let lookEl, hovered = null;
+export function examine(inst) {
+  if (!lookEl) {
+    lookEl = document.createElement('section');
+    lookEl.id = 'tape-look';
+    lookEl.hidden = true;
+    lookEl.setAttribute('role', 'dialog');
+    document.body.append(lookEl);
+    lookEl.addEventListener('click', () => { lookEl.hidden = true; });
+  }
+  const d = C.defOf(inst), e = C.eff(inst), up = inst.up || 0, bad = C.isBad(inst);
+  const kind = bad ? (d.kind === 'temp' ? 'Worn tape' : 'Something it left with you') : d.kind === 'starter' ? 'Something you walked in with' : d.kind === 'thing' ? 'Something somebody handed you' : d.kind === 'story' ? 'Something that happened between you' : d.clear ? 'A clear head' : d.risk ? 'From further down' : d.found ? 'Something lying about' : 'Something ' + (C.owners[d.who]?.name ?? 'they') + ' found in ' + (d.who === 'any' ? 'themselves' : 'themself');
+  lookEl.className = (bad ? 'bad ' : '') + (d.mind ? 'mind ' : '') + (d.deep ? 'deep ' : '') + (d.art?.startsWith('cast:') ? 'face ' : '');
+  lookEl.style.setProperty('--who', bad ? '#ff2238' : C.owners[d.who]?.colour ?? '#e9e0c9');
+  lookEl.innerHTML = '<div class="lk-sheet"><div class="lk-art" style="background-image:url(' + C.artOf(d) + ')"></div><div class="lk-text">' +
+    '<p class="lk-kind">' + esc(kind) + '</p><h2>' + esc(d.name) + (up ? ' <i>' + '✦'.repeat(up) + '</i>' : '') + '</h2>' +
+    '<p class="lk-act">' + C.actText(inst) + '</p>' +
+    '<p class="lk-keep">' + (d.res ? 'A resource card. Free to play; it uses nobody’s turn.' : d.cant ? 'It cannot be played.' : (d.who === 'any' ? 'Anybody can act it.' : 'Only <b>' + esc(C.owners[d.who]?.name ?? '') + '</b> can act it.') + ' It costs <b>' + e.cost + '</b> Nerve each time.') + (C.cards[inst.id]?.price ? ' On the Row it is ' + C.cards[inst.id].price + ' to buy.' : '') + (C.canUp(inst) ? ' A Spark would sharpen it (' + C.upCost(inst) + ').' : '') + '</p>' +
+    '<blockquote>' + esc(d.say ?? '') + '</blockquote>' +
+    '<dl>' + C.glossary(inst).map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>').join('') + '</dl>' +
+    '<p class="lk-close">CLICK, OR ESC, TO PUT IT DOWN</p></div></div>';
+  lookEl.hidden = false;
+  host?.sfx?.('reveal');
+}
+const fromEl = (el) => { try { return JSON.parse(el.dataset.look); } catch { return null; } };
+if (globalThis.document) {
+  document.addEventListener('contextmenu', (e) => { const card = e.target.closest?.('.tcard[data-look]'); if (!card) return; e.preventDefault(); const inst = fromEl(card); if (inst) examine(inst); });
+  document.addEventListener('pointerover', (e) => { hovered = e.target.closest?.('.tcard[data-look]') ?? null; });
+  addEventListener('keydown', (e) => {
+    if (lookEl && !lookEl.hidden && ['Escape', 'e', 'E', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); lookEl.hidden = true; return; }
+    if ((e.key === 'e' || e.key === 'E') && hovered?.isConnected && !e.metaKey && !e.ctrlKey) { const inst = fromEl(hovered); if (inst) { e.preventDefault(); e.stopImmediatePropagation(); examine(inst); } }
+  }, true);
+}

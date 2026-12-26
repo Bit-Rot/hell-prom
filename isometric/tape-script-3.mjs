@@ -78,7 +78,7 @@ Object.assign(foes, {
   substitute: { name: 'The Substitute', art: 'substitute', model: 'substitute', height: 3.3, kind: 'elite', hp: 22, sound: 'substitute',
     blurb: 'Very tall, in a mustard cardigan, with a seating chart. Where the head goes, an apple, polished, with one bite out of it. The bite is healing. It does not know any of your names and it is going to use them anyway.',
     moves: [m('Takes attendance', 5), m('Pop quiz', 5, { jam: true }), m('Says your name nearly right (SANITY 4)', 4, { mind: 1 }), m('Polishes the apple', 0, { guard: 5 }), m('Sends you to the office', 8, { tell: 'swing' })] },
-  principal: { name: 'The Vice Principal', art: 'principal', model: 'principal', height: 4.3, kind: 'boss', hp: 28, sound: 'principal', grow: 0.34, stage: grown, after: afterwards,
+  principal: { name: 'The Vice Principal', art: 'principal', model: 'principal', height: 4.3, kind: 'boss', hp: 28, gone: 'NOTHING REMAINS?', sound: 'principal', grow: 0.34, stage: grown, after: afterwards,
     blurb: 'It has kept growing since the detention room. Somewhere in it are the tie and the comb-over and the argyle socks, a long way apart from each other now. The strip light hangs off the front of it on a stalk, the way a lure hangs off the kind of fish that lives where there is no sun.',
     moves: [m('Take a seat', 4, { jam: true }), m('It is all on file', 4, { dot: 2 }), m('THE LIGHT COMES ON (SANITY 5)', 3, { mind: 2, lure: true }), m('Makes room', 2, { guard: 3, heal: 2 }), m('A word with your parents', 4, { snag: 1 }), m('Swallows', 10, { tell: 'swing' })] },
 });
@@ -769,7 +769,7 @@ export const rooms = {
           { label: 'Say nothing.' }]);
         const last = told ? 3 : 2;
         if (n === 0 && x.voice('charm')) await x.show('wendy', 'Why not? Because you said? I have done what somebody said for four years. This is the first thing I have wanted by myself.');
-        else if (n === 1 && x.voice('guts')) await x.show('', 'She looks at your hand on her sleeve the way you look at weather. Then she takes it off, one finger at a time, quite gently, and gives it back to you.');
+        else if (n === 1 && x.voice('guts')) await x.show('', 'She looks at your hand on her sleeve the way you look at weather. Then she takes it off, one finger at a time, quite gently, and gives it back to you. You could hold on harder. You find that you do not.');
         else if (told && n === 2) await x.show('wendy:sad', 'I know. I know where he has been. That is how I know it is better in there. In there he was never anywhere.');
         else if (n === last) await x.show('', 'Nobody says anything. It is the last thing any of you could have done for her, and none of you does it, and you will all know that.');
         await x.show('wendy', 'You can come too. I think that is the whole point. I think anybody can.');
@@ -777,7 +777,8 @@ export const rooms = {
         await x.redraw();
         await x.wait(700);
       },
-      N('She crosses the rug. Mr. Katz holds out a clipboard, and a pen on a little chain, and she signs. He puts a hand on her shoulder the way a vice principal is allowed to, briefly. She stands there in the sun with her eyes shut, like somebody at the end of a long drive.'),
+      N('She crosses the rug. Mr. Katz holds out a clipboard, and a pen on a little chain, and she signs.'),
+      N('Then he opens his arms, the way a vice principal is not allowed to, and Wendy Ma walks straight into them and holds on. She stands there in the sun with her eyes shut and her face in his lapel, like somebody at the end of a long drive.'),
       ['wendy:smug', "It's warm. Charity, it's..."],
       N('She looks round for Charity. It is a reflex. Charity is four rooms away.'),
       ['katz', 'And the rest of you. There is room. There is so much room.'],
@@ -807,7 +808,11 @@ export const rooms = {
       N('Dark.'),
       N('The lamp. The edge of the rug, which is wet, and ridged, and goes all the way under what is standing on it.'),
       N('It has kept growing since the detention room. It has grown into the corner, and up the wall, and across where the ceiling was. Somewhere in it are the tie and the comb-over and the argyle socks, a long way apart from one another now. The strip light hangs off the front of it on a stalk, the way a lure hangs off the kind of fish that lives where there is no sun.'),
-      N('Wendy Ma is where she was standing. It has her by the shoulder, still, the way a vice principal is allowed to. It has most of the rest of her too. Her eyes are shut. She is smiling. She is not here for the next part, and you find that you are grateful, and then ashamed of being grateful.'),
+      N('Wendy Ma is where she was standing, and its arms are still round her. There are more of them than there were, and none of them ends in a hand.'),
+      (x) => { x.eat(0.35); x.tear('hit'); x.sfx('gulp'); return x.wait(500); },
+      N('It is eating her. There is no other word for it, and nobody in the room reaches for one. It began at the shoulder, and it has not hurried, and there is already a good deal less of Wendy Ma than walked in.'),
+      (x) => { x.eat(0.6); x.tear('hit'); x.sfx('gulp'); },
+      N('Her eyes are shut. She is smiling. She is still holding on. She is not here for the next part, and you find that you are grateful, and then ashamed of being grateful.'),
       ['weird', 'SHE SIGNED OUT.'],
       ['smarts', 'She signed out. That is all the clipboard was for. It needed her to do it herself.', { if: lacks('caleb') }],
       ['sofia:afraid', 'WENDY!', { if: has('sofia') }],
@@ -817,8 +822,11 @@ export const rooms = {
       ['nidal:afraid', 'The light. It was the light. The whole office was the end of a fishing line.', { if: has('nidal') }],
       ['caleb:sad', 'I am sorry. It learned that from my family. Show them the nice thing, and hold very still.', { if: has('caleb') }],
       ['guts', 'Do not look for her. There is nothing left over to look for. Look at IT.'],
-      (x) => { x.grow(0.15); return x.sun('1'); },
-      N('The stalk bends. The light swings round to you, and flickers, and for one frame there are diplomas.'),
+      (x) => { x.grow(0.15); x.eat(0.8); return x.sun('1'); },
+      N('The light on the stalk comes on. Not the office light: its own, the yellow of a fridge left open. It shows you what it is doing, plainly, the way you would hold something up to be looked at. It is most of the way through her, and it has not stopped to do this.'),
+      (x) => { x.eat(1); x.tear('hit'); x.sfx('gulp'); return x.wait(900); },
+      N('There is no Wendy Ma. The arms close on one another, and settle.'),
+      N('Then the stalk bends. The light swings round to you, and flickers, and for one frame there are diplomas.'),
       N('It says, with every drawer in the room: <b>TAKE A SEAT.</b>'),
     ] },
 };

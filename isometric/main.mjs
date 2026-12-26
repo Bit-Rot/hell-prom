@@ -20,7 +20,8 @@ const art = pass === '1' ? await import('./interior.mjs')
 const title = document.title.split(' · ')[0];
 const riso = document.documentElement.dataset.look === 'riso';
 const tapeLook = document.documentElement.dataset.look === 'tape';
-const savePrefix = riso ? 'hell-prom.experiments.riso-1' : tapeLook ? 'hell-prom.experiments.tape-1' : 'hell-prom.experiments' + (art ? '.' + art.saveSlot : '');
+const cardsMech = document.documentElement.dataset.mech === 'cards';
+const savePrefix = riso ? 'hell-prom.experiments.riso-1' : tapeLook ? (cardsMech ? 'hell-prom.experiments.cards-1' : 'hell-prom.experiments.tape-1') : 'hell-prom.experiments' + (art ? '.' + art.saveSlot : '');
 // The riso school grew new wings; runs saved before that cannot resume.
 const sessionKey = savePrefix + (riso ? '.expedition.v2' : tapeLook ? '.expedition.v4' : '.expedition.v1'),
   profileKey = savePrefix + '.profile.v1';
@@ -345,7 +346,7 @@ function decision() {
     '<section class="encounter"><div class="info">' +
     info +
     '</div><div class="row">' +
-    act(riso || tapeLook ? 'Roll for it' : 'Resolve fight', { type: boss ? 'resolve-boss' : 'resolve', choice: 0 }) +
+    act(cardsMech ? 'Deal them in' : riso || tapeLook ? 'Roll for it' : 'Resolve fight', { type: boss ? 'resolve-boss' : 'resolve', choice: 0 }) +
     '</div></section>'
   );
 }

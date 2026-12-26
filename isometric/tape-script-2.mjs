@@ -55,7 +55,8 @@ export const talk2 = {
     await a.show('nidal:sad', "It's dice. Five of them. Small numbers. And when one of them breaks it doesn't just break, it picks up a... habit. Mine kept costing me things. I called it Greed, as a joke, and then it answered to it.");
     const n = await a.ask('nidal', 'You want the working, or you want the cheat?', [a.opt('The working.', 'smarts'), { label: 'The cheat.' }]);
     if (n === 0) {
-      if (await a.check('smarts', 'medium', ['You follow it. Hold one, throw the rest: the expected value is better than it has any right to be. You can do that on purpose now.', 'You follow it for a page and a half and then the numbers start looking back.'])) a.luck(2);
+      if (await a.check('smarts', 'medium', ['You follow it. Hold one, throw the rest: the expected value is better than it has any right to be. You can do that on purpose now.', 'You follow it for a page and a half and then the numbers start looking back.'], { with: 'nidal' })) a.luck(2);
+      else if (a.fallout) a.fallout({ id: 'popquiz', title: 'THE NUMBERS LOOKED BACK' });
       else await a.sanity(4, "Nidal's working");
     } else { await a.show('nidal', "The cheat is: rest your head OR your body. Never assume you'll get both. And when the last door asks for a number, go and see more of the school first. The number comes down."); a.luck(1); }
   },
@@ -69,6 +70,7 @@ export const talk2 = {
       await a.show('caleb', 'My parent\'s. It is how you address a letter home. Mr. Katz was only holding it when it was answered.');
       if (await a.sanity(5, 'whose name is on the egg')) { await a.show('caleb', 'You heard that and you are still standing there. Then take this. It is a way of seeing where a thing is thin.'); a.give('smarts', { expose: 3 }, 'Return Address'); }
     } else if (n === 1) {
+      a.keepsake?.({ name: 'Somebody Asked', who: 'any', fx: { heal: 3, guard: 2, calm: 1 }, cost: 1, art: 'cast:caleb-sad', title: 'WHAT IT COST YOU: FOUR WORDS', say: 'Nobody had asked him, in that building, in four years. He answered as if it were a question with an answer. You keep finding that you are steadier for it.' });
       await a.show('caleb:sad', 'Nobody has asked me that in this building. I was told it would be easy to let it be eaten. Then somebody shared their fries with me. In ninth grade. It was not even a nice somebody.');
       a.mind(1, 'Caleb, of all people');
     }
@@ -80,11 +82,11 @@ export const talk2 = {
     a.S.flags.askedQueen = true;
     const n = await a.ask('charity', 'What.', [a.opt('"You and Mirlande used to be friends."', 'charm'), { label: '"I\'ll look."' }]);
     if (n === 0) {
-      if (await a.check('charm', 'medium', ["You don't make it a question. She looks at the board, where Mirlande's handwriting is.", 'It lands like a thing you were told and should not have repeated.'])) {
+      if (await a.check('charm', 'medium', ["You don't make it a question. She looks at the board, where Mirlande's handwriting is.", 'It lands like a thing you were told and should not have repeated.'], { with: 'charity' })) {
         await a.show('charity:sad', 'We were nine. Then my mom married a man with a boat, and she sat me down and said we don\'t know those people now. So I didn\'t. I was really good at it. Don\'t tell her I remember her phone number.');
         a.mind(1, 'something true');
         a.S.flags.charityTold = true;
-      } else { await a.show('charity:angry', 'We were never anything. Go and count my votes.'); }
+      } else { await a.show('charity:angry', 'We were never anything. Go and count my votes.'); a.fallout?.({ title: 'WHAT YOU SHOULD NOT HAVE REPEATED', card: { name: 'Something You Were Told', fx: { expose: 2, self: 2 }, keepHurt: 1, art: 'cast:charity-angry', say: 'It was given to somebody to keep, and it reached you, and you spent it. It still works. That is the worst thing about it.' } }); }
     }
   },
   async wendy(a, again) {
@@ -103,20 +105,21 @@ export const talk2 = {
     await a.show('charm', "Ryan Fickman says it exactly the way it gets said to him at his own dinner table, in his father's voice. He does not know he is doing an impression.");
     const n = await a.ask('', 'Somebody should do something.', [a.opt('Stand between them.', 'guts'), a.opt('"Who talks to you like that, Ryan?"', 'charm'), { label: 'Stay out of it.' }]);
     if (n === 0) {
-      if (await a.check('guts', 'medium', ['You do not say anything. You just go and stand there. It turns out to be a wall.', 'You go and stand there, and he looks at how you are standing, and laughs.'])) {
+      if (await a.check('guts', 'medium', ['You do not say anything. You just go and stand there. It turns out to be a wall.', 'You go and stand there, and he looks at how you are standing, and laughs.'], { with: 'ryan' })) {
         await a.show('ryan:afraid', "Whatever. I'm done. It was a joke.");
         await a.show('caleb', 'You did not have to. I did not know that people did that when they did not have to.');
         a.S.flags.ryanDown = true;
         a.give('caleb', { guard: 3, hit: 2 }, 'Somebody Stood There');
-      } else a.hurt(2);
+      } else { a.hurt(2); a.fallout?.({ title: 'HOW YOU WERE STANDING', card: { name: 'He Laughed', fx: { once: true }, cost: 1, heldFoe: 1, text: 'Stand there again, properly. It is gone for good.', art: 'cast:ryan-smug', say: 'He looked at how you were standing, and he laughed, and now you know how you were standing. So does everything else in the building.' } }); }
     } else if (n === 1) {
-      if (await a.check('charm', 'hard', ['He opens his mouth for the comeback and it is not there. Something else is, for a second, and it is much older than the jacket.', 'He has a comeback for that. He has had it ready for years.'])) {
+      if (await a.check('charm', 'hard', ['He opens his mouth for the comeback and it is not there. Something else is, for a second, and it is much older than the jacket.', 'He has a comeback for that. He has had it ready for years.'], { with: 'ryan' })) {
         await a.show('ryan:sad', "...Shut up. Nobody. Shut UP.");
+        a.keepsake?.({ name: 'The Right Question', who: 'any', fx: { weaken: 4, expose: 2 }, cost: 1, art: 'cast:ryan-sad', title: 'WHAT YOU SAW IN HIM', say: 'You asked it kindly, which was the cruel part. For one second there was a boy at a dinner table. You know where to look for that, now, in anything.' });
         a.S.flags.ryanDown = true;
         a.mind(1, 'the right question');
         a.luck(1);
-      } else await a.show('ryan:smug', "Nobody talks to me like anything. I'm fine. Worry about the freak.");
-    }
+      } else { await a.show('ryan:smug', "Nobody talks to me like anything. I'm fine. Worry about the freak."); a.fallout?.({ id: 'holdmusic', title: 'HIS COMEBACK, WHICH HE HAS HAD READY FOR YEARS' }); }
+    } else a.keepsake?.({ name: 'You Looked Away', who: 'any', fx: { gain: 3, mindCost: 1 }, cost: 0, res: true, art: 'cast:caleb', title: 'WHAT YOU DID NOT DO', say: 'It was not your business. It is very light to carry, and it buys things. Caleb did not look at you either, afterwards. He was being polite.' });
   },
   async talia(a, again) {
     if (again) return a.show('talia', 'Side B is still not for playing.');
@@ -341,10 +344,10 @@ export const rooms = {
         await a.show('', 'You stand at the bar. He does the last one. In the mirror, half a second later, somebody else is standing where you are, and Shaun does not look round.');
         await a.show('shaun', 'Thanks. Give me your hands. No, both. Trainer taught me to tape them properly and it is the only first aid I have.');
         a.heal(4); a.toast('+4 HP', 'good');
-      } else if (await a.check('charm', 'medium', ['He racks the bar and sits there with his hands on his knees for a while.', 'He laughs, a little too fast, and gets back under the bar.'])) {
+      } else if (await a.check('charm', 'medium', ['He racks the bar and sits there with his hands on his knees for a while.', 'He laughs, a little too fast, and gets back under the bar.'], { with: 'shaun' })) {
         await a.show('shaun:sad', "...Say that again in a week. I can't hear it yet. But say it again.");
         a.mind(1, 'something true, said out loud');
-      } else await a.show('shaun', 'Sure. Spot me anyway.');
+      } else { await a.show('shaun', 'Sure. Spot me anyway.'); if (a.fallout) { await a.show('', 'You spot him. He does four more sets than a person should, to prove something to nobody in particular, and you hold the bar through all of them.'); a.fallout({ short: true, why: 'ARMS LIKE WET ROPE' }); } }
     } }],
     beats: [
       { id: 'bench', at: [0.3, 0.2, 0.9], label: 'The bench, loaded', async run(a) {
@@ -468,7 +471,8 @@ export const rooms = {
           await a.show('mirlande:smug', 'Well. A landslide. I have never had a landslide. I should thank my campaign team.');
           await a.show('charm', 'She has decided it is funny before anybody can see that it is not. That takes about a second. You watched her do it.');
           const n = await a.ask('', 'Say something.', [a.opt('"You\'d have been good at it."', 'charm'), a.opt('"We do not tell Charity."', 'smarts'), { label: 'Help her put them back in the box.' }]);
-          if (n === 0 && await a.check('charm', 'medium', ['You mean it, and it shows. She puts one ballot in her pocket. Just the one.', 'It comes out as consolation, and she has a lifetime of practice spotting consolation.'])) a.give('mirlande', { guard: 4, daze: 2 }, 'Write-In');
+          if (n === 0 && await a.check('charm', 'medium', ['You mean it, and it shows. She puts one ballot in her pocket. Just the one.', 'It comes out as consolation, and she has a lifetime of practice spotting consolation.'], { with: 'mirlande' })) a.give('mirlande', { guard: 4, daze: 2 }, 'Write-In');
+          else if (n === 0 && a.fallout) { await a.show('mirlande', 'Thank you. That is very kind.'); await a.show('', 'She says it the way you sign for a parcel.'); a.fallout({ title: 'WHAT SHE HANDED BACK', card: { name: 'Consolation', cant: true, keepShort: 1, keepFade: true, art: 'cast:mirlande-sad', say: 'You gave it to her and she handed it straight back, politely, the way you return a casserole dish. Now it is yours to carry.' } }); }
           else if (n === 1) { await a.show('mirlande', 'We absolutely do not tell Charity. I want it minuted that I thought of it first.'); a.luck(1); }
           else a.mind(1, 'putting them back');
         } else {
@@ -507,7 +511,7 @@ export const rooms = {
       await a.show('', 'The last case has next year\'s trophies in it. Next year\'s, and the year after. The plates are already engraved.');
       if (a.here('shaun')) {
         await a.show('shaun:afraid', 'S. DAVIS. CAPTAIN. That is every one of them. For years. I am on trophies for seasons I am not even going to be HERE for.');
-        if (await a.check('guts', 'medium', ['He puts his fist through the glass, takes the nearest one out, and reads the back. YOU DO NOT HAVE TO. He stands there with it a while.', 'He cannot look at it. He cannot look away from it either.'])) a.give('shaun', { hit: 3, guard: 3 }, 'Captain, Resigned');
+        if (await a.check('guts', 'medium', ['He puts his fist through the glass, takes the nearest one out, and reads the back. YOU DO NOT HAVE TO. He stands there with it a while.', 'He cannot look at it. He cannot look away from it either.'], { with: 'shaun' })) a.give('shaun', { hit: 3, guard: 3 }, 'Captain, Resigned');
         else await a.sanity(4, 'the engraving');
       } else { await a.show('smarts', 'The names are people in Detention Hall. All of them. Something has made plans for the survivors.'); await a.sanity(4, 'the engraving'); a.supply(2); }
       a.done('case');

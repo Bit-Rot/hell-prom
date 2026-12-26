@@ -212,12 +212,12 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 function scatter(jump) {
   if (!st) return;
   const { root } = st, rot = st.rot, vh = innerHeight / 100, rand = Math.random;
-  const parts = [...root.querySelectorAll('.die'), root.querySelector('.reroll'), root.querySelector('.commit'), root.querySelector('.you-top'), root.querySelector('.foe-card')].filter(Boolean);
+  const parts = [...root.querySelectorAll('.die, .hand .tcard'), root.querySelector('.reroll'), root.querySelector('.commit'), root.querySelector('.you-top'), root.querySelector('.foe-card')].filter(Boolean);
   // Each die has a way it wants to go: left, down, right.
   const drift = [[-1, 0.15], [0, 0.55], [1, 0.15]];
   parts.forEach((el, i) => {
     const o = (st.off[i] ??= { x: 0, y: 0, r: 0 });
-    const die = el.classList.contains('die'), card = el.classList.contains('foe-card'), bar = el.classList.contains('you-top');
+    const die = el.classList.contains('die') || el.classList.contains('tcard'), card = el.classList.contains('foe-card'), bar = el.classList.contains('you-top');
     if (jump && !el.matches(':hover') && !el.matches(':focus-visible')) {
       const reach = (die ? 7 : card ? 3 : bar ? 1.5 : 4) * vh * rot * rot, lean = die ? 5 * vh * rot : 0;
       o.x = (die ? drift[+el.dataset.i]?.[0] ?? 0 : 0) * lean + (rand() - 0.5) * 2 * reach;

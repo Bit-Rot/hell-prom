@@ -41,10 +41,10 @@ const m = (name, dmg = 0, extra = {}) => ({ name, dmg, ...extra });
 
 // ---------------------------------------------------------------- what is in the rooms
 export const foes = {
-  duo: { name: 'Charity & Wendy', art: 'charity', model: 'charity', height: 2.04, kind: 'fight', hp: 9,
+  duo: { name: 'Charity & Wendy', art: 'charity', also: 'wendy', model: 'charity', height: 2.04, kind: 'fight', hp: 9,
     blurb: 'Prom court, presumptive. One of them talks. The other one agrees.',
     moves: [m('Says something about your shoes', 2), m('Wendy agrees', 1), m('Checks her reflection in the trophy case', 0, { guard: 2 })] },
-  katz: { name: 'What Was Mr. Katz', art: 'katzthing', model: 'katzthing', height: 3.3, kind: 'boss', hp: 15,
+  katz: { name: 'What Was Mr. Katz', art: 'katzthing', model: 'katzthing', height: 3.3, kind: 'boss', hp: 15, gone: 'NOTHING REMAINS.',
     blurb: 'It has his tie and his comb-over and his argyle socks. It has kept the lanyard. It is still, in some sense, taking attendance.',
     moves: [m('Detention', 4), m('This goes on your permanent record (SANITY 4)', 3, { mind: 1 }), m('Clears several throats', 0, { guard: 4 }), m('The speech', 6, { tell: 'swing' })] },
   tv: { name: 'Stuffhead · Channel 3', art: 'stuffhead-tv', model: 'stuffhead-tv', height: 2.75, screen: [0.8, 0.5], kind: 'fight', hp: 13,
@@ -103,14 +103,15 @@ export const cast = {
       await a.show('charm', 'She is terrified, and has decided that the scary thing is the vote. Let her have the vote. Or use it.');
       const n = await a.ask('charity', 'What.', [{ label: '"You were ahead. Everybody knew it."', note: 'CHARM' }, { label: '"Nobody is counting, Charity."' }, { label: 'Leave her to it.' }]);
       if (n === 0) {
-        if (await a.check('charm', 'medium', ['You say it like a fact. She stands up straighter. Something in her locks back into place, and it is pointed away from you for once.', 'It comes out like pity. She can smell pity through a wall.'])) {
+        if (await a.check('charm', 'medium', ['You say it like a fact. She stands up straighter. Something in her locks back into place, and it is pointed away from you for once.', 'It comes out like pity. She can smell pity through a wall.'], { with: 'charity' })) {
           await a.show('charity', 'Obviously. Okay. Listen: whatever is out there, you hit it first and you hit it like it wore the same dress as you. That is the whole secret.');
           a.perk('pep', perkNames.pep);
-        } else { await a.show('charity', 'Do not manage me, Kravchenko.'); }
+        } else { await a.show('charity', 'Do not manage me, Kravchenko.'); a.fallout?.({ title: 'WHAT SHE HEARD', card: { name: 'Pity', fx: { heal: 3, mindCost: 1 }, art: 'cast:charity-smug', say: 'You meant it kindly. She heard the kindness, which was the problem, and handed it back. You have it left over now, and there is only one place left to spend it.' } }); }
       } else if (n === 1) {
         await a.show('charity', 'Somebody is always counting. That is what the eyes in the cloud are FOR.');
         await a.show('', 'Nobody has told Charity about any eyes. Nobody has seen any eyes. She seems to realise this a second after you do.');
         await a.sanity(5, 'what Charity said');
+        a.keepsake?.({ name: 'Nobody Is Counting', who: 'any', fx: { hit: 6 }, cost: 1, keepHurt: 1, art: 'cast:charity-afraid', title: 'WHAT YOU SAID TO HER', say: 'It was true. That is not why you said it. You watched it go in, and it went in a long way, and you can use that.' });
       }
     } },
   wendy: { name: 'Wendy', side: 'right',
@@ -131,10 +132,10 @@ export const cast = {
       await a.show('guts', 'He has not touched the breakers. He is as far from the door as a closet allows. He is cold. He is also wearing the only warm thing in the wing.');
       const n = await a.ask('ryan', 'What are you looking at?', [{ label: '"Give me the jacket, Fickman."', note: 'GUTS' }, { label: '"Secure the breakers, then."' }]);
       if (n === 0) {
-        if (await a.check('guts', 'medium', ["You don't raise your voice. You just don't move. It turns out that Ryan Fickman has been waiting four years for somebody to simply not move.", 'Your voice does a thing in the middle. He hears it.'])) {
+        if (await a.check('guts', 'medium', ["You don't raise your voice. You just don't move. It turns out that Ryan Fickman has been waiting four years for somebody to simply not move.", 'Your voice does a thing in the middle. He hears it.'], { with: 'ryan' })) {
           await a.show('ryan', "Fine. FINE. It's a loan. It's dry-clean only.");
           a.perk('letterman', perkNames.letterman);
-        } else { await a.show('ryan', "Yeah, that's what I thought."); a.hurt(1); }
+        } else { await a.show('ryan', "Yeah, that's what I thought."); a.hurt(1); a.fallout?.({ rattled: true, why: 'YOUR VOICE DID A THING' }); }
       }
     } },
   shaun: { name: 'Shaun', side: 'right',
@@ -200,13 +201,19 @@ export const cast = {
       for (;;) {
         const have = a.supplies();
         const cracked = a.S.sanity.some((d) => d.state === 'cracked');
-        const n = await a.ask('goescia', 'What can I put you in today? I take supplies. I take other things, but we will start with supplies. <small>You have ' + have + '.</small>', [
-          { label: 'A Spark.', note: '5 supplies', off: have < 5 },
-          { label: 'A die that only lands one way.', note: '3 supplies · pick a face, use it once in a dice check', off: have < 3 },
+        // The card version: three Sparks a night and no more, and nothing for the knack rooms.
+        const sparksLeft = a.cards ? Math.max(0, 3 - (a.S.seen.sparkBuys ?? 0)) : 99;
+        const menu = [
+          { label: 'A Spark.', note: a.cards ? (sparksLeft ? '5 supplies · ' + sparksLeft + ' left in the drawer' : 'sold out tonight') : '5 supplies', off: have < 5 || !sparksLeft },
+          { label: 'A die that only lands one way.', note: '3 supplies · pick a face, use it once in a dice check', off: have < 3, hide: a.cards },
           { label: 'Take the sin off a cracked die.', note: '4 supplies', off: have < 4 || !cracked },
           { label: 'Thorns, for whoever keeps getting hit.', note: '6 supplies · GUTS learns Barbed Wire', off: have < 6 || a.S.done.wire || !a.voice('guts') },
-          { label: 'Just looking.' }]);
-        if (n === 0) { a.spend(5); await a.spark('Goescia rings it up.'); }
+          { label: 'Just looking.' }].map((o, k) => ({ ...o, k })).filter((o) => !o.hide);
+        const n = menu[await a.ask('goescia', 'What can I put you in today? I take supplies. I take other things, but we will start with supplies. <small>You have ' + have + '.</small>', menu)].k;
+        if (n === 0) {
+          a.spend(5); await a.spark('Goescia rings it up.');
+          if (a.cards) { a.S.seen.sparkBuys = (a.S.seen.sparkBuys ?? 0) + 1; if (a.S.seen.sparkBuys >= 3) await a.show('goescia', 'AND THAT is the drawer! Three to a customer, per evening! A Spark is a rarity! I say so, and I set the prices!'); }
+        }
         else if (n === 1) {
           const faces = ['Fire', 'Heal', 'Hammer', 'Pick', 'Rope', 'Illusion'];
           const k = await a.ask('goescia', 'One face, six times over! No surprises! Surprises are extra!', [...faces.map((f) => ({ label: '[' + f + ']' })), { label: 'Never mind.' }]);
@@ -461,20 +468,21 @@ export async function intro(a) {
   a.S.flags.cardUp = true;
   a.card('HELMSLEY HIGH SCHOOL<br><small>MAY 22, 2004 · PROM NIGHT · 7:40 PM</small>');
   await a.scene([
-    N('The gym doors are propped open with a chair, and the prom is leaking out of them: a slow song, a rented light, four hundred people pretending tonight is the last one.'),
-    N("Sofia Kravchenko has come out for air. The air out here is floor wax and somebody else's cucumber-melon body spray."),
-    ['charity:smug', 'Oh my God, Sofia. Did the dress come with the jacket, or did the jacket come with a gas station?'],
+    N('The gym doors are propped open with a chair, and the prom is leaking out: a slow song, a rented light, four hundred people pretending tonight is their last. The sun is just beginning to set.'),
+    N('Sofia Kravchenko has come out for air. The scent inside is floor wax and cucumber-melon body spray.'),
+    ['charity:smug', 'Oh my God, Sofia. Did that dime-store dress come with the jacket, or did the jacket come with herpes?'],
     ['sofia:smug', "It's 2004, Charity. You can just say you don't like it."],
     ['wendy:smug', "She doesn't like it."],
     ['charm', 'Wendy Ma has repeated and affirmed every opinion Charity Brookman has ever said, without fail, for four years straight. It might be the most stable relationship in the building.'],
     ['sofia', "Dime-store, Wendy? Dime stores don't exist any more. If they did, everything in one would still cost more than your IQ."],
-    ['wendy:angry', "Your IQ is about to not exist. That's what linoleum is for."],
+    ['wendy:angry', "Oh... Oh yeah... well! Your IQ is about to not exist. Once I'm done with you!"],
     ['mirlande:angry', 'Leave her alone, you two. As student body president, it is within my authority to...'],
-    ['charity:angry', 'Stay out of it, Mirlande. You have authority over the bake sale.'],
+    ['charity:angry', "Stay out of it, Mirlande. This isn't a bake sale."],
     ['guts', 'There it is. That is the bell. Somebody is getting a corsage rearranged.'],
     N('<b>THREE DICE.</b> One for each of you. Hunter hits, Mirlande guards, Sofia mends. Each of them can do a little of what the other two do, and each die has one blank face. Click a die to keep it, reroll the rest, then commit. This one is only a hallway fight. Nothing here leaves a mark.'),
   ]);
-  await a.fight('duo', { practice: true });
+  // Hunter is in detention already: this one is Sofia and Mirlande, and it is broken up after three rounds whoever is ahead.
+  await a.fight('duo', { practice: true, party: ['sofia', 'mirlande'], rounds: 3, teach: true });
   a.sfx('bell');
   await a.scene([
     ['katz:angry', 'Brookman! Ma! Kravchenko! Saint! No fighting in the hallway. Detention. NOW.'],
@@ -488,7 +496,7 @@ export async function intro(a) {
   await a.redraw();
   await a.scene([
     N('Detention Hall. Room 104. The sun is going down over the staff car park and coming in flat through the west windows, and it is quite crowded in here for a prom night.'),
-    N('Hunter Bast, who is always here. Nidal Hamdan, arms crossed. Shaun Davis and Ryan Fickman, who spiked the punch. Again. And in the back corner, Caleb Elac, as still as furniture.'),
+    N('Hunter Bast, who is always here. Nidal Hamdan, arms crossed. Shaun Davis and Ryan Fickman, troublemaker meatheads. And in the back corner, Caleb Elac, as still and silent as always.'),
     ['ryan:smug', 'Wow. Miss Model UN, slumming it with the delinquents.'],
     ['mirlande:afraid', "I'm already into Yale. Early decision is legally binding. I'm already into Yale. Early decision is legally binding."],
     ['sofia', 'Those appear to be the only words she has right now.'],
@@ -505,7 +513,7 @@ export async function intro(a) {
     ['katz:angry', 'QUIET. All of you.'],
     N('The vice principal shuts the door behind him, sits on the edge of his desk with his bin of confiscated things, and begins a speech he has given before. His hand goes looking in the bin for something to hold.'),
     (x) => { x.egg(0.25); x.sfx('hum', { dur: 3 }); },
-    N('It finds an egg. Jewelled, heavier than it looks, with writing on it that nobody here takes as an elective. He turns it over without looking at it, the way you would a stapler.'),
+    N('It finds a small egg-like object. Glinting in the setting sun. He turns it over without looking at it, the way you would a stapler.'),
     ['katz:sad', 'To think that I have to discipline you on prom night. Before the DJ even got to the Hootie song I requested.'],
     ['katz:sad', "I can't even begin to tell you how disappointed I am in each of you."],
     ['katz', "You're all supposed to be prepared for graduation next week."],

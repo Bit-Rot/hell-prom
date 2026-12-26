@@ -151,6 +151,7 @@ export const u = {
   tFlash: { value: 0 },
   tPale: { value: 0 },
   tDay: { value: 0 },
+  tDusk: { value: 0 },   // the ordinary evening before the egg: the same daylight, an hour or two later
   tMelt: { value: 0 },
   tEgg: { value: new Float32Array([0, 0, 0, 0]) },
   tFloor: { value: null }, tWall: { value: null }, tRubble: { value: null }, tCard: { value: null },
@@ -201,7 +202,7 @@ const lightGLSL = /* glsl */ `
 // The five flat inks of what is underneath, and how lightning finds its way in.
 const beneathGLSL = /* glsl */ `
   uniform vec4 tRoom; uniform vec2 tWin; uniform float tBolt; uniform vec3 tBoltDir; uniform float tTruth; uniform float tFlash; uniform float tPale; uniform vec2 tRes;
-  uniform sampler2D tCard; uniform float tDay; uniform float tMelt; uniform vec4 tEgg;
+  uniform sampler2D tCard; uniform float tDay; uniform float tDusk; uniform float tMelt; uniform vec4 tEgg;
   vec3 tInk(float l) {
     vec3 c = l < 0.2 ? vec3(0.17, 0.06, 0.42) : l < 0.4 ? vec3(0.0, 0.62, 0.6) : l < 0.6 ? vec3(0.95, 0.09, 0.36) : l < 0.8 ? vec3(1.0, 0.5, 0.06) : vec3(1.0, 0.86, 0.12);
     return pow(c, vec3(2.2));
@@ -213,11 +214,26 @@ const beneathGLSL = /* glsl */ `
     bool indoors = q.x > wall + 0.03 && q.x < tRoom.z * 0.5 && abs(q.z) < tRoom.w * 0.5 && q.y > -0.2;
     float open = 1.0;
     if (indoors) {
-      vec3 h = q - tBoltDir * ((q.x - wall) / tBoltDir.x);
+      vec3 D = normalize(vec3(tBoltDir.x, tBoltDir.y * (1.0 - 0.52 * tDusk), tBoltDir.z));
+      vec3 h = q - D * ((q.x - wall) / D.x);
       bool through = h.y > 1.0 && h.y < 2.25 && (abs(h.z - tWin.x) < 0.8 || abs(h.z - tWin.y) < 0.8);
       open = float(through || (h.y > 3.05 && tDay < 0.5));
     }
     return open * smoothstep(0.0, 0.12, dot(N, -tBoltDir));
+  }
+  // Late in the day the ground outside is half shadow: the building's own, thrown a long way east, and those of trees that are out of frame.
+  float tHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float tNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(tHash(i), tHash(i + vec2(1.0, 0.0)), f.x), mix(tHash(i + vec2(0.0, 1.0)), tHash(i + vec2(1.0, 1.0)), f.x), f.y); }
+  float tShade(vec3 P) {
+    vec3 q = P - vec3(tRoom.x, 0.0, tRoom.y);
+    float hx = tRoom.z * 0.5, hz = tRoom.w * 0.5;
+    if ((abs(q.x) < hx && abs(q.z) < hz) || q.y > 0.4) return 0.0;
+    vec3 D = normalize(vec3(tBoltDir.x, tBoltDir.y * 0.48, tBoltDir.z));
+    float s = (q.x + hx) / D.x, house = 0.0;
+    if (s > 0.0) house = step(s * -D.y, 3.0) * step(abs(q.z - s * D.z), hz);
+    vec2 h = normalize(D.xz);
+    float trees = smoothstep(0.55, 0.68, tNoise(vec2(dot(q.xz, vec2(-h.y, h.x)) * 0.4, dot(q.xz, h) * 0.055)));
+    return max(house, trees * 0.85);
   }
 `;
 const snapGLSL = `
@@ -257,7 +273,13 @@ export function surface(material, textured = true, stark = false) {
         // An ordinary evening in May: the sun low in the west windows, the strip lights on, nothing wrong.
         if (tDay > 0.5) {
           vec3 amb = mix(vec3(0.5, 0.48, 0.5), vec3(0.84, 0.84, 0.88), N.y * 0.5 + 0.5);
-          c = base * (amb + vec3(1.0, 0.8, 0.52) * 1.05 * tReach(tP, N)) * ${textured ? '1.0' : '0.62'};
+          vec3 sun = vec3(1.0, 0.8, 0.52) * 1.05;
+          // Getting on for sunset: the shade has gone blue-violet, and what comes through the windows is low and orange.
+          amb = mix(amb, mix(vec3(0.27, 0.23, 0.38), vec3(0.5, 0.39, 0.48), N.y * 0.5 + 0.5), tDusk);
+          sun = mix(sun, vec3(1.5, 0.62, 0.18) * 1.2, tDusk);
+          float reach = tReach(tP, N);
+          if (tDusk > 0.5) reach *= (1.0 - 0.9 * tShade(tP)) * 0.78;
+          c = base * (amb + sun * reach) * ${textured ? '1.0' : '0.62'};
         }
         // The egg lights whatever is near it, and it is not a colour the room has.
         if (tEgg.w > 0.0) {
@@ -804,7 +826,7 @@ in vec2 v; out vec4 o;
 uniform sampler2D uScene, uPrev, uSky;
 uniform vec2 uRes, uOut, uPan;
 uniform vec4 uSun;
-uniform float uTime, uMind, uSkyOn, uAspect, uDanger, uBolt, uPale, uTruth, uTear, uSeed, uDay, uWave, uRain, uRew;
+uniform float uTime, uMind, uSkyOn, uAspect, uDanger, uBolt, uPale, uTruth, uTear, uSeed, uDay, uDusk, uWave, uRain, uRew;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
@@ -823,7 +845,16 @@ vec3 sky(vec2 uv) {
   if (uDay > 0.5) {
     float mow = step(0.5, fract((q.x + q.y * 1.7) * 3.0 + drift.x));
     vec3 lawn = mix(vec3(0.3, 0.5, 0.2), vec3(0.36, 0.56, 0.23), mow) * (0.92 + 0.16 * noise(q * 40.0));
-    return mix(lawn, vec3(0.96, 0.82, 0.62), smoothstep(0.18, 0.62, q.y) * 0.75);
+    vec3 noon = mix(lawn, vec3(0.96, 0.82, 0.62), smoothstep(0.18, 0.62, q.y) * 0.75);
+    if (uDusk < 0.01) return noon;
+    // An hour before sunset: the grass gone gold, long shadows lying across it, the top of the frame orange going to rose, and the sun itself low and off to one side.
+    float lie = smoothstep(0.55, 0.75, fract((q.x * 0.55 - q.y * 1.5) * 1.6 + 0.3 + drift.x * 0.4)) * smoothstep(0.86, 0.8, fract((q.x * 0.55 - q.y * 1.5) * 1.6 + 0.3 + drift.x * 0.4));
+    vec3 gold = lawn * vec3(1.5, 1.0, 0.42) * (1.0 - 0.42 * lie) * (0.82 + 0.25 * smoothstep(-0.5, 0.5, q.y - q.x * 0.4));
+    vec3 west = mix(vec3(1.0, 0.6, 0.24), vec3(0.9, 0.42, 0.4), smoothstep(0.28, 0.7, q.y));
+    vec3 dusk = mix(gold, west, smoothstep(0.12, 0.6, q.y) * 0.88);
+    vec2 sd = q - vec2(-0.62, 0.4);
+    dusk += vec3(1.0, 0.74, 0.36) * (exp(-dot(sd, sd) * 7.0) * 0.75 + exp(-dot(sd, sd) * 160.0) * 0.9);
+    return mix(noon, dusk, uDusk);
   }
   vec2 suv = uv * 0.84 + 0.08 + clamp(drift * 0.25, -0.07, 0.07);
   // From a long way off the painted sky is held so that its own black sun sits behind the one drawn here.
@@ -960,6 +991,8 @@ void main() {
   // Black is never quite black on tape; the edges fall away.
   c = max(c, 0.0);
   c = mix(c * vec3(0.97, 0.95, 1.0) + vec3(0.022, 0.012, 0.03), c * vec3(1.03, 1.0, 0.94) + vec3(0.02, 0.016, 0.012), uDay);
+  // The evening before: everything a little amber, the dark parts a little plum.
+  c = mix(c, c * vec3(1.08, 0.93, 0.78) + vec3(0.035, 0.006, 0.025) * (1.0 - dot(c, vec3(0.33))), uDusk * 0.9);
   c *= 0.88 + 0.12 * sin(v.y * uRes.y * 3.14159);
   vec2 e = v - 0.5;
   c *= 1.0 - dot(e, e) * (0.72 - 0.34 * uDay);
@@ -1002,7 +1035,7 @@ class Playback {
     };
     this.scene = tex(0, gl.NEAREST);
     this.prev = tex(1, gl.LINEAR);
-    const names = ['uScene', 'uPrev', 'uSky', 'uRes', 'uOut', 'uPan', 'uTime', 'uMind', 'uSkyOn', 'uAspect', 'uDanger', 'uBolt', 'uPale', 'uTruth', 'uTear', 'uSeed', 'uDay', 'uWave', 'uRain', 'uRew', 'uSun'];
+    const names = ['uScene', 'uPrev', 'uSky', 'uRes', 'uOut', 'uPan', 'uTime', 'uMind', 'uSkyOn', 'uAspect', 'uDanger', 'uBolt', 'uPale', 'uTruth', 'uTear', 'uSeed', 'uDay', 'uDusk', 'uWave', 'uRain', 'uRew', 'uSun'];
     this.loc = Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(prog, n)]));
     gl.uniform1i(this.loc.uScene, 0);
     gl.uniform1i(this.loc.uPrev, 1);
@@ -1055,6 +1088,7 @@ class Playback {
     gl.uniform1f(l.uTear, this.tear);
     gl.uniform1f(l.uSeed, this.seed);
     gl.uniform1f(l.uDay, this.day);
+    gl.uniform1f(l.uDusk, this.dusk ?? 0);
     gl.uniform1f(l.uWave, this.wave);
     gl.uniform1f(l.uRain, this.rain);
     gl.uniform1f(l.uRew, this.rew);
@@ -1159,6 +1193,7 @@ function playback(t) {
   play.pale = u.tPale.value;
   play.truth = u.tTruth.value;
   play.day = u.tDay.value;
+  play.dusk = u.tDusk.value;
   const w = (t - state.waveAt) / 1.1;
   play.wave = w > 0 && w < 1 ? w : 0;
   play.rain = state.rain;
@@ -1272,6 +1307,8 @@ export function light(stage, seconds) {
   state.sunHold = !state.dayRoom && !!state.twin && !!state.night?.sunHeld?.(g.current);
   const sunny = day(t);
   u.tDay.value = sunny;
+  // Before the egg it is a real evening, getting on for sunset. The glances of the ordinary world later on stay as bright as they were.
+  u.tDusk.value = state.dayRoom ? sunny : 0;
   if (state.twin) { state.twin.day.visible = !!sunny; state.twin.night.visible = !sunny; }
   // In a glance of the ordinary evening there is only the room you are in, and a lawn.
   if (state.twin && !state.dayRoom) for (const c of stage.world.children) if (c.userData.tapeRoom && c !== state.twin.night) c.visible = !sunny;
@@ -1338,6 +1375,15 @@ export function light(stage, seconds) {
       m.userData.pose(posed ?? f.clip ?? 'idle', t + (f.offset ?? 0));
       // Fear is a pose and a tremor.
       if (f.home) { const shake = posed === 'cower' ? 0.012 : 0, o = f.offset ?? 0; m.position.set(f.home.x + Math.sin(t * 47 + o) * shake, f.home.y, f.home.z + Math.cos(t * 39 + o) * shake); }
+      // Somebody who is being taken: drawn down and in a little at a time, with a shudder, until there is nothing to draw.
+      if (f.meal && f.home) {
+        f.eaten = (f.eaten ?? 0) + (Math.min(1, state.meal ?? 0) - (f.eaten ?? 0)) * 0.05;
+        const k = f.eaten, j = 0.01 + k * 0.03;
+        m.position.set(f.home.x + Math.sin(t * 31) * j, f.home.y - k * 0.35 + Math.abs(Math.sin(t * 2.3)) * -0.05 * k, f.home.z + Math.cos(t * 27) * j);
+        m.scale.set(1 - k * 0.3, 1 - k * 0.75, 1 - k * 0.3);
+        // The thing holds its own light over what it is doing, so that you can see.
+        if (dark && n < 4 && k < 0.96) bulbs.set([m.position.x + 0.45, 1.7, m.position.z + 0.45, 0.34 + k * 0.3 + 0.1 * Math.sin(t * 19)], n++ * 4);
+      }
     }
     // Some things in here are not a fixed size.
     if (f.grow) { f.size = (f.size ?? 1) + ((1 + (state.growth ?? 0) * f.grow) * (1 + 0.02 * Math.sin(t * 1.7)) - (f.size ?? 1)) * 0.2; m.scale.setScalar(f.size); }
@@ -1350,6 +1396,15 @@ export function light(stage, seconds) {
       // Its screen lights the corner it stands in.
       if (dark && n < 4) bulbs.set([m.position.x + Math.sin(m.rotation.y) * 0.5, 2.25, m.position.z + Math.cos(m.rotation.y) * 0.5, (showing ? 0.34 : 0.2) + 0.05 * Math.sin(t * 23)], n++ * 4);
     }
+    // What is only in the room while the light is off. It has a little light of its own, the way a thing does when you are sure it is there.
+    if (f.role === 'shade') {
+      m.visible = dark && !sunny;
+      if (f.looks) face();
+      if (m.visible) {
+        risk = Math.max(risk, 0.38);
+        if (n < 4 && f.glow !== false) bulbs.set([m.position.x + 0.7, 1.9, m.position.z + 0.7, 0.42 + 0.04 * Math.sin(t * 7 + m.position.x)], n++ * 4);
+      }
+    }
     // Somebody standing behind you who is not there.
     if (f.role === 'phantom') {
       m.visible = truth && state.mind >= 0.4 && hash(Math.floor(t / 1.6) + 77) < 0.6;
@@ -1360,7 +1415,7 @@ export function light(stage, seconds) {
   // What belongs to one evening is not in the other.
   if (state.twin && !state.dayRoom) for (const f of state.figures) {
     if (f.sun === 'day') f.model.visible = !!sunny;
-    else if (f.sun === 'night') f.model.visible = !sunny && !(f.meal && (state.growth ?? 0) > 0.12);
+    else if (f.sun === 'night') f.model.visible = !sunny && !(f.meal && (f.eaten ?? 0) > 0.96);
     else if (f.sun === 'both') f.model.visible = true;
     else if (sunny && ['foe', 'watcher', 'phantom'].includes(f.role)) f.model.visible = false;
     else if (!sunny && f.role === 'foe') f.model.visible = true;
@@ -1400,7 +1455,8 @@ export function dress(stage, g, pending) {
     for (const f of night?.figures(id) ?? []) {
       const at = c.clone().add(new T.Vector3((f.at[0] * W) / 2, 0, (f.at[1] * D) / 2)), tall = f.height ?? 2.04;
       at.y = f.lift ?? 0;
-      const m = add(model(f.model, tall, { fallback: f.fallback ?? 'talia', screen: f.screen }), at, { id: f.id, role: f.role ?? 'cast', clip: f.clip ?? 'idle', looks: f.looks, seated: f.seated, sun: f.sun, grow: f.grow, meal: f.meal, offset: f.at[0] * 7 });
+      const m = add(model(f.model, tall, { fallback: f.fallback ?? 'talia', screen: f.screen }), at, { id: f.id, role: f.role ?? 'cast', clip: f.clip ?? 'idle', looks: f.looks, seated: f.seated, sun: f.sun, grow: f.grow, meal: f.meal, glow: f.glow, offset: f.at[0] * 7 });
+      if (f.role === 'shade') m.visible = false;
       m.rotation.y = f.turn ?? Math.PI / 4;
       if (f.egg) state.eggAt = [at.x + f.egg[0], at.z + f.egg[1]];
       if (live && f.pin && !state.dayRoom) { const pin = at.clone(); pin.y = tall + 0.3; stage.mark(pin, f.pin, f.id, f.label, f.html ?? '…'); }
