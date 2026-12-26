@@ -58,7 +58,9 @@ the hallway and enables party selection on the next descent.
 ### Builds and cheats
 
 The checked-in tape page on GitHub Pages is a non-shipping build. Press F2
-to show or hide the controls below HP. God Mode protects HP while preserving
+to show or hide the controls below HP. Skip Intro jumps from the title or
+any part of the opening to detention with the original trio. It disappears
+once the party is free to explore. God Mode protects HP while preserving
 hit effects. Kill Self and the final tape rewind still end the run. Auto Win
 Fights applies to the current fight and future fights. Both switches start
 off on a fresh page. Resource grants (+1 Spark or +5 Supplies) use the

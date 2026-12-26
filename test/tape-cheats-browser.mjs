@@ -24,6 +24,54 @@ try {
   await f2();
   assert.equal(await menu.count(), 0);
   await page.evaluate(() => localStorage.clear());
+  const detention = async () => {
+    await page.waitForFunction(() => window.__night?.S.flags.intro && !__night.titled &&
+      !__night.isBusy() && !document.querySelector('#game').inert);
+    assert.deepEqual(await page.evaluate(() => {
+      const { flags, party, inLobby, hub, seen } = __night.S;
+      return [flags.at, flags.katzDown, seen.lobby, inLobby, hub.returns, party, __game().run.hp,
+        __tape.state.dayRoom, __game().doors.map(d => d.id)];
+    }), ['lobby', true, true, true, 0, ['sofia', 'mirlande', 'hunter'], 32, null, ['lobby/e']]);
+    assert.equal(await page.locator('#night:visible, #night-card:visible, #battle:visible').count(), 0);
+    assert.ok(!await button('skip').isVisible());
+  };
+  const fresh = base + 'isometric-tape.html?calm=1';
+  await page.goto(fresh);
+  await ready();
+  await f2();
+  await button('skip').click();
+  await detention();
+  assert.ok(await button('kill').isDisabled());
+  await page.reload();
+  await ready();
+  await page.evaluate(() => __night.leaveTitle());
+  await detention();
+
+  // Stop inside the opening practice fight without resolving a turn.
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(fresh);
+  await ready();
+  await page.evaluate(async () => {
+    window.__fast = true;
+    __tape.state.frozen = true;
+    await __night.leaveTitle();
+    for (let i = 0; i < 20 && document.querySelector('#night:not([hidden])'); i++) {
+      document.querySelector('#night').click();
+      await new Promise(resolve => setTimeout(resolve, 75));
+    }
+  });
+  await page.locator('#battle').waitFor();
+  await f2();
+  await button('god').click();
+  await Promise.all([page.waitForEvent('domcontentloaded'), button('skip').click()]);
+  await ready();
+  await detention();
+  assert.equal(await button('god').getAttribute('aria-pressed'), 'true');
+  await f2();
+  await page.locator('[data-value="lobby/e"]').click();
+  await page.locator('#night').waitFor();
+  assert.match(await page.locator('#night').innerText(), /copy machine/);
+  await page.evaluate(() => localStorage.clear());
   await page.goto(base + 'isometric-tape.html?night=2&calm=1');
   await ready();
   await f2();
@@ -118,7 +166,7 @@ try {
   assert.equal(await button('god').getAttribute('aria-pressed'), 'true');
   assert.ok(await button('kill').isDisabled());
   assert.deepEqual(errors, []);
-  console.log('Shipping, F2, focus, resources, protection and death fixtures passed.');
+  console.log('Shipping, F2, intro skips, focus, resources, protection and death fixtures passed.');
 } finally {
   await browser.close();
   server.close();

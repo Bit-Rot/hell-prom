@@ -1243,7 +1243,7 @@ function glitch() {
   step();
 }
 let leaving = false;
-async function leaveTitle() {
+export async function leaveTitle() {
   if (!titled || leaving) return;
   leaving = true;
   clearTimeout(glitchTimer);
@@ -1394,6 +1394,15 @@ async function returnToLobby(won) {
   await after();
 }
 
+// The same detention checkpoint is used whether the opening was played or skipped.
+export function completeIntro() {
+  Object.assign(S.flags, { intro: true, cardUp: false, turned: true, katzDown: true, at: 'lobby' });
+  S.flags.clock ??= tape.state.held;
+  S.seen.lobby = true;
+  host.setHP(host.maxHP());
+  snapshot();
+}
+
 let lastRoom = null;
 export async function after() {
   if (titled) { sound.music('title'); return; }
@@ -1432,11 +1441,8 @@ export async function after() {
   if (!S.flags.intro) {
     busy++;
     await intro(api);
-    S.flags.intro = true;
-    S.seen.lobby = true;
-    host.setHP(host.maxHP());
+    completeIntro();
     busy--;
-    snapshot();
     return host.commit();
   }
   if (S.inLobby) {

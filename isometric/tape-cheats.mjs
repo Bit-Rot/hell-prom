@@ -9,6 +9,7 @@ export function install({ game, night, save, redraw, error }) {
   menu.popover = 'manual';
   menu.setAttribute('aria-label', 'Cheats');
   menu.innerHTML = `
+    <button type="button" data-cheat="skip">Skip Intro</button>
     <button type="button" data-cheat="kill">Kill Self</button>
     <button type="button" data-cheat="god">God Mode</button>
     <button type="button" data-cheat="spark">Add Spark <b>+1</b></button>
@@ -51,9 +52,18 @@ export function install({ game, night, save, redraw, error }) {
     menu.style.left = hp?.width ? hp.left + 'px' : '4.2vw';
     menu.style.top = (hp?.height ? hp.bottom + 6 : innerHeight * 0.15) + 'px';
     menu.style.maxHeight = 'calc(100dvh - ' + menu.style.top + ' - 6px)';
+    button('skip').hidden = !night.state().inLobby || !!night.state().flags.intro;
+    button('skip').disabled = !playing();
     button('kill').disabled = !playing() || night.state().inLobby || document.documentElement.classList.contains('titled');
     button('spark').disabled = button('supplies').disabled = !playing();
     for (const key of ['god', 'autoWin']) button(key).setAttribute('aria-pressed', controls[key]);
+  }
+
+  // Reload a saved checkpoint to cancel every pending scene, fight and timer.
+  function resumeCheckpoint() {
+    const { god, autoWin } = controls;
+    history.replaceState({ tapeInterrupt: { god, autoWin } }, '', '?resume=1&skiptitle=1');
+    location.reload();
   }
 
   async function activate(key) {
@@ -65,6 +75,14 @@ export function install({ game, night, save, redraw, error }) {
     }
     if (!playing()) return;
     const g = game(), state = night.state();
+    if (key === 'skip') {
+      if (!state.inLobby || state.flags.intro) return;
+      night.completeIntro();
+      refresh();
+      await save();
+      if (night.isBusy()) return resumeCheckpoint();
+      return night.leaveTitle();
+    }
     if (key === 'kill') {
       if (state.inLobby) return;
       killing = true;
@@ -72,13 +90,8 @@ export function install({ game, night, save, redraw, error }) {
       g.run.hp = 0;
       g.finish(false);
       await save();
-      // A suspended script can still give rewards or open a second fight. Unwind
-      // that page at the death checkpoint before starting the normal rewind.
       if (night.isBusy() || document.querySelector('#battle:not([hidden]), #tape-dice[open]')) {
-        const { god, autoWin } = controls;
-        history.replaceState({ tapeInterrupt: { god, autoWin } }, '', '?resume=1&skiptitle=1');
-        location.reload();
-        return;
+        return resumeCheckpoint();
       }
       killing = false;
       return redraw();
