@@ -11,6 +11,7 @@
 import { banks, furnish as fixtures, riserHeight, customLighting, hasStairs } from './tape-fixtures.mjs';
 import * as T from './three.mjs';
 
+import { runPlayback } from './tape-playback.mjs';
 import { sound } from './tape-sound.mjs';
 export const on = globalThis.document?.documentElement.dataset.look === 'tape';
 const asset = (name) => new URL('../assets/isometric/tape/' + name, import.meta.url).href;
@@ -135,6 +136,7 @@ function texel(name, wrap = true) {
 }
 export const u = {
   tTime: { value: 0 },
+  tBlue: { value: 0 },
   tGrid: { value: new Float32Array([200, 150]) },
   tRes: { value: new Float32Array([640, 380]) },
   tLamp: { value: new T.Vector3(0, 1.4, 0) },
@@ -167,7 +169,7 @@ function maps() {
 
 const lightGLSL = /* glsl */ `
   uniform float tTime; uniform vec3 tLamp; uniform float tLampOn; uniform float tLampR; uniform vec4 tBulbs[4]; uniform vec3 tSmall;
-  uniform float tDark; uniform float tPower;
+  uniform float tDark; uniform float tPower; uniform float tBlue;
   float tBayer(vec2 p) {
     ivec2 i = ivec2(mod(p, 4.0));
     float m[16] = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.);
@@ -244,7 +246,7 @@ const snapGLSL = `
 // Rooms, props and models: vertex colour (and a map, if the mesh has one)
 // under the tape's own lighting.
 // Glow levels: 1 lit when the power is on · 2 only in the dark · 3 always ·
-// 4 the light under a door · 5 a screen · 6 paper that fluoresces · 7 a chalkboard.
+// 4 the light under a door · 5 a screen · 6 paper that fluoresces · 7 a chalkboard · 8 the A/V player.
 export function surface(material, textured = true, stark = false) {
   maps();
   material.customProgramCacheKey = () => 'tape-surface3-' + textured + stark;
@@ -312,7 +314,7 @@ export function surface(material, textured = true, stark = false) {
           ? 'vec3(1.0, 0.97, 0.88) * 1.5 * step(0.2, dot(base, vec3(0.3, 0.59, 0.11))) + vec3(0.03, 0.0, 0.05)'
           : 'pow(base, vec3(1.5)) * 1.15'};
         // Things that give off their own light.
-        if (tGlow > 6.5) {
+        if (tGlow > 6.5 && tGlow < 7.5) {
           // A chalkboard. What is written on it holds still until it does not.
           vec2 s = vec2(tP.x, tP.y);
           float run = tMelt * (0.55 + 0.45 * sin(s.x * 7.0 + 1.3)) * (0.6 + 0.4 * sin(s.x * 23.0));
@@ -325,10 +327,11 @@ export function surface(material, textured = true, stark = false) {
           vec3 lit = mix(slate, vec3(0.92, 0.94, 0.88), max(chalk, drip * 0.8));
           c = lit * mix(tLight(tP, N, gl_FragCoord.xy) * 1.1, vec3(0.95), tDay);
           if (tBolt > 0.0) c = mix(c, mix(vec3(0.07, 0.016, 0.23), tInk(0.2 + 0.8 * fract(s.y * 1.7)), max(chalk, drip)), tBolt);
-        } else if (tGlow > 4.5 && tGlow < 5.5) {
+        } else if ((tGlow > 4.5 && tGlow < 5.5) || tGlow > 7.5) {
           float snow = fract(sin(dot(floor(tL.xy * 110.0) + floor(tTime * 15.0), vec2(12.9898, 78.233))) * 43758.5453);
           vec3 card = texture2D(tCard, tL.xy * 2.4 + vec2(0.37, floor(tTime * 7.5) * 0.11)).rgb * 1.7;
           c = mix(vec3(0.45 + 0.75 * snow) * vec3(0.8, 1.0, 0.95), card, max(max(tFlash, tTruth), step(0.05, tBolt)));
+          if (tGlow > 7.5 && tBlue > 0.5) c = vec3(0.002, 0.012, 0.72);
         } else if (tGlow > 5.5) {
           // Paper on the wall: a washed-out notice until the flash, and then not a notice.
           vec2 s = vec2(abs(N.x) > 0.5 ? tP.z : tP.x, tP.y);
@@ -804,7 +807,7 @@ export function model(name, height, opts = {}) {
     }).catch(() => null);
     models.set(name, data);
   }
-  data.then((d) => {
+  group.userData.ready = data.then((d) => {
     if (!d) {
       // Not modelled yet: stand somebody else in, so the room is never empty.
       if (opts.fallback) { const sub = model(opts.fallback, height, { ...opts, fallback: null }); group.add(sub); group.userData.pose = (...a) => sub.userData.pose(...a); }
@@ -841,6 +844,7 @@ uniform sampler2D uScene, uPrev, uSky;
 uniform vec2 uRes, uCrop, uPan;
 const bool overlay = ${overlay};
 uniform vec4 uSun;
+uniform float uSnow, uBlue;
 uniform float uTime, uMind, uSkyOn, uAspect, uDanger, uBolt, uPale, uTruth, uTear, uSeed, uDay, uDusk, uWave, uRain, uRew;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -937,7 +941,7 @@ vec2 localUV(vec2 uv) { return (uv - 0.5) / uCrop + 0.5; }
 vec3 picture(vec2 uv) {
   if (overlay) return texture(uScene, localUV(uv)).rgb;
   vec4 s = texture(uScene, uv);
-  return s.rgb + sky(uv) * (1.0 - s.a);
+  return mix(s.rgb + sky(uv) * (1.0 - s.a), vec3(0.026, 0.112, 0.865), uBlue);
 }
 void main() {
   vec2 frame = overlay ? (v - 0.5) * uCrop + 0.5 : v;
@@ -1001,11 +1005,13 @@ void main() {
   // Tape grain, dropouts, and the noise in the tracking band.
   vec2 cell = floor(uv * uRes);
   float n = hash(cell + tick * 7.13);
+  // Keep full-frame snow random even when a long-running clock loses precision.
+  if (uSnow > 0.0) n = hash(cell + vec2(mod(tick, 61.0), mod(tick, 37.0)));
   c += (n - 0.5) * (0.075 * (0.5 + 0.5 * worn) + bad * 0.09 + uRew * 0.25);
   c += vec3(1.0, 0.5, 0.8) * ring * 0.55;
   float drop = step(0.9985 - bad * 0.03, hash(vec2(line, tick))) * step(hash(vec2(floor(uv.x * 70.0), line * 1.7 + tick)), 0.1 + bad * 0.25);
   c += drop * 0.55;
-  c = mix(c, vec3(n * 0.75), clamp(tr * 0.75 + foot * 0.85 + snowband, 0.0, 1.0));
+  c = mix(c, vec3(n * 0.75), clamp(tr * 0.75 + foot * 0.85 + snowband + uSnow, 0.0, 1.0));
 
   // Fifteen-bit colour, ordered dither.
   c = floor(c * 30.0 + bayer(cell)) / 30.0;
@@ -1058,7 +1064,7 @@ class Playback {
     };
     this.scene = tex(0, gl.NEAREST);
     this.prev = tex(1, gl.LINEAR);
-    const names = ['uScene', 'uPrev', 'uSky', 'uRes', 'uCrop', 'uPan', 'uTime', 'uMind', 'uSkyOn', 'uAspect', 'uDanger', 'uBolt', 'uPale', 'uTruth', 'uTear', 'uSeed', 'uDay', 'uDusk', 'uWave', 'uRain', 'uRew', 'uSun'];
+    const names = ['uScene', 'uPrev', 'uSky', 'uRes', 'uCrop', 'uPan', 'uTime', 'uMind', 'uSkyOn', 'uAspect', 'uDanger', 'uBolt', 'uPale', 'uTruth', 'uTear', 'uSeed', 'uDay', 'uDusk', 'uWave', 'uRain', 'uRew', 'uSun', 'uBlue', 'uSnow'];
     this.loc = Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(prog, n)]));
     gl.uniform1i(this.loc.uScene, 0);
     gl.uniform1i(this.loc.uPrev, 1);
@@ -1116,6 +1122,8 @@ class Playback {
     gl.uniform1f(l.uWave, deck.wave);
     gl.uniform1f(l.uRain, deck.rain);
     gl.uniform1f(l.uRew, deck.rew);
+    gl.uniform1f(l.uBlue, deck.blue ?? 0);
+    gl.uniform1f(l.uSnow, deck.snow ?? 0);
     gl.uniform4f(l.uSun, ...deck.sun);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     // Keep this frame to ghost under the next one.
@@ -1200,7 +1208,7 @@ export function mount(stage) {
   let last = 0;
   const roll = (ms) => {
     requestAnimationFrame(roll);
-    if (state.frozen || state.manual !== null || ms - last < 1000 / 30) return;
+    if (stage.vhs || state.frozen || state.manual !== null || ms - last < 1000 / 30) return;
     last = ms;
     playback(now());
   };
@@ -1210,6 +1218,9 @@ export function mount(stage) {
   globalThis.__tape = { state, u, play, stage, strike: lightning, glimpse: look, tear, film, begin, turn, settle, wave, pose, sun, model };
   keys();
   readout();
+}
+export function playRecording(make) {
+  return runPlayback(stageRef, play, u, state, make);
 }
 function playback(t) {
   play.mind = state.mind;
@@ -1271,8 +1282,9 @@ export function tear(kind = 'hit') { state.tearKind = kind; state.tearAt = now()
 // Step the whole picture to a given second, for filming.
 export function film(seconds) {
   state.manual = seconds;
+  const playing = stageRef.vhs;
   stageRef.paint(seconds * 1000);
-  playback(seconds);
+  if (!playing) playback(seconds);
 }
 // Reshoot the model on the same clock as the room. While held still, only
 // the playback pass needs to run. Pointer events can also draw immediately.
@@ -1541,8 +1553,8 @@ export function dress(stage, g, pending) {
     if (!g.known(id) || !(g.w.cleared.includes(id) || id === g.current)) continue;
     const W = room.rect[2] * 8, D = room.rect[3] * 8, c = centre(room);
     if (live && room.decor === 'rehearsal' && id === g.current) {
-      banks.forEach(({ id, z }, i) => {
-        stage.mark(c.clone().add(new T.Vector3(-7.72, 2.35, z)), 'light-pin' + (lit(id) ? ' live' : ''), id, 'Music lights ' + (i + 1), '<i></i>').setAttribute('aria-pressed', String(lit(id)));
+      banks.forEach(({ id, x, y, z }, i) => {
+        stage.mark(c.clone().add(new T.Vector3(x + 0.13, y, z)), 'light-pin' + (lit(id) ? ' live' : ''), id, 'Music lights ' + (i + 1), '<i></i>').setAttribute('aria-pressed', String(lit(id)));
       });
     }
     if (live && !customLighting(room) && (!g.layouts[g.w.layout].localDoors || id === g.current)) {
@@ -1981,7 +1993,7 @@ function titleLight(stage, t) {
 // other two fall in behind. Walk into a door to go through it. E, Enter or
 // Space uses whatever is nearest.
 const moves = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-export const idle = () => !html.classList.contains('talking') && !html.classList.contains('dicing') && (document.querySelector('#battle')?.hidden ?? true) && !document.querySelector('dialog[open]') && !state.dayRoom && !state.title;
+export const idle = () => !html.classList.contains('vhs') && !html.classList.contains('talking') && !html.classList.contains('dicing') && (document.querySelector('#battle')?.hidden ?? true) && !document.querySelector('dialog[open]') && !state.dayRoom && !state.title;
 function keys() {
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName ?? '')) return;

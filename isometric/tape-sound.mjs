@@ -235,6 +235,15 @@ export class Sound {
       // The egg goes off: a whine up, the floor dropping, and the room following it.
       case 'shock': this.tone(300, t, 0.7, { type: 'sawtooth', to: 4200, gain: 0.12, attack: 0.5 }); this.tone(90, t + 0.7, 1.6, { to: 24, gain: 0.7 }); this.noise(t + 0.7, 2.2, { type: 'lowpass', freq: 1800, to: 70, gain: 0.6 }); this.noise(t + 0.7, 0.2, { type: 'highpass', freq: 2000, gain: 0.5 }); for (let i = 0; i < 8; i++) this.noise(t + 0.9 + r() * 1.2, 0.05, { freq: 300 + r() * 1500, q: 2, gain: 0.25 }); break;
       case 'rewind': this.noise(t, 1.1, { freq: 500, to: 5200, q: 2.5, gain: 0.25, attack: 0.2 }); this.tone(180, t, 1.1, { type: 'sawtooth', to: 1400, gain: 0.05, attack: 0.2 }); this.noise(t + 1.1, 0.06, { type: 'highpass', freq: 1500, gain: 0.3 }); break;
+      case 'insert':
+        this.noise(t, 0.14, { freq: 1200, to: 430, gain: 0.26 });
+        this.tone(165, t + 0.08, 0.44, { type: 'sawtooth', to: 88, attack: 0.09, gain: 0.055 });
+        for (const dt of [0.12, 0.43, 0.51]) {
+          this.noise(t + dt, 0.055, { freq: 830, q: 1.2, gain: 0.3 });
+          this.tone(136, t + dt, 0.08, { to: 48, gain: 0.23 });
+        }
+        break;
+      case 'signal': this.static_(t, 1.05); break;
       case 'eject': this.tone(140, t, 0.1, { to: 70, gain: 0.3 }); this.noise(t + 0.08, 0.5, { freq: 700, q: 1.5, gain: 0.12 }); this.tone(90, t + 0.6, 0.12, { to: 50, gain: 0.35 }); break;
       case 'splash': this.noise(t, 0.6, { freq: 1700, to: 500, q: 0.7, gain: 0.35 }); for (let i = 0; i < 5; i++) this.tone(500 + r() * 900, t + 0.1 + r() * 0.5, 0.06, { to: 1800, gain: 0.05 }); break;
       case 'fire': for (let i = 0; i < 14; i++) this.noise(t + r() * 1.4, 0.015, { type: 'highpass', freq: 2200, gain: 0.18 }); this.noise(t, 1.5, { type: 'lowpass', freq: 500, gain: 0.14, attack: 0.3 }); break;

@@ -180,6 +180,9 @@ html[data-look="tape"] #battle.ouch-frame .battle-you {z-index:auto;filter:none}
 #night .n-tag {margin-left:.8em;padding:.1em .5em;border:1px solid currentColor;letter-spacing:.06em;font-size:.86em;color:#e9e0c9}
 #night .n-tag.ok {color:#5fe08a} #night .n-tag.no {color:#ff8a1a}
 #night .n-opts {display:grid;gap:.4em;margin-top:.8em}
+#night .n-opts.scrollable {max-height:min(50dvh,18em);overflow-y:auto;overscroll-behavior:contain}
+html.vhs #game > :not(canvas), html.vhs #game::after, html.vhs :is(#bench,#night-bark,#notice,#tape-hit,.night-toast) {display:none !important}
+html.vhs #game {cursor:none}
 #night .n-opts:empty {display:none}
 #night .n-opts button {all:unset;cursor:pointer;padding:.42em .7em;border:1px solid #e9e0c955;color:#e9e0c9;font:inherit}
 #night .n-opts button:hover, #night .n-opts button:focus-visible {background:#e9e0c9;color:#050305}

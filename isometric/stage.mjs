@@ -904,6 +904,8 @@ export class Stage {
     this.camera.updateMatrixWorld();
     this.canvas.dataset.pitch = pitch.toFixed(2);
     this.canvas.dataset.distance = dist.toFixed(3);
+    // Keep the gameplay lens sized for the return underneath the static.
+    if (this.vhs) return this.vhs.frame(now);
     let dancing = false;
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     for (const { body, disc, shade } of this.actors) {

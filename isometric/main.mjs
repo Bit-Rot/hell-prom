@@ -28,6 +28,12 @@ if (tapeLoop) {
   window.addEventListener('selectstart', preventBrowserDefault, true);
   window.addEventListener('dragstart', preventBrowserDefault, true);
   window.addEventListener('keydown', event => {
+    // Capture before the optional F2 menu as well as the movement handlers.
+    if (document.documentElement.classList.contains('vhs')) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') event.preventDefault();
   }, true);
   // Native text fields in the preset screen can ignore user-select.

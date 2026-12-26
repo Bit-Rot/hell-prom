@@ -4,7 +4,7 @@ import { avDesk } from './tape-fixtures.mjs';
 import { cassette } from './tape-vhs.mjs';
 
 const summer = {
-  id: 'summer-hits', name: "Summer Hits '87", model: cassette,
+  id: 'summer-hits', name: "Summer Hits '87", model: cassette, recording: 'music-lights',
   description: 'VHS · T-120. The record tab is still intact.',
   icon: './assets/isometric/tape/summer-hits.webp',
 };
@@ -39,9 +39,7 @@ export const lobbyRooms = {
     name: 'A/V Room',
     beats: [{
       id: summer.id, item: summer, icon: 'key-item', label: 'Pick up VHS tape', at: [avDesk.x / 4, avDesk.z / 4, 1.62],
-    }, { id: 'monitor', label: 'Check the monitor', at: [-0.2, -0.68, 1.7], async run(a) {
-      await a.show('', 'AV CART 3. The screen shows three empty desks in detention. Somebody has put a strip of tape over the part of the picture where the clock should be.');
-    } }],
+    }, { id: 'monitor', label: 'Check the monitor', at: [-0.2, -0.68, 1.7], television: true }],
   },
 };
 

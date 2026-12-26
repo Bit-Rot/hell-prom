@@ -55,6 +55,19 @@ the hallway and enables party selection on the next descent.
   dialogue, movement, save and reset fixtures. Set `EXPERIMENTS_EVIDENCE` to a
   screenshot directory to inspect the rooms.
 
+### A/V Room
+
+The left cart plays owned VHS tapes. Use the arrow keys to select a tape,
+Enter to play it and Escape to cancel. Summer Hits ’87 shows the current
+party in a copy of the Music Room. Watching never changes the real switches.
+
+For a new tape, set the permanent item's `recording` ID in `tape-lobby.mjs`
+and register its scene factory in `tape-recordings.mjs`. The factory returns
+a readiness promise, duration in seconds and a frame function driven by
+elapsed time. `tape-playback.mjs` handles the camera, transitions and cleanup.
+Run `node test/tape-playback-browser.mjs` with the browser harness to check
+the picker, lighting sequence and return to the original scene.
+
 ### Map camera
 
 Detention and all three nights use Challenge Dice’s run camera. The three

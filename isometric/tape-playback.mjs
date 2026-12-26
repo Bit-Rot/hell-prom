@@ -1,0 +1,104 @@
+import * as T from './three.mjs';
+import { monitor } from './tape-fixtures.mjs';
+import { sound } from './tape-sound.mjs';
+
+const clamp = t => Math.max(0, Math.min(1, t));
+const ease = t => clamp(t) ** 2 * (3 - 2 * clamp(t));
+
+// Move the point of interest as well as the lens. A logarithmic dolly gives
+// the last few inches of screen as much time as the flight across the school.
+function approach(stage, camera, screen, progress) {
+  const t = ease(progress), start = stage.camera;
+  const distance = start.position.distanceTo(stage.pose.target);
+  const fit = Math.min(monitor.height, monitor.width / camera.aspect) * 0.46 /
+    Math.tan(camera.fov * Math.PI / 360);
+  camera.quaternion.copy(start.quaternion).slerp(new T.Quaternion(), t);
+  camera.position.set(0, 0, distance * (fit / distance) ** t)
+    .applyQuaternion(camera.quaternion)
+    .add(stage.pose.target.clone().lerp(screen, ease(progress * 1.5)));
+}
+
+// Only the cloned camera flies into the set. Stage keeps the live lens
+// sized for the return, and skips updating the walkers and the room lights.
+export async function runPlayback(stage, deck, u, state, make) {
+  const game = document.querySelector('#game'), html = document.documentElement;
+  const camera = stage.camera.clone();
+  const screen = stage.world.getObjectByName('av').position.clone()
+    .add(new T.Vector3(monitor.x, monitor.y, monitor.z + monitor.depth / 2));
+  const scene = new T.Scene();
+  const original = {};
+  for (const key of ['tTime', 'tLampOn', 'tBulbs', 'tSmall', 'tPower', 'tDark', 'tBolt', 'tPale', 'tFlash', 'tTruth', 'tBlue']) {
+    original[key] = u[key].value;
+  }
+  const restore = () => {
+    for (const [key, value] of Object.entries(original)) u[key].value = value;
+  };
+  const quiet = { mind: 0, danger: 0, bolt: 0, pale: 0, truth: 0, wave: 0, rew: 0, rain: 0 };
+  const previous = {};
+  for (const key of [...Object.keys(quiet), 'seed', 'blue', 'tear', 'snow']) previous[key] = deck[key];
+  const inert = game.inert;
+  let last, elapsed = 0, lost = false;
+  const pause = () => { last = undefined; };
+  try {
+    html.classList.add('vhs');
+    game.inert = true;
+    state.keys = {};
+    state.night.controls?.refresh();
+    document.addEventListener('visibilitychange', pause);
+    sound.sfx('insert');
+    const recording = make(scene, stage.game, state.night.party());
+    await recording.ready;
+    Object.assign(deck, quiet);
+    const reveal = 3.25, end = reveal + recording.duration;
+    await new Promise((resolve, reject) => {
+      stage.vhs = { frame(ms) {
+        if (document.hidden) return;
+        const now = state.manual ?? ms / 1000;
+        elapsed += Math.max(0, now - (last ?? now));
+        last = now;
+        try {
+          const signal = elapsed - end;
+          const watching = elapsed >= reveal && signal < 0.5;
+          if (signal >= 0 && !lost) { lost = true; sound.sfx('signal'); }
+          restore();
+          camera.copy(stage.camera);
+          u.tTime.value = now;
+          u.tBolt.value = u.tPale.value = u.tFlash.value = u.tTruth.value = 0;
+          if (watching) {
+            u.tLampOn.value = 0;
+            recording.frame(elapsed - reveal, camera, u);
+          } else if (elapsed < reveal) {
+            u.tBlue.value = Number(elapsed >= 0.52);
+            approach(stage, camera, screen, (elapsed - 0.8) / 2.2);
+          }
+
+          stage.renderer.render(watching ? scene : stage.scene, camera);
+          deck.capture(stage.canvas);
+          deck.seed = Math.floor(elapsed * 15);
+          deck.blue = ease((elapsed - 3) / 0.12) * (1 - ease((elapsed - reveal) / 0.22));
+          deck.tear = signal >= 0 && signal < 0.4 ? 1 - signal : 0;
+          deck.snow = ease(signal / 0.28) * (1 - ease((signal - 0.82) / 0.32));
+          deck.draw(now);
+          if (signal >= 1.2) resolve();
+        } catch (error) { reject(error); }
+      } };
+      stage.invalidate();
+    });
+  } catch (error) {
+    console.error('VHS playback failed', error);
+  } finally {
+    stage.vhs = null;
+    restore();
+    Object.assign(deck, previous);
+    document.removeEventListener('visibilitychange', pause);
+    html.classList.remove('vhs');
+    game.inert = inert;
+    state.night.controls?.refresh();
+    stage.invalidate();
+    // The model cache owns the textures, only these instances are temporary.
+    scene.traverse(o => {
+      o.geometry?.dispose();
+      o.material?.dispose();
+    });
+  }
+}

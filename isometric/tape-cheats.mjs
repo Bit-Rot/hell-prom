@@ -67,7 +67,7 @@ export function install({ game, night, save, redraw, refreshRoom, error }) {
   function refresh() {
     if (!open) return;
     // Keep the inspection unobstructed. Restore the expanded menu on close.
-    if (document.querySelector('#tape-inspect[open]')) return menu.remove();
+    if (document.documentElement.classList.contains('vhs') || document.querySelector('#tape-inspect[open]')) return menu.remove();
     // A modal makes everything outside it inert, even other top-layer elements.
     const parent = document.querySelector('dialog:modal') ?? document.body;
     if (menu.parentNode !== parent) parent.append(menu);

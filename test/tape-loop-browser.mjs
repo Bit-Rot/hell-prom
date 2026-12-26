@@ -115,7 +115,7 @@ try {
   await page.evaluate(async () => {
     const { permanentItems } = await import('./isometric/tape-lobby.mjs');
     permanentItems.push({ id: 'fixture', name: 'Test item', description: 'Test description', icon: './assets/favicon.png' });
-    __night.S.hub.inventory.push('fixture');
+    __night.S.hub.inventory.push('fixture', 'summer-hits');
   });
   const first = await page.evaluate(() => __game().s.seed);
   await page.evaluate(() => {
@@ -197,7 +197,7 @@ try {
       await page.evaluate(() => __night.leaveTitle());
       await ready('landing');
       assert.deepEqual(await page.evaluate(() => __game().plan), plan);
-      assert.deepEqual(await page.evaluate(() => __night.S.hub.inventory), ['fixture']);
+      assert.deepEqual(await page.evaluate(() => __night.S.hub.inventory), ['fixture', 'summer-hits']);
       await mark('vending');
       await ready('landing');
       assert.equal(await page.evaluate(() => __game().run.hp), 32);
@@ -214,6 +214,7 @@ try {
   await ready('lobby');
   assert.deepEqual(await page.evaluate(() => [__night.S.hub.returns, __night.S.inLobby, __night.S.night,
     __tape.state.lights.bank1, __game().run.hp]), [2, true, 1, true, 32]);
+  assert.deepEqual(await page.evaluate(() => __night.S.hub.inventory), ['fixture', 'summer-hits']);
   assert.deepEqual(errors, []);
   console.log('Tape lobby, death, party selection, landings, resume and final return passed.');
 } finally {

@@ -1,5 +1,6 @@
 // The three switches along the back wall each feed a separate bank of lamps.
-export const banks = [-4, 0, 4].map((z, i) => ({ id: 'bank' + i, z }));
+export const banks = [-4, 0, 4].map((z, i) => ({ id: 'bank' + i, x: -7.85, y: 2.75, z }));
+export const monitor = { x: -0.88, y: 1.85, z: -2.17, width: 1.28, height: 1, depth: 0.08 };
 export const avDesk = { x: -2.28, z: 1.24 };
 export const hasStairs = room => ['stairs', 'landing'].includes(room.decor);
 export const customLighting = room => hasStairs(room) || ['rehearsal', 'corridor'].includes(room.decor);
@@ -90,9 +91,9 @@ function rehearsal({ box, chunk }) {
       }
     }
   }
-  for (const { z } of banks) {
-    box(-7.94, 2.35, z, 0.13, 0.52, 0.4, 0xf5e6cf);
-    box(-7.85, 2.35, z, 0.1, 0.22, 0.15, 0x392d2d);
+  for (const { x, y, z } of banks) {
+    box(x - 0.09, y, z, 0.13, 0.52, 0.4, 0xf5e6cf);
+    box(x, y, z, 0.1, 0.22, 0.15, 0x392d2d);
   }
 }
 
@@ -160,9 +161,19 @@ export function furnish(room, parts, width, depth) {
       for (const dx of [-0.8, 0.8]) box(x + dx, 0.58, -2.8, 0.08, 1.16, 0.08, 0x666672);
       for (const y of [0.25, 1.1]) box(x, y, -2.8, 1.96, 0.1, 1.4, 0x243341);
       box(x, 1.83, -2.8, 1.68, 1.35, 1.22, 0x121019);
-      glow(x < 0 ? 5 : 0);
-      box(x - 0.08, 1.85, -2.17, 1.28, 1, 0.08, 0x343437);
-      glow(0);
+      if (x < 0) {
+        const m = monitor;
+        glow(8);
+        box(m.x, m.y, m.z, m.width, m.height, m.depth, 0x343437);
+        glow(0);
+        // Recessed cassette mouth, brushed lip and the little transport key.
+        box(m.x, 1.25, -2.17, 1.32, 0.18, 0.09, 0x666672);
+        box(m.x - 0.11, 1.25, -2.12, 1, 0.095, 0.012, 0x020104);
+        box(m.x - 0.11, 1.3, -2.11, 1, 0.012, 0.012, 0xada59c);
+        glow(3);
+        box(m.x + 0.52, 1.25, -2.11, 0.13, 0.075, 0.05, 0x74bb9a);
+        glow(0);
+      } else box(x - 0.08, 1.85, -2.17, 1.28, 1, 0.08, 0x343437);
       for (let i = 0; i < 6; i++) box(x - 0.25, 0.38 + i * 0.106, -2.54, 0.68, 0.093, 0.57, i % 2 ? 0x74687c : 0x282435);
     }
   }

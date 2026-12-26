@@ -11,6 +11,7 @@ import { fight } from './riso-battle.mjs';
 import { hit, guard, mend, daze, blank, special, whole, upgraded, graft, canUpgrade, value, isBlank } from './riso-dice.mjs';
 import { faceHTML, faceText, esc } from './riso-ui.mjs';
 import { starter, bias } from './tape-dice-data.mjs';
+import { recordings } from './tape-recordings.mjs';
 import { inspectItem } from './tape-inspect.mjs';
 import * as dicebox from './tape-dice.mjs';
 import * as infinite from './tape-infinite.mjs';
@@ -263,16 +264,27 @@ function show(who, text, options) {
   root.querySelector('.n-text').innerHTML = text;
   const opts = root.querySelector('.n-opts');
   opts.innerHTML = (options?.choices ?? []).map((c, i) => '<button type="button" data-i="' + i + '"' + (c.off ? ' disabled' : '') + '>' + (i + 1) + '. ' + c.label + (c.note ? ' <small>' + esc(c.note) + '</small>' : '') + '</button>').join('');
+  opts.classList.toggle('scrollable', options?.cancel != null);
+  if (options?.cancel != null) opts.firstElementChild.focus();
   root.querySelector('.n-hint').hidden = !!options?.choices;
   if (!host?.auto) { if (voice || person) { sound.duck(true); sound.talk(id, text); } else sound.sfx('next'); }
   return new Promise((done) => {
-    const finish = (v) => { root.onclick = null; removeEventListener('keydown', keys); sound.hush(); sound.duck(false); if (options?.choices) sound.sfx('choose'); done(v); };
+    const finish = (v) => { clearTimeout(timer); root.onclick = null; removeEventListener('keydown', keys); sound.hush(); sound.duck(false); if (options?.choices) sound.sfx('choose'); done(v); };
     const keys = (e) => {
+      if (options?.cancel != null) {
+        if (e.key === 'Escape') { e.preventDefault(); return finish(options.cancel); }
+        const buttons = [...opts.children], i = buttons.indexOf(document.activeElement);
+        const next = { ArrowUp: i - 1, ArrowDown: i + 1, Home: 0, End: buttons.length - 1 }[e.key];
+        if (next != null) {
+          e.preventDefault();
+          return buttons[(next + buttons.length) % buttons.length].focus();
+        }
+      }
       if (options?.choices) { const n = +e.key - 1; if (n >= 0 && n < options.choices.length && !options.choices[n].off) { e.preventDefault(); finish(n); } }
       else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); finish(0); }
     };
     // A beat, so the key that opened the box does not also close it.
-    setTimeout(() => addEventListener('keydown', keys), 60);
+    const timer = setTimeout(() => addEventListener('keydown', keys), options?.cancel != null ? 0 : 60);
     root.onclick = (e) => {
       if (options?.choices) { const b = e.target.closest('button[data-i]'); if (b && !b.disabled) finish(+b.dataset.i); }
       else finish(0);
@@ -1141,6 +1153,31 @@ export const talk = (id) => run(async () => {
   if (fn) await fn(api, S.done[key]);
   S.done[key] = true;
 });
+// The monitor only reads the save. In particular, don't commit and rebuild the
+// room on exit as we would after picking something up.
+async function television() {
+  if (busy) return;
+  busy++;
+  const focus = document.activeElement;
+  tape.state.keys = {};
+  try {
+    const tapes = permanentItems.filter(item => S.hub.inventory.includes(item.id) && recordings.has(item.recording));
+    if (!tapes.length) {
+      await show('', 'The screen hisses with static. Beneath it, a narrow black slot. Somebody’s scratched <b>PLAY</b> into the plastic above the button.');
+      return;
+    }
+    const choices = tapes.map(item => ({ label: esc(item.name) }));
+    choices.push({ label: 'Cancel' });
+    const index = await show('', 'Insert VHS tape', { choices, cancel: tapes.length });
+    hide();
+    if (tapes[index]) await tape.playRecording(recordings.get(tapes[index].recording));
+  } finally {
+    hide();
+    busy--;
+    focus?.focus({ preventScroll: true });
+  }
+}
+
 // Something in the room worth a look.
 export function touch(id) {
   const room = host.game().current;
@@ -1185,6 +1222,7 @@ export function touch(id) {
   }
   const b = (rooms()[room]?.beats ?? []).find((x) => x.id === id);
   if (!b) return;
+  if (b.television) return television();
   return run(async () => {
     if (b.item) {
       if (S.hub.inventory.includes(b.item.id)) return;
