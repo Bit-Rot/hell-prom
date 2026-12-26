@@ -1,4 +1,4 @@
-// Fixed version 3-Q, byte mode. A 1 is a dark tile. Payload verified from screenshots.
+// Fixed version 3-Q, byte mode. A 1 projects white on the floor when the lights go out.
 export const mosaic = [
   '11111110101010110001101111111',
   '10000010011100010100101000001',
@@ -31,12 +31,11 @@ export const mosaic = [
   '11111110001101111101000011100',
 ];
 
-// Tile tops share edges in one room mesh. The two code colours use the
-// same porcelain finish in daylight. Four blank rows surround the symbol.
+// One quad per tile, with no separate backing or border for the projection.
 export function mosaicFloor({ box, glow }) {
   for (let z = -24; z <= 24; z++) for (let x = -24; x <= 24; x++) {
     const edge = Math.max(Math.abs(x), Math.abs(z));
-    glow(edge > 18 ? 13 : mosaic[z + 14]?.[x + 14] === '1' ? 11 : 12);
+    glow(mosaic[z + 14]?.[x + 14] === '1' ? 12 : 11);
     const colour = edge === 22 ? 0x701329 : edge > 21 ? 0x454357
       : (x + z) % 2 ? 0xc3bfaf : 0xa09c98;
     box(x / 2, -.01, z / 2, .5, .02, .5, colour, false, 2);

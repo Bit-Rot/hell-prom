@@ -43,11 +43,12 @@ export function startVisit(entrance, origin) {
 // including its actual wing, seed, pending events and every run resource.
 export function visitMap(game, visit) {
   const wing = {
-    layout: 'fixed', room: visit.room, cell: [2, 2], visited: [visit.room],
+    layout: 'fixed', room: visit.room, movement: 0, cell: [2, 2], visited: [visit.room],
     cleared: [visit.room], scouted: [], unlocked: [], resolved: {},
   };
   const run = {
     settings: { ...game.s, movement: 'free', knowledge: 'adjacent', seed: 'fixed' },
+    metrics: { movement: 0, revisits: 0 },
     act: 0, status: 'playing', wing, curses: [], relics: [], pending: null,
   };
   const map = new Expedition(run, {}, { fixed: { localDoors: true, plan: rooms } });

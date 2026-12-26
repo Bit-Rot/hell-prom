@@ -18,8 +18,6 @@ function location(stage) {
 
 function place(stage, where) {
   const { target, zoom, panned, spots } = where;
-  // The title camera rocks slightly. Even a tiny inherited tilt will
-  // twist an overhead shot around its axis.
   stage.camera.up.fromArray(where.up ?? [0, 1, 0]);
   stage.zoom = zoom;
   stage.panned = !!panned;
@@ -66,11 +64,8 @@ export function crossings({ game, stage, night, save, error }) {
     state.lights = next ? next.lights : { ...origin.lights };
     html.dataset.power = Object.values(state.lights).some(Boolean) ? 'on' : 'off';
     html.classList.toggle('inverted', !!next);
-    html.classList.toggle('mosaic-dark', !!next && !next.lights[next.room]);
-    state.destination = null;
     state.keys = {};
     await stage().present(map, { action: 'restart' });
-    tape.size(stage().renderer);
     const followers = state.figures.filter(f => f.follow);
     const loaded = await Promise.all(followers.map(f => f.model.userData.ready));
     place(stage(), next ? next.position ?? spawn(next) : origin);
@@ -88,28 +83,26 @@ export function crossings({ game, stage, night, save, error }) {
     const started = performance.now();
     state.crossing = { started, quiet: matchMedia('(prefers-reduced-motion: reduce)').matches };
     state.keys = {};
-    state.destination = null;
-    html.classList.add('vhs');
+    html.classList.add('vhs', 'crossing');
     main.inert = true;
     state.night.controls?.refresh();
-    let hiss;
     try {
-      hiss = sound.sfx('signal', { loop: true });
       await wait(450);
       await show(next, origin);
-      await wait(Math.max(0, started + 2600 - performance.now()));
+      await wait(Math.max(0, started + 1900 - performance.now()));
       visit = next;
       await save();
-      state.crossing.fade = performance.now();
-      await wait(400);
+      // Release the held video-loss frame with the same rewind as a death.
+      state.crossing.rewinding = true;
+      sound.sfx('rewind');
+      await wait(1100);
     } catch (cause) {
       visit = previous;
       await show(previous, origin);
       throw cause;
     } finally {
-      hiss?.stop();
       state.crossing = null;
-      html.classList.remove('vhs');
+      html.classList.remove('vhs', 'crossing');
       main.inert = false;
       state.night.controls?.refresh();
       stage().invalidate();
@@ -129,9 +122,8 @@ export function crossings({ game, stage, night, save, error }) {
     reset() {
       clearTimeout(timer);
       visit = null;
-      state.destination = null;
       puzzle.reset();
-      html.classList.remove('inverted', 'mosaic-dark');
+      html.classList.remove('inverted');
     },
     // Enter directly after the title when reloading an existing visit.
     async resume(saved) {
@@ -153,10 +145,8 @@ export function crossings({ game, stage, night, save, error }) {
     },
     flip(id) {
       if (state.crossing) return;
-      state.destination = null;
       tape.flip(id);
       if (visit) {
-        html.classList.toggle('mosaic-dark', !visit.lights[visit.room]);
         save().catch(error);
       } else if (game().current === 'rehearsal' && puzzle.flip(id, state.lights)) {
         enter('rehearsal')?.catch(error);
@@ -165,10 +155,14 @@ export function crossings({ game, stage, night, save, error }) {
     leave() {
       if (visit && stage().game.portal) cross(null, visit.origin).catch(error);
     },
-    move(point) {
-      const [x, z, w, d] = rooms[visit.room].rect;
-      state.destination = { x: (x + point[0] * w) * 8, z: (z + point[1] * d) * 8 };
-      stage().invalidate();
+    async move(action) {
+      const view = stage();
+      if (state.crossing || view.busy) return;
+      clearTimeout(timer);
+      const map = view.game;
+      map.apply(action);
+      await view.present(map, { action: 'move' });
+      if (view.game === map && !state.crossing) moved();
     },
   };
 }

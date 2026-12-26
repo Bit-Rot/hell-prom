@@ -84,7 +84,9 @@ the picker, lighting sequence and return to the original scene.
 
 From all lights on, flip left, right, left, middle, left. The bank order
 comes from the same positions as Summer Hits ’87. The puzzle resets on
-departure. In the new room, switching off power frames the floor mosaic.
+departure. The death roll holds on blue while the room loads, then rewinds.
+Switching off power reveals a white hologram on the floor. Camera controls
+and party movement work the same way in either light.
 The circular portal restores the original party positions and camera.
 
 The fixed map in `tape-upside-down.mjs` is separate from the live school's
@@ -94,9 +96,9 @@ entrances, register a destination room, spawn and portal there and call
 `host.crossing.enter(id)` from free exploration. The return portal belongs
 to the entry room, independent of the party's current room.
 
-Run `node test/tape-upside-down-browser.mjs` with the browser harness and
-the project's dev dependencies to decode desktop and portrait screenshots,
-exercise the transition and restore a generated wing from a visit.
+Run `node test/tape-upside-down-browser.mjs` with the browser harness
+to exercise the transition, camera, movement and return to a generated wing.
+The unit test checks the QR payload from the tile layout itself.
 
 ### Map camera
 

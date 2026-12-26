@@ -1,4 +1,5 @@
 import test from 'node:test';
+import jsQR from 'jsqr';
 import assert from 'node:assert/strict';
 import { begin } from '../isometric/expedition.mjs';
 import { floorLayout } from '../isometric/tape-layout.mjs';
@@ -44,13 +45,19 @@ test('a visit uses a fixed map without touching an active generated wing', () =>
   assert.deepEqual(map.doors, []);
   assert.ok(map.encounter.exits.n.locked);
   assert.deepEqual(map.features(map.current), []);
+  map.apply({ type: 'move', room: 'mosaic', point: [.3, .8] });
+  assert.deepEqual(map.travel, []);
+  assert.deepEqual(map.w.point, [.3, .8]);
   visit.lights.mosaic = false;
   assert.deepEqual(game.run, before);
 });
 
-test('one floor quad per tile with four blank cells around the code', () => {
+test('only the white projection tiles encode the payload, one quad per floor tile', () => {
   let glow;
   const cells = new Set();
+  // Decode the tile data independently of the lens, actors and VHS effects.
+  const size = 49 * 4;
+  const image = new Uint8ClampedArray(size * size * 4).fill(255);
   mosaicFloor({
     glow: n => { glow = n; },
     box(x, y, z, w, h, d) {
@@ -59,9 +66,14 @@ test('one floor quad per tile with four blank cells around the code', () => {
       assert.equal(d, .5);
       assert.ok(Number.isInteger(x * 2) && Number.isInteger(z * 2));
       const edge = Math.max(Math.abs(x), Math.abs(z)) * 2;
-      if (edge > 14) assert.equal(glow, edge > 18 ? 13 : 12);
+      if (edge > 14 || glow !== 12) assert.equal(glow, 11);
+      else for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+        const pos = 4 * (((z * 2 + 24) * 4 + i) * size + (x * 2 + 24) * 4 + j);
+        image.fill(0, pos, pos + 3);
+      }
       cells.add([x,z].join());
     },
   });
   assert.equal(cells.size, 49 ** 2);
+  assert.equal(jsQR(image, size, size)?.data, '#gb0ehiOYdf1?Qv&D6nKuFmumh9sM4pn');
 });

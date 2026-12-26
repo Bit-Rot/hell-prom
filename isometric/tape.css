@@ -181,7 +181,7 @@ html[data-look="tape"] #battle.ouch-frame .battle-you {z-index:auto;filter:none}
 #night .n-tag.ok {color:#5fe08a} #night .n-tag.no {color:#ff8a1a}
 #night .n-opts {display:grid;gap:.4em;margin-top:.8em}
 #night .n-opts.scrollable {max-height:min(50dvh,18em);overflow-y:auto;overscroll-behavior:contain}
-html.vhs #game > :not(canvas), html.vhs #game::after, html.vhs :is(#bench,#night-bark,#notice,#tape-hit,.night-toast) {display:none !important}
+html.vhs #game > :not(canvas), html.vhs #game::after, html.vhs :is(#bench,#night-bark,#notice,.night-toast), html.vhs:not(.crossing) #tape-hit {display:none !important}
 html.vhs #game {cursor:none}
 #night .n-opts:empty {display:none}
 #night .n-opts button {all:unset;cursor:pointer;padding:.42em .7em;border:1px solid #e9e0c955;color:#e9e0c9;font:inherit}
@@ -611,14 +611,8 @@ html[data-look="tape"] #tape-inspect > button:hover {color:#100912;background:va
 
 /* The recorder stays upright while the school turns over. */
 html.inverted #hud :is(.bottom,[data-op="scout"],[data-op="rest"]) {display:none}
-html.inverted #markers button.beat-pin.return-pin {
-  background:#04091a44;color:#b4fff2;border-radius:50%;
-  box-shadow:0 0 13px #60cdff88;transform:translate(-50%,-50%)
-}
 html.inverted #markers button.light-pin {transform:translate(-50%,-50%)}
-html.inverted #markers button.return-pin svg {width:19px;height:19px;filter:drop-shadow(0 1px 2px black)}
 @media(max-width:560px) {
   html.inverted #osd .mode {bottom:3vh}
   html.inverted #osd .rec {top:5vh;right:21vw}
 }
-html.mosaic-dark #night-keys {visibility:hidden}

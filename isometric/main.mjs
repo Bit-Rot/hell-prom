@@ -734,7 +734,14 @@ function showReward(action, reward, next) {
 async function play(action, reward) {
   if (busy || (tapeLoop && night.isBusy())) return;
   if (crossing?.active) {
-    if (action.type === 'move' && action.point) crossing.move(action.point);
+    if (action.type === 'move' && action.point) {
+      main.inert = busy = true;
+      try {
+        await crossing.move(action);
+      } finally {
+        main.inert = busy = false;
+      }
+    }
     return;
   }
   let fought = null;
@@ -896,14 +903,14 @@ markers.onclick = (e) => {
   if (!b || busy || (tapeLoop && night.isBusy())) return;
   if (b.classList.contains('map-door')) {
     if (b.disabled) return;
+    if (b.classList.contains('return-pin')) return crossing.leave();
     const action = b.dataset.move
       ? JSON.parse(b.dataset.move)
       : { type: scouting ? 'scout' : 'enter', door: b.dataset.value };
     play(action).catch(error);
   } else {
     if (scouting) return;
-    if (b.classList.contains('return-pin')) crossing.leave();
-    else if (b.classList.contains('light-pin')) (crossing ?? tapeDeck).flip(b.dataset.value);
+    if (b.classList.contains('light-pin')) (crossing ?? tapeDeck).flip(b.dataset.value);
     else if (b.classList.contains('cast-pin')) night?.talk(b.dataset.value);
     else if (b.classList.contains('beat-pin')) night?.touch(b.dataset.value);
     else if (b.classList.contains('resident-pin')) social?.talk(b.dataset.value);

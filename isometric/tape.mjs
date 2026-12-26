@@ -10,6 +10,7 @@
 // for a frame or two at a time when the mind slips.
 import { banks, furnish as fixtures, riserHeight, customLighting, hasStairs } from './tape-fixtures.mjs';
 import * as T from './three.mjs';
+import { icon } from './sprites.mjs';
 
 import { runPlayback } from './tape-playback.mjs';
 import { sound } from './tape-sound.mjs';
@@ -315,12 +316,15 @@ export function surface(material, textured = true, stark = false) {
           : 'pow(base, vec3(1.5)) * 1.15'};
         // Things that give off their own light.
         if (tGlow > 10.5) {
-          // Porcelain and grout give way to full, edge-to-edge emissive tiles.
+          // Only marked tiles catch the moving white projection. Leave the grout visible.
           vec2 cell = abs(fract(tL.xz * 2. + .5) - .5);
           float seam = smoothstep(.43, .49, max(cell.x, cell.y));
           c = (diffuseColor.rgb * (tLight(tP, N, gl_FragCoord.xy) + .05 * tPower)) * (1. - .35 * seam);
-          if (tGlow < 12.5 && tPower < .5)
-            c = tGlow > 11.5 ? vec3(1.) : vec3(.001);
+          if (tGlow > 11.5 && tPower < .5) {
+            float pulse = .82 + .12 * sin(tTime * 1.7 + tP.x + tP.z);
+            float line = .93 + .07 * sin(tP.z * 42. - tTime * 5.);
+            c += vec3(.91, .98, 1.) * tDark * pulse * line * (1. - .42 * seam);
+          }
         } else if (tGlow > 6.5 && tGlow < 7.5) {
           // A chalkboard. What is written on it holds still until it does not.
           vec2 s = vec2(tP.x, tP.y);
@@ -993,8 +997,6 @@ void main() {
   float tick = floor(uTime * 15.0);
   // Held back on purpose: the picture should worry you, not stop you reading the room.
   float bad = uDanger * 0.6;
-  // Hold tracking steady during the reveal. Grain and quantisation remain.
-  bool steady = uInverted > 1.5 && !uScripted;
   // Before anything has happened the camera is only a cheap camera.
   float worn = 1.0 - uDay * 0.72;
   // The shockwave: a ring going out from the middle of the frame, bending the picture as it passes.
@@ -1026,7 +1028,6 @@ void main() {
   uv.x += pull * 0.34 * uTear;
   float snowband = step(0.8, hash(vec2(blk, uSeed + 5.0))) * uTear;
 
-  if (steady) { uv = frame; tr = 0.; foot = 0.; }
   // As the heads find sync, the top of the picture wraps underneath.
   // The join shreds into individual scanlines and the colour signal slips.
   if (uRoll != 0.0) {
@@ -1072,7 +1073,7 @@ void main() {
   c += (n - 0.5) * (0.075 * (0.5 + 0.5 * worn) + bad * 0.09 + uRew * 0.25);
   c += vec3(1.0, 0.5, 0.8) * ring * 0.55;
   float drop = step(0.9985 - bad * 0.03, hash(vec2(line, tick))) * step(hash(vec2(floor(uv.x * 70.0), line * 1.7 + tick)), 0.1 + bad * 0.25);
-  if (!steady) c += drop * 0.55;
+  c += drop * 0.55;
   vec3 snow = vec3(n * 0.75);
   if (uViolet > 0.0) snow = mix(snow, vec3(0.50, 0.17, 0.94) * (0.34 + 0.85 * n), uViolet * min(snowband, 1.0));
   c = mix(c, snow, clamp(tr * 0.75 + foot * 0.85 + snowband + trackingSnow, 0.0, 1.0));
@@ -1085,7 +1086,7 @@ void main() {
   c = mix(c * vec3(0.97, 0.95, 1.0) + vec3(0.022, 0.012, 0.03), c * vec3(1.03, 1.0, 0.94) + vec3(0.02, 0.016, 0.012), uDay);
   // The evening before: everything a little amber, the dark parts a little plum.
   c = mix(c, c * vec3(1.08, 0.93, 0.78) + vec3(0.035, 0.006, 0.025) * (1.0 - dot(c, vec3(0.33))), uDusk * 0.9);
-  c *= 1.0 - (steady ? .025 : .12) * (1.0 - sin(frame.y * uRes.y * 3.14159));
+  c *= 0.88 + 0.12 * sin(frame.y * uRes.y * 3.14159);
   vec2 e = frame - 0.5;
   c *= 1.0 - dot(e, e) * (0.72 - 0.34 * uDay);
   // Only the return from full snow needs both pictures.
@@ -1208,7 +1209,7 @@ class Playback {
     gl.uniform1f(l.uRew, deck.rew);
     gl.uniform1f(l.uBlue, deck.blue ?? 0);
     gl.uniform1f(l.uViolet, deck.violet ?? 0);
-    gl.uniform1f(l.uInverted, this === play && stageRef?.game?.visit ? (lit(stageRef.game.current) ? 1 : 2) : 0);
+    gl.uniform1f(l.uInverted, this === play && stageRef?.game?.visit ? 1 : 0);
     gl.uniform1f(l.uSnow, deck.snow ?? 0);
     gl.uniform1f(l.uRoll, deck.roll ?? 0);
     gl.uniform1i(l.uScripted, scripted);
@@ -1243,7 +1244,7 @@ class Tears {
     this.shown = -1;
   }
   // frame k of a tear of this kind, or nothing once it is over
-  draw(kind, k, seed) {
+  draw(kind, k, seed, snow = true) {
     const x = this.x, W = 320, H = 200, r = (n) => hash(seed * 13.7 + k * 3.1 + n);
     x.clearRect(0, 0, W, H);
     const targets = document.querySelectorAll('#battle, #game');
@@ -1255,7 +1256,7 @@ class Tears {
       // The picture rolls, then the deck gives up and shows blue.
       const roll = k < 3 ? (k + 1) * 0.22 : 0;
       for (const t of targets) { t.style.transform = roll ? 'translateY(' + (roll * 100).toFixed(1) + 'vh)' : ''; t.style.filter = k < 5 ? 'saturate(' + (2.5 - k * 0.3) + ') hue-rotate(' + (-25 * force).toFixed(0) + 'deg)' : ''; }
-      if (roll) { x.fillStyle = '#050305'; x.fillRect(0, 0, W, roll * H); x.drawImage(this.snow, r(1) * 60, r(2) * 60, 160, 12, 0, roll * H - 5, W, 6); }
+      if (roll) { x.fillStyle = '#050305'; x.fillRect(0, 0, W, roll * H); if (snow) x.drawImage(this.snow, r(1) * 60, r(2) * 60, 160, 12, 0, roll * H - 5, W, 6); }
       if (k === 3 || k === 4) {
         x.fillStyle = '#1420c8'; x.fillRect(0, 0, W, H);
         x.fillStyle = '#f3efe6'; x.font = 'bold 15px ui-monospace, Menlo, monospace'; x.textAlign = 'center';
@@ -1268,6 +1269,7 @@ class Tears {
       // One slice of colour bars, the way the AV cart shows them.
       if (k === 1) { const y = 20 + r(5) * 110, h = 26 + r(6) * 30; bars.forEach((b, i) => { x.fillStyle = b; x.fillRect((i * W) / 7, y, W / 7 + 1, h); }); x.fillStyle = '#050305'; x.fillRect(0, y + h * 0.72, W, h * 0.08); }
     }
+    if (!snow) return true;
     // Bands of snow across whatever is left.
     const n = Math.round((kind === 'pickup' ? 20 : kind === 'loss' ? 5 : 9) * force);
     for (let i = 0; i < n; i++) {
@@ -1311,7 +1313,7 @@ export function playRecording(make) {
   return runPlayback(stageRef, play, u, state, make);
 }
 function playback(t) {
-  play.mind = stageRef.game?.visit ? 0 : state.mind;
+  play.mind = state.mind;
   play.danger = state.danger;
   play.bolt = u.tBolt.value;
   play.pale = u.tPale.value;
@@ -1322,19 +1324,21 @@ function playback(t) {
   play.wave = w > 0 && w < 1 ? w : 0;
   play.rain = state.rain;
   play.rew = t - state.rewAt < 1.1 && t >= state.rewAt ? 1 : 0;
-  const k = Math.floor((t - state.tearAt) / FRAME);
-  const tearing = tears.draw(state.tearKind, k, Math.floor(state.tearAt * 15));
-  play.tear = tearing ? Math.max(0, 1 - k / (state.tearKind === 'pickup' ? pickupFrames : 5)) : 0;
-  if (state.crossing) {
-    const { started, fade, quiet } = state.crossing;
-    const elapsed = performance.now() - started;
-    const strength = fade ? Math.max(0, 1 - (performance.now() - fade) / 400) : Math.min(1, elapsed / 360);
-    play.tear = quiet ? 0 : Math.min(1, strength * 2);
-    play.roll = quiet ? 0 : strength * (1 - strength) * 3;
-    play.snow = strength;
-  } else play.roll = play.snow = 0;
+  const passage = state.crossing;
+  if (passage) {
+    // Hold the death roll on its blue frame until the destination is ready.
+    const frame = Math.floor((performance.now() - passage.started) / (FRAME * 1000));
+    const k = passage.quiet ? 3 : Math.min(frame, 3);
+    tears.draw('loss', passage.rewinding && !passage.quiet ? -1 : k, 0, false);
+    play.tear = 0;
+    play.rew = passage.rewinding && !passage.quiet ? 1 : 0;
+  } else {
+    const k = Math.floor((t - state.tearAt) / FRAME);
+    const tearing = tears.draw(state.tearKind, k, Math.floor(state.tearAt * 15));
+    play.tear = tearing ? Math.max(0, 1 - k / (state.tearKind === 'pickup' ? pickupFrames : 5)) : 0;
+  }
   play.seed = Math.floor(t * 15);
-  play.draw(state.crossing?.quiet ? state.crossing.started / 1000 : t, !!state.crossing);
+  play.draw(t);
   inspectionFrame?.(t);
   fight(t);
 }
@@ -1407,17 +1411,13 @@ export function inspectionScreen(renderer, render) {
   };
 }
 export function size(renderer) {
-  // Keep at least six source pixels per module on portrait screens.
-  const scanning = stageRef?.game?.visit && !lit(stageRef.game.current);
-  const h = scanning ? Math.round(state.lines * Math.min(2.5, Math.max(1, innerHeight / innerWidth))) : state.lines;
-  const w = Math.round((h * innerWidth) / innerHeight / 2) * 2;
+  const h = state.lines, w = Math.round((h * innerWidth) / innerHeight / 2) * 2;
   renderer.setPixelRatio(1);
   renderer.setSize(w, h, false);
   u.tGrid.value.set([w / 2.4, h / 2.4]);
   u.tRes.value.set([w, h]);
   const k = playbackScale();
-  const outputWidth = scanning ? Math.round(state.lines * innerWidth / innerHeight / 2) * 2 : w;
-  play?.size(outputWidth * k, state.lines * k);
+  play?.size(w * k, h * k);
 }
 
 // The camcorder's own display: sharp, because it is drawn by the camera and
@@ -1549,19 +1549,6 @@ export function light(stage, seconds) {
       if (Math.hypot(dx, dz) > 0.004) { f.turn = Math.atan2(dx, dz); f.walked = t; }
       const lift = band ? riserHeight(b.position.x - (rx + rw / 2) * 8, b.position.z - (rz + rd / 2) * 8) : 0;
       m.position.set(b.position.x, lift, b.position.z);
-      // Fade into the signal over the lit mosaic, leaving its quiet zone clear.
-      if (g.visit) {
-        const faded = !here && Math.max(Math.abs(b.position.x), Math.abs(b.position.z)) < 9.85;
-        if (faded !== f.faded) {
-          f.faded = faded;
-          m.traverse(obj => {
-            if (!obj.material) return;
-            obj.material.transparent = faded;
-            obj.material.opacity = faded ? .17 : 1;
-            obj.material.needsUpdate = true;
-          });
-        }
-      }
       const walking = t - (f.walked ?? -9) < 0.2;
       const want = walking ? f.turn : f.rest ?? Math.PI / 4;
       if (!walking && f.turn !== undefined) f.rest = f.turn;
@@ -1683,8 +1670,7 @@ function portal(stage, x, z) {
   gate.rotation.y = Math.PI / 2;
   gate.position.set(x, 1.86, z);
   stage.world.add(gate);
-  stage.mark(gate.position, 'beat-pin fixture return-pin', 'return', 'Return through portal',
-    '<svg viewBox="0 0 28 28"><path d="M11 7 4 14l7 7M5 14h12a6 6 0 0 0 0-12"/></svg>');
+  stage.mark(gate.position, 'map-door unlocked return-pin', 'return', 'Return through portal', icon('door'));
 }
 
 export function dress(stage, g, pending) {
@@ -2184,21 +2170,12 @@ function walk(stage, g, t) {
   let mx = 0, mz = 0;
   if (idle() && !stage.busy && !g.fighting && g.run.status === 'playing') for (const [code, [r, f]] of Object.entries(moves)) if (state.keys[code]) { mx += r; mz += f; }
   const lead = state.spots[0];
-  if (mx || mz) state.destination = null;
-  if (mx || mz || (state.destination && idle())) {
+  if (mx || mz) {
     const dir = new T.Vector3();
     stage.camera.getWorldDirection(dir);
-    const fl = Math.hypot(dir.x, dir.z) || 1, fx = dir.x / fl, fz = dir.z / fl, n = Math.hypot(mx, mz) || 1, speed = 3.3 * dt;
+    const fl = Math.hypot(dir.x, dir.z) || 1, fx = dir.x / fl, fz = dir.z / fl, n = Math.hypot(mx, mz), speed = 3.3 * dt;
     const sign = g.visit ? -1 : 1;
-    let vx = sign * (-fz * mx + fx * mz) / n, vz = sign * (fx * mx + fz * mz) / n;
-    if (state.destination) {
-      const dx = state.destination.x - lead.x, dz = state.destination.z - lead.z;
-      const distance = Math.hypot(dx, dz);
-      if (distance <= speed) state.destination = null;
-      const step = Math.max(speed, distance, .0001);
-      vx = dx / step;
-      vz = dz / step;
-    }
+    const vx = sign * (-fz * mx + fx * mz) / n, vz = sign * (fx * mx + fz * mz) / n;
     const [rx, rz, rw, rd] = g.school[g.current].rect, pad = 0.5;
     const x0 = rx * 8 + pad, x1 = (rx + rw) * 8 - pad, z0 = rz * 8 + pad, z1 = (rz + rd) * 8 - pad;
     let nx = lead.x + vx * speed, nz = lead.z + vz * speed;
@@ -2233,7 +2210,7 @@ function walk(stage, g, t) {
   // Whatever is nearest and worth using gets a bracket round it.
   let best = null, near = 2.0;
   if (idle()) for (const mark of stage.marks) {
-    if (mark.el.classList.contains('map-door') || mark.el.disabled || !/pin/.test(mark.el.className)) continue;
+    if (mark.el.disabled || !/pin/.test(mark.el.className)) continue;
     const d = Math.hypot(mark.p.x - lead.x, mark.p.z - lead.z);
     if (d < near) { near = d; best = mark.el; }
   }
@@ -2247,8 +2224,7 @@ export function flip(id) {
   document.documentElement.dataset.power = Object.values(state.lights).some(Boolean) ? 'on' : 'off';
   pin?.setAttribute('aria-pressed', String(state.lights[id]));
   repaint();
-  if (stageRef?.game?.visit) size(stageRef.renderer);
-  else state.onFlip?.(id, state.lights[id]);
+  if (!stageRef?.game?.visit) state.onFlip?.(id, state.lights[id]);
 }
 
 // ---------------------------------------------------------------- fights

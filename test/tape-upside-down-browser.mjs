@@ -1,7 +1,5 @@
 // Fixed post-return Music Room and mid-run checkpoints. No combat automation.
 import assert from 'node:assert/strict';
-import jsQR from 'jsqr';
-import { PNG } from 'pngjs';
 import { openHarness } from '../tools/browser-harness.mjs';
 
 const { browser, server, base } = await openHarness();
@@ -39,11 +37,14 @@ try {
   };
   const shot = async name => {
     await page.evaluate(() => { __tape.film(110); __tape.film(115); });
-    const png = await page.screenshot(process.env.EXPERIMENTS_EVIDENCE ?
-      { path: process.env.EXPERIMENTS_EVIDENCE + '/mirror-' + name + '.png' } : {});
-    const { data, width, height } = PNG.sync.read(png);
-    return jsQR(data, width, height)?.data;
+    if (process.env.EXPERIMENTS_EVIDENCE)
+      await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/mirror-' + name + '.png' });
   };
+  const camera = () => page.evaluate(() => {
+    const { camera, renderer, zoom } = __tape.stage;
+    return [zoom, camera.matrixWorld.toArray(), camera.projectionMatrix.toArray(),
+      renderer.domElement.width, renderer.domElement.height];
+  });
   const here = () => page.evaluate(() => {
     const { stage, state } = __tape;
     return {
@@ -75,7 +76,16 @@ try {
   assert.equal(await page.locator('#tape-cheats:visible').count(), 0);
   await page.waitForFunction(() => __tape.stage.game?.visit && __tape.state.crossing);
   await page.evaluate(() => __tape.film(105));
-  assert.equal(await page.evaluate(() => __tape.play.snow), 1);
+  const loss = () => page.evaluate(() => {
+    __tape.film(105);
+    const hit = document.querySelector('#tape-hit');
+    return [__tape.play.snow ?? 0, hit.offsetWidth > 0, ...hit.getContext('2d').getImageData(0, 0, 1, 1).data];
+  });
+  assert.deepEqual(await loss(), [0, true, 20, 32, 200, 255]);
+  if (process.env.EXPERIMENTS_EVIDENCE)
+    await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/mirror-loss.png' });
+  await page.waitForFunction(() => __tape.state.crossing?.rewinding);
+  assert.equal(await page.evaluate(() => { __tape.film(106); return __tape.play.rew; }), 1);
   await ready();
   assert.ok(Date.now() - start >= 2990);
   // The idle figures finish turning while the switches are being flipped.
@@ -86,7 +96,13 @@ try {
   assert.equal(await page.locator('#markers .light-pin.live').count(), 1);
   assert.ok(await mark('return').isVisible());
   assert.ok(await page.evaluate(() => __tape.stage.camera.matrixWorld.elements[5] < 0));
-  assert.equal(await shot('lit'), undefined);
+  assert.equal(await page.locator('.map-door.unlocked.return-pin svg').innerHTML(),
+    await page.locator('.map-door.locked svg').innerHTML());
+  await shot('lit');
+  const litCamera = await camera();
+  await mark('mosaic').click();
+  await shot('dark');
+  assert.deepEqual(await camera(), litCamera);
   // Dragging the inverted picture right must move its projected controls right.
   const pinX = async () => (await mark('mosaic').boundingBox()).x;
   const x = await pinX();
@@ -106,24 +122,46 @@ try {
   await walk('ArrowUp');
   const moved = await here();
   assert.ok(moved.spots[0].z > before.spots[0].z && moved.spots[0].x > before.spots[0].x);
-  await page.mouse.click(wide.width / 2, wide.height / 2);
-  await page.evaluate(() => __tape.film(__tape.state.manual + .15));
-  assert.ok((await here()).spots[0].x > moved.spots[0].x);
-  await mark('mosaic').click();
-  await page.waitForFunction(() => __tape.stage.reveal.value === 1);
-  assert.equal(await shot('dark'), '#gb0ehiOYdf1?Qv&D6nKuFmumh9sM4pn');
+  const center = await page.evaluate(() => {
+    const { pose, camera } = __tape.stage;
+    const p = pose.target.clone().set(0, 0, 0).project(camera);
+    return [innerWidth * (1 + p.x) / 2, innerHeight * (1 - p.y) / 2];
+  });
+  await page.mouse.click(...center);
+  const motion = await page.evaluate(() => {
+    const { stage } = __tape;
+    const { duration, lag, paths } = stage.walk;
+    __tape.film((stage.walk.start + 800) / 1000);
+    return { duration, lag, origin: [paths[0][0].x, paths[0][0].z] };
+  });
+  assert.deepEqual(motion, { duration: 360, lag: 105, origin: [moved.spots[0].x, moved.spots[0].z] });
+  await ready();
+  assert.ok((await here()).spots[0].x > moved.spots[0].x + 3);
+  await shot('party');
+  assert.ok(await page.evaluate(() => __tape.state.figures.filter(f => f.follow).every(f => {
+    let opaque = true;
+    f.model.traverse(obj => { if (obj.material?.opacity < .5) opaque = false; });
+    return opaque;
+  })));
   await page.setViewportSize({ width: 390, height: 780 });
   await page.waitForFunction(() => __tape.stage.camera.aspect === .5);
-  assert.equal(await shot('portrait'), '#gb0ehiOYdf1?Qv&D6nKuFmumh9sM4pn');
+  await shot('portrait');
+  const portrait = await camera();
+  await mark('mosaic').click();
+  await shot('portrait-lit');
+  assert.deepEqual(await camera(), portrait);
+  await mark('mosaic').click();
   await page.waitForTimeout(300);
   const inside = await here();
   await page.setViewportSize(wide);
   await load(false);
   assert.deepEqual((await here()).spots, inside.spots);
-  assert.equal(await shot('resume'), '#gb0ehiOYdf1?Qv&D6nKuFmumh9sM4pn');
+  assert.equal((await here()).lights.mosaic, false);
+  await shot('resume');
+  const darkCamera = await camera();
   await mark('mosaic').click();
-  await page.waitForFunction(() => __tape.stage.reveal.value === 0);
-  assert.equal(await shot('relit'), undefined);
+  await shot('relit');
+  assert.deepEqual(await camera(), darkCamera);
   await mark('return').click();
   await ready();
   assert.deepEqual(await here(), origin);
@@ -143,7 +181,8 @@ try {
   assert.ok(await page.evaluate(() => __tape.state.crossing.quiet));
   await page.waitForFunction(() => !!window.finishLoading);
   await page.waitForTimeout(3100);
-  assert.ok(await page.evaluate(() => document.querySelector('#game').inert && !__tape.state.crossing.fade));
+  assert.ok(await page.evaluate(() => document.querySelector('#game').inert && !__tape.state.crossing.rewinding));
+  assert.deepEqual(await loss(), [0, true, 20, 32, 200, 255]);
   await page.evaluate(() => window.finishLoading());
   await ready();
   assert.equal((await here()).lights.mosaic, true);
@@ -198,7 +237,7 @@ try {
   assert.deepEqual(await page.evaluate(() => __game().plan), fixture.plan);
   assert.deepEqual((await saved()).run, fixture.run);
   assert.deepEqual(errors, []);
-  console.log('Music Room, inverted travel, desktop and portrait QR, reload and exact return passed.');
+  console.log('Music Room, inverted travel, video loss, movement, desktop and portrait camera, reload and exact return passed.');
 } finally {
   await browser.close();
   server.close();
