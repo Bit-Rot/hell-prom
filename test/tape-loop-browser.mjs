@@ -76,7 +76,15 @@ try {
   });
   await page.click('#night-inventory');
   assert.equal(await page.locator('#td-inventory-tab').getAttribute('aria-selected'), 'true');
-  assert.equal(await page.locator('#td-inventory .tf.empty').count(), 16);
+  const blanks = page.locator('#td-inventory .tf.empty');
+  await blanks.nth(16).waitFor();
+  assert.equal(await blanks.count() % 4, 0);
+  const grid = await page.locator('.td-grid').boundingBox();
+  const panel = await page.locator('#td-inventory').boundingBox();
+  const mat = await page.locator('#td-inventory .td-mat').boundingBox();
+  assert.ok(Math.abs(mat.y + mat.height - panel.y - panel.height) < 1);
+  const last = await blanks.last().boundingBox();
+  assert.ok(Math.abs(last.y + last.height - grid.y - grid.height) < 1);
   assert.equal(await page.locator('#td-inventory button').count(), 0);
   assert.equal(await page.locator('.td-description').textContent(), '');
   assert.equal(await page.locator('.td-purse').isVisible(), false);

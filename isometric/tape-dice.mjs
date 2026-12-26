@@ -59,6 +59,7 @@ function mount() {
     '<div class="td-mat"><div class="td-grid" role="group" aria-label="Permanent items and unlocks"></div></div>' +
     '<aside class="td-inspect td-description" aria-label="Item description" aria-live="polite"></aside></div></div>';
   document.body.append(root);
+  new ResizeObserver(fitInventory).observe($('.td-grid'));
   root.addEventListener('click', click);
   root.addEventListener('cancel', e => { e.preventDefault(); close(); });
   $('[role="tablist"]').addEventListener('keydown', e => {
@@ -84,12 +85,25 @@ function selectTab(tab) {
   tab.focus();
 }
 
+const emptySlot = '<span class="tf empty" aria-hidden="true"></span>';
+
+// Fill the available height with whole rows. Resizing only touches the trailing
+// blanks so an item keeps its focus and selection even when its description opens.
+function fitInventory([{ target: grid, contentRect }]) {
+  if (!contentRect.height || !view) return;
+  const size = grid.firstElementChild.getBoundingClientRect().height;
+  const gap = parseFloat(getComputedStyle(grid).rowGap);
+  const rows = Math.floor((contentRect.height + gap) / (size + gap));
+  const count = 4 * Math.max(1, rows, Math.ceil(view.items.length / 4));
+  while (grid.childElementCount > count) grid.lastElementChild.remove();
+  grid.insertAdjacentHTML('beforeend', emptySlot.repeat(count - grid.childElementCount));
+}
+
 function inventory() {
   const items = view.items;
   $('.td-grid').innerHTML = items.map((item, i) =>
     '<button type="button" class="tf" data-item="' + i + '" aria-pressed="false" aria-label="' + esc(item.name) + '">' +
-    '<img class="ico" alt="" src="' + esc(item.icon) + '"></button>').join('') +
-    '<span class="tf empty" aria-hidden="true"></span>'.repeat(Math.max(0, 16 - items.length));
+    '<img class="ico" alt="" src="' + esc(item.icon) + '"></button>').join('') || emptySlot;
   $('.td-description').replaceChildren();
 }
 

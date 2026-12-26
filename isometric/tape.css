@@ -432,8 +432,9 @@ html[data-look="tape"] #tape-dice {position:fixed;inset:0;width:100%;height:100%
 #tape-dice .net.big.snap .tf {transition:none}
 #tape-dice .net.big .c-centre {z-index:1}
 #tape-dice :is(.net.big,.td-grid) button.tf:hover {background:#1f1326}
-#tape-dice #td-inventory {margin:1.2em 0 0;align-content:start}
-#tape-dice .td-grid {display:grid;grid-template-columns:repeat(4,var(--c));gap:var(--g);justify-content:center}
+#tape-dice #td-inventory {margin:1.2em 0 0;grid-template-rows:minmax(0,1fr)}
+#tape-dice #td-inventory .td-mat {align-self:stretch;overflow:auto}
+#tape-dice .td-grid {height:100%;display:grid;grid-template-columns:repeat(4,var(--c));grid-auto-rows:var(--c);gap:var(--g);justify-content:center;align-content:space-between}
 #tape-dice .td-grid .tf.empty {cursor:default}
 #tape-dice .td-inspect {overflow-wrap:anywhere}
 #tape-dice .tf.sel {outline:2px solid #fff;outline-offset:3px}
@@ -483,6 +484,8 @@ html[data-look="tape"] #tape-dice {position:fixed;inset:0;width:100%;height:100%
   #tape-dice .td-sheet {height:94dvh}
   #tape-dice .td-table {grid-template-columns:1fr;gap:1em}
   #tape-dice :is(.td-sheet,.td-mat) {padding-inline:.75em}
+  #tape-dice #td-inventory {grid-template-rows:minmax(10em,1fr) auto;gap:0}
+  #tape-dice .td-description:not(:empty) {margin-top:1em}
   #tape-dice .td-foot {flex-wrap:wrap}
   #tape-dice .td-sub, #tape-dice .td-purse {order:1;flex-basis:100%}
 }
