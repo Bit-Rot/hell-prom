@@ -6,6 +6,7 @@ import { openHarness } from '../tools/browser-harness.mjs';
 
 const shipping = execFileSync(process.execPath, ['tools/build-shipping.mjs'], { encoding: 'utf8' }).trim();
 assert.equal(existsSync(shipping + '/isometric/tape-cheats.mjs'), false);
+assert.equal(existsSync(shipping + '/isometric/tape-jingles'), false);
 const { browser, server, base } = await openHarness();
 try {
   const page = await browser.newPage({ viewport: { width: 1024, height: 680 }, reducedMotion: 'reduce' });

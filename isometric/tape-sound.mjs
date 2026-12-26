@@ -145,15 +145,26 @@ export class Sound {
         const lock = t + 7, end = t + 17.6;
         // Replaying a pickup replaces the previous voices and static.
         this.stopPickup?.();
-        const c = this.ctx, drive = c.createWaveShaper(), level = c.createGain();
+        const c = this.ctx, jingle = o.jingle;
         const output = c.createGain(), voices = [];
         output.connect(this.fx);
         const stop = () => {
           const at = c.currentTime;
-          output.gain.setValueAtTime(1, at);
+          this.stopPickup = null;
+          output.gain.setValueAtTime(output.gain.value, at);
           output.gain.linearRampToValueAtTime(0, at + 0.008);
           for (const saw of voices) saw.stop(at + 0.008);
         };
+        this.stopPickup = stop;
+        if (jingle?.play) {
+          // Route just this arrangement through the cancellable pickup bus.
+          const part = Object.create(this);
+          part.fx = output;
+          output.gain.value = jingle.gain;
+          jingle.play(part, t);
+          break;
+        }
+        const drive = c.createWaveShaper(), level = c.createGain();
         const curve = new Float32Array(4097);
         for (let i = 0; i < curve.length; i++) {
           const saturated = Math.tanh((i / 2048 - 1) * 5);
@@ -180,10 +191,11 @@ export class Sound {
           saw.stop(end);
         };
         voice(0, 0, 0, 0.24);
-        this.stopPickup = stop;
         voices[0].onended = () => { if (this.stopPickup === stop) this.stopPickup = null; };
         // Mirror each pair around the center saw, alternating which side is higher.
-        for (const [start, hold, width] of [[23, 12, 0.24], [-96, -28, 0.46], [178, 48, 0.68], [-309, -72, 0.86], [620, 100, 1]]) {
+        const spread = jingle?.spread ?? [12, -28, 48, -72, 100];
+        for (const [i, [start, width]] of [[23, 0.24], [-96, 0.46], [178, 0.68], [-309, 0.86], [620, 1]].entries()) {
+          const hold = spread[i];
           voice(start, hold, width, 0.16);
           voice(-start, -hold, -width, 0.16);
         }
@@ -523,8 +535,12 @@ export function unlock() {
   return live;
 }
 const call = (name) => (...a) => { if (live && live.ctx.state === 'running') return live[name](...a); };
+const playEffect = call('sfx');
 export const sound = {
-  sfx: call('sfx'), talk: call('talk'), hush: call('hush'), cry: call('cry'), strike: call('strike'), music: (theme) => { pending.theme = theme; call('music')(theme); },
+  pickupJingle: null,
+  stopPickup: () => live?.stopPickup?.(),
+  sfx: (name, options) => playEffect(name, name === 'pickup' ? { jingle: sound.pickupJingle, ...options } : options),
+  talk: call('talk'), hush: call('hush'), cry: call('cry'), strike: call('strike'), music: (theme) => { pending.theme = theme; call('music')(theme); },
   place: (p) => { Object.assign(pending.place, p); call('place')(pending.place); }, duck: call('duck'),
   sun: (on) => call('sfx')(on ? 'sun' : 'sunoff'),
   // Whether sound is actually running yet. A browser may let it start with the page, or may wait for a click or a key.

@@ -83,6 +83,13 @@ Switching an item off restores its pickup in the world. **Replay Pickup**
 temporarily previews the reveal without changing ownership. Close it with
 Escape or × to return to the expanded menu.
 
+Expand **Pickup Jingle** to audition or switch the item acquisition sound.
+Selecting a track or stepping through the list plays it immediately. Play and
+Stop affect only the pickup sound. The selection applies to Replay Pickup and
+real acquisitions, persists through reloads in the current tab, and stays out
+of saves. The default is Supersaw ±100¢. The alternate arrangements live in
+`tape-jingles/` and are excluded from shipping builds.
+
 Run `npm run build:shipping` from the repository root to stage a static site
 in a fresh directory under `out/playtest/`. The command prints the output
 path. Publish only the contents of that directory for shipping. It omits

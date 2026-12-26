@@ -18,7 +18,8 @@ for (const name of await readdir(root)) {
       !['.nojekyll', 'assets', 'challenge', 'content', 'experiments', 'isometric', 'vendor'].includes(name)) continue;
   await cp(join(root, name), join(dest, name), {
     recursive: true,
-    filter: path => path !== join(root, 'isometric/tape-cheats.mjs'),
+    filter: path => path !== join(root, 'isometric/tape-cheats.mjs') &&
+      path !== join(root, 'isometric/tape-jingles'),
   });
 }
 console.log(relative(root, dest));
