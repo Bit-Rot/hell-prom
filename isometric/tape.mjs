@@ -1188,7 +1188,7 @@ class Tears {
 // One object the stage talks to: sizes the two canvases, moves the lights,
 // and keeps the tape rolling when nothing else is happening.
 export const lit = (room) => room === 'rehearsal' ? banks.some(({ id }) => state.lights[id]) : !!state.lights[room];
-let play, inspection, tears, stageRef, heard = -9, placed = -1, wasSunny = false, restamp = () => {};
+let play, inspection, inspectionFrame, tears, stageRef, heard = -9, placed = -1, wasSunny = false, restamp = () => {};
 // The ordinary evening's clock: it starts at 7:52 and stops when the egg lights.
 let early = 19 * 3600 + 52 * 60;
 export const clock = (t = state.held) => { const h = Math.floor(t / 3600) % 24, m = Math.floor(t / 60) % 60, sec = t % 60, two = (n) => String(n).padStart(2, '0'); return (((h + 11) % 12) + 1) + ':' + two(m) + ':' + two(sec) + (h < 12 ? ' AM' : ' PM'); };
@@ -1228,7 +1228,7 @@ function playback(t) {
   play.tear = tearing ? Math.max(0, 1 - k / (state.tearKind === 'pickup' ? pickupFrames : 5)) : 0;
   play.seed = Math.floor(t * 15);
   play.draw(t);
-  if (inspection?.canvas.isConnected) inspection.draw(t);
+  inspectionFrame?.(t);
   fight(t);
 }
 export const lightning = () => { state.boltAt = now(); };
@@ -1274,24 +1274,27 @@ export function film(seconds) {
   stageRef.paint(seconds * 1000);
   playback(seconds);
 }
-// The model only needs reshooting on input. Keep replaying that exposure
-// through the same deck while the player holds it still.
+// Reshoot the model on the same clock as the room. While held still, only
+// the playback pass needs to run. Pointer events can also draw immediately.
 const playbackScale = () => Math.max(2, Math.min(4, Math.round(innerHeight * Math.min(devicePixelRatio, 2) / state.lines)));
-export function inspectionScreen() {
+export function inspectionScreen(renderer, render) {
   inspection ??= new Playback(document.createElement('canvas'), play);
+  const draw = (t = now(), resized = false) => {
+    if (render(t, resized)) inspection.capture(renderer.domElement);
+    inspection.draw(t);
+  };
+  inspectionFrame = draw;
   return {
     canvas: inspection.canvas,
-    resize(renderer) {
-      const scale = state.lines / innerHeight, k = playbackScale();
-      const w = Math.round(inspection.canvas.clientWidth * scale);
-      const h = Math.round(inspection.canvas.clientHeight * scale);
-      renderer.setSize(w, h, false);
-      inspection.size(w * k, h * k);
+    draw,
+    resize() {
+      const size = Math.round(inspection.canvas.clientWidth * state.lines / innerHeight);
+      const output = size * playbackScale();
+      renderer.setSize(size, size, false);
+      inspection.size(output, output);
+      draw(now(), true);
     },
-    capture(source) {
-      inspection.capture(source);
-      inspection.draw(now());
-    },
+    dispose() { inspectionFrame = null; },
   };
 }
 export function size(renderer) {

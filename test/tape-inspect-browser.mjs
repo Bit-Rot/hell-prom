@@ -69,14 +69,13 @@ try {
   assert.ok(await dialog.locator('#tape-hit').isHidden());
   await shot('front');
 
-  // The same stationary label should change as the tape runs. Freeze the
-  // deck again for the drag comparisons so grain can't masquerade as yaw.
+  // Hold the label still to isolate playback grain from the idle animation.
+  await page.mouse.move(590, 380);
+  await page.mouse.down();
   const pixels = () => page.screenshot({ clip: { x: 530, y: 320, width: 120, height: 120 } });
   const still = await pixels();
   await page.evaluate(() => __tape.film(__tape.state.tearAt + 1.4));
   assert.ok(!still.equals(await pixels()), 'stationary tape missed the playback pass');
-  await page.mouse.move(590, 380);
-  await page.mouse.down();
   const front = await pixels();
   await page.mouse.move(590, 480);
   assert.ok(front.equals(await pixels()), 'vertical drag changed the tape');
@@ -84,6 +83,28 @@ try {
   await page.mouse.up();
   assert.ok(!front.equals(await pixels()), 'horizontal drag did not turn the tape');
   await shot('back');
+
+  // Check the transparent margin of the actual playback buffer. The nearest
+  // bottom corner used to be cut off when the cassette turned edge-on.
+  const margins = await canvas.locator('canvas').evaluate(el => {
+    const gl = el.getContext('webgl2');
+    const { width: w, height: h } = el;
+    const rgba = new Uint8Array(w * h * 4);
+    const gaps = [];
+    for (let i = 0; i < 24; i++) {
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+      let gap = Infinity;
+      for (let n = 0; n < w * h; n++) {
+        if (!rgba[n * 4 + 3]) continue;
+        const x = n % w, y = Math.floor(n / w);
+        gap = Math.min(gap, x, w - 1 - x, y, h - 1 - y);
+      }
+      gaps.push(gap);
+    }
+    return gaps;
+  });
+  assert.ok(margins.every(gap => Number.isFinite(gap) && gap > 0), 'clipped or empty turn: ' + margins);
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'detached' });
   await page.waitForFunction(() => !__night.isBusy() && !document.querySelector('#game').inert);

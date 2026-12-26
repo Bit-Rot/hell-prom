@@ -572,7 +572,13 @@ html[data-look="tape"] #tape-inspect {
   grid-area:1/1;position:relative;width:min(max(39vw,340px),90vw,88vh);height:auto;aspect-ratio:1.35;
   cursor:grab;filter:drop-shadow(0 14px 20px #000b);
 }
-#tape-inspect .inspect-model:active {cursor:grabbing}
+/* The grid anchors the X and sets drag sensitivity. Give the actual render
+   extra space on every side for perspective, idle motion and tape jitter. */
+#tape-inspect .inspect-model canvas {
+  position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);
+  width:120%;height:auto;aspect-ratio:1;cursor:grab;
+}
+#tape-inspect .inspect-model canvas:active {cursor:grabbing}
 #tape-inspect .inspect-readout {position:absolute;inset:0;pointer-events:none;z-index:3}
 #tape-inspect #hud {visibility:visible}
 #tape-inspect #tape-hit {z-index:2}
