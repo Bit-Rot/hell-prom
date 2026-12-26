@@ -11,6 +11,14 @@ html[data-look="tape"]:not([data-mech="cards"]) * {
   -webkit-user-select:none !important;
   user-select:none !important;
 }
+/* Keyboard focus gets a single ink line, including on controls that reset all styles.
+   Keep the system outline in high contrast mode. */
+@media (forced-colors:none) {
+  html[data-look="tape"]:not([data-mech="cards"]) :focus-visible {
+    outline:none;
+    box-shadow:inset 0 -2px var(--ink) !important;
+  }
+}
 /* The room renderer still takes the clicks, but only the tape is seen. */
 html[data-look="tape"] #game > canvas:first-of-type {opacity:0}
 #tape {pointer-events:none;image-rendering:auto;cursor:default}
@@ -400,7 +408,10 @@ html[data-look="tape"] #tape-dice {position:fixed;inset:0;width:100%;height:100%
 #tape-dice [role="tab"] {all:unset;cursor:pointer;font-weight:700;letter-spacing:.16em;padding:.3em 0;border-bottom:2px solid transparent}
 #tape-dice [role="tab"]:hover {color:#fff}
 #tape-dice [role="tab"][aria-selected="true"] {color:#ffd23a;border-color:currentColor}
-#tape-dice :is([role="tab"],.td-close):focus-visible {outline:2px solid #ffd23a;outline-offset:3px}
+html[data-mech="cards"] #tape-dice :is([role="tab"],.td-close):focus-visible {outline:2px solid #ffd23a;outline-offset:3px}
+@media (forced-colors:active) {
+  #tape-dice :is([role="tab"],.td-close):focus-visible {outline:2px solid Highlight;outline-offset:3px}
+}
 #tape-dice .td-sub {margin:0;opacity:.7;flex:1}
 #tape-dice .td-sub:empty {display:none}
 #tape-dice .td-purse {display:flex;flex-wrap:wrap;gap:.3em 1.3em;letter-spacing:.1em}

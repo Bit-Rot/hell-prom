@@ -98,15 +98,22 @@ try {
     return [img.naturalWidth, img.naturalHeight, getComputedStyle(img).imageRendering];
   }), [112, 112, 'pixelated']);
   await shot('inventory');
-  await page.click('[data-inspect]');
+  // Keyboard activation carries :focus-visible into the new dialog.
+  await page.locator('[data-inspect]').press('Enter');
   await shown();
   assert.equal(await dialog.locator('#tape-hit').count(), 0);
   assert.equal(await page.evaluate(() => window.pickups), 1);
+  const close = dialog.getByRole('button', { name: 'Close inspection' });
+  assert.ok(await close.evaluate(el => el.matches(':focus-visible')));
+  assert.equal(await close.evaluate(el => getComputedStyle(el).outlineStyle), 'none');
   await shot('review');
   const review = await pixels();
   await page.evaluate(() => __tape.film(102));
   assert.ok(!review.equals(await pixels()), 'inventory tape missed the playback pass');
-  await page.click('#tape-inspect > button');
+  await close.hover();
+  await page.mouse.down();
+  assert.equal(await close.evaluate(el => getComputedStyle(el).outlineStyle), 'none');
+  await page.mouse.up();
   await dialog.waitFor({ state: 'detached' });
   assert.ok(await page.locator('#td-inventory [aria-pressed=true]').isVisible());
   assert.deepEqual(await page.evaluate(() => window.collectionEffects), ['flight', 'night-inventory']);

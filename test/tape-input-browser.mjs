@@ -48,6 +48,16 @@ try {
   await rightClick('#game canvas:first-child');
   await page.locator('#night-dice').click();
   await rightClick('#td-dice-tab');
+  // The menu used to add a second, custom gold focus ring.
+  await page.keyboard.press('ArrowRight');
+  for (const selector of ['#td-inventory-tab', '#tape-dice .td-close']) {
+    const control = page.locator(selector);
+    assert.ok(await control.evaluate(el => el.matches(':focus-visible')), selector);
+    assert.equal(await control.evaluate(el => getComputedStyle(el).outlineStyle), 'none', selector);
+    assert.notEqual(await control.evaluate(el => getComputedStyle(el).boxShadow), 'none', selector);
+    await page.keyboard.press('Tab');
+  }
+  await page.locator('#td-dice-tab').click();
   await page.locator('#td-dice .td-inspect h3').dblclick();
   await unselected();
   await page.keyboard.press('Escape');
