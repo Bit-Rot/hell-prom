@@ -138,11 +138,28 @@ function trimSupplies() {
   const supply = proto.supply;
   proto.supply = function (n) { return supply.call(this, n > 0 ? n - Math.floor(n / 3) : n); };
   proto.supply.trimmed = true;
+  // No shortcuts in this version: a passage that has to be unbolted or drained is simply a wall.
+  // And on the first night the Nurse's Office gives less away: nothing at the door but supplies, and the cabinet is the night's own (see the cabinet in tape-script).
+  const available = proto.available;
+  proto.available = function (o) {
+    if (o.effects?.shortcut) return false;
+    if (S.night === 1 && this.current === 'nurse' && ['Treat the party', 'Take a first-aid kit'].includes(o.label)) return false;
+    return available.call(this, o);
+  };
+}
+// Scouting is the eye beside your health. The first time you are given one, say what it is for.
+let scoutsSeen = null;
+function watchScouts() {
+  const g = host?.game?.(), n = g?.w?.charges;
+  if (n == null || g.s.knowledge !== 'scouting') return;
+  if (scoutsSeen != null && n > scoutsSeen && !busy) toast('SCOUT +' + (n - scoutsSeen) + ' · you have ' + n + ' · top left: click SCOUT, then a door, and you see into that room before you go in', 'good');
+  scoutsSeen = n;
 }
 let missionEl = null;
 function drawMission() {
   if (!CARDS) return;
   trimSupplies();
+  watchScouts();
   if (!missionEl) { missionEl = document.createElement('div'); missionEl.id = 'mission'; missionEl.setAttribute('aria-live', 'polite'); document.body.append(missionEl); }
   const [what, sub] = mission();
   const html = what ? '<b>' + what + '</b>' + (sub ? '<small>' + sub + '</small>' : '') : '';
@@ -487,6 +504,8 @@ export async function check(skill, level, lines, opts = {}) {
     hide();
     // A thing that went wrong can stay with you. (People have their own ways of doing that: see fallout.)
     if (!ok && !opts.with && Math.random() < cardset.tune.checkLeaves) leaveBad('THAT WENT WRONG, AND IT STAYED WITH YOU');
+    // Getting through to somebody is worth something.
+    if (ok && opts.with) prize('person', skill);
     return ok;
   }
   const rolls = dice.map((die) => die.faces[Math.floor(Math.random() * die.faces.length)]);
@@ -507,6 +526,13 @@ export async function check(skill, level, lines, opts = {}) {
 // rolls the die of what they are good at; anything bought from Goescia counts
 // as rolled. options: [{ need: ['Fire', 'Heal'], label, run }], best last.
 const kinds = (face) => knackKinds[face] ?? 'Mundane';
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+// What each knack is, said of a person, and what it means that nobody has it.
+const knackDoes = { Mundane: 'is good with their hands', Arcane: 'knows the kind of thing you are not supposed to know', Attribute: 'has what it takes', Fire: 'can get a fire going', Heal: 'can patch people up', Hammer: 'has swung a hammer before', Pick: 'can get into things', Rope: 'can climb', Boot: 'can kick it in', Sneak: 'has light hands', Ear: 'hears what others miss', Eye: 'sees what others miss', Mask: 'can keep a straight face',
+  Charisma: 'can talk anybody into it', Dexterity: 'has the hands for it', Strength: 'is strong enough', Intelligence: 'can work it out', Wisdom: 'knows better, and does it right', Constitution: 'can take whatever it does back',
+  Demonic: 'knows a word for this that nobody taught him', Angelic: 'knows the right thing to say over it', Divination: 'saw this coming', Illusion: 'can make it look done', Enchantment: 'can ask it nicely, in a way that works' };
+const knackLacks = { Fire: 'knows how to get a fire going', Heal: 'knows how to patch anybody up', Hammer: 'has ever swung a hammer', Pick: 'can get a lock open', Rope: 'can climb', Boot: 'can kick it in', Sneak: 'has light enough hands', Ear: 'has the ear for it', Eye: 'has the eye for it',
+  Mundane: 'else is any good with their hands', Arcane: 'knows the kind of thing you are not supposed to know', Attribute: 'else has what it takes' };
 function meets(need, faces) {
   const pool = [...faces];
   const take = (fn) => { const i = pool.findIndex(fn); if (i < 0) return false; pool.splice(i, 1); return true; };
@@ -516,18 +542,42 @@ function meets(need, faces) {
 export async function challenge(title, text, options) {
   mount();
   if (CARDS) {
-    // No dice: what the three of you can do is what you can do. One knack short of something better, it can be pushed for.
-    const have = () => [...new Set([...S.party.flatMap((id) => roster[id].knacks), ...S.utility])];
-    const lacks = (o) => o.need.filter((n) => !have().includes(n));
-    let at = options.reduce((b, o, i) => (lacks(o).length === 0 ? i : b), 0);
-    const reach = options.reduce((b, o, i) => (i > at && lacks(o).length === 1 ? i : b), -1);
-    const frayed = steps() < SANITY;
-    const needs = options.map((o, i) => (i === at ? '<b>' : '') + (o.need.length ? o.need.map((n) => '[' + n + ']').join(' ') : '[Nothing]') + ' → ' + o.label + (i === at ? '</b>' : ''));
-    const line = (text ? text + '<br>' : '') + '<small>' + esc(title) + ' · between you: ' + have().map((n) => '[' + n + ']').join(' ') + (frayed ? '<br>You cannot hold the rest of it in your head right now.' : '<br>' + needs.join('<br>')) + '</small>';
-    if (reach > at && steps() > 1) {
-      const n = await ask('', line, [{ label: 'Take what you can do.', note: options[at].label }, { label: 'Push for more.', note: 'SANITY −1 · ' + options[reach].label + ' (you are short [' + lacks(options[reach])[0] + '])', avoid: true }]);
-      if (n === 1) { mind(-1, 'pushing'); at = reach; }
-    } else { await show('', line); hide(); }
+    // No dice and no tags. Each thing that could be done here is a choice, and it says in plain words who among you can do it.
+    // If nobody can do one part of it, it can still be tried: an even chance, and a point of sanity if it goes wrong.
+    const have = (n) => S.utility.includes(n) ? 'what you bought' : null;
+    const whoCan = (need) => {
+      // One student per part of the job; nobody does two parts. Exact knacks first, then "anybody handy", "anybody who knows things", "anybody at all".
+      const free = [...S.party], got = [], lacking = [];
+      const exact = need.filter((n) => !['Mundane', 'Arcane', 'Attribute'].includes(n)), loose = need.filter((n) => ['Mundane', 'Arcane', 'Attribute'].includes(n));
+      for (const n of [...exact, ...loose]) {
+        const fits = (id) => roster[id].knacks.some((k) => (exact.includes(n) ? k === n : kinds(k) === n));
+        const k = free.findIndex(fits);
+        if (k >= 0) { const id = free.splice(k, 1)[0]; got.push([id, n, n]); }
+        else if (have(n)) got.push([null, n, n]);
+        else lacking.push(n);
+      }
+      return { got, lacking };
+    };
+    const said = (list) => list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' and ' + list.at(-1);
+    const can = (id, knack) => roster[id].name + ' ' + (knackDoes[knack] ?? 'can manage it');
+    const tiers = options.map((o, k) => ({ o, k, ...whoCan(o.need) })).filter((t) => t.k > 0);
+    // Only what is worth choosing between: the best thing you can certainly do, and the best thing above it that is one knack short.
+    const sure = tiers.filter((t) => !t.lacking.length).at(-1), reach = tiers.filter((t) => t.lacking.length === 1 && (!sure || t.k > sure.k)).at(-1);
+    const choices = [reach, sure].filter(Boolean).map((t) => (t.lacking.length
+      ? { t, label: cap(t.o.label) + '.', note: 'Nobody here ' + (knackLacks[t.lacking[0]] ?? 'can do all of it') + '. Try anyway: an even chance · SANITY −1 if it goes wrong', avoid: true }
+      : { t, label: cap(t.o.label) + '.', note: said(t.got.filter(([id]) => id).map(([id, , knack]) => can(id, knack))) + '. This will work.' }));
+    const line = (text ? text + '<br>' : '') + '<small>' + esc(title) + (choices.length ? '' : ' · nobody here has the knack for any of it') + '</small>';
+    let at = 0;
+    if (choices.length) {
+      const n = await ask('', line, [...choices, { label: 'Leave it alone.' }]);
+      if (n >= choices.length) { keep(); return -1; }
+      const tried = choices[n];
+      if (!tried.t.lacking.length || Math.random() < cardset.tune.tryAnyway) at = tried.t.k;
+      else { mind(-1, 'it went wrong'); at = 0; }
+    } else {
+      const n = await ask('', line, [{ label: 'Try anyway.', note: 'It will go the way it goes when nobody knows how.', avoid: true }, { label: 'Leave it alone.' }]);
+      if (n === 1) { keep(); return -1; }
+    }
     const won = options[at];
     for (const n of won.need) { const i = S.utility.indexOf(n); if (i >= 0 && !S.party.some((id) => roster[id].knacks.includes(n))) S.utility.splice(i, 1); }
     sound.sfx(at > 0 ? 'ok' : 'no');
@@ -642,6 +692,12 @@ async function offers() {
       keep();
       continue;
     }
+    if (o.prize) {
+      const n = await deckbox.pick({ title: o.title, sub: o.sub, cards: o.prize.map((x) => x[1]), notes: o.prize.map((x) => roster[x[0]].name + '’s.'), none: 'Take nothing. Keep the deck small.', sfx: (k) => sound.sfx(k), auto: host?.auto });
+      if (n >= 0) { S.cards[o.prize[n][0]].push(o.prize[n][1]); toast(roster[o.prize[n][0]].name.toUpperCase() + ' keeps ' + cardset.defOf(o.prize[n][1]).name, 'good'); }
+      keep();
+      continue;
+    }
     const story = cardset.storyCard(o.name, o.who, o.face);
     const own = cardset.pools[o.who].filter((id) => !S.cards[o.who].some((x) => x.id === id));
     const other = S.party.filter((p) => p !== o.who).flatMap((p) => cardset.pools[p].map((id) => [p, id])).filter(([p, id]) => !S.cards[p].some((x) => x.id === id));
@@ -652,6 +708,16 @@ async function offers() {
     keep();
   }
   offering = false;
+}
+// A card that is won: after a boss, one from each of the three of you to choose between; after getting through to somebody, one or two.
+function prize(from, voice) {
+  if (!CARDS) return;
+  const owned = (id) => Object.values(S.cards).some((list) => list.some((x) => x.id === id));
+  const next = (p) => cardset.prizes[p].find((id) => !owned(id));
+  let who = S.party.filter(next);
+  if (from === 'person') { const mine = who.filter((p) => roster[p].voice === voice), rest = who.filter((p) => roster[p].voice !== voice).sort(() => Math.random() - 0.5); who = [...mine, ...rest].slice(0, 2); }
+  if (!who.length) return;
+  offered.push({ prize: who.map((p) => [p, { id: next(p), up: 0 }]), title: from === 'boss' ? 'WHAT YOU CAME AWAY WITH' : 'WHAT GETTING THROUGH TO SOMEBODY LEFT YOU', sub: from === 'boss' ? 'Something that big does not go down without one of you finding out what they are made of. <b>One</b> of these goes into the deck for good.' : 'It went well, and that does something to a person. <b>One</b> of these goes into the deck for good.' });
 }
 // After a fight: of what you bought with your Nerve in there, one card stays.
 async function keepOne(bought) {
@@ -690,7 +756,7 @@ const wordsFor = [
   [/SANITY CHECK \d+/, 'SANITY CHECK'],
   ['mends three steps of MIND', 'MIND +3'],
   ['costs a step of MIND', 'MIND −1'],
-  [/<b>DICE CHECKS\.<\/b>[^]*?once\./, '<b>KNACKS.</b> Some things in the rooms ask for particular knacks: a Hammer, a Pick, an Eye. If one of the three of you has it, you have it. One short, you can push for it, and that costs a point of sanity. Anything bought from Goescia counts once.'],
+  [/<b>DICE CHECKS\.<\/b>[^]*?once\./, '<b>KNACKS.</b> Some things in the rooms need somebody who can do them: light a fire, open a crate, climb a rope. The choice tells you who among the three of you can. If nobody can, you may try anyway: an even chance, and a point of sanity if it goes wrong.'],
   ['when a room asks for a roll', 'when a room asks something of you'],
 
   ['Five. It is always five dice. I hate that it is dice.', 'Ten. It is always out of ten. I hate that it is a whole number.'],
@@ -785,7 +851,7 @@ export async function battle(foe, opts = {}) {
   const result = CARDS ? await cardFight({
     foe, art: last ? blankArt : './assets/isometric/tape/foes/' + foe.art + '.webp', hp: opts.hp ?? (opts.practice ? host.maxHP() : host.hp()), maxHP: host.maxHP(),
     // Somebody who is not in this one (opts.party) leaves an empty seat, and their cards stay out of it, except the ones anybody can act.
-    party: opts.party ?? S.party, slots: S.party, rounds: opts.rounds, teach: !!opts.teach, hold: !!opts.hold, art2: foe.also ? './assets/isometric/tape/foes/' + foe.also + '.webp' : null,
+    party: opts.party ?? S.party, slots: S.party, rounds: opts.rounds, teach: !!opts.teach, hold: !!opts.hold, keeps: !!opts.keeps, art2: foe.also ? './assets/isometric/tape/foes/' + foe.also + '.webp' : null,
     deck: opts.party ? [...cardset.deckFor(S.cards, opts.party), ...S.party.filter((id) => !opts.party.includes(id)).flatMap((id) => (S.cards[id] ?? []).filter((inst) => cardset.defOf(inst).who === 'any'))] : cardset.deckFor(S.cards, S.party),
     names: Object.fromEntries(S.party.map((id) => [id, roster[id].name])), face: (id) => face(id),
     practice: opts.practice, auto: host.auto || !!globalThis.__autoFight, guard: (opts.practice || last ? 0 : bondGuard()) + (gift?.guard ?? 0), shortFirst: !!sloth, nerve: rattled ? 0 : undefined,
@@ -829,6 +895,12 @@ export async function battle(foe, opts = {}) {
   tape.state.dangerBase = 0;
   tape.state.growth = 0;
   tape.state.meal = 0;
+  // A practice fight that says so lets you keep what you bought in it, however it ended.
+  if (CARDS && opts.practice && opts.keeps && (result.bought ?? []).length) {
+    for (const b of result.bought) S.cards[b.slot === 'found' ? 'shared' : b.slot].push({ id: b.inst.id, up: 0 });
+    keep();
+    if (!host.auto) toast('KEPT · ' + result.bought.map((b) => cardset.cards[b.inst.id].name).join(' · ') + ' · in your deck from now on', 'good');
+  }
   if (CARDS && !opts.practice) {
     // What it put in your pockets stays there. What was used up is gone. Of what you bought, one card stays.
     for (const inst of result.left ?? []) S.cards.shared.push({ id: inst.id, up: 0 });
@@ -839,6 +911,7 @@ export async function battle(foe, opts = {}) {
     keep();
     drawMind();
     if (result.won && (result.bought ?? []).length && !host.auto) toast('KEPT · ' + result.bought.map((b) => cardset.cards[b.inst.id].name).join(' · '), 'good');
+    if (result.won && foe.kind === 'boss' && !opts.practice && !last && S.flags.intro) prize('boss');
   }
   // Some of them leave something behind in the room, and the room is still on screen.
   if (result.won && foe.after && !opts.practice) await foe.after(api);
@@ -938,6 +1011,10 @@ const api = {
   // A conversation that went wrong (the card version only; scripts call it as a.fallout?.()).
   // card: a bad card of its own, or id: one of the school's; rattled / short: the next fight starts worse; luck: lost.
   cards: CARDS,
+  // Something to carry (the team's items: 'aid' is a first-aid kit). It shows beside the supplies, top left.
+  item: (key, n = 1) => { const g = host.game(); g.run.inventory[key] = (g.run.inventory[key] || 0) + n; host.commit?.(); },
+  // Who in the party has a given voice, by name: for telling the player who a card is for.
+  whose: (voice) => roster[S.party.find((p) => roster[p].voice === voice) ?? S.party[0]].name,
   // A comfort that can never fill the bar on its own: it stops one short of whole.
   soothe: (n, why) => { const room = SANITY * 2 - 1 - steps(); if (room > 0) mind(Math.min(n, room), why); else toast('It helps. You were already about as well as this place allows.', 'good'); },
   fallout: CARDS ? ({ card, id, title, rattled, short, luck: lost, why }) => {
@@ -1295,7 +1372,9 @@ async function entrance(g) {
   if (!options.length) return;
   const gain = (e = {}) => [e.heal && '+' + e.heal + ' HP', e.supplies && '+' + e.supplies + ' supplies', e.item && 'an item', e.scout && 'a look ahead', (e.reveal || e.adjacent) && 'the rooms next door'].filter(Boolean).join(' · ');
   busy++;
-  const n = await ask('', rooms()[g.current]?.choice ?? 'There is something here to decide.', options.map(({ c }) => ({ label: c.label, note: gain(c.effects) })));
+  let n = 0;
+  if (CARDS && options.length === 1) { await show('', (rooms()[g.current]?.choice ?? 'There is one thing here worth having.') + '<br><small>' + esc(options[0].c.label) + ' · ' + gain(options[0].c.effects) + '</small>'); hide(); }
+  else n = await ask('', rooms()[g.current]?.choice ?? 'There is something here to decide.', options.map(({ c }) => ({ label: c.label, note: gain(c.effects) })));
   busy--;
   await host.play({ type: 'resolve', choice: options[n].i });
 }

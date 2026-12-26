@@ -207,7 +207,9 @@ export const cast = {
           { label: 'A Spark.', note: a.cards ? (sparksLeft ? '5 supplies · ' + sparksLeft + ' left in the drawer' : 'sold out tonight') : '5 supplies', off: have < 5 || !sparksLeft },
           { label: 'A die that only lands one way.', note: '3 supplies · pick a face, use it once in a dice check', off: have < 3, hide: a.cards },
           { label: 'Take the sin off a cracked die.', note: '4 supplies', off: have < 4 || !cracked },
-          { label: 'Thorns, for whoever keeps getting hit.', note: '6 supplies · GUTS learns Barbed Wire', off: have < 6 || a.S.done.wire || !a.voice('guts') },
+          a.cards
+            ? { label: 'A card: Barbed Wire.', note: '6 supplies · for ' + a.whose('guts') + ' · Hit 1, and whatever hits you that turn takes 3 back', off: have < 6 || a.S.done.wire || !a.voice('guts') }
+            : { label: 'Thorns, for whoever keeps getting hit.', note: '6 supplies · GUTS learns Barbed Wire', off: have < 6 || a.S.done.wire || !a.voice('guts') },
           { label: 'Just looking.' }].map((o, k) => ({ ...o, k })).filter((o) => !o.hide);
         const n = menu[await a.ask('goescia', 'What can I put you in today? I take supplies. I take other things, but we will start with supplies. <small>You have ' + have + '.</small>', menu)].k;
         if (n === 0) {
@@ -349,6 +351,35 @@ export const rooms = {
       const n = await a.ask('', 'A rest. It will mend one thing, not both.', [{ label: 'Rest the body.', note: '+10 HP' }, { label: 'Rest the head.', note: 'mends three steps of MIND' }]);
       if (n === 0) a.heal(10); else a.mind(3, 'sixty seconds');
       a.done('cot');
+    } },
+    // The card version: one cabinet, and it matters whether you can read the labels. Once, either way.
+    { id: 'cabinet', at: [0.62, -0.55, 1.0], label: 'The medicine cabinet', when: (S, a) => !!a.cards, async run(a) {
+      if (!a.lit('nurse')) {
+        await a.show('', 'The cabinet is unlocked. In the dark it is a row of small cold shapes: bottles, a tin, a roll of something. Every one of them has a label. You cannot read a single one.');
+        await a.show('smarts', 'This is a medicine cabinet. It is exactly the thing you do not do by feel. There is a switch by the door.');
+        const n = await a.ask('', 'You could take something anyway.', [{ label: 'Take one by feel.', note: 'you will not know what it is until it is too late to put back', avoid: true }, { label: 'Leave it until you can see.', note: 'the light switch is by the door' }]);
+        if (n === 1) return;
+        const roll = Math.random();
+        if (roll < 0.3) { await a.show('', 'A tin. It rattles like plasters. It is plasters. You have been lucky, and you know that is what it was.'); a.item('aid'); a.toast('FIRST-AID KIT · carried · use it from the top left', 'good'); }
+        else if (roll < 0.55) { await a.show('', 'A roll of bandage. You use some of it on the worst of tonight, by feel, badly.'); a.heal(4); }
+        else { a.sfx('gulp'); await a.show('', 'A small bottle. You take two of whatever it is, because that is what you do with small bottles. It was not for that. Everything arrives a little late and from further off.'); await a.show('guts', 'You cannot feel your teeth. You are going to be carrying this around for a while.'); a.fallout?.({ id: 'lethargy', title: 'YOU COULD NOT READ THE LABEL' }); }
+        await a.show('', 'Your elbow takes the rest of the shelf with it. Glass, in the dark, for some time. Whatever else was in there is on the floor now, and nobody is going to be reading those labels.');
+        a.done('cabinet');
+        return;
+      }
+      await a.show('', 'With the light on it is the most ordinary thing you have seen all night. Every label is in the nurse\'s capitals, and every one of them means what it says.');
+      await a.show('smarts', 'Read. Choose. This is what the light is for.');
+      const n = await a.ask('', 'There is room in your pockets for one thing.', [
+        { label: 'The first-aid tin.', note: 'carried · +8 HP when you use it, any time' },
+        { label: 'The bottle marked FOR NERVES.', note: 'SANITY +2, now' },
+        { label: 'The smelling salts.', note: 'LUCK +1' },
+        { label: 'Shut it. Come back.' }]);
+      if (n === 3) return;
+      if (n === 0) { a.item('aid'); a.toast('FIRST-AID KIT · carried · use it from the top left', 'good'); }
+      else if (n === 1) a.mind(2, 'for nerves');
+      else a.luck(1);
+      await a.show('', 'You shut the cabinet properly, the way you were taught. It stays shut.');
+      a.done('cabinet');
     } }] },
   math: { name: 'Math Classroom', foe: 'projector',
     enter: [N('The desks have slid to one end of the room, because that end of the room is lower now. On the board: a proof, in chalk, that takes up the whole board and then continues on the wall.'),
@@ -482,7 +513,7 @@ export async function intro(a) {
     N('<b>THREE DICE.</b> One for each of you. Hunter hits, Mirlande guards, Sofia mends. Each of them can do a little of what the other two do, and each die has one blank face. Click a die to keep it, reroll the rest, then commit. This one is only a hallway fight. Nothing here leaves a mark.'),
   ]);
   // Hunter is in detention already: this one is Sofia and Mirlande, and it is broken up after three rounds whoever is ahead.
-  await a.fight('duo', { practice: true, party: ['sofia', 'mirlande'], rounds: 3, teach: true, hold: true });
+  await a.fight('duo', { practice: true, party: ['sofia', 'mirlande'], rounds: 3, teach: true, hold: true, keeps: true });
   a.sfx('bell');
   await a.scene([
     ['katz:angry', 'Brookman! Ma! Kravchenko! Saint! No fighting in the hallway. Detention. NOW.'],

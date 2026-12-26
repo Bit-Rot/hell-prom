@@ -24,11 +24,13 @@ export const tune = {
   darkRisk: 0.3,    // the chance, each time, that the dark asks for a sanity check
   darkRiskWatched: 0.5, // the same, with something in the room that is only there in the dark
   darkAsks: 3,      // at most this many such checks per visit to a room
+  tryAnyway: 0.5,    // a thing in a room that nobody here has the knack for: the chance it works anyway
   checkLeaves: 0.25, // outside fights: the chance that a sanity check that gets in, or a failed check on a thing, also leaves a bad card in the deck
   doorOpens: 0.3,    // an imaginary door: the chance it opens on something good. Otherwise it costs a point of sanity.
   stallStep: 0.12,  // a fight that drags: once it is past its welcome, each further turn adds this to the chance of a bad card arriving in your hand
   stallFrom: { fight: 7, memory: 7, elite: 9, boss: 12 },  // the turn it starts at, by kind of creature
   bossAlso: 0.25,   // the chance, each turn, that a boss does a second thing as well as its move (never two turns running)
+  rowTurns: true,   // one card on the Row is swapped for another at the end of every turn
   handMax: 7,       // the most cards a hand can ever hold, whatever is drawing them
   startNerve: 2,    // Nerve at the start of a fight. What is not spent carries over from turn to turn.
   mindOverflow: 2,  // health lost per point of sanity lost when there is none left
@@ -72,7 +74,7 @@ export const cards = {
   standbehind: c('Older Brother', 'hunter', { guard: 5 }, 2, 'He has been standing in front of somebody since he was nine. It turns out the stance carries over.', { price: 4, mind: true }),
   jumpstart: c('Second Wind', 'hunter', { hit: 2, again: 'self' }, 2, 'There is a furnace in there. Nobody lit it. It has simply never been allowed to go out.', { price: 5, mind: true }),
   scrap: c('Nothing To Lose', 'hunter', { hitAll: 3 }, 0, 'Open hands. Everything he owns went through them years ago. He puts all of what is left into one swing.', { price: 5, mind: true }),
-  codysphoto: c('Somebody To Get Home To', 'hunter', { gain: 2, calm: 1 }, 0, 'One lit window, a long way off, in a house he is not in. He holds on to it and does nothing else, and it is enough.', { res: true, price: 5, mind: true }),
+  codysphoto: c('Somebody To Get Home To', 'hunter', { gain: 1, calm: 2 }, 0, 'One lit window, a long way off, in a house he is not in. He holds on to it and does nothing else, and it is enough.', { res: true, price: 5, mind: true }),
   takethehit: c('Take It For Them', 'shaun', { guard: 6 }, 2, 'Four years of being told to. It turns out he was listening the whole time.', { price: 4, mind: true }),
   rally: c('On Me', 'shaun', { hit: 3, guard: 3 }, 2, 'He says it, and God help them, they are.', { price: 5, mind: true }),
   fourthq: c('Nothing Left But This', 'shaun', { hit: 3, low: 3 }, 1, 'He has only ever been any good when it was nearly over.', { price: 4, mind: true }),
@@ -115,18 +117,18 @@ export const cards = {
   firealarm: c('Fire Alarm', 'any', { weaken: 5, guard: 4, once: true }, 1, 'PULL DOWN. For four years you have wanted to. It is exactly as loud as you hoped.', { price: 3, found: true }),
   aidkit: c('First Aid Tin', 'any', { heal: 8, clearAche: true, once: true }, 1, 'Plasters, a sling, a leaflet about choking from 1989. Everything in it works once.', { price: 4, found: true }),
   flare: c('Road Flare', 'any', { hit: 6, burn: 3, once: true }, 1, 'From the driver’s ed car. Strike the cap. Point the other end at it.', { price: 4, found: true }),
-  energy: c('Energy Drink', 'any', { gain: 4, once: true }, 0, 'Warm, and the colour of a highlighter. Your heart reads the label and agrees to everything.', { price: 2, found: true, res: true }),
+  energy: c('Energy Drink', 'any', { gain: 3, once: true }, 0, 'Warm, and the colour of a highlighter. Your heart reads the label and agrees to everything.', { price: 2, found: true, res: true }),
   granola: c('Granola Bar', 'any', { gain: 1, heal: 2 }, 0, 'Oats and honey. Mostly the wrapper. It is the first thing all night that has been exactly what it said it was.', { price: 3, found: true, res: true }),
   // Nerve, and a little something with it. One each.
-  grudge: c('Grudge', 'hunter', { gain: 2, hit: 1 }, 0, 'He has kept every one, in order, with dates. They burn very clean.', { price: 4, mind: true, res: true }),
-  warmup: c('Warm-Up', 'shaun', { gain: 2, guard: 2 }, 0, 'The same eleven stretches since he was nine. His body starts without him.', { price: 4, mind: true, res: true }),
+  grudge: c('Grudge', 'hunter', { gain: 1, hit: 2 }, 0, 'He has kept every one, in order, with dates. They burn very clean.', { price: 4, mind: true, res: true }),
+  warmup: c('Warm-Up', 'shaun', { gain: 1, guard: 3 }, 0, 'The same eleven stretches since he was nine. His body starts without him.', { price: 4, mind: true, res: true }),
   nextitem: c('Next Item', 'mirlande', { gain: 1, draw: 1 }, 0, 'There is always a next item. That is the whole comfort of an agenda.', { price: 4, mind: true, res: true }),
-  theory: c('Working Theory', 'nidal', { gain: 2, expose: 1 }, 0, 'Not proven. Not even likely. But it has one end they can get hold of, and that is where you pull.', { price: 4, mind: true, res: true }),
-  kindness: c('Small Kindness', 'sofia', { gain: 2, heal: 1 }, 0, 'A paper cup of water, handed over without a word. It is astonishing what people will do next.', { price: 4, mind: true, res: true }),
-  humming: c('Humming', 'caleb', { gain: 2, weaken: 1 }, 0, 'No tune you know. The room leans in to hear how it goes, and forgets for a moment what it was doing.', { price: 4, mind: true, res: true }),
+  theory: c('Working Theory', 'nidal', { gain: 1, expose: 2 }, 0, 'Not proven. Not even likely. But it has one end they can get hold of, and that is where you pull.', { price: 4, mind: true, res: true }),
+  kindness: c('Small Kindness', 'sofia', { gain: 1, heal: 3 }, 0, 'A paper cup of water, handed over without a word. It is astonishing what people will do next.', { price: 4, mind: true, res: true }),
+  humming: c('Humming', 'caleb', { gain: 1, weaken: 2 }, 0, 'No tune you know. The room leans in to hear how it goes, and forgets for a moment what it was doing.', { price: 4, mind: true, res: true }),
   deepbreath: c('Deep Breath', 'any', { calm: 1, banishAll: true }, 0, 'In for four. Hold for four. Out for four. Your lungs are two bare trees and nothing is perched in them.', { price: 3, clear: true, mind: true }),
   nameit: c('Name It', 'any', { hit: 1, tear: 1 }, 1, 'You write one word on it. It is the right word. It gets smaller while you watch, the way they do when they know they have been seen.', { price: 6, clear: true, mind: true }),
-  letgo: c('Let It Go', 'any', { calm: 1, tear: 1 }, 1, 'You open your hand. You had not known it was closed. Something leaves it, and goes toward the only light there is.', { price: 6, clear: true, mind: true }),
+  letgo: c('Let It Go', 'any', { calm: 1, tear: 1 }, 1, 'You open your hand. You had not known it was closed. Something leaves it, and goes toward the only light there is.', { price: 7, clear: true, mind: true }),
 
   // ---- further down. These work. That is what is wrong with them.
   promise: c('A Promise', 'any', { calm: 3, once: true }, 0, 'You said you would get them home. You said it out loud, to somebody. It will hold a great deal of weight, exactly once.', { price: 4, clear: true, mind: true }),
@@ -157,7 +159,22 @@ export const cards = {
   vertigo: c('Vertigo', 'any', {}, 0, 'You are standing on the edge of an eye. It is a long way down into the pupil. It has noticed that you are thinking about it.', { kind: 'bad', cant: true, keepShort: 1, keepFade: true, mind: true }),
   // Worn tape. Only for as long as the fight lasts.
   static: c('Static', 'any', {}, 0, 'Rewound once too often.', { kind: 'temp', cant: true, nothrow: true }),
+  // Won from a boss, or come away with after getting through to somebody. Never on the Row. Each one leans on some other part of the game.
+  keptcount: c('Kept Count', 'hunter', { hit: 3, hitPerBad: 2 }, 2, 'Every one of them, in order, with dates. He was always going to do something with the list.', { kind: 'prize', mind: true }),
+  nothingleft: c('Nothing Left To Break', 'hunter', { hit: 2, hitPerLostMind: 1 }, 1, 'There is a point past which it stops being frightening and starts being useful. He found it in fourth grade.', { kind: 'prize', mind: true }),
+  throughline: c('Through The Line', 'shaun', { hitGuard: true }, 2, 'Head down. Pads first. Everything he has been holding up, he brings with him.', { kind: 'prize', mind: true }),
+  runitback: c('Run It Back', 'shaun', { replay: true }, 2, 'Same play. They know it is coming. It has never once mattered that they knew.', { kind: 'prize', mind: true }),
+  unanimous: c('Unanimous', 'mirlande', { guard: 2, ifAll: { gain: 3, draw: 2 } }, 1, 'All in favour. She looks round the room until it is true.', { kind: 'prize', mind: true }),
+  otherbusiness: c('Any Other Business', 'mirlande', { rerow: true, draw: 1 }, 1, 'The last item on every agenda, and the only one where anything has ever happened.', { kind: 'prize', mind: true }),
+  samplesize: c('Sample Size', 'nidal', { weakenPerHand: 1 }, 1, 'One of anything is an anecdote. They like to have more of it in hand before they say what it is.', { kind: 'prize', mind: true }),
+  replication: c('Replication', 'nidal', { freeBuy: true }, 2, 'If it happened once it was an accident. If you can make it happen again, it is yours.', { kind: 'prize', mind: true }),
+  spotter: c('Spotter', 'sofia', { freeNext: true }, 0, 'Hands up, eyes on them, feet set. She does not get to do the trick. She gets to make the trick free.', { kind: 'prize', mind: true }),
+  wholesquad: c('Whole Squad', 'sofia', { healPerActed: 2 }, 1, 'Nobody goes up alone. Nobody comes down alone either. That was the first rule and she wrote it.', { kind: 'prize', mind: true }),
+  rewindnow: c('Rewind', 'caleb', { rewindFree: true, draw: 1 }, 1, 'He puts a finger on the spool and turns it back by hand. The tape does not seem to mind, when it is him.', { kind: 'prize', mind: true }),
+  feedit: c('Feed It', 'caleb', { banishAll: true, burnPerBanished: 3 }, 1, 'Everything the school has put in your head, he hands back to it, lit.', { kind: 'prize', mind: true }),
 };
+// Which of them each student can win: two apiece.
+export const prizes = { hunter: ['keptcount', 'nothingleft'], shaun: ['throughline', 'runitback'], mirlande: ['unanimous', 'otherbusiness'], nidal: ['samplesize', 'replication'], sofia: ['spotter', 'wholesquad'], caleb: ['rewindnow', 'feedit'] };
 for (const [id, d] of Object.entries(cards)) { d.id = id; d.art ??= d.mind ? 'm-' + id : id; }
 
 export const starters = {
@@ -199,7 +216,7 @@ export function eff(inst) {
   return { fx: k ? { ...d.fx, [k]: d.fx[k] + up } : d.fx, cost: d.cost ?? 0 };
 }
 export const upCost = (inst) => (inst.up || 0) + 1;
-export const canUp = (inst) => (inst.up || 0) < tune.maxUp && defOf(inst).kind !== 'bad' && defOf(inst).kind !== 'temp';
+export const canUp = (inst) => (inst.up || 0) < tune.maxUp && defOf(inst).kind !== 'bad' && defOf(inst).kind !== 'temp' && (defOf(inst).kind !== 'prize' || !!mainOf(defOf(inst)));
 const N = (n) => '<b>' + n + '</b>';
 export function actText(inst, boost = 0) {
   const d = defOf(inst), { fx } = eff(inst), who = owners[d.who]?.name ?? 'They', out = [];
@@ -211,9 +228,20 @@ export function actText(inst, boost = 0) {
     if (fx.gainPerBad) out.push('Nerve ' + N('+' + fx.gainPerBad) + ' for each bad card you hold.');
     if (fx.hitAll) out.push('Spend all your Nerve. Hit that much, plus ' + N(v('hitAll')) + '.');
     if (fx.hit) out.push('Hit ' + N(v('hit')) + (fx.pierce ? ' through guard' : '') + '.');
+    if (fx.hitPerBad) out.push(N('+' + fx.hitPerBad) + ' for every bad card anywhere in your deck.');
+    if (fx.hitPerLostMind) out.push(N('+' + fx.hitPerLostMind) + ' for each point of sanity you are missing.');
+    if (fx.hitGuard) out.push('Hit for as much as you have Guard. You keep the Guard.');
+    if (fx.replay) out.push('The last card acted this turn acts again: its numbers, in full, at no cost.');
     if (fx.guard) out.push('Guard ' + N(v('guard')) + '.');
     if (fx.guardPerActed) out.push('Guard ' + N(v('guardPerActed')) + ' for each of you who has acted.');
     if (fx.heal) out.push('Mend ' + N(v('heal')) + '.');
+    if (fx.healPerActed) out.push('Mend ' + N(fx.healPerActed) + ' for each of you who has acted this turn.');
+    if (fx.ifAll) out.push('If the other two have already acted this turn: Nerve ' + N('+' + fx.ifAll.gain) + ' and draw ' + N(fx.ifAll.draw) + ' more.');
+    if (fx.weakenPerHand) out.push('Its next hit ' + N('−' + fx.weakenPerHand) + ' for every card left in your hand.');
+    if (fx.freeNext) out.push('The next card another of you acts this turn costs nothing.');
+    if (fx.freeBuy) out.push('The next card you buy this turn costs nothing.');
+    if (fx.rerow) out.push('Everything on the Row is swapped for something else.');
+    if (fx.rewindFree) out.push('The tape rewinds now: your discards go back into the deck, and no Static comes of it.');
     if (fx.calm) out.push('Sanity ' + N('+' + v('calm')) + '.');
     if (fx.steady) out.push('The next thing that would cost you sanity this turn does not.');
     if (fx.mindCost) out.push('Sanity ' + N('−' + fx.mindCost) + '.');
@@ -239,6 +267,7 @@ export function actText(inst, boost = 0) {
     if (fx.badNerve) out.push('Bad cards held: ' + N('+' + fx.badNerve) + ' Nerve each.');
     if (fx.banish) out.push('Set a bad card aside.');
     if (fx.banishAll) out.push('Set aside every bad card you hold until the fight ends.');
+    if (fx.burnPerBanished) out.push('Burn ' + N(fx.burnPerBanished) + ' for each one.');
     if (fx.tear) out.push('Tear ' + N(v('tear')) + (v('tear') === 1 ? ' card' : ' cards') + ' you hold out of the deck for good. You choose.');
     if (fx.cleanse) out.push('Tear ' + N(v('cleanse')) + ' bad ' + (v('cleanse') === 1 ? 'card' : 'cards') + ' you hold out of the deck for good.');
     if (fx.addBad) out.push(N(cards[fx.addBad].name) + ' goes into your deck.');
@@ -261,11 +290,19 @@ export function actText(inst, boost = 0) {
 }
 // What a card does, at a glance: one or two words with a number. The rest is in the pop-up.
 const glances = [['gain', 'NERVE', 'nerve', '+'], ['hitAll', 'HIT ALL', 'hit', '+'], ['tear', 'TEAR OUT', 'clear'], ['hit', 'HIT', 'hit'], ['guard', 'GUARD', 'guard'], ['guardPerActed', 'GUARD', 'guard', '×'], ['heal', 'MEND', 'heal'], ['calm', 'SANITY', 'calm', '+'], ['weaken', 'DAZE', 'mind'], ['burn', 'BURN', 'hit'], ['expose', 'OPEN', 'mind'], ['draw', 'DRAW', 'mind'], ['drawNext', 'NEXT HAND', 'mind', '+'],
-  ['nerve', 'NERVE', 'nerve', '+'], ['boost', 'NEXT CARD', 'mind', '+'], ['throws', 'THROWS', 'hit'], ['cleanse', 'CLEAR', 'clear'], ['thorn', 'THORNS', 'hit']];
+  ['nerve', 'NERVE', 'nerve', '+'], ['boost', 'NEXT CARD', 'mind', '+'], ['throws', 'THROWS', 'hit'], ['cleanse', 'CLEAR', 'clear'], ['thorn', 'HITS BACK', 'hit']];
 export function glance(inst, boost = 0) {
   const d = defOf(inst), { fx } = eff(inst), k = mainOf(d), out = [];
   if (d.cant) return { chips: [['DEAD WEIGHT', '', 'cant']], more: !!(d.keepHurt || d.keepHeal || d.keepCalm || d.keepMind || d.heldFoe || d.heldBlind || d.keepShort), cost: !!(d.keepHurt || d.keepMind) };
   for (const [key, word, cls, sign] of glances) if (fx[key] > 0) out.push([word, (sign === '+' ? '+' : sign === '×' ? '×' : '') + (fx[key] + (key === k ? boost : 0)), cls]);
+  if (fx.hitGuard) out.push(['HIT', '= GUARD', 'hit']);
+  if (fx.replay) out.push(['LAST CARD', 'AGAIN', 'mind']);
+  if (fx.healPerActed) out.push(['MEND', '×' + fx.healPerActed, 'heal']);
+  if (fx.weakenPerHand) out.push(['DAZE', '× HAND', 'mind']);
+  if (fx.freeNext) out.push(['NEXT CARD', 'FREE', 'mind']);
+  if (fx.freeBuy) out.push(['NEXT BUY', 'FREE', 'nerve']);
+  if (fx.rerow) out.push(['NEW ROW', '', 'nerve']);
+  if (fx.rewindFree) out.push(['REWIND', '', 'mind']);
   if (fx.twice) out.push(['NEXT CARD', '×2', 'mind']);
   if (fx.echo) out.push(['NEXT CARD', '+½', 'mind']);
   if (fx.again) out.push(['AGAIN', '', 'mind']);
@@ -273,7 +310,7 @@ export function glance(inst, boost = 0) {
   if (fx.banish || fx.banishAll) out.push(['CLEAR', fx.banishAll ? 'ALL' : '', 'clear']);
   if (fx.strip && out.length < 2) out.push(['BREAK GUARD', '', 'hit']);
   if (d.text && !out.length) out.push([d.kind === 'bad' ? 'FACE IT' : 'USE', '', 'clear']);
-  const extra = out.length > 2 || !!(fx.self || fx.benchSelf || fx.addStatic || fx.addBad || fx.shortNext || fx.once || fx.fade || fx.pierce || fx.perBad || fx.low || fx.third || fx.badNerve || fx.clearAche || fx.mindCost || fx.gainPerBad || fx.weaken < 0 || (fx.strip && out.length >= 2) || d.keepHurt || d.keepHeal || d.keepMind);
+  const extra = out.length > 2 || !!(fx.self || fx.benchSelf || fx.addStatic || fx.addBad || fx.shortNext || fx.once || fx.fade || fx.pierce || fx.perBad || fx.low || fx.third || fx.hitPerBad || fx.hitPerLostMind || fx.ifAll || fx.burnPerBanished || fx.badNerve || fx.clearAche || fx.mindCost || fx.gainPerBad || fx.weaken < 0 || (fx.strip && out.length >= 2) || d.keepHurt || d.keepHeal || d.keepMind);
   return { chips: out.slice(0, 2), more: extra, cost: !!(fx.self || fx.benchSelf || fx.addStatic || fx.addBad || fx.shortNext || fx.mindCost || fx.weaken < 0 || d.keepHurt || d.keepMind) };
 }
 const escq = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
@@ -410,7 +447,7 @@ function startTurn(s, first = false) {
   s.also = null;
   if (s.double && !first && !s.alsoLast && s.turn >= 2 && s.random() < tune.bossAlso) s.also = alsos[Math.floor(s.random() * alsos.length)];
   s.alsoLast = !!s.also;
-  Object.assign(s, { guard: first ? s.opening : 0, weaken: 0, thorn: 0, boost: 0, twice: false, echo: false, steady: false, bonusActs: 0, bonusBy: null, extraUsed: false, actedCount: 0, dealtTurn: 0, exposed: s.exposeNext, exposeNext: 0, rewound: false, pendingTear: 0 });
+  Object.assign(s, { guard: first ? s.opening : 0, weaken: 0, thorn: 0, boost: 0, twice: false, echo: false, steady: false, bonusActs: 0, bonusBy: null, extraUsed: false, actedCount: 0, dealtTurn: 0, exposed: s.exposeNext, exposeNext: 0, rewound: false, pendingTear: 0, last: null, freeNext: null, freeBuy: false });
   refill(s.row, s.random, false, [...s.pile, ...s.hand, ...s.discard].some((x) => defOf(x).kind === 'bad'));
   const n = Math.min(tune.handMax, Math.max(3, tune.hand + s.drawNext - s.snag));
   s.drawNext = 0;
@@ -418,6 +455,7 @@ function startTurn(s, first = false) {
   draw(s, n);
 }
 export const badHeld = (s) => s.hand.filter(isBad).length;
+export const badDeck = (s) => [...s.pile, ...s.hand, ...s.discard, ...s.played].filter(isBad).length;
 export const nerve = (s) => s.nerve;
 export const costOf = (inst) => defOf(inst).cost ?? 0;
 // Whose turn a card would use: its owner's, or for a card that is anybody's, whoever is free with the least else to do.
@@ -439,7 +477,7 @@ export function can(s, i) {
   if (s.pendingTear) return { ok: false, why: 'tear' };
   if (d.cant) return { ok: false, why: 'cant' };
   if (d.res) return { ok: true, res: true, by: s.party.includes(d.who) ? d.who : null, cost: 0 };
-  const by = seatFor(s, i), cost = costOf(inst);
+  const by = seatFor(s, i), cost = s.freeNext && by && by !== s.freeNext ? 0 : costOf(inst);
   if (!by) return { ok: false, why: d.who !== 'any' && !s.party.includes(d.who) ? 'away' : d.who !== 'any' && s.seats[d.who]?.benched ? 'benched' : 'acted', who: d.who };
   if (cost > s.nerve) return { ok: false, why: 'nerve', need: cost, by };
   return { ok: true, by, cost };
@@ -469,10 +507,19 @@ function apply(s, fx, inst, by, out, boost) {
   if (fx.gainPerBad && bad) { s.nerve += fx.gainPerBad * bad; out.gained = (out.gained ?? 0) + fx.gainPerBad * bad; }
   if (fx.strip) { s.foeGuard = 0; s.charge = 0; }
   if (fx.hitAll) { const all = s.nerve; s.nerve = 0; out.spentAll = all; strike(s, all + v('hitAll') + s.exposed, false, out); }
-  if (fx.hit) strike(s, v('hit') + s.exposed + (fx.perBad?.hit ?? 0) * bad + (fx.low && s.hp * 2 <= s.maxHP ? fx.low : 0) + (fx.third && s.actedCount === 2 ? fx.third : 0), fx.pierce, out);
+  if (fx.rewindFree) { s.pile = shuffle([...s.pile, ...s.discard], s.random); s.discard = []; out.rewoundFree = true; }
+  if (fx.hitGuard) strike(s, s.guard + s.exposed, false, out);
+  if (fx.replay && s.last) { out.replayed = s.last.inst; apply(s, s.last.fx, s.last.inst, by, out, 0); }
+  if (fx.hit) strike(s, v('hit') + s.exposed + (fx.hitPerBad ?? 0) * badDeck(s) + (fx.hitPerLostMind && s.mind != null ? fx.hitPerLostMind * Math.max(0, s.mindMax - s.mind) : 0) + (fx.perBad?.hit ?? 0) * bad + (fx.low && s.hp * 2 <= s.maxHP ? fx.low : 0) + (fx.third && s.actedCount === 2 ? fx.third : 0), fx.pierce, out);
   if (fx.guard) { const g = v('guard') + (fx.perBad?.guard ?? 0) * bad; s.guard += g; out.guard += g; }
   if (fx.guardPerActed) { const g = v('guardPerActed') * (s.party.filter((id) => s.seats[id].acted > 0).length); s.guard += g; out.guard += g; }
   if (fx.heal) { const h = Math.min(s.maxHP - s.hp, v('heal')); s.hp += h; out.healed += h; const ease = Math.min(s.ache, v('heal')); s.ache -= ease; out.eased += ease; }
+  if (fx.healPerActed) { const n = fx.healPerActed * s.party.filter((id) => s.seats[id].acted > 0).length, h = Math.min(s.maxHP - s.hp, n); s.hp += h; out.healed += h; const ease = Math.min(s.ache, n); s.ache -= ease; out.eased += ease; }
+  if (fx.ifAll && by && s.party.every((id) => id === by || s.seats[id].acted > 0)) { out.allIn = true; apply(s, fx.ifAll, inst, by, out, 0); }
+  if (fx.weakenPerHand) { const w = fx.weakenPerHand * s.hand.length; s.weaken += w; out.weakened += w; }
+  if (fx.freeNext && by) s.freeNext = by;
+  if (fx.freeBuy) s.freeBuy = true;
+  if (fx.rerow) { rerow(s); out.rerow = true; }
   if (fx.weaken) { s.weaken += v('weaken'); out.weakened += v('weaken'); }
   if (fx.calm) calmMind(s, v('calm'), out);
   if (fx.steady) s.steady = true;
@@ -492,7 +539,7 @@ function apply(s, fx, inst, by, out, boost) {
   if (fx.clearAche) s.ache = 0;
   if (fx.banish) { const j = s.hand.findIndex(isBad); if (j >= 0) { const [gone] = s.hand.splice(j, 1); s.aside.push(gone); out.banished = gone; } }
   if (fx.addStatic) { s.discard.push({ id: 'static', up: 0 }); s.statics++; }
-  if (fx.banishAll) { out.banishedAll = s.hand.filter(isBad); s.hand = s.hand.filter((x) => !isBad(x)); s.aside.push(...out.banishedAll); }
+  if (fx.banishAll) { out.banishedAll = s.hand.filter(isBad); s.hand = s.hand.filter((x) => !isBad(x)); s.aside.push(...out.banishedAll); if (fx.burnPerBanished && out.banishedAll.length) { s.burn += fx.burnPerBanished * out.banishedAll.length; out.burn = s.burn; } }
   if (fx.cleanse) for (let n = v('cleanse'); n > 0; n--) { const j = s.hand.findIndex((x) => defOf(x).kind === 'bad') >= 0 ? s.hand.findIndex((x) => defOf(x).kind === 'bad') : s.hand.findIndex(isBad); if (j < 0) break; const [gone] = s.hand.splice(j, 1); if (defOf(gone).kind === 'bad') s.gone.push(gone); (out.cleansed ??= []).push(gone); }
   if (fx.addBad) { const inst2 = { id: fx.addBad, up: 0 }; s.discard.push(inst2); s.added.push(inst2); out.took = inst2; }
   if (fx.shortNext) s.snag += fx.shortNext;
@@ -520,6 +567,8 @@ export function act(s, i) {
     for (let t = 0; t < times; t++) apply(s, fx, inst, c.by, out, plain ? was.boost : 0);
     // An encore: the card's numbers once more at half strength. Nothing else about it repeats, and nothing it costs you.
     if (plain && was.echo) { const half = halved(fx); if (Object.keys(half).length) { apply(s, half, inst, c.by, out, 0); out.echo = true; } }
+    if (!fx.replay) s.last = { inst, fx: halved(fx, 1) };
+    if (s.freeNext && c.by !== s.freeNext) s.freeNext = null;
     s.actedCount++;
   }
   if (fx.once) { s.gone.push(inst); out.gone = true; } else if (fx.fade) s.aside.push(inst); else s.played.push(inst);
@@ -528,10 +577,10 @@ export function act(s, i) {
 }
 // Half of a card: its numbers, rounded down, never less than 1.
 const halves = ['hit', 'guard', 'heal', 'weaken', 'calm', 'burn', 'expose', 'thorn', 'draw', 'drawNext'];
-export function halved(fx) {
+export function halved(fx, part = 0.5) {
   const out = {};
-  for (const k of halves) if (fx[k] > 0) out[k] = Math.max(1, Math.floor(fx[k] / 2));
-  if (fx.hitAll != null) out.hit = Math.max(1, Math.floor(fx.hitAll / 2));
+  for (const k of halves) if (fx[k] > 0) out[k] = Math.max(1, Math.floor(fx[k] * part));
+  if (fx.hitAll != null) out.hit = Math.max(1, Math.floor(fx.hitAll * part));
   if (out.hit && fx.pierce) out.pierce = true;
   return out;
 }
@@ -548,10 +597,27 @@ export function tear(s, i) {
   return { inst };
 }
 export const priceOf = (slot) => (slot?.id ? cards[slot.id].price : null);
+// What it would cost right now, which is nothing if something has made the next one free.
+export const buyPrice = (s, slot) => (slot?.id ? (s.freeBuy ? 0 : cards[slot.id].price) : null);
+const deckBadNow = (s) => [...s.pile, ...s.hand, ...s.discard].some((x) => defOf(x).kind === 'bad');
+// One card on the Row is taken away and something else put there. Returns what changed, or null.
+export function rotateRow(s, k) {
+  const filled = s.row.map((r, j) => j).filter((j) => s.row[j].id);
+  if (!filled.length) return null;
+  const j = k ?? filled[Math.floor(s.random() * filled.length)], r = s.row[j], was = r.id;
+  const roll = s.random(), from = r.slot !== 'found' ? r.slot : deckBadNow(s) && roll < 0.6 ? 'clear' : roll > 0.85 ? 'deep' : 'found';
+  const pool = pools[from].filter((id) => id !== was && !s.row.some((x) => x.id === id));
+  if (!pool.length) return null;
+  r.id = pool[Math.floor(s.random() * pool.length)];
+  return { k: j, was, now: r.id };
+}
+// All of it at once.
+export function rerow(s) { return s.row.map((r, j) => (r.id ? rotateRow(s, j) : null)).filter(Boolean); }
 // Buy a card from the Row, now, out of the same pool. It goes to the discard and is yours from then on.
 export function buy(s, k) {
-  const slot = s.row[k], price = priceOf(slot);
+  const slot = s.row[k], price = buyPrice(s, slot);
   if (price == null || price > s.nerve || s.room <= 0 || s.pendingTear) return null;
+  s.freeBuy = false;
   const inst = { id: slot.id, up: 0 };
   s.nerve -= price;
   s.room--;
@@ -602,6 +668,8 @@ export function endTurn(s) {
         const inst = { id: s.deals[1], up: 0 };
         s.dealtOut = true; s.discard.push(inst); s.added.push(inst); out.left = inst;
       }
+      // The Row moves on: one of what was on offer is gone, and something else is there.
+      if (tune.rowTurns) out.rotated = rotateRow(s);
       // A boss, now and then, does a second thing.
       if (s.also) { const a = s.also; if (a.guard) s.foeGuard += a.guard; if (a.heal) s.foeHP = Math.min(s.foeMax, s.foeHP + a.heal); if (a.snag) { out.snagged += a.snag; s.snag += a.snag; } if (a.veil) out.veiled = s.veil = Math.max(2, a.veil); out.also = a; }
       // It has gone on too long: the longer it goes, the likelier that it gets into your hand. What arrives is yours to keep.
@@ -655,12 +723,14 @@ export function autoMove(s) {
   const move = hidden(s) ? { dmg: 5 } : intent(s), threat = Math.max(0, (move.dmg || 0) - s.weaken - s.guard), missing = s.maxHP - s.hp, bad = badHeld(s);
   const worth = (inst) => {
     const d = defOf(inst), fx = eff(inst).fx;
-    const hitN = (fx.hit ? fx.hit + s.boost + s.exposed + (fx.perBad?.hit ?? 0) * bad + (fx.low && s.hp * 2 <= s.maxHP ? fx.low : 0) : 0) + (fx.hitAll ? s.nerve + fx.hitAll + s.exposed : 0);
+    const hitN = (fx.hitGuard ? s.guard + s.exposed : 0) + (fx.hit ? fx.hit + s.boost + s.exposed + (fx.hitPerBad ?? 0) * badDeck(s) + (fx.hitPerLostMind && s.mind != null ? fx.hitPerLostMind * (s.mindMax - s.mind) : 0) + (fx.perBad?.hit ?? 0) * bad + (fx.low && s.hp * 2 <= s.maxHP ? fx.low : 0) : 0) + (fx.hitAll ? s.nerve + fx.hitAll + s.exposed : 0);
     return Math.min(hitN, s.foeHP + (fx.pierce ? 0 : s.foeGuard)) * (hitN >= s.foeHP + s.foeGuard ? 3 : 1) +
       Math.min((fx.guard ?? 0) + (fx.perBad?.guard ?? 0) * bad + (fx.guardPerActed ?? 0) * 2 + Math.max(0, fx.weaken ?? 0), threat) * 1.1 +
       Math.min(fx.heal ?? 0, missing) * 0.8 + (fx.burn ?? 0) * 1.5 + (fx.expose ?? 0) * 1.1 + ((fx.draw ?? 0) + (fx.drawNext ?? 0)) * 1.0 + (fx.boost ?? 0) * 0.7 + (fx.twice ? 2 : 0) + (fx.echo ? 1.2 : 0) + (fx.again ? 1.2 : 0) +
       Math.min(fx.calm ?? 0, s.mind == null ? 0 : s.mindMax - s.mind) * 1.3 + (fx.steady && move.mind ? 1.6 : 0) - (fx.mindCost ?? 0) * (s.mind != null && s.mind <= 3 ? 3 : 1.2) +
       (fx.strip && s.foeGuard ? s.foeGuard * 0.8 : 0) + (fx.banish && bad ? 1.5 : 0) + (fx.banishAll ? bad * 1.4 : 0) + (fx.cleanse ? Math.min(fx.cleanse, bad) * 3 : 0) + (fx.tear ? (bad ? 3 : 1.2) : 0) + (fx.gainPerBad ?? 0) * bad * 0.5 - (fx.addBad ? 2.5 : 0) - (fx.shortNext ?? 0) * 0.9 +
+      (fx.replay ? (s.last ? 3.5 : -5) : 0) + (fx.ifAll && s.party.every((id) => id === d.who || s.seats[id].acted > 0) ? 5 : 0) + Math.min((fx.weakenPerHand ?? 0) * (s.hand.length - 1), threat) * 1.1 + (fx.freeNext ? 0.8 : 0) + (fx.freeBuy ? 1 : 0) + (fx.rerow ? 0.3 : 0) + (fx.rewindFree ? 0.4 : 0) +
+      Math.min((fx.healPerActed ?? 0) * (s.party.filter((id) => s.seats[id].acted > 0).length + 1), missing) * 0.8 + (fx.burnPerBanished ?? 0) * bad * 1.5 +
       (fx.once && d.kind === 'bad' ? 2 : 0) - (fx.self ?? 0) * 1.0 - (fx.benchSelf ? 2.2 : 0) - (fx.addStatic ? 0.6 : 0) - (fx.hitAll && hitN < s.foeHP + s.foeGuard && s.nerve < 4 ? 6 : fx.hitAll ? s.nerve * 0.5 : 0);
   };
   let best = null, short = null;
@@ -681,7 +751,7 @@ export function autoMove(s) {
   if (s.room > 0) {
     const want = (slot) => (cards[slot.id].risk ? -1 : cards[slot.id].clear ? (deckBad(s) ? 20 : cards[slot.id].fx.tear ? 5.5 : -1) : priceOf(slot));
     let k = null;
-    s.row.forEach((slot, j) => { const p = priceOf(slot); if (p != null && p <= s.nerve && want(slot) > 0 && (k == null || want(slot) > want(s.row[k]))) k = j; });
+    s.row.forEach((slot, j) => { const p = buyPrice(s, slot); if (p != null && p <= s.nerve && want(slot) > 0 && (k == null || want(slot) > want(s.row[k]))) k = j; });
     if (k != null) return { buy: k };
   }
   return { end: true };
@@ -701,4 +771,4 @@ export function simulate(spec, limit = 60) {
 }
 
 // Shown small on the title, so it is plain which copy a browser is running.
-export const build = '25 DEC 23:50';
+export const build = '26 DEC 02:40';

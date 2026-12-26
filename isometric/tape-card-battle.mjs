@@ -20,7 +20,7 @@ function mount() {
     '<div class="battle-foe"><div class="battle-coach" hidden><p></p></div><img alt=""><img class="foe-also" alt="" hidden><div class="foe-card"><h2></h2><p class="foe-blurb"></p>' +
     '<div class="bar foe-bar"><i></i><u class="mark" hidden></u><span></span></div><div class="bar foe-guard" hidden><i></i><span></span></div><div class="chips foe-chips"></div><p class="foe-intent" aria-live="polite"></p><p class="foe-then"></p></div></div>' +
     '<div class="battle-you"><div class="you-top"><div class="bar you-bar"><i></i><span></span></div><div class="bar mind-bar" tabindex="0"><i></i><span></span></div><div class="chips you-chips"></div><div class="seats" role="group" aria-label="Who has acted"></div></div>' +
-    '<div class="row-wrap"><div class="row-head"><b>THE ROW</b><span class="nerve" aria-live="polite"></span><small></small></div><div class="row" role="group" aria-label="The Row: cards you can buy with Nerve"></div></div>' +
+    '<div class="row-wrap"><div class="row-head"><b>THE ROW</b><span class="nerve" aria-live="polite"></span><small></small><button type="button" class="rerow"></button></div><div class="row" role="group" aria-label="The Row: cards you can buy with Nerve"></div></div>' +
     '<div class="hand" role="group" aria-label="Your hand"></div>' +
     '<p class="battle-log" aria-live="polite"></p>' +
     '<div class="battle-actions"><button type="button" class="piles"></button><button type="button" class="reroll"></button><button type="button" class="commit"></button></div>' +
@@ -159,19 +159,21 @@ export async function fight(spec) {
     // The Row.
     $('.nerve').innerHTML = 'NERVE <b>' + nerve + '</b>';
     $('.nerve').dataset.tip = '<b class="tip-title">Nerve ' + nerve + '</b>One pool. Resource cards (the gold ones) fill it. Acting a card spends it, and so does buying one from the Row. What you do not spend carries over to your next turn.';
-    $('.row-head small').textContent = spec.practice ? 'buy with Nerve, any time in your turn · nothing bought here is kept' : s.room <= 0 ? 'the deck is full: ' + C.tune.cap + ' chosen cards. Tear something out to make room' : 'buy with Nerve, any time in your turn. What you buy is yours' + (s.room <= 5 ? ' · room for ' + s.room + ' more' : '');
+    $('.row-head small').textContent = spec.practice && !spec.keeps ? 'buy with Nerve, any time in your turn · nothing bought here is kept' : s.room <= 0 ? 'the deck is full: ' + C.tune.cap + ' chosen cards. Tear something out to make room' : 'buy with Nerve, any time in your turn. What you buy is yours' + (s.room <= 5 ? ' · room for ' + s.room + ' more' : '');
     $('.row').innerHTML = s.row.map((slot, k) => {
       if (!slot.id) return '<span class="tcard gap" aria-hidden="true"></span>';
-      const p = C.priceOf(slot), inst = { id: slot.id, up: 0 }, d = C.cards[slot.id];
-      return C.cardHTML(inst, { cls: 'mini' + (p <= nerve && (s.room > 0 || spec.practice) && !s.pendingTear ? ' afford' : ' dear'), price: p,
+      const p = C.buyPrice(s, slot), inst = { id: slot.id, up: 0 }, d = C.cards[slot.id];
+      return C.cardHTML(inst, { cls: 'mini' + (newOnRow.has(k) ? ' fresh' : '') + (p <= nerve && (s.room > 0 || spec.practice) && !s.pendingTear ? ' afford' : ' dear'), price: p,
         attrs: 'data-row="' + k + '"' + tipAttr(tipFor(inst) + '<i class="tip-foot">' + (slot.slot === 'found' ? d.clear ? 'A clear head. ' : d.risk ? 'From further down. ' : 'Lying about in here. ' : 'Something ' + esc(spec.names?.[slot.slot] ?? '') + ' finds in themselves. ') + p + ' Nerve to buy' + (d.res ? '.' : ', and ' + (d.cost ? d.cost + ' each time it is acted.' : 'free to act.')) + ' It goes to your discard and is yours from then on.</i>') });
     }).join('');
+    newOnRow.clear();
+    { const lk = spec.luck?.() ?? 0, rb = $('.rerow'); rb.innerHTML = 'LUCK <b>' + lk + '</b> <small>new row</small> <kbd>R</kbd>'; rb.disabled = !lk || !s.row.some((r) => r.id); rb.dataset.tip = '<b class="tip-title">A different Row</b>Spend one Luck and everything on the Row is swapped for something else. One card on the Row changes by itself at the end of every turn.'; }
     // The hand.
     const tearing = s.pendingTear > 0;
     root.classList.toggle('tearing', tearing);
     $('.hand').innerHTML = s.hand.map((inst, i) => {
       const c = C.can(s, i), d = C.defOf(inst), reason = c.ok || tearing ? '' : why(c);
-      return C.cardHTML(inst, { cls: (tearing ? 'pick' : c.ok ? 'ready' : 'stuck') + (i >= freshFrom ? ' dealt' : ''), boost: c.ok && !c.res ? s.boost : 0,
+      return C.cardHTML(inst, { cls: (tearing ? 'pick' : c.ok ? 'ready' : 'stuck') + (i >= freshFrom ? ' dealt' : '') + (c.ok && !c.res && c.cost === 0 && d.cost ? ' spotted' : ''), boost: c.ok && !c.res ? s.boost : 0,
         attrs: 'data-i="' + i + '"' + (reason ? ' data-why="' + reason + '"' : '') + tipAttr(tipFor(inst) + '<i class="tip-foot">' + (tearing ? 'Click to tear it out of the deck for good.' : d.cant ? 'It cannot be played. It sits in your hand.' : d.res ? 'A resource card. Free to play, and it uses nobody’s turn.' : (c.by ? esc(spec.names?.[c.by] ?? c.by) + ' acts it. ' : '') + (d.cost ? 'Costs ' + d.cost + ' Nerve.' : 'Free.') + (reason ? ' ' + reason[0] + reason.slice(1).toLowerCase() + '.' : '')) + '</i>'), style: '--n:' + (i >= freshFrom ? i - freshFrom : i) });
     }).join('');
     freshFrom = Infinity;
@@ -196,7 +198,7 @@ export async function fight(spec) {
     { key: 'act', at: () => [...root.querySelectorAll('.hand .tcard.ready')].find((el) => !el.classList.contains('res')), title: 'CLICK A CARD TO USE IT', text: 'Its cost in Nerve is in the corner.' },
     { key: 'team', at: () => $('.seats'), title: 'YOUR TEAM', text: 'Each of you can use one card a turn. Some cards belong to one person: the name is on the card.', ok: true },
     { key: 'next', at: () => $('.foe-intent'), side: 'left', title: 'WHAT THEY WILL DO NEXT', text: 'You can always see their next move. Guard against it, or hit first.', ok: true },
-    { key: 'row', at: () => root.querySelector('.row .tcard.afford') ?? root.querySelector('.row .tcard:not(.gap)'), title: 'NERVE ALSO BUYS CARDS', text: 'This is the Row. Nerve you do not spend is still yours next turn, so you can save up.', note: 'Nothing bought in this fight is kept.', ok: true },
+    { key: 'row', at: () => root.querySelector('.row .tcard.afford') ?? root.querySelector('.row .tcard:not(.gap)'), title: 'NERVE ALSO BUYS CARDS', text: spec.keeps ? 'This is the Row. A card you buy goes into your deck and stays there: it is yours for the rest of the game.' : 'This is the Row. Nerve you do not spend is still yours next turn, so you can save up.', note: spec.keeps ? 'Nerve you do not spend is still yours next turn, so you can save up.' : 'Nothing bought in this fight is kept.', ok: true },
     { key: 'end', at: () => $('.commit'), title: 'END TURN WHEN YOU ARE DONE', text: 'Then they take their move.' },
   ];
   const teach = { on: !!spec.teach && !spec.auto, done: new Set(), target: null };
@@ -242,6 +244,7 @@ export async function fight(spec) {
   root.querySelector('.teach-skip').onclick = (e) => { e.stopPropagation(); teach.on = false; placeTip(); };
   const onResize = () => placeTip();
   addEventListener('resize', onResize);
+  const newOnRow = new Set();
   const tipFor = (inst) => { const d = C.defOf(inst), up = inst.up || 0; return '<b class="tip-title">' + esc(d.name) + (up ? ' ' + '✦'.repeat(up) : '') + '</b>' + C.actText(inst); };
   const scramble = (text) => text.replace(/[a-z]/gi, (ch) => (Math.random() < 0.45 ? '▓░#%?/0x'[Math.floor(Math.random() * 8)] : ch));
   // Hit hard enough, and for a few frames everything lines up: an ordinary room, an ordinary thing in it, nothing wrong at all.
@@ -330,7 +333,7 @@ export async function fight(spec) {
       removeEventListener('keydown', keys);
       removeEventListener('resize', onResize);
       const sp = C.spoils(s);
-      done({ won, hp: s.hp, mind: s.mind, helped: null, turns: s.turn + 1, bought: spec.practice ? [] : sp.bought.filter((b) => !sp.gone.includes(b.inst)), left: spec.practice ? [] : sp.left.filter((x) => !sp.gone.includes(x)), gone: spec.practice ? [] : sp.gone });
+      done({ won, hp: s.hp, mind: s.mind, helped: null, turns: s.turn + 1, bought: spec.practice && !spec.keeps ? [] : sp.bought.filter((b) => !sp.gone.includes(b.inst)), left: spec.practice ? [] : sp.left.filter((x) => !sp.gone.includes(x)), gone: spec.practice ? [] : sp.gone });
     };
     const play = async (i) => {
       const inst = s.hand[i], d = C.defOf(inst), el = root.querySelector('.hand .tcard[data-i="' + i + '"]');
@@ -406,18 +409,18 @@ export async function fight(spec) {
     };
     // Buy from the Row, now, out of the same Nerve.
     const buyNow = async (k) => {
-      const slot = s.row[k], el = root.querySelector('.row .tcard[data-row="' + k + '"]'), p = C.priceOf(slot);
+      const slot = s.row[k], el = root.querySelector('.row .tcard[data-row="' + k + '"]'), p = C.buyPrice(s, slot);
       const nope = (text) => { sfx('no'); el?.classList.remove('nope'); void el?.offsetWidth; el?.classList.add('nope'); log(text); };
       if (s.pendingTear) return nope('First choose what to tear out, or TEAR NOTHING.');
       if (s.over) return;
-      if (s.room <= 0 && !spec.practice) return nope('The deck is full: ' + C.tune.cap + ' chosen cards. Tear something out and there is room.');
+      if (s.room <= 0 && (!spec.practice || spec.keeps)) return nope('The deck is full: ' + C.tune.cap + ' chosen cards. Tear something out and there is room.');
       if (p > s.nerve) return nope(C.cards[slot.id].name.toUpperCase() + ' costs ' + p + ' Nerve to buy. You have ' + s.nerve + '. What you do not spend carries over.');
       busy = true;
       const out = C.buy(s, k);
       taught('row');
       sfx('crate');
       el?.classList.add('bought');
-      log('Bought: ' + C.cards[out.inst.id].name.toUpperCase() + ', for ' + out.price + '. It is in your discard, and it is yours.');
+      log('Bought: ' + C.cards[out.inst.id].name.toUpperCase() + (out.price ? ', for ' + out.price : ', for nothing') + '. It is in your discard, and it is yours.');
       await wait(380);
       busy = false;
       draw();
@@ -468,6 +471,7 @@ export async function fight(spec) {
       log(parts.map((x) => x[0].toUpperCase() + x.slice(1)).join('. ') + (parts.length ? '.' : 'Nothing happens. It is worse.'));
       root.classList.remove('ending');
       if (out.won || out.lost) { draw(); return finish(out.won); }
+      if (out.rotated) newOnRow.add(out.rotated.k);
       // Broken up after so many rounds, whoever is ahead.
       if (out.called || (spec.rounds && s.turn >= spec.rounds)) { draw(); return finish(false); }
       // Some of them leave something with you.
@@ -503,6 +507,18 @@ export async function fight(spec) {
       if (re) await rewindFx();
       busy = false;
     };
+    const newRow = async () => {
+      if (!(spec.luck?.() > 0) || busy || s.over || !s.row.some((r) => r.id)) return;
+      busy = true;
+      spec.useLuck?.();
+      sfx('roll');
+      root.querySelectorAll('.row .tcard:not(.gap)').forEach((el) => el.classList.add('bought'));
+      await wait(240);
+      for (const c of C.rerow(s)) newOnRow.add(c.k);
+      log('Luck. A different Row.');
+      busy = false;
+      draw();
+    };
     // In the fights that earn it, now and then, the screen is not quite where it was. Sparingly: this is The End's trick, lent out.
     const slipTimer = setInterval(() => {
       if (root.hidden) return clearInterval(slipTimer);
@@ -529,6 +545,7 @@ export async function fight(spec) {
       const digit = /^Digit([1-9])$/.exec(e.code);
       if (digit) { e.preventDefault(); if (s.hand[digit[1] - 1]) play(digit[1] - 1); }
       else if (e.key.toLowerCase() === 'l') { e.preventDefault(); luck(); }
+      else if (e.key.toLowerCase() === 'r') { e.preventDefault(); newRow(); }
       else if (e.key === 'Enter' && !e.target.closest?.('button')) { e.preventDefault(); end(); }
       else if (e.key === 'Escape') $('.pile-view').hidden = true;
     };
@@ -541,6 +558,7 @@ export async function fight(spec) {
       if (slot) return buyNow(+slot.dataset.row);
       if (e.target.closest('.piles')) return showPiles();
       if (e.target.closest('.reroll')) return luck();
+      if (e.target.closest('.rerow')) return newRow();
       if (e.target.closest('.commit')) return end();
       if (!e.target.closest('.pile-view')) $('.pile-view').hidden = true;
     };

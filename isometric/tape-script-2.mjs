@@ -282,11 +282,11 @@ export const rooms = {
     } }],
     beats: [
       { id: 'crate', at: [0.4, 0.3, 0.6], label: 'A lost-property crate', async run(a) {
-        await a.challenge('THE CRATE', 'A plywood crate, nailed shut, stencilled LOST PROPERTY 1987 TO PRESENT. It is heavy in the way that a full thing is heavy.', [
+        if ((await a.challenge('THE CRATE', 'A plywood crate, nailed shut, stencilled LOST PROPERTY 1987 TO PRESENT. It is heavy in the way that a full thing is heavy.', [
           { need: [], label: 'It comes apart, and so does what was in it', run: async (x) => { await x.show('', 'It comes apart in your hands like wet cake. Whatever was in it has been in there too long to be anything.'); } },
           { need: ['Mundane'], label: 'One thing worth carrying', run: async (x) => { await x.show('', 'Somebody gets it open properly. A coach\'s first-aid tin, still sealed.'); x.supply(3); x.toast('+3 supplies', 'good'); } },
           { need: ['Mundane', 'Mundane'], label: 'Two things worth carrying', run: async (x) => { await x.show('', 'Open, and sorted, and under the first-aid tin there is a varsity scarf wrapped round something that rattles like luck.'); x.supply(5); x.luck(1); x.toast('+5 supplies', 'good'); } },
-        ]);
+        ])) === -1) return;
         a.done('crate');
       } },
       { id: 'locker', at: [-0.94, -0.3, 1.3], label: 'Locker 104', needs: 'dark', async run(a) {
@@ -318,7 +318,7 @@ export const rooms = {
     } }],
     beats: [
       { id: 'bonfire', at: [0.0, 0.1, 0.5], label: 'What is left of a bonfire', async run(a) {
-        await a.challenge('THE ABANDONED CAMPFIRE', 'The homecoming bonfire pit. Somebody relit it recently and left in a hurry: a blanket, a thermos, a ring of folding chairs facing the ash. It could be a place to rest, if anybody here can get it going and patch people up.', [
+        if ((await a.challenge('THE ABANDONED CAMPFIRE', 'The homecoming bonfire pit. Somebody relit it recently and left in a hurry: a blanket, a thermos, a ring of folding chairs facing the ash. It could be a place to rest, if anybody here can get it going and patch people up.', [
           { need: [], label: 'Cold ash, and the feeling of having been expected', run: async (x) => { await x.show('', 'Nobody can get it to catch. You sit in the cold chairs anyway, and after a minute you all notice that there is one chair more than there are of you.'); await x.sanity(3, 'the extra chair'); } },
           { need: ['Fire', 'Heal'], label: 'A proper rest: body or head', run: async (x) => {
             x.sfx('fire');
@@ -326,7 +326,7 @@ export const rooms = {
             if (n === 0) x.heal(12); else x.mind(3, 'the fire');
           } },
           { need: ['Fire', 'Heal', 'Arcane'], label: 'A proper rest: body and head', run: async (x) => { x.sfx('fire'); await x.show('', 'It catches, and burns a colour that is only nearly orange, and for once that is a comfort. Whatever is in the thermos is still hot.'); x.heal(12); x.mind(3, 'the fire'); } },
-        ]);
+        ])) === -1) return;
         await fireside(a);
         a.done('bonfire');
       } },
@@ -407,11 +407,11 @@ export const rooms = {
       { id: 'forge', at: [0.5, -0.6, 1.0], label: 'The furnace', async run(a) {
         const n = await a.ask('', 'A forge, pulsing with an impossibly vivid purple flame. It looks almost alive. There are tongs on a hook.', [{ label: 'Try your hand as a smith.', note: 'a die goes in: better, or cursed' }, { label: 'Leave immediately.' }]);
         if (n === 1) return;
-        await a.challenge('THE INFERNAL FORGE', '', [
+        if ((await a.challenge('THE INFERNAL FORGE', '', [
           { need: [], label: 'It comes out wrong', run: async (x) => { x.sfx('forge'); await x.show('', 'Nobody here knows how to hold it. What comes out of the fire is still a face of a die, but it has been thought about by something, and it comes out blank.'); x.ruin(); } },
           { need: ['Hammer'], label: 'Forged: one die, twice better', run: async (x) => { x.sfx('forge'); await x.show('', 'Somebody has swung a hammer before. Twice, on the anvil, while it is still that colour.'); await x.spark('Out of the fire.'); await x.spark('And again.'); } },
           { need: ['Hammer', 'Arcane'], label: 'Forged, and something of the flame kept', run: async (x) => { x.sfx('forge'); await x.show('', 'Hammer, and a word said over it that nobody remembers learning. The flame goes into the work and stays.'); await x.spark('Out of the fire.'); await x.spark('And again.'); x.give(x.S.party[0], { burn: 3, hit: 2 }, 'Purple Flame'); } },
-        ]);
+        ])) === -1) return;
         a.done('forge');
       } },
     ] },
@@ -521,11 +521,11 @@ export const rooms = {
       ['guts', 'Dodgeball. You have trained your whole life for exactly this and it never once came up until now.']],
     won: [N('The ball bounces away across the boards. Each bounce is exactly as high as the last one. It is still going when you leave.'), (a) => { a.perk('whistle', perkNames.whistle); }],
     beats: [{ id: 'rope', at: [0.3, -0.3, 2.0], label: 'The climbing rope', async run(a) {
-      await a.challenge('THE ROPE', 'The rope goes up through a hole in the ceiling that was not in the plans. Somebody could climb it and see how the rooms are lying tonight.', [
+      if ((await a.challenge('THE ROPE', 'The rope goes up through a hole in the ceiling that was not in the plans. Somebody could climb it and see how the rooms are lying tonight.', [
         { need: [], label: 'Rope burn, and a look at nothing', run: async (x) => { await x.show('', 'Halfway up, the rope stops being attached to anything and you find out by coming down.'); x.hurt(3); } },
         { need: ['Mundane'], label: 'Somebody gets up it', run: async (x) => { await x.show('', 'From the top you can see the Field House laid out like a hand of cards somebody has not finished dealing. You memorise what you can.'); x.luck(2); } },
         { need: ['Mundane', 'Attribute'], label: 'Up it, and back with something', run: async (x) => { await x.show('', 'From the top you can see the Field House laid out like a hand of cards. Tied to the beam up there, where nobody could have tied it: a first-aid kit, and a note that says GOOD CLIMB.'); x.luck(2); x.heal(6); x.supply(3); } },
-      ]);
+      ])) === -1) return;
       a.done('rope');
     } }] },
   cafe: { name: 'Snack Bar', foe: 'concessions',

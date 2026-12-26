@@ -359,3 +359,18 @@ body:has(#night:not([hidden])) #mission, body:has(#battle:not([hidden])) #missio
 html[data-look="tape"] #battle.cards .battle-banner {z-index:60;left:0;right:0;width:auto;max-width:none;transform:translateY(-50%);text-align:center;padding:1.1em 6vw;background:#050305f5}
 html[data-look="tape"] #battle.cards .battle-banner[data-hold]::after {content:"CLICK OR PRESS ENTER";display:block;margin-top:.9em;font-size:.5em;letter-spacing:.3em;color:#e9e0c9aa;text-shadow:none;animation:tt-blink 1.1s steps(2) infinite}
 html[data-look="tape"] #battle.cards:has(.battle-banner[data-hold]) {cursor:pointer}
+
+/* The Row moves on: the card that has just arrived says so for a moment. And Luck can change all of it. */
+#battle.cards .row .tcard.fresh {animation:row-fresh 1.1s steps(6)}
+#battle.cards .row .tcard.fresh::after {content:"NEW";position:absolute;right:4px;top:4px;padding:0 5px;background:#ffd23a;color:#0b0710;font-size:9px;font-weight:700;letter-spacing:.14em;animation:row-new 2.6s steps(2) forwards}
+@keyframes row-fresh {0% {opacity:0;transform:translateY(-8px)} 40% {opacity:1;transform:none;box-shadow:0 0 0 2px #ffd23a} 100% {box-shadow:none}}
+@keyframes row-new {0%,80% {opacity:1} 100% {opacity:0}}
+#battle.cards .row-head .rerow {margin-left:auto;font:inherit;font-size:11px;letter-spacing:.12em;padding:2px 9px;border:1px solid #e9e0c9;background:#0b0710;color:#e9e0c9;cursor:pointer;text-transform:uppercase}
+#battle.cards .row-head .rerow b {color:#ffd23a;padding:0 .3em} #battle.cards .row-head .rerow small {color:inherit;letter-spacing:.1em} #battle.cards .row-head .rerow kbd {opacity:.55;margin-left:.4em}
+#battle.cards .row-head .rerow:disabled {opacity:.35;cursor:default}
+#battle.cards .row-head .rerow:not(:disabled):hover {background:#e9e0c9;color:#0b0710} #battle.cards .row-head .rerow:not(:disabled):hover b {color:#0b0710}
+/* A card somebody is spotting costs nothing just now. */
+#battle.cards .hand .tcard.spotted .tc-cost {text-decoration:line-through;opacity:.6} #battle.cards .hand .tcard.spotted .tc-foot::after {content:"FREE";color:#ffd23a;font-weight:700;margin-left:.4em}
+/* Scouting, said in a word: the eye beside your health is a thing you can spend. */
+html[data-mech="cards"] #hud button[data-op="scout"]::before {content:"SCOUT";font:700 12px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.16em;margin-right:.5em;color:#e9e0c9}
+html[data-mech="cards"] #hud button[data-op="scout"] {padding-left:.6em}

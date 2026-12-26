@@ -549,11 +549,11 @@ export const rooms = {
       ['charm', 'Every one of these was somebody\'s favourite, once, for about a term.']],
     beats: [
       { id: 'n3-coats', at: [0.3, -0.5, 1.2], label: 'The rail of coats', async run(a) {
-        await a.challenge('THE RAIL', 'Somebody could go through the pockets. Thirty years of pockets. It would take patience, and somebody who is not afraid to put their hand in.', [
+        if ((await a.challenge('THE RAIL', 'Somebody could go through the pockets. Thirty years of pockets. It would take patience, and somebody who is not afraid to put their hand in.', [
           { need: [], label: 'Lint, a bus ticket, and the feeling of a hand in the other pocket', run: async (x) => { await x.show('', 'Lint. A bus ticket. And in the last pocket, already in there when your hand goes in, another hand, which shakes yours once, politely, and is gone.'); await x.sanity(4, 'the other hand'); } },
           { need: ['Mundane'], label: 'Somebody\'s emergency money', run: async (x) => { await x.show('', 'A zipped pocket in a ski jacket: a first-aid pouch and a roll of quarters for the payphone that was taken out in 1999.'); x.supply(3); x.luck(1); x.toast('+3 supplies', 'good'); } },
           { need: ['Mundane', 'Arcane'], label: 'A coat with your name in it', run: async (x) => { await x.show('', 'At the very back, on a wooden hanger, a coat in your size, with your name sewn into the collar in your mother\'s stitching. You have never owned it. It is warm, as if somebody had just taken it off.'); x.supply(3); x.heal(6); x.upgradeSanity('the coat fits'); } },
-        ]);
+        ])) === -1) return;
         await quiet(a, 'coats');
         a.done('n3-coats');
       } },

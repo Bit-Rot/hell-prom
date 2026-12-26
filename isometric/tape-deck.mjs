@@ -140,7 +140,7 @@ export function examine(inst) {
     lookEl.addEventListener('click', () => { lookEl.hidden = true; });
   }
   const d = C.defOf(inst), e = C.eff(inst), up = inst.up || 0, bad = C.isBad(inst);
-  const kind = bad ? (d.kind === 'temp' ? 'Worn tape' : 'Something it left with you') : d.kind === 'starter' ? 'Something you walked in with' : d.kind === 'thing' ? 'Something somebody handed you' : d.kind === 'story' ? 'Something that happened between you' : d.clear ? 'A clear head' : d.risk ? 'From further down' : d.found ? 'Something lying about' : 'Something ' + (C.owners[d.who]?.name ?? 'they') + ' found in ' + (d.who === 'any' ? 'themselves' : 'themself');
+  const kind = bad ? (d.kind === 'temp' ? 'Worn tape' : 'Something it left with you') : d.kind === 'starter' ? 'Something you walked in with' : d.kind === 'thing' ? 'Something somebody handed you' : d.kind === 'prize' ? 'Something you came away with' : d.kind === 'story' ? 'Something that happened between you' : d.clear ? 'A clear head' : d.risk ? 'From further down' : d.found ? 'Something lying about' : 'Something ' + (C.owners[d.who]?.name ?? 'they') + ' found in ' + (d.who === 'any' ? 'themselves' : 'themself');
   lookEl.className = (bad ? 'bad ' : '') + (d.mind ? 'mind ' : '') + (d.deep ? 'deep ' : '') + (d.art?.startsWith('cast:') ? 'face ' : '');
   lookEl.style.setProperty('--who', bad ? '#ff2238' : C.owners[d.who]?.colour ?? '#e9e0c9');
   lookEl.innerHTML = '<div class="lk-sheet"><div class="lk-art" style="background-image:url(' + C.artOf(d) + ')"></div><div class="lk-text">' +
