@@ -51,11 +51,13 @@ const cataloguePresets = {
     'A riso-print school that rearranges itself every night. Dice you can open up and improve, sixteen residents who remember you and will step into a fight for you, and a dance to get through. This version saves separately.'],
   'tape-1': ['Chris Aesthetic Experiment 2 (horror)',
     'Three nights. Helmsley High, prom 2004, as found footage: an ordinary detention until the egg lights, dice that talk, Sanity Dice that pick up sins, six students to send three of, something standing in the weather, and a light switch you should leave alone. With sound.'],
+  'cards-1': ['Chris Mechanical Experiment 1 (deckbuilder)',
+    'Experiment 2 played with a small deck. Gold cards become Nerve; Nerve acts your cards and buys new ones, and what you do not spend carries over. Two bars to look after, body and sanity, and neither is given back between nights. What the school leaves in your deck stays there until you tear it out. Some things are only in a room while the light is off, and some of those are waiting for the switch. This version saves separately.'],
   ...presets,
 };
 
 // Keep unlisted experiments available through their existing links and saves.
-const listedPresets = ['challenge', 'riso-1', 'tape-1'];
+const listedPresets = ['challenge', 'riso-1', 'tape-1', 'cards-1'];
 
 function catalogue() {
   return '<main class="catalogue"><header class="page-intro"><p class="eyebrow">Hell Prom · School exploration</p>' +
@@ -546,6 +548,10 @@ root.addEventListener('click', async event => {
         }
         if (value === 'tape-1') {
           location.assign('./isometric-tape.html' + (type === 'prepare' ? '?setup=1' : ''));
+          return;
+        }
+        if (value === 'cards-1') {
+          location.assign('./isometric-cards.html' + (type === 'prepare' ? '?setup=1' : ''));
           return;
         }
         if (value === 'floor') {
