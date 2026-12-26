@@ -3,8 +3,8 @@ import { loadSweep } from '../challenge/sweep.mjs';
 import { point, doorPoint, unit } from './rooms.mjs';
 import { state, u } from './tape.mjs';
 
-const tuning = { brushSize: 5, sweepWidth: 2 };
-const duration = { 'level-out': 520, 'level-in': 680, reveal: 600 };
+const tuning = { brushSize: 5, sweepWidth: 2, snowWidth: 3.2 };
+const duration = { 'level-out': 650, 'level-in': 850, reveal: 750 };
 let brush;
 
 export function transitionFor(prev, game, action, fromTitle) {

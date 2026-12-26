@@ -31,7 +31,7 @@ function mask(material, uniforms) {
       uniform vec3 sweepCenter;
       uniform sampler2D sweepBrush;
       uniform float sweepRadius, sweepTile, sweepWidth;
-      ${snow ? 'uniform float sweepTime;' : ''}
+      ${snow ? 'uniform float sweepTime, sweepSnowWidth;' : ''}
     ` +
       shader.fragmentShader.replace(
         '#include <clipping_planes_fragment>',
@@ -49,7 +49,7 @@ function mask(material, uniforms) {
          if (edge <= 0.) discard;
          ${snow ? `
          // Grain stays in video pixels while the brush moves through the world.
-         float coverage = smoothstep(0., sweepWidth * .78, edge);
+         float coverage = smoothstep(0., sweepSnowWidth, edge);
          vec2 cell = floor(gl_FragCoord.xy) + floor(sweepTime * 24.) * vec2(17., 73.);
          vec3 h = fract(cell.xyx * vec3(.1031, .1030, .0973));
          h += dot(h, h.yzx + 33.33);
@@ -86,7 +86,10 @@ export function sphericalSweep(brush, snowClock) {
         sweepTile: { value: 0 },
         sweepWidth: { value: 0 },
       };
-      if (snowClock) uniforms.sweepTime = snowClock;
+      if (snowClock) {
+        uniforms.sweepTime = snowClock;
+        uniforms.sweepSnowWidth = { value: 0 };
+      }
       masks.set(material, uniforms);
       mask(material, uniforms);
       material.needsUpdate = true;
@@ -101,6 +104,7 @@ export function sphericalSweep(brush, snowClock) {
 
   function sweep({ parts, markers = [], origin, room, tuning, radius, manageVisibility = true }) {
     const { brushSize, sweepWidth } = tuning;
+    const snowWidth = snowClock ? tuning.snowWidth : 0;
     const center = origin.clone();
     let roomRadius = room ? Math.hypot(room.width, room.depth) * 0.5 + center.distanceTo(room.center) : 0;
     const enabled = [];
@@ -115,6 +119,7 @@ export function sphericalSweep(brush, snowClock) {
         uniforms.sweepCenter.value.copy(center);
         uniforms.sweepTile.value = brushSize;
         uniforms.sweepWidth.value = sweepWidth;
+        if (snowClock) uniforms.sweepSnowWidth.value = snowWidth;
         uniforms.sweepActive.value = true;
         enabled.push(uniforms);
         if (radius != null) return;
@@ -129,14 +134,15 @@ export function sphericalSweep(brush, snowClock) {
       if (manageVisibility) part.traverseVisible(visit);
       else part.traverse(visit);
     }
-    const local = roomRadius + sweepWidth * 0.5;
-    const outer = reach + sweepWidth * (snowClock ? 1.78 : 1);
+    // Carry the trailing edge past the last surface before removing the mask.
+    const local = roomRadius + sweepWidth * 0.5 + snowWidth * 0.25;
+    const outer = reach + sweepWidth + snowWidth;
     function apply(progress) {
       // Clear distant rooms quickly even on a fully explored floor. Spend
       // most of the shot sweeping across the room containing the subjects.
       const left = 1 - progress;
       const size =
-        radius == null ? local * left + (outer - local) * left ** 12 : (radius + sweepWidth) * left;
+        radius == null ? local * left + (outer - local) * left ** 12 : (radius + sweepWidth + snowWidth) * left;
       for (const uniforms of enabled) uniforms.sweepRadius.value = size;
       if (manageVisibility) for (const part of parts) part.visible = progress < 1;
       for (const { node } of markers) node.style.opacity = String(Math.max(0, 1 - progress * 4));

@@ -28,7 +28,7 @@ try {
         await new Promise(resolve => setTimeout(resolve, 10));
         if (stage.preparingSweep || done) continue;
         const kind = stage.canvas.dataset.sweep;
-        __tape.film((start + 75 * i) / 1000);
+        __tape.film((start + (750 / 8) * i) / 1000);
         if (!kind) continue;
         const n = frames.filter(f => f.kind === kind).length;
         const frame = { kind, n };
