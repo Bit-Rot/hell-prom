@@ -354,3 +354,6 @@ body:has(#night:not([hidden])) #mission, body:has(#battle:not([hidden])) #missio
 @keyframes teach-pulse {0%,100% {outline-color:#ffd23a} 50% {outline-color:#ffd23a33}}
 @keyframes teach-in {from {opacity:0;transform:translateY(6px)} to {opacity:1;transform:none}}
 #tape-title .tt-build {position:absolute;right:14px;bottom:10px;font-size:10px;letter-spacing:.14em;color:#e9e0c9aa;background:#070406c7;padding:.35em .7em}
+#battle.cards .battle-teach.side-left .teach-arrow {bottom:auto;left:auto;right:-9px;margin-left:0;margin-top:-7px;border-bottom:0;border-top:2px solid #ffd23a}
+/* The line that ends a fight is a band across the whole screen, over everything, the creature's picture included. */
+html[data-look="tape"] #battle.cards .battle-banner {z-index:60;left:0;right:0;width:auto;max-width:none;transform:translateY(-50%);text-align:center;padding:1.1em 6vw;background:#050305f5}

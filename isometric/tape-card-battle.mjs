@@ -193,9 +193,11 @@ export async function fight(spec) {
   // ---- the first fight explains itself: one small pop-up at a time, pointing at the thing, gone as soon as you do it
   const tips = [
     { key: 'gold', at: () => root.querySelector('.hand .tcard.res.ready') ?? root.querySelector('.hand .tcard.res'), title: 'GOLD CARDS GIVE NERVE', text: 'Click one. It is free.' },
-    { key: 'act', at: () => [...root.querySelectorAll('.hand .tcard.ready')].find((el) => !el.classList.contains('res')), title: 'CLICK A CARD TO USE IT', text: 'Its cost in Nerve is in the corner. Each of you can use one card a turn.' },
+    { key: 'act', at: () => [...root.querySelectorAll('.hand .tcard.ready')].find((el) => !el.classList.contains('res')), title: 'CLICK A CARD TO USE IT', text: 'Its cost in Nerve is in the corner.' },
+    { key: 'team', at: () => $('.seats'), title: 'YOUR TEAM', text: 'Each of you can use one card a turn. Some cards belong to one person: the name is on the card.', ok: true },
+    { key: 'next', at: () => $('.foe-intent'), side: 'left', title: 'WHAT THEY WILL DO NEXT', text: 'You can always see their next move. Guard against it, or hit first.', ok: true },
     { key: 'row', at: () => root.querySelector('.row .tcard.afford') ?? root.querySelector('.row .tcard:not(.gap)'), title: 'NERVE ALSO BUYS CARDS', text: 'This is the Row. Nerve you do not spend is still yours next turn, so you can save up.', note: 'Nothing bought in this fight is kept.', ok: true },
-    { key: 'end', at: () => $('.commit'), title: 'END TURN WHEN YOU ARE DONE', text: 'Then they do what NEXT says, up top.' },
+    { key: 'end', at: () => $('.commit'), title: 'END TURN WHEN YOU ARE DONE', text: 'Then they take their move.' },
   ];
   const teach = { on: !!spec.teach && !spec.auto, done: new Set(), target: null };
   const taught = (key) => { if (!teach.on || teach.done.has(key)) return; teach.done.add(key); placeTip(); };
@@ -216,10 +218,22 @@ export async function fight(spec) {
     box.hidden = false;
     // Above the thing it is about, arrow down, kept on the screen.
     const r = el.getBoundingClientRect(), R = root.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
-    const cx = r.left + r.width / 2 - R.left, left = Math.max(8, Math.min(R.width - w - 8, cx - w / 2));
-    box.style.left = left + 'px';
-    box.style.top = Math.max(8, r.top - R.top - h - 14) + 'px';
-    box.querySelector('.teach-arrow').style.left = Math.max(14, Math.min(w - 14, cx - left)) + 'px';
+    const arrow = box.querySelector('.teach-arrow');
+    box.classList.toggle('side-left', tip.side === 'left');
+    if (tip.side === 'left') {
+      // Beside it, arrow pointing right.
+      const cy = r.top + r.height / 2 - R.top, top = Math.max(8, Math.min(R.height - h - 8, cy - h / 2));
+      box.style.left = Math.max(8, r.left - R.left - w - 16) + 'px';
+      box.style.top = top + 'px';
+      arrow.style.left = '';
+      arrow.style.top = Math.max(14, Math.min(h - 14, cy - top)) + 'px';
+    } else {
+      const cx = r.left + r.width / 2 - R.left, left = Math.max(8, Math.min(R.width - w - 8, cx - w / 2));
+      box.style.left = left + 'px';
+      box.style.top = Math.max(8, r.top - R.top - h - 14) + 'px';
+      arrow.style.top = '';
+      arrow.style.left = Math.max(14, Math.min(w - 14, cx - left)) + 'px';
+    }
     el.classList.add('teach-target');
     teach.target = el;
   };

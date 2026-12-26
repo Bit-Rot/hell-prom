@@ -701,4 +701,4 @@ export function simulate(spec, limit = 60) {
 }
 
 // Shown small on the title, so it is plain which copy a browser is running.
-export const build = '25 DEC 22:25';
+export const build = '25 DEC 23:35';

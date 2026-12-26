@@ -186,6 +186,8 @@ function show(who, text, options) {
     // A card somebody has just offered you is settled before anybody says anything else.
     if (offersDue()) return offers().then(() => show(who, text, options));
     text = cardWords(text);
+    // A line that the card version has nothing to say in place of is skipped, not shown empty.
+    if (text === '' && !options?.choices) return Promise.resolve(0);
     if (options?.choices) options = { ...options, choices: options.choices.map((c) => ({ ...c, label: cardWords(c.label), note: c.note && cardWords(c.note) })) };
   }
   mount();
@@ -667,7 +669,8 @@ const cardGroups = () => [...(S.night >= 2 ? [...S.party, ...Object.keys(roster)
   { id: 'shared', name: 'Everybody’s', cards: S.cards.shared }];
 // The same few lines of the script talk about dice. Here they talk about cards.
 const wordsFor = [
-  [/<b>THREE DICE\.<\/b>[^]*?leaves a mark\./, 'You draw six cards. The gold ones are <b>resources</b>: click one and it becomes Nerve. Nerve is what the other cards cost to ACT, and what the cards on the Row cost to BUY, and whatever you do not spend is still there next turn. Each of you may act one card a turn. This one is a teen scuffle. Nothing here leaves a mark.'],
+  // The hallway fight explains itself with pop-ups now, so the paragraph that used to come before it is not said at all.
+  [/<b>THREE DICE\.<\/b>[^]*?leaves a mark\./, ''],
   ['Keep the guard die when it is winding up.', 'Hold a guard card back for when it is winding up.'],
   ['Each is one die and one voice', 'Each brings their own cards and one voice'],
   ['a die goes in: better, or cursed', 'something goes in: better, or cursed'],
