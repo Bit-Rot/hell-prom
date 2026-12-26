@@ -4,6 +4,13 @@ html[data-look="tape"] {
   color-scheme:dark;
 }
 html[data-look="tape"] body {background:#050305;color:var(--ink);font-family:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace}
+/* Cover the whole page, including native dialogs, popovers and controls that reset all styles. */
+html[data-look="tape"]:not([data-mech="cards"]),
+html[data-look="tape"]:not([data-mech="cards"]) * {
+  -webkit-touch-callout:none !important;
+  -webkit-user-select:none !important;
+  user-select:none !important;
+}
 /* The room renderer still takes the clicks, but only the tape is seen. */
 html[data-look="tape"] #game > canvas:first-of-type {opacity:0}
 #tape {pointer-events:none;image-rendering:auto;cursor:default}

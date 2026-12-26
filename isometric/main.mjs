@@ -5,7 +5,8 @@ import { Stage } from './stage.mjs';
 import { mountDialogue } from '../dialogue-view.mjs';
 import { advanceRoom, roomDialogue } from './dialogue.mjs';
 
-document.addEventListener('contextmenu', (event) => event.preventDefault());
+const preventBrowserDefault = event => event.preventDefault();
+window.addEventListener('contextmenu', preventBrowserDefault, true);
 
 const $ = (selector) => document.querySelector(selector);
 const hud = $('#hud'),
@@ -22,6 +23,18 @@ const riso = document.documentElement.dataset.look === 'riso';
 const tapeLook = document.documentElement.dataset.look === 'tape';
 const cardsMech = document.documentElement.dataset.mech === 'cards';
 const tapeLoop = tapeLook && !cardsMech;
+if (tapeLoop) {
+  // Capture browser defaults without swallowing clicks, camera drags or game key bindings.
+  window.addEventListener('selectstart', preventBrowserDefault, true);
+  window.addEventListener('dragstart', preventBrowserDefault, true);
+  window.addEventListener('keydown', event => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') event.preventDefault();
+  }, true);
+  // Native text fields in the preset screen can ignore user-select.
+  document.addEventListener('select', ({ target }) => {
+    if (target.selectionStart !== target.selectionEnd) target.selectionStart = target.selectionEnd;
+  }, true);
+}
 const savePrefix = riso ? 'hell-prom.experiments.riso-1' : tapeLook ? (cardsMech ? 'hell-prom.experiments.cards-1' : 'hell-prom.experiments.tape-4') : 'hell-prom.experiments' + (art ? '.' + art.saveSlot : '');
 // The riso school grew new wings; runs saved before that cannot resume.
 const sessionKey = savePrefix + (riso ? '.expedition.v2' : tapeLook ? '.expedition.v4' : '.expedition.v1'),
@@ -139,7 +152,7 @@ async function copy(text) {
     say('Copied');
   } catch {
     show('Copy text', '<textarea readonly>' + esc(text) + '</textarea>');
-    $('textarea').select();
+    if (!tapeLoop) $('textarea').select();
   }
 }
 
