@@ -47,6 +47,7 @@ function display(make, dialog) {
     draw();
   };
   dialog.onkeydown = e => {
+    e.stopPropagation();
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault();
     model.rotation.y += (e.key === 'ArrowLeft' ? -1 : 1) * Math.PI / 12;

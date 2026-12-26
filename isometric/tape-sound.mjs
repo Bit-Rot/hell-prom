@@ -143,14 +143,24 @@ export class Sound {
       case 'pickup': {
         // Narrow the pitch spread as the stereo field opens, leaving a chorus through the fade.
         const lock = t + 7, end = t + 17.6;
+        // Replaying a pickup replaces the previous voices and static.
+        this.stopPickup?.();
         const c = this.ctx, drive = c.createWaveShaper(), level = c.createGain();
+        const output = c.createGain(), voices = [];
+        output.connect(this.fx);
+        const stop = () => {
+          const at = c.currentTime;
+          output.gain.setValueAtTime(1, at);
+          output.gain.linearRampToValueAtTime(0, at + 0.008);
+          for (const saw of voices) saw.stop(at + 0.008);
+        };
         const curve = new Float32Array(4097);
         for (let i = 0; i < curve.length; i++) {
           const saturated = Math.tanh((i / 2048 - 1) * 5);
           curve[i] = Math.round(saturated * 31) / 31;
         }
         drive.curve = curve;
-        drive.connect(level).connect(this.fx);
+        drive.connect(level).connect(output);
         level.gain.setValueAtTime(0, t);
         level.gain.linearRampToValueAtTime(0.065, t + 0.24);
         level.gain.linearRampToValueAtTime(0.12, lock);
@@ -165,16 +175,19 @@ export class Sound {
           stereo.pan.linearRampToValueAtTime(pan, lock);
           mix.gain.value = gain;
           saw.connect(mix).connect(stereo).connect(drive);
+          voices.push(saw);
           saw.start(t);
           saw.stop(end);
         };
         voice(0, 0, 0, 0.24);
+        this.stopPickup = stop;
+        voices[0].onended = () => { if (this.stopPickup === stop) this.stopPickup = null; };
         // Mirror each pair around the center saw, alternating which side is higher.
         for (const [start, hold, width] of [[23, 6, 0.24], [-96, -14, 0.46], [178, 24, 0.68], [-309, -36, 0.86], [620, 50, 1]]) {
           voice(start, hold, width, 0.16);
           voice(-start, -hold, -width, 0.16);
         }
-        this.noise(t, 0.75, { freq: 1200, to: 5100, gain: 0.28, q: 0.45 });
+        this.noise(t, 0.75, { freq: 1200, to: 5100, gain: 0.28, q: 0.45, out: output });
         break;
       }
       case 'blip': this.tone(880, t, 0.05, { type: 'square', gain: 0.07 }); break;

@@ -827,6 +827,7 @@ export function refreshResources() {
   keep();
   diceButton();
   dicebox.refreshPurse();
+  dicebox.refreshInventory();
 }
 function showDice(opts) {
   mount();

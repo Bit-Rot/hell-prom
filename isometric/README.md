@@ -80,6 +80,11 @@ Fights applies to the current fight and future fights. Both switches start
 off on a fresh page. Resource grants (+1 Spark or +5 Supplies) use the
 normal run save and reset on return to detention.
 
+Expand **Key Items** to add or remove permanent items in the current save.
+Switching an item off restores its pickup in the world. **Replay Pickup**
+temporarily previews the reveal without changing ownership. Close it with
+Escape or × to return to the expanded menu.
+
 Run `npm run build:shipping` from the repository root to stage a static site
 in a fresh directory under `out/playtest/`. The command prints the output
 path. Publish only the contents of that directory for shipping. It omits

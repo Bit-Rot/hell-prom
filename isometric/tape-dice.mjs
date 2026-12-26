@@ -59,7 +59,7 @@ function mount() {
     '<div class="td-mat"><div class="td-grid" role="group" aria-label="Permanent items and unlocks"></div></div>' +
     '<aside class="td-inspect td-description" aria-label="Item description" aria-live="polite"></aside></div></div>';
   document.body.append(root);
-  new ResizeObserver(fitInventory).observe($('.td-grid'));
+  new ResizeObserver(([entry]) => fitInventory(entry.target, entry.contentRect.height)).observe($('.td-grid'));
   root.addEventListener('click', click);
   root.addEventListener('cancel', e => { e.preventDefault(); close(); });
   $('[role="tablist"]').addEventListener('keydown', e => {
@@ -89,22 +89,30 @@ const emptySlot = '<span class="tf empty" aria-hidden="true"></span>';
 
 // Fill the available height with whole rows. Resizing only touches the trailing
 // blanks so an item keeps its focus and selection even when its description opens.
-function fitInventory([{ target: grid, contentRect }]) {
-  if (!contentRect.height || !view) return;
+function fitInventory(grid, height) {
+  if (!height || !view) return;
   const size = grid.firstElementChild.getBoundingClientRect().height;
   const gap = parseFloat(getComputedStyle(grid).rowGap);
-  const rows = Math.floor((contentRect.height + gap) / (size + gap));
+  const rows = Math.floor((height + gap) / (size + gap));
   const count = 4 * Math.max(1, rows, Math.ceil(view.items.length / 4));
   while (grid.childElementCount > count) grid.lastElementChild.remove();
   grid.insertAdjacentHTML('beforeend', emptySlot.repeat(count - grid.childElementCount));
 }
 
-function inventory() {
-  const items = view.items;
-  $('.td-grid').innerHTML = items.map((item, i) =>
+export function refreshInventory() {
+  if (!view) return;
+  const items = host.inventory();
+  if (view.items && items.length === view.items.length && items.every((item, i) => item === view.items[i])) return;
+  const grid = $('.td-grid');
+  const selected = view.items?.[grid.querySelector('.sel')?.dataset.item];
+  view.items = items;
+  grid.innerHTML = items.map((item, i) =>
     '<button type="button" class="tf" data-item="' + i + '" aria-pressed="false" aria-label="' + esc(item.name) + '">' +
     '<img class="ico" alt="" src="' + esc(item.icon) + '"></button>').join('') || emptySlot;
   $('.td-description').replaceChildren();
+  const index = items.indexOf(selected);
+  if (index >= 0) selectItem(grid.children[index]);
+  fitInventory(grid, grid.clientHeight);
 }
 
 export function setup(h) { host = h; }
@@ -167,19 +175,23 @@ function pop(i) {
   void el.offsetWidth;
   el.classList.add('pop');
 }
+function selectItem(slot) {
+  for (const button of root.querySelectorAll('[data-item]')) {
+    button.classList.toggle('sel', button === slot);
+    button.setAttribute('aria-pressed', button === slot);
+  }
+  const item = view.items[slot.dataset.item];
+  $('.td-description').innerHTML = '<h3>' + esc(item.name.toUpperCase()) + '</h3><p>' + esc(item.description) + '</p>' +
+    (item.model ? '<button type="button" class="td-act go" data-inspect="' + slot.dataset.item + '">INSPECT</button>' : '');
+}
+
 function click(e) {
   if (e.target === root || e.target.closest('.td-close')) return close();
   const tab = e.target.closest('[role="tab"]');
   if (tab) return selectTab(tab);
   const slot = e.target.closest('[data-item]');
   if (slot) {
-    for (const button of root.querySelectorAll('[data-item]')) {
-      button.classList.toggle('sel', button === slot);
-      button.setAttribute('aria-pressed', button === slot);
-    }
-    const item = view.items[slot.dataset.item];
-    $('.td-description').innerHTML = '<h3>' + esc(item.name.toUpperCase()) + '</h3><p>' + esc(item.description) + '</p>' +
-      (item.model ? '<button type="button" class="td-act go" data-inspect="' + slot.dataset.item + '">INSPECT</button>' : '');
+    selectItem(slot);
     host.sfx('keep');
     return;
   }
@@ -212,14 +224,14 @@ export function open(opts = {}) {
   if (view) close();
   const dice = host.dice();
   const at = opts.die ? dice.findIndex((d) => d.who === opts.die) : 0;
-  view = { die: Math.max(0, at), face: null, items: host.inventory() };
+  view = { die: Math.max(0, at), face: null };
   $('.td-sub').textContent = dice.length > 3 ? 'Six of you. Three go out at a time.' : '';
   root.hidden = false;
   document.documentElement.classList.add('dicing');
   host.sfx('blip');
   root.showModal();
   selectTab($(opts.tab === 'inventory' ? '#td-inventory-tab' : '#td-dice-tab'));
-  inventory();
+  refreshInventory();
   draw(true);
   return new Promise((resolve) => { closed = resolve; });
 }

@@ -780,6 +780,8 @@ const controls = tapeLoop && document.documentElement.dataset.build === 'non-shi
       night,
       save: () => save(game, session?.dialogue),
       redraw: () => update('social'),
+      // Rebuild pickups without closing a panel or advancing a scene.
+      refreshRoom: () => stage.present(game, { scouting, highlight, action: 'social' }),
       error,
     })
   : null;
