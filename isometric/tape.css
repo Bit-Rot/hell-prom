@@ -445,6 +445,7 @@ html[data-look="tape"] #tape-dice {position:fixed;inset:0;width:100%;height:100%
 #tape-dice .tf .pips {display:flex;width:100%;height:100%}
 #tape-dice .tf .pip {position:relative;display:grid;place-items:center;flex:1 1 0;height:100%}
 #tape-dice .tf .ico {width:46%;height:46%;min-width:18px;min-height:18px;image-rendering:pixelated;filter:none}
+#tape-dice .td-grid .tf .ico {width:42px;height:42px}
 #tape-dice .tf .pips.n2 .ico, #tape-dice .tf .pips.n3 .ico {width:70%;height:36%}
 #tape-dice .tf .pip b {position:absolute;right:4px;bottom:6px;min-width:0;height:auto;padding:0 4px;display:block;border-radius:0;background:#e9e0c9;color:#050305;font:700 13px/1.35 ui-monospace,Menlo,monospace;border:0;box-shadow:none}
 #tape-dice .tf .pip.blank {color:#e9e0c955}
@@ -548,7 +549,6 @@ html[data-look="tape"] #markers button.beat-pin.key-item {
   transform:translate(-50%,-100%);border-radius:50%;
 }
 html[data-look="tape"] #markers button.beat-pin.key-item:hover {background:#ffda60;color:#190c15}
-#tape-dice .td-grid .tf .ico {width:84%;height:84%;image-rendering:auto}
 html[data-look="tape"] #tape-inspect {
   position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
   border:0;padding:0;margin:0;overflow:hidden;background:transparent;box-shadow:none;

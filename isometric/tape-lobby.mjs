@@ -6,7 +6,7 @@ import { cassette } from './tape-vhs.mjs';
 const summer = {
   id: 'summer-hits', name: "Summer Hits '87", model: cassette,
   description: 'VHS · T-120. The record tab is still intact.',
-  icon: './assets/isometric/tape/summer-hits.svg',
+  icon: './assets/isometric/tape/summer-hits.webp',
 };
 export const permanentItems = [summer];
 

@@ -68,7 +68,7 @@ export async function inspectItem(item, { pickup = false } = {}) {
   dialog.showModal();
   const dim = dialog.querySelector('.inspect-dim'), close = dialog.querySelector('button');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const target = document.querySelector(pickup ? '#night-inventory' : '#td-inventory-tab');
+  const target = pickup ? document.querySelector('#night-inventory') : null;
   // Modal dialogs are above every z-index. Bring the actual readout with us,
   // keeping controls inert and the inventory selection intact underneath.
   const readout = document.createElement('div');
@@ -92,25 +92,31 @@ export async function inspectItem(item, { pickup = false } = {}) {
       dialog.oncancel = e => { e.preventDefault(); resolve(); };
     });
     close.hidden = true;
-    if (pickup && !reduced) pickupStatic(null);
-    // Start from the current scale even if dismissed mid-entrance.
-    const start = getComputedStyle(canvas).transform;
-    enter.cancel();
-    if (!pickup) target.scrollIntoView({ block: 'nearest' });
-    const at = target.getBoundingClientRect();
-    const x = at.left + at.width / 2 - innerWidth / 2, y = at.top + at.height / 2 - innerHeight / 2;
-    const duration = reduced ? 100 : 460;
+    const fly = pickup && !reduced;
+    const duration = fly ? 460 : 100;
     dim.animate({ opacity: [getComputedStyle(dim).opacity, 0] }, { duration, fill: 'forwards' });
-    await canvas.animate(reduced ? { opacity: [1, 0] } : {
-      transform: [start, 'translate(' + x + 'px,' + y + 'px) scale(.035)'], opacity: [1, 1, 0],
-    }, { duration, easing: 'cubic-bezier(.52,.02,.6,1)' }).finished;
+    if (fly) {
+      pickupStatic(null);
+      // Start from the current scale even if dismissed mid-entrance.
+      const start = getComputedStyle(canvas).transform;
+      enter.cancel();
+      const at = target.getBoundingClientRect();
+      const x = at.left + at.width / 2 - innerWidth / 2, y = at.top + at.height / 2 - innerHeight / 2;
+      await canvas.animate({
+        transform: [start, 'translate(' + x + 'px,' + y + 'px) scale(.035)'], opacity: [1, 1, 0],
+      }, { duration, easing: 'cubic-bezier(.52,.02,.6,1)' }).finished;
+    } else {
+      enter.pause();
+      await canvas.animate({ opacity: [getComputedStyle(canvas).opacity, 0] }, duration).finished;
+      enter.cancel();
+    }
   } finally {
     view?.dispose();
     document.querySelector('#game').append(...readout.children);
     dialog.close();
     dialog.remove();
   }
-  target.animate([
+  target?.animate([
     { background: '#ffd23a', color: '#160b14', boxShadow: '0 0 26px #ffd23a', transform: reduced ? 'none' : 'scale(1.2)' },
     { boxShadow: '0 0 0 8px #ffd23a00', offset: 0.65 },
     {},

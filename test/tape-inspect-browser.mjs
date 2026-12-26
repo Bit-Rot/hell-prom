@@ -29,6 +29,16 @@ try {
     __tape.film(100);
     const { sound } = await import('./isometric/tape-sound.mjs');
     const play = sound.sfx;
+    // Keep a record even when the entire exit animation fits between screenshots.
+    window.collectionEffects = [];
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      const animation = animate.apply(this, args);
+      if (this.matches('#night-inventory, #td-inventory-tab')) window.collectionEffects.push(this.id);
+      if (this.matches('.inspect-model') && animation.effect.getKeyframes().some(k => k.transform?.includes('translate')))
+        window.collectionEffects.push('flight');
+      return animation;
+    };
     window.pickups = 0;
     sound.sfx = (name, options) => {
       if (name === 'pickup') window.pickups++;
@@ -75,8 +85,14 @@ try {
   await page.waitForFunction(() => !__night.isBusy() && !document.querySelector('#game').inert);
   assert.equal(await page.locator('.key-item').count(), 0);
   assert.deepEqual(await page.evaluate(() => __night.S.hub.inventory), ['summer-hits']);
+  assert.deepEqual(await page.evaluate(() => window.collectionEffects), ['flight', 'night-inventory']);
   await page.click('#night-inventory');
   await page.getByRole('button', { name: "Summer Hits '87" }).click();
+  const icon = page.locator('#td-inventory [aria-pressed=true] .ico');
+  assert.deepEqual(await icon.evaluate(async img => {
+    await img.decode();
+    return [img.naturalWidth, img.naturalHeight, getComputedStyle(img).imageRendering];
+  }), [112, 112, 'pixelated']);
   await shot('inventory');
   await page.click('[data-inspect]');
   await shown();
@@ -89,6 +105,7 @@ try {
   await page.click('#tape-inspect > button');
   await dialog.waitFor({ state: 'detached' });
   assert.ok(await page.locator('#td-inventory [aria-pressed=true]').isVisible());
+  assert.deepEqual(await page.evaluate(() => window.collectionEffects), ['flight', 'night-inventory']);
   await page.keyboard.press('Escape');
   await load();
   await page.evaluate(() => __night.leaveTitle());
