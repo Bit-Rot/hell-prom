@@ -112,6 +112,33 @@ try {
   assert.equal(await page.evaluate(() => __game().current), 'av');
   assert.equal(await page.locator('.key-item').count(), 0);
   assert.deepEqual(await page.evaluate(() => __night.S.hub.inventory), ['summer-hits']);
+  // Measure the pickup before the camcorder's shared pitch wobble.
+  const audio = await page.evaluate(async () => {
+    const { Sound } = await import('./isometric/tape-sound.mjs');
+    const rate = 48000;
+    const ctx = new OfflineAudioContext(2, 18 * rate, rate);
+    new Sound(ctx, { tape: false }).sfx('pickup');
+    const buffer = await ctx.startRendering();
+    const left = buffer.getChannelData(0), right = buffer.getChannelData(1);
+    // Check stereo spread and the fraction of mono energy at the held pitch.
+    return [1, 4, 6.5, 7.1, 16, 17.7].map(start => {
+      let mid = 0, side = 0, sin = 0, cos = 0;
+      const length = rate / 4;
+      for (let i = 0; i < length; i++) {
+        const j = Math.round(start * rate) + i;
+        const sum = left[j] + right[j], angle = 2 * Math.PI * 520 * i / rate;
+        mid += sum ** 2;
+        side += (left[j] - right[j]) ** 2;
+        sin += sum * Math.sin(angle);
+        cos += sum * Math.cos(angle);
+      }
+      return { width: side / (mid || 1), tone: 2 * (sin ** 2 + cos ** 2) / (length * mid || 1), energy: mid + side };
+    });
+  });
+  const [early, middle, rising, held, late, ended] = audio;
+  assert.ok(early.width < middle.width && middle.width < rising.width && late.width > 0.1);
+  assert.ok(rising.tone < 0.1 && held.tone > 0.5 && late.tone > 0.5);
+  assert.ok(ended.energy < 1e-6);
   assert.deepEqual(errors, []);
   console.log('VHS pickup, static, yaw, both exits, quiet reinspection and reload passed.');
 } finally {

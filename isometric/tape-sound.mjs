@@ -141,8 +141,8 @@ export class Sound {
     const t = this.t + (o.delay ?? 0), r = this.rand;
     switch (name) {
       case 'pickup': {
-        // All seven voices climb three octaves together through the final fade.
-        const end = t + 17.6;
+        // The pitch spread closes as the stereo field opens. Hold unison through the fade.
+        const lock = t + 7, end = t + 17.6;
         const c = this.ctx, drive = c.createWaveShaper(), level = c.createGain();
         const curve = new Float32Array(4097);
         for (let i = 0; i < curve.length; i++) {
@@ -153,23 +153,27 @@ export class Sound {
         drive.connect(level).connect(this.fx);
         level.gain.setValueAtTime(0, t);
         level.gain.linearRampToValueAtTime(0.065, t + 0.24);
-        level.gain.linearRampToValueAtTime(0.12, t + 12);
+        level.gain.linearRampToValueAtTime(0.12, lock);
         level.gain.linearRampToValueAtTime(0.18, end - 0.55);
         level.gain.linearRampToValueAtTime(0, end);
-        for (const cents of [-33, -18, -7, 0, 9, 17, 32]) {
-          const saw = c.createOscillator(), flutter = c.createOscillator(), depth = c.createGain();
+        const voice = (cents, pan, gain) => {
+          const saw = c.createOscillator(), mix = c.createGain(), stereo = c.createStereoPanner();
           saw.type = 'sawtooth';
-          saw.detune.value = cents;
-          saw.frequency.setValueAtTime(65, t);
-          saw.frequency.exponentialRampToValueAtTime(520, end);
-          flutter.frequency.value = 3.2 + r() * 4;
-          depth.gain.setValueAtTime(5, t);
-          depth.gain.exponentialRampToValueAtTime(3, end);
-          flutter.connect(depth).connect(saw.detune);
-          const mix = c.createGain();
-          mix.gain.value = 0.19;
-          saw.connect(mix).connect(drive);
-          for (const wave of [saw, flutter]) { wave.start(t); wave.stop(end); }
+          saw.frequency.setValueAtTime(65 * 2 ** (cents / 1200), t);
+          saw.frequency.exponentialRampToValueAtTime(520, lock);
+          stereo.pan.setValueAtTime(pan * 0.12, t);
+          stereo.pan.linearRampToValueAtTime(pan, lock);
+          mix.gain.value = gain;
+          saw.connect(mix).connect(stereo).connect(drive);
+          saw.start(t);
+          saw.stop(end);
+        };
+        voice(0, 0, 0.24);
+        // Alternate the higher voice between sides. The staggered starts leave
+        // different phases on the left and right even at the same final pitch.
+        for (const [cents, width] of [[23, 0.24], [-96, 0.46], [178, 0.68], [-309, 0.86], [620, 1]]) {
+          voice(cents, width, 0.16);
+          voice(-cents, -width, 0.16);
         }
         this.noise(t, 0.75, { freq: 1200, to: 5100, gain: 0.28, q: 0.45 });
         break;
