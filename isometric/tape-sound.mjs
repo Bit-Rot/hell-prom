@@ -140,6 +140,40 @@ export class Sound {
     if (!this.on) return;
     const t = this.t + (o.delay ?? 0), r = this.rand;
     switch (name) {
+      case 'pickup': {
+        // A detuned saw bank winds up through a slipping tape head.
+        const c = this.ctx, drive = c.createWaveShaper(), level = c.createGain();
+        const curve = new Float32Array(4097);
+        for (let i = 0; i < curve.length; i++) {
+          const saturated = Math.tanh((i / 2048 - 1) * 5);
+          curve[i] = Math.round(saturated * 31) / 31;
+        }
+        drive.curve = curve;
+        drive.connect(level).connect(this.fx);
+        level.gain.setValueAtTime(0, t);
+        level.gain.linearRampToValueAtTime(0.08, t + 0.09);
+        level.gain.linearRampToValueAtTime(0.22, t + 0.87);
+        level.gain.exponentialRampToValueAtTime(0.0001, t + 1.75);
+        for (const cents of [-33, -18, -7, 0, 9, 17, 32]) {
+          const saw = c.createOscillator(), flutter = c.createOscillator(), depth = c.createGain();
+          saw.type = 'sawtooth';
+          saw.detune.value = cents;
+          saw.frequency.setValueAtTime(54 + r() * 40, t);
+          saw.frequency.exponentialRampToValueAtTime(164, t + 0.61);
+          saw.frequency.exponentialRampToValueAtTime(330, t + 0.91);
+          saw.frequency.exponentialRampToValueAtTime(323, t + 1.45);
+          flutter.frequency.value = 3.2 + r() * 4;
+          depth.gain.setValueAtTime(74, t);
+          depth.gain.exponentialRampToValueAtTime(12, t + 1);
+          flutter.connect(depth).connect(saw.detune);
+          const mix = c.createGain();
+          mix.gain.value = 0.19;
+          saw.connect(mix).connect(drive);
+          for (const wave of [saw, flutter]) { wave.start(t); wave.stop(t + 1.76); }
+        }
+        this.noise(t, 0.75, { freq: 1200, to: 5100, gain: 0.28, q: 0.45 });
+        break;
+      }
       case 'blip': this.tone(880, t, 0.05, { type: 'square', gain: 0.07 }); break;
       case 'next': this.tone(620, t, 0.035, { type: 'square', gain: 0.05 }); break;
       case 'choose': this.tone(660, t, 0.05, { type: 'square', gain: 0.07 }); this.tone(990, t + 0.05, 0.07, { type: 'square', gain: 0.07 }); break;

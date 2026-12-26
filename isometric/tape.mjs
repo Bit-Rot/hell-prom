@@ -735,7 +735,8 @@ export function switchAt(room, W, D) {
 
 // A box at any angle, for rubble.
 export function furnish(room, parts) {
-  fixtures(room, { ...parts, chunk: (...args) => chunk(parts.tri, ...args) });
+  const pickup = room.decor === 'av' && state.night?.beats(room.id).some(b => b.icon === 'key-item');
+  fixtures(room, { ...parts, pickup, chunk: (...args) => chunk(parts.tri, ...args) });
 }
 
 function chunk(tri, [cx, cy, cz], [w, h, d], yaw, roll, colour) {
@@ -1120,6 +1121,7 @@ class Playback {
 // When something lands a hit, the tape takes it: the whole picture, readout
 // and all, jumps sideways under bands of snow and a slice of colour bars. A
 // wound to the party is video loss: the frame rolls and goes blue.
+const pickupFrames = 15;
 const bars = ['#f6eed8', '#ffd91f', '#00b3a8', '#7ed321', '#f2175c', '#e0321c', '#2a2fb0'];
 class Tears {
   constructor() {
@@ -1141,7 +1143,7 @@ class Tears {
     const x = this.x, W = 320, H = 200, r = (n) => hash(seed * 13.7 + k * 3.1 + n);
     x.clearRect(0, 0, W, H);
     const targets = document.querySelectorAll('#battle, #game');
-    const frames = kind === 'loss' ? 7 : 5;
+    const frames = kind === 'pickup' ? pickupFrames : kind === 'loss' ? 7 : 5;
     if (k < 0 || k >= frames) { for (const t of targets) t.style.transform = t.style.filter = ''; this.canvas.hidden = true; return false; }
     this.canvas.hidden = false;
     const force = 1 - k / frames;
@@ -1163,7 +1165,7 @@ class Tears {
       if (k === 1) { const y = 20 + r(5) * 110, h = 26 + r(6) * 30; bars.forEach((b, i) => { x.fillStyle = b; x.fillRect((i * W) / 7, y, W / 7 + 1, h); }); x.fillStyle = '#050305'; x.fillRect(0, y + h * 0.72, W, h * 0.08); }
     }
     // Bands of snow across whatever is left.
-    const n = Math.round((kind === 'loss' ? 5 : 9) * force);
+    const n = Math.round((kind === 'pickup' ? 20 : kind === 'loss' ? 5 : 9) * force);
     for (let i = 0; i < n; i++) {
       const y = r(10 + i) * H, h = 2 + r(30 + i) * (kind === 'loss' ? 9 : 16) * force;
       x.globalAlpha = 0.75 + r(50 + i) * 0.25;
@@ -1215,7 +1217,7 @@ function playback(t) {
   play.rew = t - state.rewAt < 1.1 && t >= state.rewAt ? 1 : 0;
   const k = Math.floor((t - state.tearAt) / FRAME);
   const tearing = tears.draw(state.tearKind, k, Math.floor(state.tearAt * 15));
-  play.tear = tearing ? Math.max(0, 1 - k / 5) : 0;
+  play.tear = tearing ? Math.max(0, 1 - k / (state.tearKind === 'pickup' ? pickupFrames : 5)) : 0;
   play.seed = Math.floor(t * 15);
   play.draw(t);
   fight(t);
@@ -1244,6 +1246,18 @@ export function twin(room, model, make, world) {
 }
 export const reveal = (why = 'asked') => { state.revealAt = now(); state.onReveal?.(why); };
 export const look = () => { state.glimpseAt = now(); };
+// Let the snow cross the object too, just below the readout.
+export function pickupStatic(dialog) {
+  if (dialog) {
+    state.tearKind = 'pickup';
+    state.tearAt = now();
+    dialog.append(tears.canvas);
+  } else {
+    state.tearAt = -99;
+    tears.canvas.hidden = true;
+    document.body.append(tears.canvas);
+  }
+}
 export function tear(kind = 'hit') { state.tearKind = kind; state.tearAt = now(); sound.sfx(kind === 'loss' ? 'hurt' : 'hit'); }
 // Step the whole picture to a given second, for filming.
 export function film(seconds) {
@@ -1477,6 +1491,7 @@ export function doorMarkers(g, scouting) {
 }
 
 const symbols = {
+  'key-item': '<svg viewBox="0 0 28 28"><path d="M2 10h20v14H2zM3 20h18"/><circle cx="7" cy="15" r="2"/><circle cx="17" cy="15" r="2"/><path fill="currentColor" stroke="none" d="M22 0l1.6 4.4L28 6l-4.4 1.6L22 12l-1.6-4.4L16 6l4.4-1.6z"/></svg>',
   stairs: '<svg viewBox="0 0 24 24"><path d="M2 5h5v5h5v5h5v5h5M13 4l8 8m0-6v6h-6"/></svg>',
   heal: '<svg viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>',
 };

@@ -164,10 +164,13 @@ function click(e) {
       button.setAttribute('aria-pressed', button === slot);
     }
     const item = view.items[slot.dataset.item];
-    $('.td-description').innerHTML = '<h3>' + esc(item.name.toUpperCase()) + '</h3><p>' + esc(item.description) + '</p>';
+    $('.td-description').innerHTML = '<h3>' + esc(item.name.toUpperCase()) + '</h3><p>' + esc(item.description) + '</p>' +
+      (item.model ? '<button type="button" class="td-act go" data-inspect="' + slot.dataset.item + '">INSPECT</button>' : '');
     host.sfx('keep');
     return;
   }
+  const inspectItem = e.target.closest('[data-inspect]');
+  if (inspectItem) return host.inspect(view.items[inspectItem.dataset.inspect]);
   if (e.target.closest('.td-reroll')) {
     if (host.rerolls() >= prices.rerollCap || host.supplies() < prices.reroll) return;
     host.spend(prices.reroll); host.addReroll(); host.keep(); host.sfx('good'); draw(false);

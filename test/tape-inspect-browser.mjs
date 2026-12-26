@@ -1,0 +1,96 @@
+// Fixed post-return A/V room. No fight or balance simulation.
+import assert from 'node:assert/strict';
+import { openHarness } from '../tools/browser-harness.mjs';
+
+const { browser, server, base } = await openHarness();
+try {
+  const page = await browser.newPage({ viewport: { width: 1180, height: 760 }, reducedMotion: 'no-preference' });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
+  const shot = async name => {
+    if (process.env.EXPERIMENTS_EVIDENCE)
+      await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/vhs-' + name + '.jpg', quality: 94 });
+  };
+  const load = async () => {
+    await page.goto((process.env.EXPERIMENTS_URL ?? base) + 'isometric-tape.html?calm=1');
+    await page.waitForFunction(() => window.__game?.()?.w && !document.querySelector('#game').inert);
+    await page.evaluate(() => { window.__fast = true; __tape.state.frozen = true; });
+  };
+  await load();
+  await page.evaluate(async () => {
+    const g = __game();
+    Object.assign(__night.S.flags, { intro: true, katzDown: true, at: 'av' });
+    __night.S.hub.returns = 1;
+    g.w.room = 'av';
+    g.w.visited.push('stairs', 'corridor', 'av');
+    g.w.cleared.push('stairs', 'corridor', 'av');
+    await __night.leaveTitle();
+    __tape.film(100);
+    const { sound } = await import('./isometric/tape-sound.mjs');
+    const play = sound.sfx;
+    window.pickups = 0;
+    sound.sfx = (name, options) => {
+      if (name === 'pickup') window.pickups++;
+      return play(name, options);
+    };
+  });
+  const dialog = page.locator('#tape-inspect');
+  const canvas = dialog.locator('.inspect-model');
+  const shown = async () => {
+    await dialog.waitFor();
+    await canvas.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+    assert.equal(await canvas.evaluate(el => getComputedStyle(el).opacity), '1');
+    assert.ok((await canvas.boundingBox()).width > 360);
+    assert.ok(await dialog.locator('#hud').isVisible());
+  };
+  await shot('desk');
+  await page.getByRole('button', { name: 'Pick up VHS tape' }).click();
+  await shown();
+  assert.equal(await page.evaluate(() => __tape.state.tearKind), 'pickup');
+  await page.evaluate(() => __tape.film(__tape.state.tearAt + 0.2));
+  assert.ok(await dialog.locator('#tape-hit').isVisible());
+  await shot('static');
+  await page.evaluate(() => __tape.film(__tape.state.tearAt + 1.1));
+  assert.ok(await dialog.locator('#tape-hit').isHidden());
+  await shot('front');
+
+  // Hold the background still and compare the pixels under the label.
+  const pixels = () => page.screenshot({ clip: { x: 530, y: 320, width: 120, height: 120 } });
+  await page.mouse.move(590, 380);
+  await page.mouse.down();
+  const front = await pixels();
+  await page.mouse.move(590, 480);
+  assert.ok(front.equals(await pixels()), 'vertical drag changed the tape');
+  await page.mouse.move(820, 480);
+  await page.mouse.up();
+  assert.ok(!front.equals(await pixels()), 'horizontal drag did not turn the tape');
+  await shot('back');
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'detached' });
+  await page.waitForFunction(() => !__night.isBusy() && !document.querySelector('#game').inert);
+  assert.equal(await page.locator('.key-item').count(), 0);
+  assert.deepEqual(await page.evaluate(() => __night.S.hub.inventory), ['summer-hits']);
+  await page.click('#night-inventory');
+  await page.getByRole('button', { name: "Summer Hits '87" }).click();
+  await shot('inventory');
+  await page.click('[data-inspect]');
+  await shown();
+  assert.equal(await dialog.locator('#tape-hit').count(), 0);
+  assert.equal(await page.evaluate(() => window.pickups), 1);
+  await shot('review');
+  await page.click('#tape-inspect > button');
+  await dialog.waitFor({ state: 'detached' });
+  assert.ok(await page.locator('#td-inventory [aria-pressed=true]').isVisible());
+  await page.keyboard.press('Escape');
+  await load();
+  await page.evaluate(() => __night.leaveTitle());
+  assert.equal(await page.evaluate(() => __game().current), 'av');
+  assert.equal(await page.locator('.key-item').count(), 0);
+  assert.deepEqual(await page.evaluate(() => __night.S.hub.inventory), ['summer-hits']);
+  assert.deepEqual(errors, []);
+  console.log('VHS pickup, static, yaw, both exits, quiet reinspection and reload passed.');
+} finally {
+  await browser.close();
+  server.close();
+}

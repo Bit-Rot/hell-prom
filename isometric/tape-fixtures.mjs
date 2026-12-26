@@ -1,5 +1,6 @@
 // The three switches along the back wall each feed a separate bank of lamps.
 export const banks = [-4, 0, 4].map((z, i) => ({ id: 'bank' + i, z }));
+export const avDesk = { x: -2.28, z: 1.24 };
 export const hasStairs = room => ['stairs', 'landing'].includes(room.decor);
 export const customLighting = room => hasStairs(room) || ['rehearsal', 'corridor'].includes(room.decor);
 
@@ -135,6 +136,25 @@ export function furnish(room, parts) {
     }
   }
   if (room.decor === 'av') {
+    // Laminate desk, steel drawer pedestal and a single cassette laid label up.
+    const { x, z } = avDesk;
+    box(x, 0.97, z, 2.6, 0.14, 1.35, 0xb47753);
+    box(x, 0.79, z, 2.46, 0.22, 1.24, 0x423d47);
+    box(x - 0.81, 0.42, z, 0.8, 0.84, 1.2, 0x252835);
+    for (const y of [0.22, 0.59]) {
+      box(x - 0.81, y, z + 0.6, 0.74, 0.32, 0.06, 0x63616b);
+      box(x - 0.81, y + 0.06, z + 0.65, 0.33, 0.055, 0.06, 0xc3b8a3);
+    }
+    for (const dz of [-0.53, 0.53]) box(x + 1.12, 0.4, z + dz, 0.1, 0.8, 0.1, 0x76717a);
+    if (parts.pickup) {
+      box(x, 1.105, z, 1, 0.13, 0.56, 0x11101a);
+      glow(3);
+      box(x, 1.18, z, 0.4, 0.02, 0.36, 0xffefcb);
+      box(x, 1.196, z, 0.31, 0.015, 0.08, 0xff2035);
+      for (const dx of [-0.33, 0.33]) box(x + dx, 1.18, z, 0.12, 0.02, 0.12, 0xbfbcb1);
+      glow(0);
+    }
+
     for (const x of [-0.8, 1.7]) {
       for (const dx of [-0.8, 0.8]) box(x + dx, 0.58, -2.8, 0.08, 1.16, 0.08, 0x666672);
       for (const y of [0.25, 1.1]) box(x, y, -2.8, 1.96, 0.1, 1.4, 0x243341);

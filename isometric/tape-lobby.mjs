@@ -1,6 +1,14 @@
 // Detention and permanent unlocks persist across the three-night runs.
-// Catalogue entries have { id, name, icon, description }. Only IDs go in hub.inventory.
-export const permanentItems = [];
+// Only IDs go in hub.inventory. Items with a model can be inspected.
+import { avDesk } from './tape-fixtures.mjs';
+import { cassette } from './tape-vhs.mjs';
+
+const summer = {
+  id: 'summer-hits', name: "Summer Hits '87", model: cassette,
+  description: 'VHS · T-120. The record tab is still intact.',
+  icon: './assets/isometric/tape/summer-hits.svg',
+};
+export const permanentItems = [summer];
 
 const N = text => ['', text];
 // Their wing conversations refer to places they haven't visited yet.
@@ -29,7 +37,9 @@ export const lobbyRooms = {
   rehearsal: { name: 'Music Room' },
   av: {
     name: 'A/V Room',
-    beats: [{ id: 'monitor', label: 'Check the monitor', at: [-0.2, -0.68, 1.7], async run(a) {
+    beats: [{
+      id: summer.id, item: summer, icon: 'key-item', label: 'Pick up VHS tape', at: [avDesk.x / 4, avDesk.z / 4, 1.62],
+    }, { id: 'monitor', label: 'Check the monitor', at: [-0.2, -0.68, 1.7], async run(a) {
       await a.show('', 'AV CART 3. The screen shows three empty desks in detention. Somebody has put a strip of tape over the part of the picture where the clock should be.');
     } }],
   },

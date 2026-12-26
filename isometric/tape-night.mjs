@@ -11,6 +11,7 @@ import { fight } from './riso-battle.mjs';
 import { hit, guard, mend, daze, blank, special, whole, upgraded, graft, canUpgrade, value, isBlank } from './riso-dice.mjs';
 import { faceHTML, faceText, esc } from './riso-ui.mjs';
 import { starter, bias } from './tape-dice-data.mjs';
+import { inspectItem } from './tape-inspect.mjs';
 import * as dicebox from './tape-dice.mjs';
 import * as infinite from './tape-infinite.mjs';
 import { foe as infiniteFoe } from './tape-infinite-data.mjs';
@@ -834,6 +835,7 @@ function showDice(opts) {
     return deckbox.open(opts);
   }
   dicebox.setup({
+    inspect: inspectItem,
     inventory: () => permanentItems.filter(item => S.hub.inventory.includes(item.id)),
     dice: menuDice, notes: diceNotes, sparks: () => S.sparks || 0, useSpark: () => { S.sparks = Math.max(0, (S.sparks || 0) - 1); }, bought: () => S.bought || 0, addBought: () => { S.bought = (S.bought || 0) + 1; },
     supplies: () => host.supplies(), spend: (n) => host.spend(n), rerolls: () => S.rerolls, addReroll: () => { S.rerolls++; }, keep, sfx: (n) => sound.sfx(n), closed: diceButton,
@@ -1047,7 +1049,10 @@ export function beats(id) {
     if (id === 'landing') list.push({ id: 'vending', at: [-0.55, -0.76, 1.8], label: 'Restore full HP', icon: 'heal' });
     return list;
   }
-  return (rooms()[id]?.beats ?? []).filter((b) => !S.done[b.id] && (!b.when || b.when(S, api)) && (b.needs !== 'dark' || !lit(id))).map((b) => ({ id: b.id, at: b.at, label: b.label, dark: b.needs === 'dark' }));
+  return (rooms()[id]?.beats ?? [])
+    .filter(b => !S.done[b.id] && (!b.item || !S.hub.inventory.includes(b.item.id)) &&
+      (!b.when || b.when(S, api)) && (b.needs !== 'dark' || !lit(id)))
+    .map(b => ({ id: b.id, at: b.at, label: b.label, icon: b.icon, dark: b.needs === 'dark' }));
 }
 export const fakeDoor = true;
 function theme() {
@@ -1178,6 +1183,13 @@ export function touch(id) {
   const b = (rooms()[room]?.beats ?? []).find((x) => x.id === id);
   if (!b) return;
   return run(async () => {
+    if (b.item) {
+      if (S.hub.inventory.includes(b.item.id)) return;
+      S.hub.inventory.push(b.item.id);
+      keep(); // A reload during the reveal must not award the item twice.
+      if (!host.auto) await inspectItem(b.item, { pickup: true });
+      return;
+    }
     if (b.needs === 'light' && !lit(room)) { await show('', 'It is too dark to make that out. There is a switch on the wall. Whether you want the light on is a separate question.'); return; }
     await b.run(api);
   });

@@ -531,3 +531,40 @@ html[data-look="tape"] #markers button.beat-pin.fixture {width:44px;height:44px;
 html[data-look="tape"] #markers button.beat-pin.heal {color:#7fffd0;box-shadow:0 0 14px #7fffd055}
 html[data-look="tape"] #markers button.beat-pin.fixture svg {width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 html[data-look="tape"] #markers button.beat-pin.fixture:hover {background:#fff;color:#130f08}
+
+/* Key items sit between the recorded picture and the camera readout. */
+html[data-look="tape"] #markers button.beat-pin.key-item {
+  color:#ffda60;border:2px solid currentColor;background:#190c15;box-shadow:0 0 17px #ffb73399;
+  transform:translate(-50%,-100%);border-radius:50%;
+}
+html[data-look="tape"] #markers button.beat-pin.key-item:hover {background:#ffda60;color:#190c15}
+#tape-dice .td-grid .tf .ico {width:84%;height:84%;image-rendering:auto}
+html[data-look="tape"] #tape-inspect {
+  position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+  border:0;padding:0;margin:0;overflow:hidden;background:transparent;box-shadow:none;
+  color:var(--ink);font:inherit;user-select:none;
+}
+#tape-inspect::backdrop {background:transparent}
+#tape-inspect .inspect-dim {position:absolute;inset:0;background:radial-gradient(ellipse,#211422b8,#050306eb 76%)}
+#tape-inspect .inspect-model {
+  position:absolute;inset:0;margin:auto;width:min(max(39vw,340px),90vw,88vh);height:auto;aspect-ratio:1.35;
+  cursor:grab;filter:drop-shadow(0 14px 20px #000b);
+}
+#tape-inspect .inspect-model:active {cursor:grabbing}
+#tape-inspect .inspect-readout {position:absolute;inset:0;pointer-events:none;z-index:3}
+#tape-inspect #hud {visibility:visible}
+#tape-inspect #tape-hit {z-index:2}
+html[data-look="tape"] #tape-inspect > button {
+  position:absolute;z-index:4;right:calc(4.2vw + 68px);top:max(12px,8vh);width:44px;height:44px;
+  padding:0;color:var(--ink);border:1px solid currentColor;background:#100912;
+  font:28px/1 ui-monospace,monospace;
+}
+html[data-look="tape"] #tape-inspect > button:hover {color:#100912;background:var(--ink)}
+@media (max-width:440px) {
+  #tape-inspect #osd .mode {bottom:3vh}
+  html[data-look="tape"] #tape-inspect > button {top:2vh}
+}
+@media (max-height:480px) {
+  #tape-inspect #osd .rec {top:10vh}
+  #tape-inspect #hud .top > button:last-child {visibility:hidden}
+}
