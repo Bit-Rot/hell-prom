@@ -844,7 +844,8 @@ uniform sampler2D uScene, uPrev, uSky;
 uniform vec2 uRes, uCrop, uPan;
 const bool overlay = ${overlay};
 uniform vec4 uSun;
-uniform float uSnow, uBlue;
+uniform float uSnow, uBlue, uRoll;
+uniform bool uScripted;
 uniform float uTime, uMind, uSkyOn, uAspect, uDanger, uBolt, uPale, uTruth, uTear, uSeed, uDay, uDusk, uWave, uRain, uRew;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -968,7 +969,10 @@ void main() {
   float tr = smoothstep(0.035 + bad * 0.03, 0.0, abs(uv.y - band)) * step(0.72 - bad * 0.7, hash(vec2(floor(uTime * pace + 0.3), 3.0)) + uMind * 0.4);
   float band2 = fract(uTime * pace * 1.7 + 0.71);
   tr += smoothstep(0.02, 0.0, abs(uv.y - band2)) * step(0.55, bad);
-  tr *= worn; uv.x += tr * (0.014 + 0.02 * hash(vec2(line, tick)));
+  // Scripted playback supplies its own tracking faults. Keep the blue
+  // screen and switch sequence clear between them.
+  tr *= uScripted ? 0.0 : worn;
+  uv.x += tr * (0.014 + 0.02 * hash(vec2(line, tick)));
   // And the heads switch along the bottom edge.
   float foot = smoothstep(0.03 + bad * 0.03, 0.0, uv.y) * (1.0 - uDay * 0.5);
   uv.x += foot * (0.03 + 0.04 * hash(vec2(line, tick + 9.0)));
@@ -977,6 +981,16 @@ void main() {
   float pull = (hash(vec2(blk, uSeed)) - 0.5) * step(0.45, hash(vec2(blk, uSeed + 3.0)));
   uv.x += pull * 0.34 * uTear;
   float snowband = step(0.8, hash(vec2(blk, uSeed + 5.0))) * uTear;
+
+  // As the heads find sync, the top of the picture wraps underneath.
+  // The join shreds into individual scanlines and the colour signal slips.
+  if (uRoll != 0.0) {
+    uv.y = fract(uv.y + uRoll);
+    float seam = 1.0 - smoothstep(0.0, 0.095, min(uv.y, 1.0 - uv.y));
+    float jitter = hash(vec2(line, uSeed)) - 0.5;
+    uv.x = fract(uv.x + (0.016 + seam * 0.36) * jitter * uTear);
+    snowband += uTear * (seam * 1.8 + step(0.44, jitter));
+  }
 
   float alpha = overlay ? texture(uScene, localUV(uv)).a : 1.0;
   if (alpha == 0.0) { o = vec4(0.0); return; }
@@ -993,14 +1007,17 @@ void main() {
   chroma /= wsum;
   // When the mind goes, the colours stop agreeing about where things are.
   vec2 pullc = (uv - 0.5) * uMind * 0.02;
+  if (uRoll != 0.0) pullc.x += (0.026 + pull * 0.08) * uTear;
   float yr = toYIQ(picture(uv + pullc)).x, yb = toYIQ(picture(uv - pullc)).x;
   vec3 c = toRGB(vec3(here.x, chroma * (1.12 + bad * 0.3)));
-  c.r = mix(c.r, c.r + (yr - here.x) * 1.4, step(0.001, uMind));
-  c.b = mix(c.b, c.b + (yb - here.x) * 1.4, step(0.001, uMind));
+  if (uMind >= 0.001 || uRoll != 0.0) {
+    c.r += (yr - here.x) * 1.4;
+    c.b += (yb - here.x) * 1.4;
+  }
 
   // Whatever was on the tape before has not quite gone.
   vec3 prev = texture(uPrev, v).rgb;
-  c = max(c, prev * (0.28 * worn + uMind * 0.52 + ring * 0.6) - 0.03);
+  if (!uScripted) c = max(c, prev * (0.28 * worn + uMind * 0.52 + ring * 0.6) - 0.03);
 
   // Tape grain, dropouts, and the noise in the tracking band.
   vec2 cell = floor(uv * uRes);
@@ -1064,7 +1081,7 @@ class Playback {
     };
     this.scene = tex(0, gl.NEAREST);
     this.prev = tex(1, gl.LINEAR);
-    const names = ['uScene', 'uPrev', 'uSky', 'uRes', 'uCrop', 'uPan', 'uTime', 'uMind', 'uSkyOn', 'uAspect', 'uDanger', 'uBolt', 'uPale', 'uTruth', 'uTear', 'uSeed', 'uDay', 'uDusk', 'uWave', 'uRain', 'uRew', 'uSun', 'uBlue', 'uSnow'];
+    const names = ['uScene', 'uPrev', 'uSky', 'uRes', 'uCrop', 'uPan', 'uTime', 'uMind', 'uSkyOn', 'uAspect', 'uDanger', 'uBolt', 'uPale', 'uTruth', 'uTear', 'uSeed', 'uDay', 'uDusk', 'uWave', 'uRain', 'uRew', 'uSun', 'uBlue', 'uSnow', 'uRoll', 'uScripted'];
     this.loc = Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(prog, n)]));
     gl.uniform1i(this.loc.uScene, 0);
     gl.uniform1i(this.loc.uPrev, 1);
@@ -1101,7 +1118,7 @@ class Playback {
     this.canvas.height = h;
     this.gl.viewport(0, 0, w, h);
   }
-  draw(seconds) {
+  draw(seconds, scripted = false) {
     const gl = this.gl, l = this.loc, { width, height } = this.canvas;
     const deck = this.deck;
     gl.uniform2f(l.uRes, ...deck.res);
@@ -1124,6 +1141,8 @@ class Playback {
     gl.uniform1f(l.uRew, deck.rew);
     gl.uniform1f(l.uBlue, deck.blue ?? 0);
     gl.uniform1f(l.uSnow, deck.snow ?? 0);
+    gl.uniform1f(l.uRoll, deck.roll ?? 0);
+    gl.uniform1i(l.uScripted, scripted);
     gl.uniform4f(l.uSun, ...deck.sun);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     // Keep this frame to ghost under the next one.

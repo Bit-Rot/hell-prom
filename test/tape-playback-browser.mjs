@@ -96,9 +96,9 @@ try {
     assert.equal(await page.locator('#hud:visible,#osd:visible,#markers:visible,#night-controls:visible,#tape-cheats:visible').count(), 0);
   };
   const finish = async saved => {
-    await film(20.4);
+    await film(21.9);
     await ready();
-    clock += 21;
+    clock += 22;
     await film(0);
     assert.deepEqual(await snapshot(), saved);
     assert.ok(await monitor.isVisible());
@@ -123,6 +123,16 @@ try {
   await shot('slot');
   await blue();
   await shot('blue');
+  for (const t of [3.21, 3.29, 3.41, 3.62]) {
+    await film(t);
+    assert.ok(await page.evaluate(() => __tape.play.tear > 0 && __tape.play.roll !== 0));
+    await shot('tracking-' + t);
+  }
+  await film(3.8);
+  assert.deepEqual(await page.evaluate(() => {
+    const { roll, tear, blue, snow } = __tape.play;
+    return [roll, tear, blue, snow];
+  }), [0, 0, 0, 0]);
   for (const key of ['F2', 'Escape', 'w', 'ArrowUp', 'e', 'Enter', 'Space']) await page.keyboard.press(key);
   await page.mouse.move(200, 200);
   await page.mouse.down({ button: 'right' });
@@ -141,19 +151,44 @@ try {
     assert.deepEqual(frame, [bits, 0, 0, 0, 0, 0]);
     await shot(bits);
   }
-  await film(19.4);
+  // One camcorder frame separates the last dark image from full snow.
+  await film(18.98);
+  assert.equal(await page.evaluate(() => __tape.play.snow), 0);
+  await film(19.04);
   assert.equal(await page.evaluate(() => __tape.play.snow), 1);
   await shot('static');
-  await film(19.7);
+  await film(21.48);
   assert.equal(await page.evaluate(() => __tape.play.snow), 1);
   assert.deepEqual(await snapshot(), before);
-  await film(20.18);
+  await film(21.68);
   await shot('return');
   await finish(before);
   assert.equal(await menu.isVisible(), !shipping);
   if (!shipping) await page.keyboard.press('F2');
   assert.deepEqual(await page.evaluate(() => effects.filter(x => ['insert', 'switch', 'signal'].includes(x))),
     ['insert', 'switch', 'switch', 'switch', 'switch', 'switch', 'signal']);
+
+  // Render the actual sample through the game mixer. Catch a return to
+  // the short decaying hiss, a clipped signal or a missing packaged WAV.
+  const levels = await page.evaluate(async () => {
+    const { Sound } = await import('./isometric/tape-sound.mjs');
+    await __sound.staticReady;
+    const rate = 48000, ctx = new OfflineAudioContext(1, rate * 2.8, rate);
+    const audio = new Sound(ctx);
+    audio.tvStatic = __sound.tvStatic;
+    const source = audio.sfx('signal');
+    const data = (await ctx.startRendering()).getChannelData(0);
+    const rms = start => {
+      const section = data.subarray(start * rate, (start + 0.1) * rate);
+      return Math.sqrt(section.reduce((sum, v) => sum + v * v, 0) / section.length);
+    };
+    return { duration: source.buffer.duration, peak: data.reduce((peak, v) => Math.max(peak, Math.abs(v)), 0),
+      levels: [0.05, 1.2, 2.37, 2.65].map(rms) };
+  });
+  assert.ok(Math.abs(levels.duration - 2.5) < 0.001); // Browser resampling can round by a sample.
+  assert.ok(levels.peak < 1);
+  assert.ok(levels.levels.slice(0, 3).every(v => v > 0.05), JSON.stringify(levels));
+  assert.ok(levels.levels[3] < 0.001);
 
   // Alternate cast, visited room with a saved switch pattern and a long list.
   await page.evaluate(async () => {
@@ -169,7 +204,7 @@ try {
     Object.assign(__tape.state.lights, { av: true, bank0: false, bank1: true, bank2: true });
     Object.assign(__night.S.hub.lights, __tape.state.lights);
     await __redraw();
-    __tape.film(121);
+    __tape.film(122);
   });
   await page.setViewportSize(narrow);
   await open();

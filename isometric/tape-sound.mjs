@@ -1,7 +1,6 @@
-// Chris Aesthetic Experiment 2: everything you hear. There are no audio files.
-// Every sound is built here from oscillators and noise and then run through
-// the same camcorder the picture goes through: a little wow, a little hiss,
-// nothing above about seven kilohertz.
+// Chris Aesthetic Experiment 2: everything you hear. The VHS player uses
+// a recording of an untuned TV. The other effects are built from oscillators
+// and noise. Everything runs through the same camcorder processing.
 //
 //   sound.sfx('door')            one-shot effects, by name
 //   sound.talk('sofia', text)    the mumble: a voice with the cadence of the line
@@ -92,6 +91,8 @@ function choirNote(out, t, key, seconds, gain, {
   voice(0, 0);
   for (const [d, p] of choirPairs) { voice(d, p); voice(-d, -p); }
 }
+
+export const staticSeconds = 2.5;
 
 export class Sound {
   constructor(ctx, { tape = true } = {}) {
@@ -236,6 +237,12 @@ export class Sound {
       case 'shock': this.tone(300, t, 0.7, { type: 'sawtooth', to: 4200, gain: 0.12, attack: 0.5 }); this.tone(90, t + 0.7, 1.6, { to: 24, gain: 0.7 }); this.noise(t + 0.7, 2.2, { type: 'lowpass', freq: 1800, to: 70, gain: 0.6 }); this.noise(t + 0.7, 0.2, { type: 'highpass', freq: 2000, gain: 0.5 }); for (let i = 0; i < 8; i++) this.noise(t + 0.9 + r() * 1.2, 0.05, { freq: 300 + r() * 1500, q: 2, gain: 0.25 }); break;
       case 'rewind': this.noise(t, 1.1, { freq: 500, to: 5200, q: 2.5, gain: 0.25, attack: 0.2 }); this.tone(180, t, 1.1, { type: 'sawtooth', to: 1400, gain: 0.05, attack: 0.2 }); this.noise(t + 1.1, 0.06, { type: 'highpass', freq: 1500, gain: 0.3 }); break;
       case 'insert':
+        // Load during the approach. Never hold up a frame for a network request.
+        this.staticReady ??= fetch(new URL('../assets/isometric/tape/tv-static.wav', import.meta.url))
+          .then(response => response.arrayBuffer())
+          .then(data => this.ctx.decodeAudioData(data))
+          .then(buffer => { this.tvStatic = buffer; })
+          .catch(() => { this.staticReady = null; });
         this.noise(t, 0.14, { freq: 1200, to: 430, gain: 0.26 });
         this.tone(165, t + 0.08, 0.44, { type: 'sawtooth', to: 88, attack: 0.09, gain: 0.055 });
         for (const dt of [0.12, 0.43, 0.51]) {
@@ -243,7 +250,18 @@ export class Sound {
           this.tone(136, t + dt, 0.08, { to: 48, gain: 0.23 });
         }
         break;
-      case 'signal': this.static_(t, 1.05); break;
+      case 'signal': {
+        // Keep the speaker hiss at full level until the picture comes back.
+        // If the sample is unavailable, sustain the deck's own white noise.
+        const source = this.ctx.createBufferSource(), level = this.ctx.createGain();
+        source.buffer = this.tvStatic ?? this.white;
+        source.loop = !this.tvStatic;
+        level.gain.value = this.tvStatic ? 0.56 : 0.23;
+        source.connect(level).connect(this.fx);
+        const offset = o.offset ?? 0;
+        source.start(t, offset % source.buffer.duration, staticSeconds - offset);
+        return source;
+      }
       case 'eject': this.tone(140, t, 0.1, { to: 70, gain: 0.3 }); this.noise(t + 0.08, 0.5, { freq: 700, q: 1.5, gain: 0.12 }); this.tone(90, t + 0.6, 0.12, { to: 50, gain: 0.35 }); break;
       case 'splash': this.noise(t, 0.6, { freq: 1700, to: 500, q: 0.7, gain: 0.35 }); for (let i = 0; i < 5; i++) this.tone(500 + r() * 900, t + 0.1 + r() * 0.5, 0.06, { to: 1800, gain: 0.05 }); break;
       case 'fire': for (let i = 0; i < 14; i++) this.noise(t + r() * 1.4, 0.015, { type: 'highpass', freq: 2200, gain: 0.18 }); this.noise(t, 1.5, { type: 'lowpass', freq: 500, gain: 0.14, attack: 0.3 }); break;

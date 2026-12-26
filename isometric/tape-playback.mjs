@@ -1,9 +1,19 @@
 import * as T from './three.mjs';
 import { monitor } from './tape-fixtures.mjs';
-import { sound } from './tape-sound.mjs';
+import { sound, staticSeconds } from './tape-sound.mjs';
 
 const clamp = t => Math.max(0, Math.min(1, t));
 const ease = t => clamp(t) ** 2 * (3 - 2 * clamp(t));
+
+// Ten bad fields at the deck's 15 fps. Vertical slip, horizontal tear,
+// snow and residual blue. The first two fields hit before the room cuts in.
+const tracking = [
+  [0.08, 0.9, 0.12, 1], [0.39, 1, 0.53, 1],
+  [0.64, 1, 0.16, 0], [0.87, 0.8, 0.04, 0],
+  [-0.26, 1, 0.28, 0.55], [-0.11, 0.9, 0.09, 0],
+  [0.04, 0.45, 0, 0], [-0.08, 0.72, 0.15, 0.15],
+  [-0.025, 0.34, 0, 0], [0.006, 0.15, 0, 0],
+];
 
 // Move the point of interest as well as the lens. A logarithmic dolly gives
 // the last few inches of screen as much time as the flight across the school.
@@ -35,10 +45,14 @@ export async function runPlayback(stage, deck, u, state, make) {
   };
   const quiet = { mind: 0, danger: 0, bolt: 0, pale: 0, truth: 0, wave: 0, rew: 0, rain: 0 };
   const previous = {};
-  for (const key of [...Object.keys(quiet), 'seed', 'blue', 'tear', 'snow']) previous[key] = deck[key];
+  for (const key of [...Object.keys(quiet), 'seed', 'blue', 'tear', 'snow', 'roll']) previous[key] = deck[key];
   const inert = game.inert;
-  let last, elapsed = 0, lost = false;
-  const pause = () => { last = undefined; };
+  let last, elapsed = 0, hiss;
+  const pause = () => {
+    last = undefined;
+    hiss?.stop();
+    hiss = null;
+  };
   try {
     html.classList.add('vhs');
     game.inert = true;
@@ -58,8 +72,10 @@ export async function runPlayback(stage, deck, u, state, make) {
         last = now;
         try {
           const signal = elapsed - end;
-          const watching = elapsed >= reveal && signal < 0.5;
-          if (signal >= 0 && !lost) { lost = true; sound.sfx('signal'); }
+          const watching = elapsed >= reveal && signal < 0;
+          if (signal >= 0 && signal < staticSeconds && !hiss) {
+            hiss = sound.sfx('signal', { offset: signal });
+          }
           restore();
           camera.copy(stage.camera);
           u.tTime.value = now;
@@ -75,11 +91,17 @@ export async function runPlayback(stage, deck, u, state, make) {
           stage.renderer.render(watching ? scene : stage.scene, camera);
           deck.capture(stage.canvas);
           deck.seed = Math.floor(elapsed * 15);
-          deck.blue = ease((elapsed - 3) / 0.12) * (1 - ease((elapsed - reveal) / 0.22));
-          deck.tear = signal >= 0 && signal < 0.4 ? 1 - signal : 0;
-          deck.snow = ease(signal / 0.28) * (1 - ease((signal - 0.82) / 0.32));
-          deck.draw(now);
-          if (signal >= 1.2) resolve();
+          const field = tracking[Math.floor((elapsed - reveal) * 15) + 2];
+          if (field) {
+            [deck.roll, deck.tear, deck.snow, deck.blue] = field;
+          } else {
+            deck.roll = deck.tear = 0;
+            deck.blue = elapsed < reveal ? ease((elapsed - 3) / 0.12) : 0;
+            // Hard cut on the first lost frame. Only the return fades.
+            deck.snow = signal < 0 ? 0 : 1 - ease((signal - staticSeconds) / 0.15);
+          }
+          deck.draw(now, true);
+          if (signal >= staticSeconds + 0.2) resolve();
         } catch (error) { reject(error); }
       } };
       stage.invalidate();
@@ -87,6 +109,7 @@ export async function runPlayback(stage, deck, u, state, make) {
   } catch (error) {
     console.error('VHS playback failed', error);
   } finally {
+    hiss?.stop();
     stage.vhs = null;
     restore();
     Object.assign(deck, previous);
