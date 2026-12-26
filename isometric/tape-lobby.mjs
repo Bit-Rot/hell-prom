@@ -1,5 +1,7 @@
-// Detention is outside the three nights. Only the class's memory of returning
-// and changes to this part of the building go into the next run.
+// Detention and permanent unlocks persist across the three-night runs.
+// Catalogue entries have { id, name, icon, description }. Only IDs go in hub.inventory.
+export const permanentItems = [];
+
 const N = text => ['', text];
 // Their wing conversations refer to places they haven't visited yet.
 export const greetings = {

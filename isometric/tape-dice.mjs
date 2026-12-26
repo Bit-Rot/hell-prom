@@ -43,18 +43,56 @@ function netHTML(die, big, sel) {
 
 function mount() {
   if (root) return;
-  root = document.createElement('section');
+  root = document.createElement('dialog');
   root.id = 'tape-dice';
   root.hidden = true;
-  root.setAttribute('aria-label', 'The dice');
-  root.innerHTML = '<div class="td-sheet"><header><h2>THE DICE</h2><p class="td-sub"></p><div class="td-purse"></div><button type="button" class="td-close" aria-label="Close">CLOSE · ESC</button></header>' +
+  root.setAttribute('aria-label', 'Dice and inventory');
+  root.innerHTML = '<div class="td-sheet"><header><div role="tablist" aria-label="Menu">' +
+    '<button type="button" role="tab" id="td-dice-tab" aria-controls="td-dice">DICE</button>' +
+    '<button type="button" role="tab" id="td-inventory-tab" aria-controls="td-inventory">INVENTORY</button></div>' +
+    '<p class="td-sub"></p><div class="td-purse"></div><button type="button" class="td-close" aria-label="Close">CLOSE · ESC</button></header>' +
+    '<div role="tabpanel" id="td-dice" aria-labelledby="td-dice-tab">' +
     '<div class="td-tray" role="group" aria-label="Choose a die to lay open"></div>' +
     '<div class="td-table"><div class="td-mat"></div><aside class="td-inspect" aria-live="polite"></aside></div>' +
-    '<footer class="td-foot"></footer></div>';
+    '<footer class="td-foot"></footer></div>' +
+    '<div role="tabpanel" id="td-inventory" aria-labelledby="td-inventory-tab" class="td-table">' +
+    '<div class="td-mat"><div class="td-grid" role="group" aria-label="Permanent items and unlocks"></div></div>' +
+    '<aside class="td-inspect td-description" aria-label="Item description" aria-live="polite"></aside></div></div>';
   document.body.append(root);
   root.addEventListener('click', click);
-  addEventListener('keydown', (e) => { if (view && e.key === 'Escape') { e.preventDefault(); close(); } });
+  root.addEventListener('cancel', e => { e.preventDefault(); close(); });
+  $('[role="tablist"]').addEventListener('keydown', e => {
+    const tabs = e.currentTarget;
+    let next;
+    if (e.key === 'ArrowRight') next = e.target.nextElementSibling ?? tabs.firstElementChild;
+    else if (e.key === 'ArrowLeft') next = e.target.previousElementSibling ?? tabs.lastElementChild;
+    else if (e.key === 'Home') next = tabs.firstElementChild;
+    else if (e.key === 'End') next = tabs.lastElementChild;
+    else return;
+    e.preventDefault();
+    selectTab(next);
+  });
 }
+
+function selectTab(tab) {
+  for (const button of root.querySelectorAll('[role="tab"]')) {
+    button.setAttribute('aria-selected', button === tab);
+    button.tabIndex = button === tab ? 0 : -1;
+    $('#' + button.getAttribute('aria-controls')).hidden = button !== tab;
+  }
+  $('.td-sub').hidden = $('.td-purse').hidden = $('#td-dice').hidden;
+  tab.focus();
+}
+
+function inventory() {
+  const items = view.items;
+  $('.td-grid').innerHTML = items.map((item, i) =>
+    '<button type="button" class="tf" data-item="' + i + '" aria-pressed="false" aria-label="' + esc(item.name) + '">' +
+    '<img class="ico" alt="" src="' + esc(item.icon) + '"></button>').join('') +
+    '<span class="tf empty" aria-hidden="true"></span>'.repeat(Math.max(0, 16 - items.length));
+  $('.td-description').replaceChildren();
+}
+
 export function setup(h) { host = h; }
 export const showing = () => !!view;
 
@@ -69,7 +107,7 @@ function tray() {
     netHTML(die, false) + '<b>' + esc(die.name.toUpperCase()) + '</b><small>' + biasWord[bias[die.who]] + '</small>' + (die.away ? '<i>CAMP</i>' : '') + '</button>').join('');
 }
 function mat(animate) {
-  const box = $('.td-mat');
+  const box = $('#td-dice .td-mat');
   if (view.die == null) { box.innerHTML = '<p class="td-empty">PICK A DIE.<br>IT OPENS ALONG THE FOLDS.</p>'; return; }
   const die = host.dice()[view.die];
   box.innerHTML = netHTML(die, true, view.face) + '<p class="td-legend">TOP · LEFT · CENTRE · RIGHT · BELOW · BOTTOM<br>A fight rolls one face from each of the three of you.</p>';
@@ -78,7 +116,7 @@ function mat(animate) {
   else net.classList.add('open', 'snap');
 }
 function inspect() {
-  const box = $('.td-inspect');
+  const box = $('#td-dice .td-inspect');
   if (view.die == null || view.face == null) {
     box.innerHTML = '<h3>HOW THIS WORKS</h3><p>Each of you is one die with six faces. Each die leans one way and can still do a little of the rest. One face is blank.</p>' +
       '<p><b class="y">A SPARK</b> adds 1 to any face, three times at most. A blank becomes a 2.</p><p><b class="y">SUPPLIES</b> buy a +1 as well, or turn a face you never want into a plain 2.</p><p>Choose a die, then a face.</p>';
@@ -111,6 +149,19 @@ function pop(i) {
 }
 function click(e) {
   if (e.target === root || e.target.closest('.td-close')) return close();
+  const tab = e.target.closest('[role="tab"]');
+  if (tab) return selectTab(tab);
+  const slot = e.target.closest('[data-item]');
+  if (slot) {
+    for (const button of root.querySelectorAll('[data-item]')) {
+      button.classList.toggle('sel', button === slot);
+      button.setAttribute('aria-pressed', button === slot);
+    }
+    const item = view.items[slot.dataset.item];
+    $('.td-description').innerHTML = '<h3>' + esc(item.name.toUpperCase()) + '</h3><p>' + esc(item.description) + '</p>';
+    host.sfx('keep');
+    return;
+  }
   if (e.target.closest('.td-reroll')) {
     if (host.rerolls() >= prices.rerollCap || host.supplies() < prices.reroll) return;
     host.spend(prices.reroll); host.addReroll(); host.keep(); host.sfx('good'); draw(false);
@@ -138,17 +189,21 @@ export function open(opts = {}) {
   if (view) close();
   const dice = host.dice();
   const at = opts.die ? dice.findIndex((d) => d.who === opts.die) : 0;
-  view = { die: Math.max(0, at), face: null };
+  view = { die: Math.max(0, at), face: null, items: host.inventory() };
   $('.td-sub').textContent = dice.length > 3 ? 'Six of you. Three go out at a time.' : 'Three of you. Click one and it opens along the folds.';
   root.hidden = false;
   document.documentElement.classList.add('dicing');
   host.sfx('blip');
+  root.showModal();
+  selectTab($(opts.tab === 'inventory' ? '#td-inventory-tab' : '#td-dice-tab'));
+  inventory();
   draw(true);
   return new Promise((resolve) => { closed = resolve; });
 }
 export function close() {
   if (!view) return;
   view = null;
+  root.close();
   root.hidden = true;
   document.documentElement.classList.remove('dicing');
   const done = closed;

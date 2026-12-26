@@ -166,7 +166,7 @@ html[data-look="tape"] #battle.ouch-frame .battle-you {z-index:auto;filter:none}
 #night .n-opts button:hover, #night .n-opts button:focus-visible {background:#e9e0c9;color:#050305}
 #night .n-opts button:disabled {opacity:.35;cursor:default;background:none;color:#e9e0c9}
 #night .n-opts small {margin-left:.6em;opacity:.75;font-size:.82em;letter-spacing:.04em}
-html.talking #mind, html.talking #night-dice, html.talking #night-sound, html.talking #night-keys {opacity:.35}
+html.talking #mind, html.talking #night-controls, html.talking #night-keys {opacity:.35}
 
 #mind {position:absolute;left:clamp(14px,6vw,120px);top:calc(16.5vh + 2.3em);z-index:3;display:flex;align-items:center;gap:.6em;font:700 clamp(12px,1.25vw,16px)/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:#e9e0c9;letter-spacing:.14em;
   text-shadow:1px 0 0 #ff2a4d88,-1px 0 0 #2a6bff88,0 0 6px #000;pointer-events:none}
@@ -188,9 +188,10 @@ html.talking #mind, html.talking #night-dice, html.talking #night-sound, html.ta
 #mind.gone .sd i {background:#ff2a4d}
 @keyframes mind-fray {0%{opacity:1}40%{opacity:.55}60%{opacity:1;transform:translateX(1px)}80%{opacity:.8;transform:translateX(-2px)}}
 @keyframes mind-slip {0%{transform:none}33%{transform:translateX(3px) skewX(-8deg)}66%{transform:translateX(-2px)}}
-#night-dice {position:absolute;right:4.2vw;top:calc(16.5vh + 2.2em);z-index:3;padding:.35em .7em;border:1px solid #e9e0c9aa;border-radius:0;background:#050305aa;color:#e9e0c9;font:700 clamp(12px,1.2vw,15px)/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;box-shadow:none;cursor:pointer}
-#night-dice:hover {background:#e9e0c9;color:#050305}
-#game[hidden] ~ #mind, #game[hidden] #mind, #game[hidden] #night-dice {display:none}
+#night-controls {position:absolute;right:4.2vw;top:calc(16.5vh + 2.2em);z-index:3;display:grid;justify-items:end;gap:5px;font-size:clamp(12px,1.2vw,15px)}
+#night-dice, #night-inventory {padding:.35em .7em;border:1px solid #e9e0c9aa;border-radius:0;background:#050305aa;color:#e9e0c9;font:700 clamp(12px,1.2vw,15px)/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;box-shadow:none;cursor:pointer}
+#night-dice:hover, #night-inventory:hover {background:#e9e0c9;color:#050305}
+#game[hidden] ~ #mind, #game[hidden] #mind, #game[hidden] #night-controls {display:none}
 
 #night-bark {position:fixed;left:50%;bottom:11vh;z-index:66;transform:translateX(-50%);display:flex;align-items:end;gap:.8em;pointer-events:none;opacity:0;font:600 clamp(13px,1.35vw,17px)/1.35 ui-monospace,Menlo,monospace;color:#e9e0c9}
 #night-bark.go {animation:bark-in 3.4s steps(12) both}
@@ -231,10 +232,10 @@ html[data-look="tape"] #markers :is(.cast-pin,.beat-pin):hover {background:#e9e0
 html[data-look="tape"] #battle .ico {image-rendering:pixelated}
 
 /* ---- the second pass: sound, keys, dice checks, who goes, the evening before */
-#night-sound {position:absolute;right:4.2vw;top:calc(16.5vh + 4.6em);z-index:3;padding:.3em .6em;border:1px solid #e9e0c955;border-radius:0;background:#050305aa;color:#e9e0c9;font:700 clamp(10px,1vw,13px)/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;box-shadow:none;cursor:pointer;opacity:.8}
+#night-sound {padding:.3em .6em;border:1px solid #e9e0c955;border-radius:0;background:#050305aa;color:#e9e0c9;font:700 clamp(10px,1vw,13px)/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;box-shadow:none;cursor:pointer;opacity:.8}
 #night-sound:hover {background:#e9e0c9;color:#050305;opacity:1}
 #night-keys {position:absolute;left:50%;bottom:calc(9vh + 2.4em);z-index:3;transform:translateX(-50%);font:700 clamp(10px,1vw,13px)/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:#e9e0c9;opacity:.5;text-shadow:0 0 6px #000;pointer-events:none;white-space:pre}
-html.day :is(#mind,#night-dice,#night-keys,#markers,#hud) {visibility:hidden}
+html.day :is(#mind,#night-dice,#night-inventory,#night-keys,#markers,#hud) {visibility:hidden}
 html.day #osd .rec b {animation:none}
 #night.v-weird .n-who {color:#a6e22e} #night.v-weird .n-box {border-color:#a6e22e;border-style:dotted}
 #night.v-weird .n-text {letter-spacing:.08em;font-style:normal;color:#d7f7a0}
@@ -379,15 +380,19 @@ html[data-look="tape"] #battle[data-mode="infinite"] .battle-banner::before {con
 @media (prefers-reduced-motion: reduce) {html[data-look="tape"] #battle[data-mode="infinite"] :is(.foe-card,.die .face) {animation:none}}
 
 /* ---- The dice menu (tape-dice.mjs): every die laid open as a net of six faces. ---- */
-#tape-dice {position:fixed;inset:0;z-index:76;display:grid;place-items:center;background:#050305e6;font:600 clamp(12px,1.2vw,15px)/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:#e9e0c9;--ink:#e9e0c9}
-#tape-dice[hidden] {display:none}
+html[data-look="tape"] #tape-dice {position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;display:grid;place-items:center;background:#050305e6;font:600 clamp(12px,1.2vw,15px)/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:#e9e0c9;--ink:#e9e0c9}
+#tape-dice::backdrop {background:transparent}
 #tape-dice .td-sheet {position:relative;width:min(1080px,96vw);max-height:94vh;overflow:auto;padding:1.2em 1.5em;border:1px solid #e9e0c9;background:#07040a;box-shadow:6px 6px 0 #000a}
 #tape-dice header {display:flex;align-items:baseline;gap:1.2em;flex-wrap:wrap}
-#tape-dice h2 {margin:0;font:inherit;font-weight:700;letter-spacing:.22em;color:#ffd23a}
+#tape-dice [role="tablist"] {display:flex;gap:1.3em}
+#tape-dice [role="tab"] {all:unset;cursor:pointer;font-weight:700;letter-spacing:.16em;padding:.3em 0;border-bottom:2px solid transparent}
+#tape-dice [role="tab"]:hover {color:#fff}
+#tape-dice [role="tab"][aria-selected="true"] {color:#ffd23a;border-color:currentColor}
+#tape-dice :is([role="tab"],.td-close):focus-visible {outline:2px solid #ffd23a;outline-offset:3px}
 #tape-dice .td-sub {margin:0;opacity:.7;flex:1}
-#tape-dice .td-purse {display:flex;gap:1.3em;letter-spacing:.1em}
+#tape-dice .td-purse {display:flex;flex-wrap:wrap;gap:.3em 1.3em;letter-spacing:.1em}
 #tape-dice .td-purse b {color:#fff} #tape-dice .td-purse .has b {color:#ffd23a}
-#tape-dice .td-close {all:unset;cursor:pointer;padding:.3em .7em;border:1px solid #e9e0c988;letter-spacing:.1em}
+#tape-dice .td-close {all:unset;cursor:pointer;margin-left:auto;white-space:nowrap;padding:.3em .7em;border:1px solid #e9e0c988;letter-spacing:.1em}
 #tape-dice .td-close:hover {background:#e9e0c9;color:#050305}
 #tape-dice .td-tray {display:flex;gap:8px;margin:.9em 0;flex-wrap:wrap}
 #tape-dice .td-die {all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto 1fr;column-gap:.8em;align-items:center;padding:.45em .75em .45em .55em;border:1px solid #e9e0c955;background:#0d0710}
@@ -405,14 +410,19 @@ html[data-look="tape"] #battle[data-mode="infinite"] .battle-banner::before {con
 #tape-dice .td-die .net .k-daze {background:#c9a52a} #tape-dice .td-die .net .rare {background:#a26bff} #tape-dice .td-die .net .empty {background:#16101c;outline:1px dashed #e9e0c944;outline-offset:-1px}
 #tape-dice .td-table {display:grid;grid-template-columns:auto 1fr;gap:2.2em;align-items:start;margin:.4em 0 1em}
 #tape-dice .td-mat {padding:1em 1.4em .8em;border:1px dashed #e9e0c933;background:linear-gradient(#e9e0c90d 1px,#0000 1px) 0 0/100% 18px,linear-gradient(90deg,#e9e0c90d 1px,#0000 1px) 0 0/18px 100%,#0a060e}
-#tape-dice .net.big {--c:clamp(58px,9.2vh,88px);--g:6px;--s:calc(var(--c) + var(--g))}
+/* Fit four faces, the three gaps and both frames on a narrow screen. */
+#tape-dice :is(.net.big,.td-grid) {--c:min(clamp(58px,9.2vh,88px),calc(24vw - .75em - 6px));--g:6px;--s:calc(var(--c) + var(--g))}
 #tape-dice .tf {position:relative;display:grid;place-items:center;box-sizing:border-box}
-#tape-dice .net.big .tf {appearance:none;font:inherit;color:inherit;margin:0;padding:0;border-radius:0;box-shadow:none;letter-spacing:0;box-sizing:border-box;position:relative;display:grid;place-items:center;width:var(--c);height:var(--c);cursor:pointer;border:1px solid #e9e0c9;background:#120a16;transform:translate(var(--fx,0px),var(--fy,0px));transition:transform .3s steps(5)}
+#tape-dice :is(.net.big,.td-grid) .tf {appearance:none;font:inherit;color:inherit;margin:0;padding:0;border-radius:0;box-shadow:none;letter-spacing:0;box-sizing:border-box;position:relative;display:grid;place-items:center;width:var(--c);height:var(--c);cursor:pointer;border:1px solid #e9e0c9;background:#120a16;transform:translate(var(--fx,0px),var(--fy,0px));transition:transform .3s steps(5)}
 #tape-dice .net.big .c-top {--fy:var(--s)} #tape-dice .net.big .c-left {--fx:var(--s)} #tape-dice .net.big .c-right {--fx:calc(var(--s) * -1)} #tape-dice .net.big .c-below {--fy:calc(var(--s) * -1)} #tape-dice .net.big .c-bottom {--fy:calc(var(--s) * -2)}
 #tape-dice .net.big.open .tf {--fx:0px;--fy:0px}
 #tape-dice .net.big.snap .tf {transition:none}
 #tape-dice .net.big .c-centre {z-index:1}
-#tape-dice .net.big .tf:hover {background:#1f1326}
+#tape-dice :is(.net.big,.td-grid) button.tf:hover {background:#1f1326}
+#tape-dice #td-inventory {margin:1.2em 0 0;align-items:stretch}
+#tape-dice .td-grid {display:grid;grid-template-columns:repeat(4,var(--c));gap:var(--g);justify-content:center}
+#tape-dice .td-grid .tf.empty {cursor:default}
+#tape-dice .td-description {min-height:8em;padding:1em 1.4em;border:1px solid #e9e0c933;background:#0d0710;overflow-wrap:anywhere}
 #tape-dice .tf.sel {outline:2px solid #fff;outline-offset:3px}
 #tape-dice .tf.raised {border-color:#ffd23a} #tape-dice .tf.rare {border-color:#b48cff} #tape-dice .tf.empty {border-style:dashed}
 #tape-dice .tf.k-hit, #tape-dice .tf.k-pierce {box-shadow:inset 0 -3px 0 #c2242e} #tape-dice .tf.k-guard {box-shadow:inset 0 -3px 0 #2f9db8} #tape-dice .tf.k-mend {box-shadow:inset 0 -3px 0 #35b06a} #tape-dice .tf.k-daze {box-shadow:inset 0 -3px 0 #c9a52a}
@@ -456,7 +466,12 @@ html[data-look="tape"] #battle[data-mode="infinite"] .battle-banner::before {con
 #night-dice b {color:#ffd23a;margin-left:.3em}
 #night-dice.ready {border-color:#ffd23a;animation:td-ready 1.2s steps(2) infinite}
 @keyframes td-ready {50% {background:#3a2c05}}
-@media (max-width:760px) {#tape-dice .td-table {grid-template-columns:1fr}}
+@media (max-width:760px) {
+  #tape-dice .td-table {grid-template-columns:1fr;gap:1em}
+  #tape-dice :is(.td-sheet,.td-mat) {padding-inline:.75em}
+  #tape-dice .td-foot {flex-wrap:wrap}
+  #tape-dice .td-sub, #tape-dice .td-purse {order:1;flex-basis:100%}
+}
 
 /* ---- The third night: the one behind the last door gets bigger, and now and then looks like him again. */
 html[data-look="tape"] #battle[data-foe="principal"] .battle-foe > img {height:calc(100% * var(--grow,1));max-width:none;transition:height 1.4s steps(9)}
@@ -468,7 +483,7 @@ html.sunny #osd .stamp {color:#fff}
 
 /* ---- The title: the school adrift, and its name in the lettering off the prom posters. */
 @font-face {font-family:"Luckiest Guy";src:url(../assets/isometric/tape/fonts/luckiest-guy.woff2) format("woff2");font-display:block}
-html.titled :is(#mind,#night-dice,#night-keys,#markers,#hud,#night-bark) {visibility:hidden}
+html.titled :is(#mind,#night-dice,#night-inventory,#night-keys,#markers,#hud,#night-bark) {visibility:hidden}
 #tape-title {position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;padding:3.5vh 4vw 8.5vh;pointer-events:none;text-align:center;font-family:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;transition:opacity .45s steps(6),filter .45s steps(6)}
 #tape-title.out {opacity:0;filter:brightness(4) saturate(0)}
 #tape-title .tt-logo {margin:0;display:flex;flex-wrap:wrap;justify-content:center;gap:0 .3em;font:400 clamp(52px,12.4vw,230px)/.92 "Luckiest Guy","Arial Black",Impact,sans-serif;letter-spacing:.015em;color:#ffd23f;filter:drop-shadow(0 0 22px #ffd23f33);animation:tt-bob 5.5s ease-in-out infinite}

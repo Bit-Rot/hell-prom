@@ -65,6 +65,39 @@ try {
   await click('#night button[data-i="0"]');
   await dialogue();
   await ready('lobby');
+  // Run supplies, tools and keys never occupy permanent slots.
+  await page.evaluate(() => {
+    __game().run.supplies = 20;
+    Object.assign(__game().run.inventory, { fuse: 1, brass: 1 });
+  });
+  await page.click('#night-inventory');
+  assert.equal(await page.locator('#td-inventory-tab').getAttribute('aria-selected'), 'true');
+  assert.equal(await page.locator('#td-inventory .tf.empty').count(), 16);
+  assert.equal(await page.locator('#td-inventory button').count(), 0);
+  assert.equal(await page.locator('.td-description').textContent(), '');
+  assert.equal(await page.locator('.td-purse').isVisible(), false);
+  const slot = await page.locator('.td-grid .tf').first().boundingBox();
+  const description = await page.locator('.td-description').boundingBox();
+  assert.ok(slot.x + slot.width < description.x && slot.width === slot.height);
+  await shot('inventory');
+  await page.keyboard.press('ArrowLeft');
+  const face = await page.locator('.net.big .tf').first().boundingBox();
+  assert.equal(face.width, slot.width);
+  await page.click('.net.big [data-f="1"]');
+  await page.click('#td-inventory-tab');
+  await page.click('#td-dice-tab');
+  assert.equal(await page.locator('.net.big .tf.sel').getAttribute('data-f'), '1');
+  await page.keyboard.press('Escape');
+  await page.click('#night-dice');
+  assert.equal(await page.locator('#td-dice-tab').getAttribute('aria-selected'), 'true');
+  await page.click('.td-close');
+
+  // Only the test page has this unlock. It should follow the lobby through a reset.
+  await page.evaluate(async () => {
+    const { permanentItems } = await import('./isometric/tape-lobby.mjs');
+    permanentItems.push({ id: 'fixture', name: 'Test item', description: 'Test description', icon: './assets/favicon.png' });
+    __night.S.hub.inventory.push('fixture');
+  });
   const first = await page.evaluate(() => __game().s.seed);
   await page.evaluate(() => {
     Object.assign(__game().run, { status: 'dead', hp: 0, supplies: 20 });
@@ -77,6 +110,10 @@ try {
   await ready('lobby');
   assert.deepEqual(await page.evaluate(() => [__night.S.luck, __night.S.dice.sofia.length,
     __night.S.sanity[0].tier, __game().run.supplies, __game().run.hp]), [3, 6, 1, 0, 32]);
+  await page.click('#night-inventory');
+  await page.getByRole('button', { name: 'Test item' }).click();
+  assert.equal(await page.locator('.td-description p').textContent(), 'Test description');
+  await page.click('.td-close');
   await mark('lobby/e');
   await ready('stairs');
   assert.equal(await page.locator('.map-door.unlocked:enabled').count(), 2);
@@ -140,6 +177,7 @@ try {
       await page.evaluate(() => __night.leaveTitle());
       await ready('landing');
       assert.deepEqual(await page.evaluate(() => __game().plan), plan);
+      assert.deepEqual(await page.evaluate(() => __night.S.hub.inventory), ['fixture']);
       await mark('vending');
       await ready('landing');
       assert.equal(await page.evaluate(() => __game().run.hp), 32);

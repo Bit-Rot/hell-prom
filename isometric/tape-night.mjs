@@ -4,7 +4,7 @@
 // this file is the nights laid over them, plus two things from the team's
 // 12/24 design notes: Sanity Dice (MIND) and dice checks against the rooms.
 import { lobbyLayout, floorLayout } from './tape-layout.mjs';
-import { greetings, lobbyRooms, returnScene, meeting, fatalPlayback } from './tape-lobby.mjs';
+import { permanentItems, greetings, lobbyRooms, returnScene, meeting, fatalPlayback } from './tape-lobby.mjs';
 import * as tape from './tape.mjs';
 import { sound } from './tape-sound.mjs';
 import { fight } from './riso-battle.mjs';
@@ -47,7 +47,7 @@ const fresh = () => ({
   sanity: Array.from({ length: SANITY }, () => ({ tier: 1, state: 'whole', sin: null, dead: [] })),
   start: null,
   ...(CARDS ? { cards: cardset.starterCards() } : {
-    inLobby: true, hub: { returns: 0, lights: {} }, floorId: floorId(),
+    inLobby: true, hub: { returns: 0, lights: {}, inventory: [] }, floorId: floorId(),
   }),
 });
 let S = fresh();
@@ -118,19 +118,30 @@ function mount() {
   const seat = () => { const row = document.querySelector('#hud .stats'); if (row && meter.parentNode !== row) row.append(meter); };
   const top = document.querySelector('#hud');
   if (top) { new MutationObserver(seat).observe(top, { childList: true, subtree: true }); seat(); }
+  const controls = document.createElement('div');
+  controls.id = 'night-controls';
+  hud.append(controls);
   const dice = document.createElement('button');
   dice.id = 'night-dice';
   dice.type = 'button';
   dice.innerHTML = CARDS ? 'DECK' : 'DICE';
   dice.onclick = () => { if (!busy) showDice(); };
-  hud.append(dice);
+  controls.append(dice);
+  if (!CARDS) {
+    const inventory = document.createElement('button');
+    inventory.id = 'night-inventory';
+    inventory.type = 'button';
+    inventory.textContent = 'INVENTORY';
+    inventory.onclick = () => { if (!busy) showDice({ tab: 'inventory' }); };
+    controls.append(inventory);
+  }
   const snd = document.createElement('button');
   snd.id = 'night-sound';
   snd.type = 'button';
   const label = () => { snd.textContent = sound.on ? 'SOUND ON' : 'SOUND OFF'; };
   snd.onclick = () => { sound.toggle(); label(); };
   label();
-  hud.append(snd);
+  controls.append(snd);
   const keys = document.createElement('div');
   keys.id = 'night-keys';
   keys.textContent = 'WASD · ARROWS  WALK     E  USE';
@@ -818,6 +829,7 @@ function showDice(opts) {
     return deckbox.open(opts);
   }
   dicebox.setup({
+    inventory: () => permanentItems.filter(item => S.hub.inventory.includes(item.id)),
     dice: menuDice, notes: diceNotes, sparks: () => S.sparks || 0, useSpark: () => { S.sparks = Math.max(0, (S.sparks || 0) - 1); }, bought: () => S.bought || 0, addBought: () => { S.bought = (S.bought || 0) + 1; },
     supplies: () => host.supplies(), spend: (n) => host.spend(n), rerolls: () => S.rerolls, addReroll: () => { S.rerolls++; }, keep, sfx: (n) => sound.sfx(n), closed: diceButton,
   });
@@ -1251,6 +1263,7 @@ export function setup(h) {
   // The session checkpoint and the live script must describe the same floor
   // even if a reload interrupted a rewind or descent between storage writes.
   if (!CARDS && h.saved?.floorId !== S.floorId) S = h.saved ?? fresh();
+  if (!CARDS) S.hub.inventory ??= [];
   if (S.inLobby) {
     Object.assign(tape.state.lights, S.hub.lights);
     document.documentElement.dataset.power = Object.values(S.hub.lights).some(Boolean) ? 'on' : 'off';
