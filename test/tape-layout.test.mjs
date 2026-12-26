@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { begin, Expedition } from '../isometric/expedition.mjs';
-import { doorPoint } from '../isometric/rooms.mjs';
+import { furnish, island } from '../isometric/tape.mjs';
+import { doorPoint, unit } from '../isometric/rooms.mjs';
 import { floorLayout, lobbyLayout } from '../isometric/tape-layout.mjs';
 
 function reachable(game) {
@@ -40,6 +41,38 @@ test('only returning unlocks the hall and all eight classroom doors stay locked'
     assert.throws(() => hall.step({ type: 'enter', door: 'corridor/w3' }));
     assert.deepEqual(hall.doors.map(d => d.to), ['rehearsal', 'av']);
   }
+});
+
+test('lobby lockers fit between west doorframes and leave every entrance clear', () => {
+  const hall = lobbyLayout(true).west.plan.corridor;
+  const boxes = [];
+  furnish(hall, { box: (...args) => boxes.push(args) }, hall.rect[2] * unit, hall.rect[3] * unit);
+  const doors = Object.entries(hall.exits).filter(([dir]) => dir.startsWith('w'))
+    .map(([dir, exit]) => doorPoint(hall, { dir, ...exit }).z).sort((a, b) => a - b);
+  const center = (hall.rect[1] + hall.rect[3] / 2) * unit;
+  const lockers = boxes.filter(([, y]) => y > 0.1);
+  for (const [, , z, , , depth] of lockers) {
+    assert.ok(doors.some((door, i) => center + z - depth / 2 > door + 0.89 &&
+      center + z + depth / 2 < doors[i + 1] - 0.89));
+  }
+  for (let i = 1; i < doors.length; i++) {
+    assert.ok(lockers.some(([, , z]) => center + z === (doors[i - 1] + doors[i]) / 2));
+  }
+});
+
+test('overhead light meshes are absent throughout the lobby and retained in the run', () => {
+  function overhead(room) {
+    const width = room.rect[2] * unit, depth = room.rect[3] * unit;
+    const boxes = [];
+    const parts = { box: (...args) => boxes.push(args), glow() {}, tri() {} };
+    furnish(room, parts, width, depth);
+    island(room, parts, width, depth, room.decor === 'rehearsal' ? 4 : 2.65);
+    return boxes.filter(([, y]) => y > 2.75);
+  }
+  const g = begin({}, undefined, 0, false, lobbyLayout(true));
+  for (const room of Object.values(g.school)) assert.deepEqual(overhead(room), [], room.name);
+  const run = begin({ layout: 'west' }, undefined, 0, false, floorLayout('west'));
+  assert.ok(overhead(run.school.lobby).length > 0);
 });
 
 for (const [layout, oldSeed] of [['west', 'first-bell'], ['field', 'second-bell'], ['east', 'third-bell']]) {

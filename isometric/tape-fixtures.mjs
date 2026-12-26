@@ -50,7 +50,7 @@ export function riserHeight(x, z) {
   return Math.max(0, Math.min(4, Math.ceil((r - 4) / 2))) * 0.32;
 }
 
-function rehearsal({ box, glow, chunk }) {
+function rehearsal({ box, chunk }) {
   for (let i = 0; i < 8; i++) {
     const h = 0.16 * (i + 1);
     box(1.5 - i, h / 2, 0, 1, h, 2, 0x947460);
@@ -90,32 +90,33 @@ function rehearsal({ box, glow, chunk }) {
       }
     }
   }
-  for (const [i, { z }] of banks.entries()) {
+  for (const { z } of banks) {
     box(-7.94, 2.35, z, 0.13, 0.52, 0.4, 0xf5e6cf);
     box(-7.85, 2.35, z, 0.1, 0.22, 0.15, 0x392d2d);
-    box(-1.5, 4.12, z, 3.25, 0.11, 0.36, 0x474751);
-    glow(8 + i);
-    box(-1.5, 4, z, 3.1, 0.12, 0.17, 0xdbffed);
-    glow(0);
   }
 }
 
-export function furnish(room, parts) {
+export function furnish(room, parts, width, depth) {
   const { box, glow } = parts;
   if (hasStairs(room)) stairs(parts);
   if (room.decor === 'landing') vending(parts);
   if (room.decor === 'rehearsal') rehearsal(parts);
   if (room.decor === 'corridor') {
-    for (const x of [-2, 2]) box(x, 0.012, 0, 0.16, 0.02, 64, 0x711728);
-    for (let z = -24; z <= 24; z += 8) {
-      box(-2.2, 1.05, z, 0.7, 2.1, 2.85, 0x534b56);
+    for (const x of [-2, 2]) box(x, 0.012, 0, 0.16, 0.02, depth, 0x711728);
+    // Center each bank between consecutive west doors, including locked ones.
+    const doors = Object.entries(room.exits)
+      .filter(([dir]) => dir[0] === 'w')
+      .map(([, exit]) => (exit.offset - 0.5) * depth)
+      .sort((a, b) => a - b);
+    const x = -width / 2 + 0.4, bankWidth = 2.85, doorClearance = 1.25;
+    for (let j = 1; j < doors.length; j++) {
+      if (doors[j] - doors[j - 1] < bankWidth + 2 * doorClearance) continue;
+      const z = (doors[j - 1] + doors[j]) / 2;
+      box(x, 1.05, z, 0.7, 2.1, bankWidth, 0x534b56);
       for (let i = -1; i <= 1; i++) {
-        box(-1.82, 1.04, z + i * 0.93, 0.08, 2, 0.88, 0x733441);
-        for (const y of [1.65, 1.75, 1.85]) box(-1.76, y, z + i * 0.93, 0.04, 0.04, 0.51, 0x221b26);
+        box(x + 0.38, 1.04, z + i * 0.93, 0.08, 2, 0.88, 0x733441);
+        for (const y of [1.65, 1.75, 1.85]) box(x + 0.44, y, z + i * 0.93, 0.04, 0.04, 0.51, 0x221b26);
       }
-      glow(3);
-      box(0, 2.98, z, 2.24, 0.06, 0.13, 0x957e72);
-      glow(0);
     }
   }
   if (room.decor === 'entry') {

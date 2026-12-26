@@ -141,7 +141,6 @@ export const u = {
   tLampOn: { value: 1 },
   tLampR: { value: 5.8 },
   tBulbs: { value: new Float32Array(16) },
-  tBanks: { value: new Float32Array(3) },
   tSmall: { value: new T.Vector3(0.55, 0.78, 1.0) },
   tDark: { value: 1 },
   tPower: { value: 0 },
@@ -168,7 +167,7 @@ function maps() {
 
 const lightGLSL = /* glsl */ `
   uniform float tTime; uniform vec3 tLamp; uniform float tLampOn; uniform float tLampR; uniform vec4 tBulbs[4]; uniform vec3 tSmall;
-  uniform float tDark; uniform float tPower; uniform vec3 tBanks;
+  uniform float tDark; uniform float tPower;
   float tBayer(vec2 p) {
     ivec2 i = ivec2(mod(p, 4.0));
     float m[16] = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.);
@@ -313,10 +312,7 @@ export function surface(material, textured = true, stark = false) {
           ? 'vec3(1.0, 0.97, 0.88) * 1.5 * step(0.2, dot(base, vec3(0.3, 0.59, 0.11))) + vec3(0.03, 0.0, 0.05)'
           : 'pow(base, vec3(1.5)) * 1.15'};
         // Things that give off their own light.
-        if (tGlow > 7.5) {
-          float bank = tGlow < 8.5 ? tBanks.x : tGlow < 9.5 ? tBanks.y : tBanks.z;
-          c = mix(c * 0.4, diffuseColor.rgb * 2.4, bank);
-        } else if (tGlow > 6.5) {
+        if (tGlow > 6.5) {
           // A chalkboard. What is written on it holds still until it does not.
           vec2 s = vec2(tP.x, tP.y);
           float run = tMelt * (0.55 + 0.45 * sin(s.x * 7.0 + 1.3)) * (0.6 + 0.4 * sin(s.x * 23.0));
@@ -529,13 +525,15 @@ function fittings(room, { box, glow }, W, D, H) {
     for (const s of [-1, 0, 1]) box(x, mid, z + s * HALF, 0.08, tall, s ? 0.08 : 0.045, frame);
     box(x, mid + 0.1, z, 0.08, 0.045, HALF * 2, frame);
   }
-  // One strip light, hung from nothing (by day, from a ceiling you are looking through).
-  const fy = H + 0.25;
-  if (!day) { box(0, fy + 1.0, 0, 0.03, 2, 0.03, 0x303038); box(1.4, fy + 1.0, 0, 0.03, 2, 0.03, 0x303038); }
-  box(0.7, fy, 0, 2.2, 0.07, 0.16, 0x8a8f96);
-  glow(1);
-  for (const s of [-1, 1]) box(0.7, fy - 0.03, s * 0.17, 2.05, 0.09, 0.09, 0xc9f2dc);
-  glow(0);
+  // Keep the lobby lit without a fixture hanging across the camera.
+  if (!room.fixed) {
+    const fy = H + 0.25;
+    if (!day) { box(0, fy + 1.0, 0, 0.03, 2, 0.03, 0x303038); box(1.4, fy + 1.0, 0, 0.03, 2, 0.03, 0x303038); }
+    box(0.7, fy, 0, 2.2, 0.07, 0.16, 0x8a8f96);
+    glow(1);
+    for (const s of [-1, 1]) box(0.7, fy - 0.03, s * 0.17, 2.05, 0.09, 0.09, 0xc9f2dc);
+    glow(0);
+  }
   const [sx_, sy_, sz_] = switchAt(room, W, D);
   box(sx_, sy_ - 0.5, sz_ - 0.05, 0.26, 0.38, 0.06, 0xd8d2c0);
   glow(3);
@@ -734,9 +732,9 @@ export function switchAt(room, W, D) {
 }
 
 // A box at any angle, for rubble.
-export function furnish(room, parts) {
+export function furnish(room, parts, width, depth) {
   const pickup = room.decor === 'av' && state.night?.beats(room.id).some(b => b.icon === 'key-item');
-  fixtures(room, { ...parts, pickup, chunk: (...args) => chunk(parts.tri, ...args) });
+  fixtures(room, { ...parts, pickup, chunk: (...args) => chunk(parts.tri, ...args) }, width, depth);
 }
 
 function chunk(tri, [cx, cy, cz], [w, h, d], yaw, roll, colour) {
@@ -1355,7 +1353,6 @@ export function light(stage, seconds) {
   const bulbs = u.tBulbs.value.fill(0);
   let n = 0;
   const band = g.encounter.decor === 'rehearsal';
-  banks.forEach(({ id }, i) => { u.tBanks.value[i] = Number(lit(id)); });
   if (band) {
     const c = centre(g.encounter);
     for (const { id, z } of banks) if (lit(id)) bulbs.set([c.x - 1.5, 3.94, c.z + z, 0.85], n++ * 4);
