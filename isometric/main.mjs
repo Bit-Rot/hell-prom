@@ -123,7 +123,7 @@ async function save(next, dialogue) {
       throw Error('Expedition changed in another tab. Reload to resume.');
     const data = {
       run: next.run,
-      ...(tapeLoop ? { night: night.state() } : {}),
+      ...(tapeLoop ? { night: night.state(), upsideDown: crossing.checkpoint() } : {}),
       profile: next.profile,
       dialogue: structuredClone(dialogue),
       revision: crypto.randomUUID?.() ?? Date.now() + '/' + Math.random(),
@@ -615,7 +615,11 @@ async function update(action) {
   main.inert = busy = true;
   hud.querySelector('.encounter')?.remove();
   try {
-    await stage.present(game, { scouting, highlight, action });
+    crossing?.onRoom();
+    const savedVisit = tapeLoop && !tapeDeck.state.title && session?.upsideDown;
+    if (!savedVisit || !(await crossing.resume(savedVisit))) {
+      await stage.present(game, { scouting, highlight, action });
+    }
     drawHUD();
     controls?.refresh();
   } catch (err) {
@@ -685,7 +689,7 @@ async function launch(mode) {
     // Every new night at the riso school is laid out from a new seed.
     const seed = school?.newSeed();
     const from = restart ? game.s : settings;
-    if (tapeLoop) night.newRun();
+    if (tapeLoop) { crossing.reset(); night.newRun(); }
     const using = tapeLoop ? { ...from, layout: Object.keys(night.layouts())[0], length: 'wing' }
       : seed ? { ...from, seed } : from;
     const next = restart
@@ -729,6 +733,10 @@ function showReward(action, reward, next) {
 
 async function play(action, reward) {
   if (busy || (tapeLoop && night.isBusy())) return;
+  if (crossing?.active) {
+    if (action.type === 'move' && action.point) crossing.move(action.point);
+    return;
+  }
   let fought = null;
   if ((riso || tapeLook) && !action.diced && ['resolve', 'resolve-boss'].includes(action.type) && game.fighting) {
     if (tapeLook && night.isBusy()) return;
@@ -780,6 +788,9 @@ const social = riso ? await import('./riso-social.mjs') : null;
 const foeData = riso ? await import('./riso-foes.mjs') : null;
 // Experiment 2's first night: its own people, rooms and voices over the same rules.
 const night = tapeLook ? await import('./tape-night.mjs') : null;
+const crossing = tapeLoop ? (await import('./tape-crossing.mjs')).crossings({
+  game: () => game, stage: () => stage, night, save: () => save(game, session?.dialogue), error,
+}) : null;
 // The static Pages entry opts in. A missing build marker always ships without the menu.
 const controls = tapeLoop && document.documentElement.dataset.build === 'non-shipping'
   ? (await import('./tape-cheats.mjs')).install({
@@ -788,13 +799,14 @@ const controls = tapeLoop && document.documentElement.dataset.build === 'non-shi
       save: () => save(game, session?.dialogue),
       redraw: () => update('social'),
       // Rebuild pickups without closing a panel or advancing a scene.
-      refreshRoom: () => stage.present(game, { scouting, highlight, action: 'social' }),
+      refreshRoom: () => !crossing.active && stage.present(game, { scouting, highlight, action: 'social' }),
       error,
     })
   : null;
 night?.setup({
   controls,
   saved: session?.night,
+  crossing,
   hp: () => game.run.hp,
   maxHP: () => game.maxHP,
   setHP: (n) => {
@@ -890,7 +902,8 @@ markers.onclick = (e) => {
     play(action).catch(error);
   } else {
     if (scouting) return;
-    if (b.classList.contains('light-pin')) tapeDeck.flip(b.dataset.value);
+    if (b.classList.contains('return-pin')) crossing.leave();
+    else if (b.classList.contains('light-pin')) (crossing ?? tapeDeck).flip(b.dataset.value);
     else if (b.classList.contains('cast-pin')) night?.talk(b.dataset.value);
     else if (b.classList.contains('beat-pin')) night?.touch(b.dataset.value);
     else if (b.classList.contains('resident-pin')) social?.talk(b.dataset.value);

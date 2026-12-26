@@ -1,11 +1,8 @@
 import * as T from './three.mjs';
 import { roomModel } from './rooms.mjs';
-import { banks } from './tape-fixtures.mjs';
+import { banks, musicSequence as sequence } from './tape-fixtures.mjs';
 import { sound } from './tape-sound.mjs';
 
-// The camera looks west. Positive Z is screen left, just as in the real room.
-const [left, middle, right] = [...banks].sort((a, b) => b.z - a.z);
-const sequence = [left, right, left, middle, left];
 const firstClick = 1.3, interval = 1, darkHold = 0.9;
 
 function musicLights(scene, game) {

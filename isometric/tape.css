@@ -608,3 +608,17 @@ html[data-look="tape"] #tape-inspect > button:hover {color:#100912;background:va
 @media (max-height:480px) {
   #tape-inspect #osd .rec {top:10vh}
 }
+
+/* The recorder stays upright while the school turns over. */
+html.inverted #hud :is(.bottom,[data-op="scout"],[data-op="rest"]) {display:none}
+html.inverted #markers button.beat-pin.return-pin {
+  background:#04091a44;color:#b4fff2;border-radius:50%;
+  box-shadow:0 0 13px #60cdff88;transform:translate(-50%,-50%)
+}
+html.inverted #markers button.light-pin {transform:translate(-50%,-50%)}
+html.inverted #markers button.return-pin svg {width:19px;height:19px;filter:drop-shadow(0 1px 2px black)}
+@media(max-width:560px) {
+  html.inverted #osd .mode {bottom:3vh}
+  html.inverted #osd .rec {top:5vh;right:21vw}
+}
+html.mosaic-dark #night-keys {visibility:hidden}

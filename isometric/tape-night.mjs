@@ -870,6 +870,7 @@ const bondGuard = () => Object.keys(S.bonds ?? {}).filter((id) => id.split('+').
 // The glances. Now and then, for less than a second, the room is the room it was at 7:52.
 let nextSun = 0;
 function glances() {
+  if (host?.crossing?.active || tape.state.crossing) return;
   const g = host?.game?.();
   if (titled || S.night !== 3 || !S.flags.left || busy || document.hidden || host.auto || tape.state.dayRoom || !g || g.fighting || g.run.status !== 'playing' || sunHeld(g.current)) return;
   const t = performance.now();
@@ -878,7 +879,7 @@ function glances() {
   nextSun = t + (24 + Math.random() * 30) * 1000;
   const sec = tape.sun();
   S.flags.suns = (S.flags.suns ?? 0) + 1;
-  setTimeout(() => { if (busy || S.night !== 3) return; partyBark(barks3.sun); if (Math.random() < 0.3) sanity(3, 'the weather out there', { quick: true }); }, sec * 1000 + 350);
+  setTimeout(() => { if (busy || S.night !== 3 || host.crossing?.active || tape.state.crossing) return; partyBark(barks3.sun); if (Math.random() < 0.3) sanity(3, 'the weather out there', { quick: true }); }, sec * 1000 + 350);
 }
 
 // ---------------------------------------------------------------- fights
@@ -1347,7 +1348,7 @@ export function setup(h) {
   if (CARDS) setInterval(lingering, 1000);
   setInterval(glances, 1000);
   // The rare kind of lightning gets a word out of whoever saw it, and asks something of them.
-  tape.state.onReveal = (why) => { if (why === 'storm' && !busy && !S.inLobby && S.flags.intro) { setTimeout(() => partyBark(barks.reveal), 500); sanity(4, 'what was standing in it', { quick: true }); } };
+  tape.state.onReveal = (why) => { if (why === 'storm' && !host.crossing?.active && !tape.state.crossing && !busy && !S.inLobby && S.flags.intro) { setTimeout(() => partyBark(barks.reveal), 500); sanity(4, 'what was standing in it', { quick: true }); } };
   if ((CARDS || !h.saved) && ['2', '3'].includes(query.get('night')) && S.night !== +query.get('night')) skipTo(+query.get('night'));
   if (titled) showTitle();
   else if (S.night === 1 && !S.flags.intro) tape.begin('lobby');
@@ -1462,6 +1463,7 @@ export async function after() {
   if (busy) return;
   const g = host.game(), run_ = g.run;
   sound.music(theme());
+  if (host.crossing?.active && run_.status === 'playing') return;
   if (g.current !== lastRoom) { if (lastRoom && !tape.state.dayRoom) sound.sfx('door'); lastRoom = g.current; }
   if (run_.status !== 'playing') {
     if (!CARDS) return rebirth(run_.status === 'cleared');

@@ -255,11 +255,12 @@ export class Sound {
         // If the sample is unavailable, sustain the deck's own white noise.
         const source = this.ctx.createBufferSource(), level = this.ctx.createGain();
         source.buffer = this.tvStatic ?? this.white;
-        source.loop = !this.tvStatic;
+        source.loop = o.loop || !this.tvStatic;
         level.gain.value = this.tvStatic ? 0.56 : 0.23;
         source.connect(level).connect(this.fx);
         const offset = o.offset ?? 0;
-        source.start(t, offset % source.buffer.duration, staticSeconds - offset);
+        if (o.loop) source.start(t);
+        else source.start(t, offset % source.buffer.duration, staticSeconds - offset);
         return source;
       }
       case 'eject': this.tone(140, t, 0.1, { to: 70, gain: 0.3 }); this.noise(t + 0.08, 0.5, { freq: 700, q: 1.5, gain: 0.12 }); this.tone(90, t + 0.6, 0.12, { to: 50, gain: 0.35 }); break;

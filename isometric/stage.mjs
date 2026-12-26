@@ -138,6 +138,7 @@ export class Stage {
     this.zoom = 0;
     this.zoomDistance = 0;
     this.lens = new Lens();
+    this.reveal = new Lens();
     this.world = new T.Group();
     this.scene.add(this.world);
     this.invalidate = () => {
@@ -199,9 +200,11 @@ export class Stage {
       if (Math.hypot(dx, dy) < 5) return;
       this.tween = null;
       drag.moved = true;
+      if (this.game.visit && this.reveal.goal) return;
       if (tapeMap) this.panned = true;
       const ratio = (2 * this.pose.dist * Math.tan(17 * rad)) / innerHeight;
-      this.pose.target = offset(drag.at, dx * ratio, (dy * ratio) / Math.sin(this.pose.pitch * rad));
+      const sign = this.game.visit ? -1 : 1;
+      this.pose.target = offset(drag.at, sign * dx * ratio, (sign * dy * ratio) / Math.sin(this.pose.pitch * rad));
       this.invalidate();
     };
     this.canvas.onpointerup = this.canvas.onpointercancel = this.canvas.onlostpointercapture = (e) => {
@@ -248,12 +251,15 @@ export class Stage {
         type: 'move',
         room: id,
         cell: [Math.floor(u * 5), Math.floor(v * 5)],
-        point: [clamp(u, 0.14, 0.86), this.game.plan[id].decor === 'corridor' ? clamp(v, 0.01, 0.99) : clamp(v, 0.14, 0.86)],
+        point: this.game.visit
+          ? [clamp(u, .025, .975), clamp(v, .025, .975)]
+          : [clamp(u, 0.14, 0.86), this.game.plan[id].decor === 'corridor' ? clamp(v, 0.01, 0.99) : clamp(v, 0.14, 0.86)],
       });
       break;
     }
   }
   magnify(delta) {
+    if (this.game?.visit && this.reveal.goal) return;
     if (!delta || !this.pose || this.busy || this.game.fighting) return;
     if (tapeMap) {
       if (!tape.idle() || this.game.run.status !== 'playing') return;
@@ -427,6 +433,7 @@ export class Stage {
       }
     }
     this.game = game;
+    if (game.visit) this.reveal.set(Number(!tape.lit(game.current)), performance.now(), false);
     disposeModel(this.world);
     this.world.clear();
     delete this.canvas.dataset.painted;
@@ -851,7 +858,7 @@ export class Stage {
       if (this.game.encounter.decor === 'rehearsal') this.pose.dist *= 1.22;
     }
     if (tapeMap && !this.tween && !this.walk && tape.state.spotsRoom === this.game.current) {
-      if (Object.keys(tape.state.keys).length && !this.game.fighting && tape.idle()) {
+      if ((Object.keys(tape.state.keys).length || tape.state.destination) && !this.game.fighting && tape.idle()) {
         this.keyboardLead = tape.state.spots?.[0];
         this.overview = this.panned = false;
       }
@@ -897,10 +904,32 @@ export class Stage {
         w.resolve();
       }
     }
-    const { target, dist, pitch } = this.pose;
-    this.camera.position.copy(target).addScaledVector(toward, dist * Math.cos(pitch * rad));
+    let { target, dist, pitch } = this.pose;
+    let direction = toward;
+    if (this.game.visit) {
+      // The normal stop fits the whole island. Keep the player's lens and
+      // pan intact under the automatic overhead shot.
+      const dark = Number(!tape.lit(this.game.current));
+      if (dark !== this.reveal.goal) this.reveal.set(dark, now, !reduced());
+      if (this.reveal.tick(now)) this.invalidate();
+      const k = this.reveal.value;
+      const fit = Math.max(52, 65 / this.camera.aspect);
+      // Interpolate between the three stops without overshooting the middle.
+      const near = framing(1, this.camera.aspect, 3).dist;
+      const far = framing(-1, this.camera.aspect, 3).dist;
+      const z = this.lens.value;
+      dist = z > .25 ? fit * (near / fit) ** ((z - .25) / .75) : fit * (far / fit) ** ((.25 - z) / 1.25);
+      this.pose.dist = dist;
+      dist += (Math.max(46, 46 / this.camera.aspect) - dist) * k;
+      pitch += (89.95 - pitch) * k;
+      target = target.clone().multiplyScalar(1 - k);
+      const yaw = Math.PI / 4 * (1 - k);
+      direction = new T.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    }
+    this.camera.position.copy(target).addScaledVector(direction, dist * Math.cos(pitch * rad));
     this.camera.position.y += dist * Math.sin(pitch * rad);
     this.camera.lookAt(target);
+    if (this.game.visit) this.camera.rotateZ(Math.PI);
     this.camera.updateMatrixWorld();
     this.canvas.dataset.pitch = pitch.toFixed(2);
     this.canvas.dataset.distance = dist.toFixed(3);

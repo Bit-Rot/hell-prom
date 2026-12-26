@@ -1,9 +1,12 @@
 // The three switches along the back wall each feed a separate bank of lamps.
 export const banks = [-4, 0, 4].map((z, i) => ({ id: 'bank' + i, x: -7.85, y: 2.75, z }));
+// Positive Z appears on the left in both the room and the recording.
+const [left, middle, right] = [...banks].sort((a, b) => b.z - a.z);
+export const musicSequence = [left, right, left, middle, left];
 export const monitor = { x: -0.88, y: 1.85, z: -2.17, width: 1.28, height: 1, depth: 0.08 };
 export const avDesk = { x: -2.28, z: 1.24 };
 export const hasStairs = room => ['stairs', 'landing'].includes(room.decor);
-export const customLighting = room => hasStairs(room) || ['rehearsal', 'corridor'].includes(room.decor);
+export const customLighting = room => hasStairs(room) || ['rehearsal', 'corridor', 'mosaic'].includes(room.decor);
 
 // Leave a real opening through all three floor layers for the descending treads.
 export function stairFloor(box, floor) {

@@ -314,7 +314,14 @@ export function surface(material, textured = true, stark = false) {
           ? 'vec3(1.0, 0.97, 0.88) * 1.5 * step(0.2, dot(base, vec3(0.3, 0.59, 0.11))) + vec3(0.03, 0.0, 0.05)'
           : 'pow(base, vec3(1.5)) * 1.15'};
         // Things that give off their own light.
-        if (tGlow > 6.5 && tGlow < 7.5) {
+        if (tGlow > 10.5) {
+          // Porcelain and grout give way to full, edge-to-edge emissive tiles.
+          vec2 cell = abs(fract(tL.xz * 2. + .5) - .5);
+          float seam = smoothstep(.43, .49, max(cell.x, cell.y));
+          c = (diffuseColor.rgb * (tLight(tP, N, gl_FragCoord.xy) + .05 * tPower)) * (1. - .35 * seam);
+          if (tGlow < 12.5 && tPower < .5)
+            c = tGlow > 11.5 ? vec3(1.) : vec3(.001);
+        } else if (tGlow > 6.5 && tGlow < 7.5) {
           // A chalkboard. What is written on it holds still until it does not.
           vec2 s = vec2(tP.x, tP.y);
           float run = tMelt * (0.55 + 0.45 * sin(s.x * 7.0 + 1.3)) * (0.6 + 0.4 * sin(s.x * 23.0));
@@ -798,20 +805,28 @@ export function model(name, height, opts = {}) {
   let data = models.get(name);
   if (!data) {
     data = fetch(asset('models/' + name + '.json')).then((r) => r.json()).then((j) => {
-      const map = new T.TextureLoader().load(asset('models/' + name + '.webp'), () => repaint());
+      let complete;
+      const textureReady = new Promise(resolve => { complete = resolve; });
+      const map = new T.TextureLoader().load(asset('models/' + name + '.webp'),
+        () => { complete(true); repaint(); }, undefined, () => complete(false));
       map.magFilter = map.minFilter = NEAREST;
       map.generateMipmaps = false;
       map.colorSpace = T.SRGBColorSpace;
       map.flipY = false;
-      return { ...unpack(j, opts.screen), map };
+      return { ...unpack(j, opts.screen), map, textureReady };
     }).catch(() => null);
     models.set(name, data);
   }
-  data.then((d) => {
+  group.userData.ready = data.then((d) => {
     if (!d) {
       // Not modelled yet: stand somebody else in, so the room is never empty.
-      if (opts.fallback) { const sub = model(opts.fallback, height, { ...opts, fallback: null }); group.add(sub); group.userData.pose = (...a) => sub.userData.pose(...a); }
-      return;
+      if (opts.fallback) {
+        const sub = model(opts.fallback, height, { ...opts, fallback: null });
+        group.add(sub);
+        group.userData.pose = (...a) => sub.userData.pose(...a);
+        return sub.userData.ready;
+      }
+      return false;
     }
     const geo = new T.BufferGeometry(), first = Object.values(d.clips)[0];
     geo.setAttribute('uv', d.uv);
@@ -830,6 +845,7 @@ export function model(name, height, opts = {}) {
       if (geo.attributes.position !== f.pos) { geo.setAttribute('position', f.pos); geo.setAttribute('normal', f.nor); }
     };
     repaint();
+    return d.textureReady;
   });
   return group;
 }
@@ -844,6 +860,7 @@ uniform sampler2D uScene, uPrev, uSky;
 uniform vec2 uRes, uCrop, uPan;
 const bool overlay = ${overlay};
 uniform vec4 uSun;
+uniform float uInverted;
 uniform float uSnow, uBlue, uRoll;
 uniform bool uScripted;
 uniform float uTime, uMind, uSkyOn, uAspect, uDanger, uBolt, uPale, uTruth, uTear, uSeed, uDay, uDusk, uWave, uRain, uRew;
@@ -942,7 +959,7 @@ vec2 localUV(vec2 uv) { return (uv - 0.5) / uCrop + 0.5; }
 vec3 picture(vec2 uv) {
   if (overlay) return texture(uScene, localUV(uv)).rgb;
   vec4 s = texture(uScene, uv);
-  return mix(s.rgb + sky(uv) * (1.0 - s.a), vec3(0.026, 0.112, 0.865), uBlue);
+  return mix(s.rgb + sky(uInverted > .5 ? 1. - uv : uv) * (1.0 - s.a), vec3(0.026, 0.112, 0.865), uBlue);
 }
 void main() {
   vec2 frame = overlay ? (v - 0.5) * uCrop + 0.5 : v;
@@ -951,6 +968,8 @@ void main() {
   float tick = floor(uTime * 15.0);
   // Held back on purpose: the picture should worry you, not stop you reading the room.
   float bad = uDanger * 0.6;
+  // Hold tracking steady during the reveal. Grain and quantisation remain.
+  bool steady = uInverted > 1.5 && !uScripted;
   // Before anything has happened the camera is only a cheap camera.
   float worn = 1.0 - uDay * 0.72;
   // The shockwave: a ring going out from the middle of the frame, bending the picture as it passes.
@@ -982,6 +1001,7 @@ void main() {
   uv.x += pull * 0.34 * uTear;
   float snowband = step(0.8, hash(vec2(blk, uSeed + 5.0))) * uTear;
 
+  if (steady) { uv = frame; tr = 0.; foot = 0.; }
   // As the heads find sync, the top of the picture wraps underneath.
   // The join shreds into individual scanlines and the colour signal slips.
   if (uRoll != 0.0) {
@@ -1027,7 +1047,7 @@ void main() {
   c += (n - 0.5) * (0.075 * (0.5 + 0.5 * worn) + bad * 0.09 + uRew * 0.25);
   c += vec3(1.0, 0.5, 0.8) * ring * 0.55;
   float drop = step(0.9985 - bad * 0.03, hash(vec2(line, tick))) * step(hash(vec2(floor(uv.x * 70.0), line * 1.7 + tick)), 0.1 + bad * 0.25);
-  c += drop * 0.55;
+  if (!steady) c += drop * 0.55;
   c = mix(c, vec3(n * 0.75), clamp(tr * 0.75 + foot * 0.85 + snowband + uSnow, 0.0, 1.0));
 
   // Fifteen-bit colour, ordered dither.
@@ -1038,7 +1058,7 @@ void main() {
   c = mix(c * vec3(0.97, 0.95, 1.0) + vec3(0.022, 0.012, 0.03), c * vec3(1.03, 1.0, 0.94) + vec3(0.02, 0.016, 0.012), uDay);
   // The evening before: everything a little amber, the dark parts a little plum.
   c = mix(c, c * vec3(1.08, 0.93, 0.78) + vec3(0.035, 0.006, 0.025) * (1.0 - dot(c, vec3(0.33))), uDusk * 0.9);
-  c *= 0.88 + 0.12 * sin(frame.y * uRes.y * 3.14159);
+  c *= 1.0 - (steady ? .025 : .12) * (1.0 - sin(frame.y * uRes.y * 3.14159));
   vec2 e = frame - 0.5;
   c *= 1.0 - dot(e, e) * (0.72 - 0.34 * uDay);
   o = vec4(c * alpha, alpha);
@@ -1081,7 +1101,7 @@ class Playback {
     };
     this.scene = tex(0, gl.NEAREST);
     this.prev = tex(1, gl.LINEAR);
-    const names = ['uScene', 'uPrev', 'uSky', 'uRes', 'uCrop', 'uPan', 'uTime', 'uMind', 'uSkyOn', 'uAspect', 'uDanger', 'uBolt', 'uPale', 'uTruth', 'uTear', 'uSeed', 'uDay', 'uDusk', 'uWave', 'uRain', 'uRew', 'uSun', 'uBlue', 'uSnow', 'uRoll', 'uScripted'];
+    const names = ['uScene', 'uPrev', 'uSky', 'uRes', 'uCrop', 'uPan', 'uTime', 'uMind', 'uSkyOn', 'uAspect', 'uDanger', 'uBolt', 'uPale', 'uTruth', 'uTear', 'uSeed', 'uDay', 'uDusk', 'uWave', 'uRain', 'uRew', 'uSun', 'uBlue', 'uSnow', 'uRoll', 'uScripted', 'uInverted'];
     this.loc = Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(prog, n)]));
     gl.uniform1i(this.loc.uScene, 0);
     gl.uniform1i(this.loc.uPrev, 1);
@@ -1140,6 +1160,7 @@ class Playback {
     gl.uniform1f(l.uRain, deck.rain);
     gl.uniform1f(l.uRew, deck.rew);
     gl.uniform1f(l.uBlue, deck.blue ?? 0);
+    gl.uniform1f(l.uInverted, this === play && stageRef?.game?.visit ? (lit(stageRef.game.current) ? 1 : 2) : 0);
     gl.uniform1f(l.uSnow, deck.snow ?? 0);
     gl.uniform1f(l.uRoll, deck.roll ?? 0);
     gl.uniform1i(l.uScripted, scripted);
@@ -1242,7 +1263,7 @@ export function playRecording(make) {
   return runPlayback(stageRef, play, u, state, make);
 }
 function playback(t) {
-  play.mind = state.mind;
+  play.mind = stageRef.game?.visit ? 0 : state.mind;
   play.danger = state.danger;
   play.bolt = u.tBolt.value;
   play.pale = u.tPale.value;
@@ -1256,8 +1277,16 @@ function playback(t) {
   const k = Math.floor((t - state.tearAt) / FRAME);
   const tearing = tears.draw(state.tearKind, k, Math.floor(state.tearAt * 15));
   play.tear = tearing ? Math.max(0, 1 - k / (state.tearKind === 'pickup' ? pickupFrames : 5)) : 0;
+  if (state.crossing) {
+    const { started, fade, quiet } = state.crossing;
+    const elapsed = performance.now() - started;
+    const strength = fade ? Math.max(0, 1 - (performance.now() - fade) / 400) : Math.min(1, elapsed / 360);
+    play.tear = quiet ? 0 : Math.min(1, strength * 2);
+    play.roll = quiet ? 0 : strength * (1 - strength) * 3;
+    play.snow = strength;
+  } else play.roll = play.snow = 0;
   play.seed = Math.floor(t * 15);
-  play.draw(t);
+  play.draw(state.crossing?.quiet ? state.crossing.started / 1000 : t, !!state.crossing);
   inspectionFrame?.(t);
   fight(t);
 }
@@ -1274,7 +1303,7 @@ export const egg = (level) => { state.egg = level; };
 export function pose(id, clip, seconds) { if (clip) state.poses[id] = { clip, until: seconds ? now() + seconds : null }; else delete state.poses[id]; repaint(); }
 export function twin(room, model, make, world) {
   model.userData.tapeRoom = room.id;
-  if (state.title) return;
+  if (state.title || stageRef?.game?.visit) return;
   if (state.dayRoom !== room.id && !(stageRef?.game?.current === room.id && state.night?.sunny?.(room.id))) return;
   state.build.day = true;
   let d;
@@ -1329,13 +1358,17 @@ export function inspectionScreen(renderer, render) {
   };
 }
 export function size(renderer) {
-  const h = state.lines, w = Math.round((h * innerWidth) / innerHeight / 2) * 2;
+  // Keep at least six source pixels per module on portrait screens.
+  const scanning = stageRef?.game?.visit && !lit(stageRef.game.current);
+  const h = scanning ? Math.round(state.lines * Math.min(2.5, Math.max(1, innerHeight / innerWidth))) : state.lines;
+  const w = Math.round((h * innerWidth) / innerHeight / 2) * 2;
   renderer.setPixelRatio(1);
   renderer.setSize(w, h, false);
   u.tGrid.value.set([w / 2.4, h / 2.4]);
   u.tRes.value.set([w, h]);
   const k = playbackScale();
-  play?.size(w * k, h * k);
+  const outputWidth = scanning ? Math.round(state.lines * innerWidth / innerHeight / 2) * 2 : w;
+  play?.size(outputWidth * k, state.lines * k);
 }
 
 // The camcorder's own display: sharp, because it is drawn by the camera and
@@ -1397,7 +1430,7 @@ export function light(stage, seconds) {
   if (play) play.sun = SUN;
   // One room on the third night is the ordinary evening for as long as its light is on.
   state.sunHold = !state.dayRoom && !!state.twin && !!state.night?.sunHeld?.(g.current);
-  const sunny = day(t);
+  const sunny = g.visit ? 0 : day(t);
   u.tDay.value = sunny;
   // Before the egg it is a real evening, getting on for sunset. The glances of the ordinary world later on stay as bright as they were.
   u.tDusk.value = state.dayRoom ? sunny : 0;
@@ -1418,6 +1451,9 @@ export function light(stage, seconds) {
   const bulbs = u.tBulbs.value.fill(0);
   let n = 0;
   const band = g.encounter.decor === 'rehearsal';
+  if (g.visit && lit(g.current)) {
+    for (const x of [-6, 6]) for (const z of [-6, 6]) bulbs.set([x, 3.7, z, 1.33], n++ * 4);
+  }
   if (band) {
     const c = centre(g.encounter);
     for (const { id, z } of banks) if (lit(id)) bulbs.set([c.x - 1.5, 3.94, c.z + z, 0.85], n++ * 4);
@@ -1441,15 +1477,15 @@ export function light(stage, seconds) {
   const panes = windows(g.school[g.current], rd * 8);
   u.tWin.value.set([panes[0] ?? 99, panes[1] ?? 99]);
   const wasBolt = u.tBolt.value, wasPale = u.tPale.value;
-  u.tBolt.value = sunny ? 0 : bolt(t);
-  u.tPale.value = u.tBolt.value || sunny ? 0 : pale(t);
+  u.tBolt.value = sunny || g.visit ? 0 : bolt(t);
+  u.tPale.value = u.tBolt.value || sunny || g.visit ? 0 : pale(t);
   if (state.manual === null) {
     if (u.tBolt.value > 0.9 && wasBolt < 0.5 && t - heard > 1.5) { heard = t; sound.sfx('reveal'); }
     else if (u.tPale.value > 0.9 && wasPale === 0 && t - heard > 1.5) { heard = t; sound.sfx('thunder'); }
     if (Math.floor(t * 2) !== placed) { placed = Math.floor(t * 2); sound.place({ day: (!!state.dayRoom && t < state.turnAt) || (!state.dayRoom && !!sunny), lit: here || !!sunny, danger: state.danger }); }
   }
   const truth = u.tBolt.value > 0.5;
-  const showing = (u.tFlash.value = flash(t));
+  const showing = (u.tFlash.value = g.visit ? 0 : flash(t));
   const hue = [[1.0, 0.25, 0.55], [1.0, 0.8, 0.15], [0.1, 0.95, 0.85]][Math.floor(hash(Math.floor(t / 2.6) + 9) * 3)];
   u.tSmall.value.set(...(showing || truth ? hue : [0.55, 0.78, 1.0]));
 
@@ -1464,6 +1500,19 @@ export function light(stage, seconds) {
       if (Math.hypot(dx, dz) > 0.004) { f.turn = Math.atan2(dx, dz); f.walked = t; }
       const lift = band ? riserHeight(b.position.x - (rx + rw / 2) * 8, b.position.z - (rz + rd / 2) * 8) : 0;
       m.position.set(b.position.x, lift, b.position.z);
+      // Fade into the signal over the lit mosaic, leaving its quiet zone clear.
+      if (g.visit) {
+        const faded = !here && Math.max(Math.abs(b.position.x), Math.abs(b.position.z)) < 9.85;
+        if (faded !== f.faded) {
+          f.faded = faded;
+          m.traverse(obj => {
+            if (!obj.material) return;
+            obj.material.transparent = faded;
+            obj.material.opacity = faded ? .17 : 1;
+            obj.material.needsUpdate = true;
+          });
+        }
+      }
       const walking = t - (f.walked ?? -9) < 0.2;
       const want = walking ? f.turn : f.rest ?? Math.PI / 4;
       if (!walking && f.turn !== undefined) f.rest = f.turn;
@@ -1540,7 +1589,8 @@ export function doorMarkers(g, scouting) {
     if (d.shortcut && !g.w.unlocked.includes(d.shortcut)) continue;
     const dest = g.school[d.to];
     const visited = g.w.cleared.includes(d.to);
-    const name = g.encounter.fixed || dest.fixed || g.known(d.to)
+    const name = !dest && d.locked ? 'Door'
+      : g.encounter.fixed || dest.fixed || g.known(d.to)
       ? state.roomName(d.to, dest.name) : d.to === 'bell' ? 'Boss entrance' : 'Unknown room';
     const mark = { ...d, id: g.current + '/' + key, dir: key, from: g.current, label: (d.locked ? 'Locked · ' : 'Enter · ') + name };
     if (visited) {
@@ -1558,6 +1608,36 @@ const symbols = {
   heal: '<svg viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>',
 };
 
+
+// A tunnel of nested, broken scan lines in the wall beside the arrival point.
+function portal(stage, x, z) {
+  const gate = new T.Mesh(new T.PlaneGeometry(2.6, 3.72), new T.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { time: u.tTime },
+    vertexShader: 'varying vec2 v; void main(){v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `
+      varying vec2 v;
+      uniform float time;
+      void main() {
+        vec2 p = (v-.5)*2.;
+        float n = fract(sin(dot(vec2(floor(p.y*44.),floor(time*9.)),vec2(54.7,11.7)))*15313.2);
+        p.x += (n-.5)*.055;
+        float a = atan(p.y,p.x);
+        float r = length(p) + .025*sin(6.*a + 4.*time);
+        float wave = fract(5.*r - 1.35*time + .14*sin(a*3.+time));
+        float rim = 1.-smoothstep(.015,.09,abs(r-.79));
+        vec3 c = mix(vec3(.05,.015,.16),vec3(.18,.42,1.),pow(wave,5.))*r;
+        c += vec3(.5,1.,.92)*(rim + .35*step(.96,n));
+        gl_FragColor=vec4(c,1.-smoothstep(.8,.98,r));
+      }`,
+  }));
+  gate.rotation.y = Math.PI / 2;
+  gate.position.set(x, 1.86, z);
+  stage.world.add(gate);
+  stage.mark(gate.position, 'beat-pin fixture return-pin', 'return', 'Return through portal',
+    '<svg viewBox="0 0 28 28"><path d="M11 7 4 14l7 7M5 14h12a6 6 0 0 0 0-12"/></svg>');
+}
+
 export function dress(stage, g, pending) {
   state.figures = [];
   // A twin built for this drawing of the school is kept; one left over from the last is not.
@@ -1571,6 +1651,15 @@ export function dress(stage, g, pending) {
     const room = g.school[id];
     if (!g.known(id) || !(g.w.cleared.includes(id) || id === g.current)) continue;
     const W = room.rect[2] * 8, D = room.rect[3] * 8, c = centre(room);
+    if (g.visit) {
+      if (id === g.current && live) {
+        if (g.portal) portal(stage, ...g.portal);
+        const pin = c.clone().add(new T.Vector3(...room.switchAt));
+        stage.mark(pin, 'light-pin' + (lit(id) ? ' live' : ''), id, 'Light switch', '<i></i>')
+          .setAttribute('aria-pressed', String(lit(id)));
+      }
+      continue;
+    }
     if (live && room.decor === 'rehearsal' && id === g.current) {
       banks.forEach(({ id, x, y, z }, i) => {
         stage.mark(c.clone().add(new T.Vector3(x + 0.13, y, z)), 'light-pin' + (lit(id) ? ' live' : ''), id, 'Music lights ' + (i + 1), '<i></i>').setAttribute('aria-pressed', String(lit(id)));
@@ -2040,11 +2129,21 @@ function walk(stage, g, t) {
   let mx = 0, mz = 0;
   if (idle() && !stage.busy && !g.fighting && g.run.status === 'playing') for (const [code, [r, f]] of Object.entries(moves)) if (state.keys[code]) { mx += r; mz += f; }
   const lead = state.spots[0];
-  if (mx || mz) {
+  if (mx || mz) state.destination = null;
+  if (mx || mz || (state.destination && idle())) {
     const dir = new T.Vector3();
     stage.camera.getWorldDirection(dir);
-    const fl = Math.hypot(dir.x, dir.z) || 1, fx = dir.x / fl, fz = dir.z / fl, n = Math.hypot(mx, mz), speed = 3.3 * dt;
-    const vx = ((-fz * mx + fx * mz) / n), vz = ((fx * mx + fz * mz) / n);
+    const fl = Math.hypot(dir.x, dir.z) || 1, fx = dir.x / fl, fz = dir.z / fl, n = Math.hypot(mx, mz) || 1, speed = 3.3 * dt;
+    const sign = g.visit ? -1 : 1;
+    let vx = sign * (-fz * mx + fx * mz) / n, vz = sign * (fx * mx + fz * mz) / n;
+    if (state.destination) {
+      const dx = state.destination.x - lead.x, dz = state.destination.z - lead.z;
+      const distance = Math.hypot(dx, dz);
+      if (distance <= speed) state.destination = null;
+      const step = Math.max(speed, distance, .0001);
+      vx = dx / step;
+      vz = dz / step;
+    }
     const [rx, rz, rw, rd] = g.school[g.current].rect, pad = 0.5;
     const x0 = rx * 8 + pad, x1 = (rx + rw) * 8 - pad, z0 = rz * 8 + pad, z1 = (rz + rd) * 8 - pad;
     let nx = lead.x + vx * speed, nz = lead.z + vz * speed;
@@ -2061,6 +2160,7 @@ function walk(stage, g, t) {
         else nx = lead.x;
       }
     }
+    if (g.visit && (nx !== lead.x || nz !== lead.z)) g.moved();
     lead.x = Math.max(x0, Math.min(x1, nx));
     lead.z = Math.max(z0, Math.min(z1, nz));
     if (t - stepAt > 0.3) { stepAt = t; sound.sfx('step'); }
@@ -2092,7 +2192,8 @@ export function flip(id) {
   document.documentElement.dataset.power = Object.values(state.lights).some(Boolean) ? 'on' : 'off';
   pin?.setAttribute('aria-pressed', String(state.lights[id]));
   repaint();
-  state.onFlip?.(id, state.lights[id]);
+  if (stageRef?.game?.visit) size(stageRef.renderer);
+  else state.onFlip?.(id, state.lights[id]);
 }
 
 // ---------------------------------------------------------------- fights
