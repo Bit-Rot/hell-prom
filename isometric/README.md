@@ -66,7 +66,9 @@ Enter to play it and Escape to cancel. Summer Hits ’87 shows an empty Music
 Room. The switches flip on their own, one click per second. Watching the
 tape leaves the real switches unchanged.
 
-The signal loss uses a 2.5-second excerpt of [ANALOG TV Static by CHallSmith](https://freesound.org/people/CHallSmith/sounds/870607/)
+Violet tracking bands tear through the last third of a second of the
+recording. The TV then plays 1⅔ seconds of snow and hiss from the
+2.5-second sample of [ANALOG TV Static by CHallSmith](https://freesound.org/people/CHallSmith/sounds/870607/)
 ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). The local mono
 WAV starts 13 seconds into the high-quality preview, resampled to 24 kHz
 with a short fade at each edge to prevent clicks.

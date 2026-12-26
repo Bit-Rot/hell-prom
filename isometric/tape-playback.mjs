@@ -15,6 +15,14 @@ const tracking = [
   [-0.025, 0.34, 0, 0], [0.006, 0.15, 0, 0],
 ];
 
+// Five fields at the end of the dark hold. The last column colours only
+// the torn scanlines violet, then the TV snaps to monochrome snow.
+const dropout = [
+  [-0.09, 0.92, 0, 0, 0.86], [0.31, 1, 0.04, 0, 0.92],
+  [-0.22, 0.94, 0, 0, 0.7], [0.63, 1, 0.12, 0, 1],
+  [0.84, 1, 0.25, 0, 0.85],
+];
+
 // Move the point of interest as well as the lens. A logarithmic dolly gives
 // the last few inches of screen as much time as the flight across the school.
 function approach(stage, camera, screen, progress) {
@@ -45,7 +53,7 @@ export async function runPlayback(stage, deck, u, state, make) {
   };
   const quiet = { mind: 0, danger: 0, bolt: 0, pale: 0, truth: 0, wave: 0, rew: 0, rain: 0 };
   const previous = {};
-  for (const key of [...Object.keys(quiet), 'seed', 'blue', 'tear', 'snow', 'roll']) previous[key] = deck[key];
+  for (const key of [...Object.keys(quiet), 'seed', 'blue', 'violet', 'tear', 'snow', 'roll']) previous[key] = deck[key];
   const inert = game.inert;
   let last, elapsed = 0, hiss;
   const pause = () => {
@@ -98,11 +106,12 @@ export async function runPlayback(stage, deck, u, state, make) {
             deck.capture(stage.canvas);
           }
           deck.seed = signal >= 0 ? Math.round(signal * 60) : Math.floor(elapsed * 15);
-          const field = tracking[Math.floor((elapsed - reveal) * 15) + 2];
+          const field = tracking[Math.floor((elapsed - reveal) * 15) + 2]
+            ?? dropout[dropout.length + Math.floor(signal * 15)];
           if (field) {
-            [deck.roll, deck.tear, deck.snow, deck.blue] = field;
+            [deck.roll, deck.tear, deck.snow, deck.blue, deck.violet = 0] = field;
           } else {
-            deck.roll = deck.tear = 0;
+            deck.roll = deck.tear = deck.violet = 0;
             deck.blue = elapsed < reveal ? ease((elapsed - screenFilled) / 0.12) : 0;
             // Hard cut on the first lost frame. Only the return fades.
             deck.snow = signal < 0 ? 0 : 1 - ease((signal - staticSeconds) / 0.15);

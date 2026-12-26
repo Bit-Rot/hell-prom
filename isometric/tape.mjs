@@ -885,7 +885,7 @@ uniform vec2 uRes, uCrop, uPan;
 const bool overlay = ${overlay};
 uniform vec4 uSun;
 uniform float uInverted;
-uniform float uSnow, uBlue, uRoll;
+uniform float uSnow, uBlue, uRoll, uViolet;
 uniform bool uScripted;
 uniform float uTime, uMind, uSkyOn, uAspect, uDanger, uBolt, uPale, uTruth, uTear, uSeed, uDay, uDusk, uWave, uRain, uRew;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -1073,7 +1073,9 @@ void main() {
   c += vec3(1.0, 0.5, 0.8) * ring * 0.55;
   float drop = step(0.9985 - bad * 0.03, hash(vec2(line, tick))) * step(hash(vec2(floor(uv.x * 70.0), line * 1.7 + tick)), 0.1 + bad * 0.25);
   if (!steady) c += drop * 0.55;
-  c = mix(c, vec3(n * 0.75), clamp(tr * 0.75 + foot * 0.85 + snowband + trackingSnow, 0.0, 1.0));
+  vec3 snow = vec3(n * 0.75);
+  if (uViolet > 0.0) snow = mix(snow, vec3(0.50, 0.17, 0.94) * (0.34 + 0.85 * n), uViolet * min(snowband, 1.0));
+  c = mix(c, snow, clamp(tr * 0.75 + foot * 0.85 + snowband + trackingSnow, 0.0, 1.0));
 
   // Fifteen-bit colour, ordered dither.
   c = floor(c * 30.0 + bayer(cell)) / 30.0;
@@ -1137,7 +1139,7 @@ class Playback {
     };
     this.scene = tex(0, gl.NEAREST);
     this.prev = tex(1, gl.LINEAR);
-    const names = ['uScene', 'uPrev', 'uSky', 'uRes', 'uCrop', 'uPan', 'uTime', 'uMind', 'uSkyOn', 'uAspect', 'uDanger', 'uBolt', 'uPale', 'uTruth', 'uTear', 'uSeed', 'uDay', 'uDusk', 'uWave', 'uRain', 'uRew', 'uSun', 'uBlue', 'uSnow', 'uRoll', 'uScripted', 'uInverted'];
+    const names = ['uScene', 'uPrev', 'uSky', 'uRes', 'uCrop', 'uPan', 'uTime', 'uMind', 'uSkyOn', 'uAspect', 'uDanger', 'uBolt', 'uPale', 'uTruth', 'uTear', 'uSeed', 'uDay', 'uDusk', 'uWave', 'uRain', 'uRew', 'uSun', 'uBlue', 'uSnow', 'uRoll', 'uViolet', 'uScripted', 'uInverted'];
     this.loc = Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(prog, n)]));
     gl.uniform1i(this.loc.uScene, 0);
     gl.uniform1i(this.loc.uPrev, 1);
@@ -1205,6 +1207,7 @@ class Playback {
     gl.uniform1f(l.uRain, deck.rain);
     gl.uniform1f(l.uRew, deck.rew);
     gl.uniform1f(l.uBlue, deck.blue ?? 0);
+    gl.uniform1f(l.uViolet, deck.violet ?? 0);
     gl.uniform1f(l.uInverted, this === play && stageRef?.game?.visit ? (lit(stageRef.game.current) ? 1 : 2) : 0);
     gl.uniform1f(l.uSnow, deck.snow ?? 0);
     gl.uniform1f(l.uRoll, deck.roll ?? 0);

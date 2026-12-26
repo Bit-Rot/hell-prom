@@ -92,7 +92,7 @@ function choirNote(out, t, key, seconds, gain, {
   for (const [d, p] of choirPairs) { voice(d, p); voice(-d, -p); }
 }
 
-export const staticSeconds = 2.5;
+export const staticSeconds = 5 / 3;
 
 export class Sound {
   constructor(ctx, { tape = true } = {}) {
@@ -260,7 +260,13 @@ export class Sound {
         source.connect(level).connect(this.fx);
         const offset = o.offset ?? 0;
         if (o.loop) source.start(t);
-        else source.start(t, offset % source.buffer.duration, staticSeconds - offset);
+        else {
+          // The tape cuts out partway through the sample. De-click just its last 5 ms.
+          const remaining = staticSeconds - offset;
+          level.gain.setValueAtTime(level.gain.value, t + Math.max(0, remaining - 0.005));
+          level.gain.linearRampToValueAtTime(0, t + remaining);
+          source.start(t, offset % source.buffer.duration, remaining);
+        }
         return source;
       }
       case 'eject': this.tone(140, t, 0.1, { to: 70, gain: 0.3 }); this.noise(t + 0.08, 0.5, { freq: 700, q: 1.5, gain: 0.12 }); this.tone(90, t + 0.6, 0.12, { to: 50, gain: 0.35 }); break;

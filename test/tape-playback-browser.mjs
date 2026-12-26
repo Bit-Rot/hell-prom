@@ -35,6 +35,11 @@ try {
       __sound.sfx = (name, opts) => { effects.push(name); return play(name, opts); };
     }, first);
   };
+  const resize = async viewport => {
+    await page.setViewportSize(viewport);
+    // The manual film clock can advance before the stage gets its resize event.
+    await page.waitForFunction(() => __tape.stage.camera.aspect === innerWidth / innerHeight);
+  };
   const ready = () => page.waitForFunction(() => !__night.isBusy() && !document.querySelector('#game').inert);
   const monitor = page.locator('[data-value="monitor"]');
   const choices = page.locator('#night .n-opts button');
@@ -96,7 +101,7 @@ try {
     assert.equal(await page.locator('#hud:visible,#osd:visible,#markers:visible,#night-controls:visible,#tape-cheats:visible').count(), 0);
   };
   const finish = async saved => {
-    await film(11.35);
+    await film(10.4);
     await ready();
     clock += 12;
     await film(0);
@@ -173,11 +178,22 @@ try {
   assert.ok(frames.length >= 6);
   assert.equal(frames[0].actors, 0);
   for (const frame of frames) assert.deepEqual(frame, frames[0]);
-  // One camcorder frame separates the last dark image from full snow.
-  await film(8.47);
-  assert.equal(await page.evaluate(() => __tape.play.snow), 0);
+  // The room stays dark until the last five fields, then cuts straight to snow.
+  await film(8.15);
+  assert.equal(await page.evaluate(() => __tape.play.tear), 0);
+  for (const t of [8.19, 8.26, 8.33, 8.4, 8.47]) {
+    await film(t);
+    assert.ok(await page.evaluate(() => {
+      const { roll, tear, violet, snow } = __tape.play;
+      return roll !== 0 && tear > 0 && violet > 0 && snow < 1;
+    }));
+    await shot('dropout-' + t);
+  }
   await film(8.53);
-  assert.equal(await page.evaluate(() => __tape.play.snow), 1);
+  assert.deepEqual(await page.evaluate(() => {
+    const { roll, tear, violet, snow } = __tape.play;
+    return [roll, tear, violet, snow];
+  }), [0, 0, 0, 1]);
   await shot('static');
   // Look for a frozen field or the same grain sliding across the screen.
   const correlations = await page.evaluate(clock => {
@@ -214,10 +230,14 @@ try {
   }, clock);
   console.log('Peak static correlations', correlations);
   assert.ok(correlations.every(r => r < 0.1), 'Static frame correlations ' + correlations);
-  await film(10.98);
+  await film(10.15);
   assert.equal(await page.evaluate(() => __tape.play.snow), 1);
   assert.deepEqual(await snapshot(), before);
-  await film(11.18);
+  await film(10.24);
+  const fading = await page.evaluate(() => __tape.play.snow);
+  assert.ok(fading > 0 && fading < 1);
+  await film(10.35);
+  assert.equal(await page.evaluate(() => __tape.play.snow), 0);
   await shot('return');
   await finish(before);
   assert.equal(await menu.isVisible(), !shipping);
@@ -240,7 +260,7 @@ try {
       return Math.sqrt(section.reduce((sum, v) => sum + v * v, 0) / section.length);
     };
     return { duration: source.buffer.duration, peak: data.reduce((peak, v) => Math.max(peak, Math.abs(v)), 0),
-      levels: [0.05, 1.2, 2.37, 2.65].map(rms) };
+      levels: [0.05, 0.85, 1.56, 1.70].map(rms) };
   });
   assert.ok(Math.abs(levels.duration - 2.5) < 0.001); // Browser resampling can round by a sample.
   assert.ok(levels.peak < 1);
@@ -263,7 +283,7 @@ try {
     await __redraw();
     __tape.film(112);
   });
-  await page.setViewportSize(narrow);
+  await resize(narrow);
   await open();
   assert.equal(await choices.count(), 21);
   await page.keyboard.press('End');
@@ -300,11 +320,11 @@ try {
     clock += 30;
     await film(3.45);
     assert.equal(await page.evaluate(() => effects.at(-1)), 'insert');
-    await page.setViewportSize(wide);
+    await resize(wide);
     await film(3.72);
     assert.equal(await page.evaluate(() => effects.at(-1)), 'switch');
     await shot('alternate');
-    await page.setViewportSize(narrow);
+    await resize(narrow);
     await film(9.2);
     await finish(saved);
   }
