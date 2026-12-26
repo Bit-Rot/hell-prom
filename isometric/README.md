@@ -47,7 +47,8 @@ deaths, descents and reloads. Each generated floor starts with its own map.
 
 - `tape-sweep.mjs` uses Challenge's spherical mask for level changes and
   first reveals. New rooms spread from their doorway at two map cells per
-  second. The edge uses the same screen-space TV snow as VHS transitions.
+  second. The dry-brush texture shapes both edges of a continuous band
+  of the same screen-space TV snow used in VHS transitions.
   Death rewinds cut straight to the lobby. Revisits, feature interactions
   and combat keep the scenery visible.
   Run `node test/tape-sweep-browser.mjs` to check the transitions.

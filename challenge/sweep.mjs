@@ -1,10 +1,10 @@
 import { TextureLoader, Vector3 } from '../isometric/three.mjs';
 
-export async function loadSweep() {
+export async function loadSweep(snow) {
   const url = new URL('../assets/isometric/riso/paint-drybrush.webp', import.meta.url);
   const brush = await new TextureLoader().loadAsync(url.href);
   brush.wrapS = brush.wrapT = 1000; // RepeatWrapping
-  return sphericalSweep(brush);
+  return sphericalSweep(brush, snow);
 }
 
 // Use the final view position so billboards and ordinary meshes share one
@@ -28,22 +28,17 @@ function mask(material, uniforms, snow) {
       varying vec3 sweepPoint;
       uniform bool sweepActive;
       uniform vec3 sweepCenter;
-      uniform float sweepRadius;
+      uniform sampler2D sweepBrush;
+      uniform float sweepRadius, sweepTile, sweepWidth;
       ${snow ? `uniform float sweepSnowWidth, uSeed;
         uniform vec2 uRes;
-        ${snow.glsl}` : `uniform sampler2D sweepBrush;
-        uniform float sweepTile, sweepWidth;`}
+        ${snow.glsl}` : ''}
     ` +
       shader.fragmentShader.replace(
         '#include <clipping_planes_fragment>',
         `#include <clipping_planes_fragment>
        ${snow ? 'float sweepSnow = 0.;' : ''}
        if (sweepActive) {
-         ${snow ? `
-         // Cut only outside the sphere. Even black TV pixels are opaque.
-         float edge = sweepRadius - distance(sweepPoint, sweepCenter);
-         if (edge <= 0.) discard;
-         sweepSnow = 1. - smoothstep(.35, 1., edge / sweepSnowWidth);` : `
          vec3 p = sweepPoint / sweepTile;
          vec3 weights = abs(cross(dFdx(p), dFdy(p)));
          weights /= max(dot(weights, vec3(1.)), 1e-12);
@@ -51,7 +46,10 @@ function mask(material, uniforms, snow) {
                              texture2D(sweepBrush, p.xz).r,
                              texture2D(sweepBrush, p.xy).r);
          float ink = dot(weights, samples);
-         if (distance(sweepPoint, sweepCenter) + ink * sweepWidth >= sweepRadius) discard;`}
+         // Offset both edges together so the brush can't thin the TV snow.
+         float edge = sweepRadius - (distance(sweepPoint, sweepCenter) + ink * sweepWidth);
+         if (edge <= 0.) discard;
+         ${snow ? 'sweepSnow = 1. - smoothstep(.35, 1., edge / sweepSnowWidth);' : ''}
        }`,
       );
     if (snow) {
@@ -80,15 +78,14 @@ export function sphericalSweep(brush, snow) {
         sweepActive: { value: false },
         sweepCenter: { value: new Vector3() },
         sweepRadius: { value: 0 },
+        sweepBrush: { value: brush },
+        sweepTile: { value: 0 },
+        sweepWidth: { value: 0 },
       };
       if (snow) {
         uniforms.uRes = snow.resolution;
         uniforms.uSeed = snow.seed;
         uniforms.sweepSnowWidth = { value: 0 };
-      } else {
-        uniforms.sweepBrush = { value: brush };
-        uniforms.sweepTile = { value: 0 };
-        uniforms.sweepWidth = { value: 0 };
       }
       masks.set(material, uniforms);
       mask(material, uniforms, snow);
@@ -116,11 +113,9 @@ export function sphericalSweep(brush, snow) {
         if (!mesh.material) return;
         const uniforms = masks.get(mesh.material);
         uniforms.sweepCenter.value.copy(center);
+        uniforms.sweepTile.value = brushSize;
+        uniforms.sweepWidth.value = sweepWidth;
         if (snow) uniforms.sweepSnowWidth.value = snowWidth;
-        else {
-          uniforms.sweepTile.value = brushSize;
-          uniforms.sweepWidth.value = sweepWidth;
-        }
         uniforms.sweepActive.value = true;
         enabled.push(uniforms);
         if (radius != null) return;

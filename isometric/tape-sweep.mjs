@@ -1,13 +1,13 @@
 // Share Challenge's world-space mask, without its encounter camera or staging.
-import { sphericalSweep } from '../challenge/sweep.mjs';
+import { loadSweep } from '../challenge/sweep.mjs';
 import { point, doorPoint, unit } from './rooms.mjs';
 import { state, u, TV_SNOW } from './tape.mjs';
 
-const tuning = { snowWidth: 3.2 };
+const tuning = { brushSize: 5, sweepWidth: 2, snowWidth: 3.2 };
 const duration = { 'level-out': 650, 'level-in': 850 };
 const revealSpeed = 2 * unit; // Two map cells per second, even in the long hallway.
 const seed = { value: 0 };
-const effect = sphericalSweep(null, { glsl: TV_SNOW, resolution: u.tRes, seed });
+let brush;
 
 export function transitionFor(prev, game, action, fromTitle) {
   // The Music Room puzzle has its own signal cut, including on the return.
@@ -27,7 +27,7 @@ export function transitionFor(prev, game, action, fromTitle) {
   if (rooms.length) return { kind: 'reveal', rooms };
 }
 
-function field(stage, kind, id) {
+function field(stage, effect, kind, id) {
   const g = stage.game, room = g.school[id], center = point(room);
   const reveal = kind === 'reveal';
   const parts = reveal ? stage.world.children.filter(o => o.userData.tapeRoom === id) : [stage.world];
@@ -55,15 +55,21 @@ function field(stage, kind, id) {
 // Keep the previous frame until the arriving cast can share the room mask.
 export async function sweep(stage, kind, ids = [stage.game.current]) {
   stage.preparingSweep = true;
+  let effect;
   try {
-    await Promise.all(stage.world.children.map(o => o.userData.ready));
+    brush ??= loadSweep({ glsl: TV_SNOW, resolution: u.tRes, seed }).catch(error => {
+      console.warn('Unable to load the transition brush', error);
+      brush = null;
+    });
+    [effect] = await Promise.all([brush, ...stage.world.children.map(o => o.userData.ready)]);
   } finally {
     stage.preparingSweep = false;
   }
+  if (!effect) return stage.invalidate();
   // Scouting can reveal several rooms at once. Each advances at the same
   // speed and stops independently once its trailing edge clears the room.
   const fields = ids.map(id => {
-    const mask = field(stage, kind, id);
+    const mask = field(stage, effect, kind, id);
     const ms = kind === 'reveal' ? 1000 * mask.extent / revealSpeed : duration[kind];
     mask.apply(kind === 'level-out' ? 0 : 1);
     return { mask, ms };

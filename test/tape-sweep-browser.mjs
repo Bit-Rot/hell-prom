@@ -45,6 +45,10 @@ try {
             const shader = { uniforms: {}, vertexShader: '', fragmentShader: '' };
             part.material.onBeforeCompile(shader);
             if (shader.uniforms.sweepActive?.value) {
+              const { sweepBrush, sweepWidth, sweepSnowWidth } = shader.uniforms;
+              if (!sweepBrush?.value.image.width || !(sweepWidth.value > 0 && sweepSnowWidth.value > 0)) {
+                throw Error('Expected a loaded brush and TV snow on ' + kind);
+              }
               frame.radius = shader.uniforms.sweepRadius.value;
               frame.masked.push([part.userData.tapeRoom, shader.uniforms.sweepCenter.value.toArray()]);
             }
