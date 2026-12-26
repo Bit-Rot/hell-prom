@@ -1353,6 +1353,7 @@ export function twin(room, model, make, world) {
   state.build.day = true;
   let d;
   try { d = make(); } finally { state.build.day = false; }
+  d.userData.tapeRoom = room.id;
   d.position.copy(model.position);
   world.add(d);
   state.twin = { night: model, day: d };
@@ -1690,7 +1691,13 @@ export function dress(stage, g, pending) {
   html?.classList.toggle('day', !!state.dayRoom);
   if (state.title) { for (const a of stage.actors) a.body.visible = a.disc.visible = false; for (const b of stage.party ?? []) b.visible = false; state.twin = null; titleDress(stage, g); return; }
   titleSet = null;
-  const add = (m, at, extra) => { m.position.copy(at); stage.world.add(m); state.figures.push({ model: m, home: at.clone(), ...extra }); return m; };
+  const add = (m, at, extra, room = g.current) => {
+    if (!extra.follow) m.userData.tapeRoom = room;
+    m.position.copy(at);
+    stage.world.add(m);
+    state.figures.push({ model: m, home: at.clone(), ...extra });
+    return m;
+  };
   const night = state.night, live = !pending && g.run.status === 'playing' && !g.fighting;
   for (const id of Object.keys(g.school)) {
     const room = g.school[id];
@@ -1746,7 +1753,7 @@ export function dress(stage, g, pending) {
     a.body.visible = a.disc.visible = false;
     const spec = night?.foeModel(a.body.userData.room) ?? { model: 'stuffhead-tv', height: 2.75, screen: [0.8, 0.5] };
     if (spec.hide) continue;
-    add(model(spec.model, spec.height ?? 2.6, { fallback: 'stuffhead-tv', screen: spec.screen }), a.body.position, { id: 'foe', role: 'foe', clip: 'idle', here: a.body.userData.room === g.current, grow: spec.grow });
+    add(model(spec.model, spec.height ?? 2.6, { fallback: 'stuffhead-tv', screen: spec.screen }), a.body.position, { id: 'foe', role: 'foe', clip: 'idle', here: a.body.userData.room === g.current, grow: spec.grow }, a.body.userData.room);
   }
   // The party are models that follow the game's own walkers, which stay hidden.
   const names = night?.party?.() ?? ['talia'];
@@ -2146,7 +2153,7 @@ function titleLight(stage, t) {
 // other two fall in behind. Walk into a door to go through it. E, Enter or
 // Space uses whatever is nearest.
 const moves = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-export const idle = () => !html.classList.contains('vhs') && !html.classList.contains('talking') && !html.classList.contains('dicing') && (document.querySelector('#battle')?.hidden ?? true) && !document.querySelector('dialog[open]') && !state.dayRoom && !state.title;
+export const idle = () => !stageRef?.advanceSweep && !stageRef?.preparingSweep && !html.classList.contains('vhs') && !html.classList.contains('talking') && !html.classList.contains('dicing') && (document.querySelector('#battle')?.hidden ?? true) && !document.querySelector('dialog[open]') && !state.dayRoom && !state.title;
 function keys() {
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName ?? '')) return;

@@ -1,10 +1,10 @@
 import { TextureLoader, Vector3 } from '../isometric/three.mjs';
 
-export async function loadSweep() {
+export async function loadSweep(snowClock) {
   const url = new URL('../assets/isometric/riso/paint-drybrush.webp', import.meta.url);
   const brush = await new TextureLoader().loadAsync(url.href);
   brush.wrapS = brush.wrapT = 1000; // RepeatWrapping
-  return sphericalSweep(brush);
+  return sphericalSweep(brush, snowClock);
 }
 
 // Use the final view position so billboards and ordinary meshes share one
@@ -12,7 +12,8 @@ export async function loadSweep() {
 function mask(material, uniforms) {
   const compile = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
-  material.customProgramCacheKey = () => key + '/sweep';
+  const snow = !!uniforms.sweepTime;
+  material.customProgramCacheKey = () => key + (snow ? '/sweep-snow' : '/sweep');
   material.onBeforeCompile = function (shader, renderer) {
     compile.call(this, shader, renderer);
     Object.assign(shader.uniforms, uniforms);
@@ -30,10 +31,12 @@ function mask(material, uniforms) {
       uniform vec3 sweepCenter;
       uniform sampler2D sweepBrush;
       uniform float sweepRadius, sweepTile, sweepWidth;
+      ${snow ? 'uniform float sweepTime;' : ''}
     ` +
       shader.fragmentShader.replace(
         '#include <clipping_planes_fragment>',
         `#include <clipping_planes_fragment>
+       ${snow ? 'float sweepSnow = 0., sweepGrain = 0.;' : ''}
        if (sweepActive) {
          vec3 p = sweepPoint / sweepTile;
          vec3 weights = abs(cross(dFdx(p), dFdy(p)));
@@ -42,15 +45,33 @@ function mask(material, uniforms) {
                              texture2D(sweepBrush, p.xz).r,
                              texture2D(sweepBrush, p.xy).r);
          float ink = dot(weights, samples);
-         if (distance(sweepPoint, sweepCenter) + ink * sweepWidth >= sweepRadius) discard;
+         float edge = sweepRadius - (distance(sweepPoint, sweepCenter) + ink * sweepWidth);
+         if (edge <= 0.) discard;
+         ${snow ? `
+         // Grain stays in video pixels while the brush moves through the world.
+         float coverage = smoothstep(0., sweepWidth * .78, edge);
+         vec2 cell = floor(gl_FragCoord.xy) + floor(sweepTime * 24.) * vec2(17., 73.);
+         vec3 h = fract(cell.xyx * vec3(.1031, .1030, .0973));
+         h += dot(h, h.yzx + 33.33);
+         vec2 noise = fract((h.xx + h.yz) * h.zy);
+         if (noise.x > coverage * 2.) discard;
+         sweepSnow = 1. - smoothstep(.18, 1., coverage);
+         sweepGrain = noise.y;` : ''}
        }`,
       );
+    if (snow) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <colorspace_fragment>',
+        `#include <colorspace_fragment>
+         gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(sweepGrain), sweepSnow);`,
+      );
+    }
   };
 }
 
 // Install once, before a room's first render. Each mesh has its own switch
 // because a prop (including the boss door) can become the next subject.
-export function sphericalSweep(brush) {
+export function sphericalSweep(brush, snowClock) {
   // A collected prop can still be dissolving as another pickup or room
   // reveal begins. Keep the mask parameters independent for each material.
   const masks = new WeakMap();
@@ -65,8 +86,10 @@ export function sphericalSweep(brush) {
         sweepTile: { value: 0 },
         sweepWidth: { value: 0 },
       };
+      if (snowClock) uniforms.sweepTime = snowClock;
       masks.set(material, uniforms);
       mask(material, uniforms);
+      material.needsUpdate = true;
     });
   }
 
@@ -76,7 +99,7 @@ export function sphericalSweep(brush) {
     return sweep({ ...context, origin });
   }
 
-  function sweep({ parts, markers = [], origin, room, tuning, radius }) {
+  function sweep({ parts, markers = [], origin, room, tuning, radius, manageVisibility = true }) {
     const { brushSize, sweepWidth } = tuning;
     const center = origin.clone();
     let roomRadius = room ? Math.hypot(room.width, room.depth) * 0.5 + center.distanceTo(room.center) : 0;
@@ -84,7 +107,9 @@ export function sphericalSweep(brush) {
     let reach = roomRadius;
     for (const part of parts) {
       part.updateWorldMatrix(true, true);
-      part.traverseVisible((mesh) => {
+      // Tape manages its own visibility (lights, watchers and alternate rooms).
+      // Give those meshes the same field even if they appear mid-sweep.
+      const visit = (mesh) => {
         if (!mesh.material) return;
         const uniforms = masks.get(mesh.material);
         uniforms.sweepCenter.value.copy(center);
@@ -100,10 +125,12 @@ export function sphericalSweep(brush) {
         const distance = center.distanceTo(bounds.center);
         if (!room) roomRadius = Math.max(roomRadius, distance);
         reach = Math.max(reach, distance + bounds.radius * (mesh.isSprite ? 2 : 1));
-      });
+      };
+      if (manageVisibility) part.traverseVisible(visit);
+      else part.traverse(visit);
     }
     const local = roomRadius + sweepWidth * 0.5;
-    const outer = reach + sweepWidth;
+    const outer = reach + sweepWidth * (snowClock ? 1.78 : 1);
     function apply(progress) {
       // Clear distant rooms quickly even on a fully explored floor. Spend
       // most of the shot sweeping across the room containing the subjects.
@@ -111,12 +138,12 @@ export function sphericalSweep(brush) {
       const size =
         radius == null ? local * left + (outer - local) * left ** 12 : (radius + sweepWidth) * left;
       for (const uniforms of enabled) uniforms.sweepRadius.value = size;
-      for (const part of parts) part.visible = progress < 1;
+      if (manageVisibility) for (const part of parts) part.visible = progress < 1;
       for (const { node } of markers) node.style.opacity = String(Math.max(0, 1 - progress * 4));
     }
     function dispose() {
       for (const uniforms of enabled) uniforms.sweepActive.value = false;
-      for (const part of parts) part.visible = true;
+      if (manageVisibility) for (const part of parts) part.visible = true;
       for (const { node } of markers) node.style.opacity = '';
     }
     return { apply, dispose };

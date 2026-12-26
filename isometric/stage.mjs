@@ -9,6 +9,7 @@ import { dressed, placed } from './riso-props.mjs';
 import { bridge, gambles } from './riso-chance.mjs';
 import { foeFor } from './riso-foes.mjs';
 import * as tape from './tape.mjs';
+import { sweep, transitionFor } from './tape-sweep.mjs';
 
 // Challenge Dice's run lens. The tape lobby is also a multi-room map.
 const tapeMap = tape.on && document.documentElement.dataset.mech !== 'cards';
@@ -407,6 +408,9 @@ export class Stage {
     const doors = g.doors;
     // Experiment 2's title shows the whole of tonight's school, known or not, from a long way off.
     const titled = tape.on && tape.state.title;
+    const transition = tapeMap && animate && !titled && transitionFor(prev, g, action, this.wasTitle);
+    this.wasTitle = titled;
+    if (transition?.exit) await sweep(this, 'level-out');
     const rooms = Object.values(g.school).filter(room => titled || g.known(room.id)).map(room => ({
       room,
       current: !titled && room.id === g.current,
@@ -451,7 +455,7 @@ export class Stage {
         model.name = id;
         if (current) this.canvas.dataset.painted = id;
       }
-      if (g.fighting && !current) fadeRoom(model);
+      if (!tapeMap && g.fighting && !current) fadeRoom(model);
       this.world.add(model);
       // Experiment 2 keeps a second copy of one room: the way it was earlier that evening.
       if (tape.on && !build) tape.twin(room, model, () => roomModel(room, current, true, this.art?.mapExits ? null : exits, this.art?.seam), this.world);
@@ -467,6 +471,7 @@ export class Stage {
         );
         body.material.color.set(current ? 0xffffff : 0xd5dbe9);
         body.userData.room = id;
+        if (tapeMap) this.actors.at(-1).disc.userData.tapeRoom = id;
       }
       if (pending || g.run.status !== 'playing') continue;
       if (!this.art && !current) {
@@ -498,6 +503,7 @@ export class Stage {
           p.y = 0.14;
           prop.position.copy(p);
           prop.material.opacity = highlight && !matched ? 0.35 : 1;
+          if (tapeMap) prop.userData.tapeRoom = id;
           this.world.add(prop);
           this.props.push(prop);
         }
@@ -666,8 +672,9 @@ export class Stage {
         scouted: action === 'scout' ? g.w.scouted.slice(prev.w.scouted.length) : [],
       });
     }
+    const reveal = transition && sweep(this, transition.kind, transition.rooms);
     this.invalidate();
-    if (!moving) return;
+    if (!moving) return reveal;
     this.busy = true;
     this.canvas.dataset.moving = 'true';
     await new Promise((resolve) => {
@@ -682,6 +689,7 @@ export class Stage {
       };
     });
     if (opening) await opening;
+    if (reveal) await reveal;
     this.busy = false;
     delete this.canvas.dataset.moving;
   }
@@ -819,7 +827,7 @@ export class Stage {
     }
   }
   paint(now) {
-    if (!this.game) return;
+    if (!this.game || this.preparingSweep) return;
     if (this.swing) {
       // A first draw can stall while the GPU uploads a new room. Don't
       // skip the swing or let the party and camera race ahead of it.
@@ -970,8 +978,9 @@ export class Stage {
     }
     this.placeMarkers(project);
     if (tape.on) tape.light(this, now / 1000);
+    this.advanceSweep?.(now);
     this.renderer.render(this.scene, this.camera);
     if (tape.on) tape.capture(this.canvas);
-    if (this.swing || this.walk || this.tween || zooming || dancing) this.invalidate();
+    if (this.advanceSweep || this.swing || this.walk || this.tween || zooming || dancing) this.invalidate();
   }
 }

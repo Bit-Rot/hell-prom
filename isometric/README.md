@@ -43,6 +43,10 @@ Open [the tape experiment](../isometric-tape.html). The dice version uses a sepa
 the same party stays together through all three nights. The first return opens
 the hallway and enables party selection on the next descent.
 
+- `tape-sweep.mjs` uses Challenge's spherical brush for level changes and
+  first reveals. New rooms spread from their doorway with TV snow at the
+  edge. Revisits, feature interactions and combat keep the scenery visible.
+  Run `node test/tape-sweep-browser.mjs` to check the transitions.
 - `tape-layout.mjs` builds the fixed lobby and shuffles the existing wing plans
   by footprint. The expedition seed reproduces the same doors on every step and
   reload. Keep authored encounters on the room ID and loose finds in the
