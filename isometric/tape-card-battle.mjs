@@ -307,7 +307,20 @@ export async function fight(spec) {
       banner.textContent = spec.banner?.(won, !!spec.practice) ?? (won ? 'IT STOPS MOVING.' : 'THE PICTURE GOES.');
       banner.dataset.result = won || spec.practice ? 'won' : 'lost';
       banner.hidden = false;
-      await wait(spec.linger ?? 1500);
+      delete banner.dataset.hold;
+      if (spec.hold && !spec.auto) {
+        // This one stays until somebody says so: a click anywhere, or Enter. (A moment first, so the key that ended the turn does not also dismiss it.)
+        await wait(700);
+        banner.dataset.hold = '1';
+        await new Promise((go) => {
+          const off = () => { root.removeEventListener('click', onClick, true); removeEventListener('keydown', onKey, true); go(); };
+          const onClick = (e) => { e.stopPropagation(); e.preventDefault(); off(); };
+          const onKey = (e) => { if (e.repeat || !['Enter', ' ', 'Spacebar'].includes(e.key)) return; e.stopPropagation(); e.preventDefault(); off(); };
+          root.addEventListener('click', onClick, true);
+          addEventListener('keydown', onKey, true);
+        });
+        delete banner.dataset.hold;
+      } else await wait(spec.linger ?? 1500);
       spec.onClose?.(root, won);
       root.dataset.mode = '';
       root.hidden = true;

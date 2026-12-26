@@ -785,7 +785,7 @@ export async function battle(foe, opts = {}) {
   const result = CARDS ? await cardFight({
     foe, art: last ? blankArt : './assets/isometric/tape/foes/' + foe.art + '.webp', hp: opts.hp ?? (opts.practice ? host.maxHP() : host.hp()), maxHP: host.maxHP(),
     // Somebody who is not in this one (opts.party) leaves an empty seat, and their cards stay out of it, except the ones anybody can act.
-    party: opts.party ?? S.party, slots: S.party, rounds: opts.rounds, teach: !!opts.teach, art2: foe.also ? './assets/isometric/tape/foes/' + foe.also + '.webp' : null,
+    party: opts.party ?? S.party, slots: S.party, rounds: opts.rounds, teach: !!opts.teach, hold: !!opts.hold, art2: foe.also ? './assets/isometric/tape/foes/' + foe.also + '.webp' : null,
     deck: opts.party ? [...cardset.deckFor(S.cards, opts.party), ...S.party.filter((id) => !opts.party.includes(id)).flatMap((id) => (S.cards[id] ?? []).filter((inst) => cardset.defOf(inst).who === 'any'))] : cardset.deckFor(S.cards, S.party),
     names: Object.fromEntries(S.party.map((id) => [id, roster[id].name])), face: (id) => face(id),
     practice: opts.practice, auto: host.auto || !!globalThis.__autoFight, guard: (opts.practice || last ? 0 : bondGuard()) + (gift?.guard ?? 0), shortFirst: !!sloth, nerve: rattled ? 0 : undefined,
