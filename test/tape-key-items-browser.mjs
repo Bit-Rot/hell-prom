@@ -58,10 +58,24 @@ try {
   await pin.waitFor({ state: 'detached' });
   assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
   assert.deepEqual(await owned(), ['summer-hits']);
+  const position = () => menu.evaluate(el => {
+    const { left, top } = el.getBoundingClientRect();
+    return [left, top];
+  });
+  const anchor = await position();
   await page.click('#night-inventory');
+  await item.waitFor();
+  assert.deepEqual(await position(), anchor);
+  await page.keyboard.press('ArrowLeft');
+  await page.locator('#td-dice').waitFor();
+  assert.deepEqual(await position(), anchor);
+  await page.keyboard.press('ArrowRight');
   await item.waitFor();
   await shot('inventory');
   const slots = await page.locator('.td-grid .tf').count();
+  await page.keyboard.press('F2');
+  await page.keyboard.press('F2');
+  assert.deepEqual(await position(), anchor);
   await item.click();
   await page.click('[data-inspect]');
   await page.locator('#tape-inspect[open] .inspect-model').waitFor();
@@ -79,6 +93,7 @@ try {
   await pin.waitFor({ state: 'detached' });
   await page.keyboard.press('Escape');
   await toggle.waitFor();
+  assert.deepEqual(await position(), anchor);
   await page.reload();
   await ready();
   await page.evaluate(async () => {

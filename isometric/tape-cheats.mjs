@@ -37,7 +37,12 @@ export function install({ game, night, save, redraw, refreshRoom, error }) {
       box-shadow:0 3px 14px #0009; font:700 12px/1.2 ui-monospace,monospace;
     }
     #tape-cheats:has(details[open]) { width:min(210px,88vw) }
-    #tape-dice #tape-cheats { left:auto; right:4.2vw }
+    /* Leave space for the expanded menu, less the centred sheet's existing gutter. */
+    @media (min-width: 1024px) {
+      #tape-dice:has(#tape-cheats) [role="tabpanel"] {
+        margin-left:max(0px, calc(6vw + 220px - (100vw - 100%) / 2));
+      }
+    }
     #tape-cheats::backdrop { pointer-events:none; background:transparent }
     #tape-cheats button {
       display:flex; justify-content:space-between; align-items:center; width:100%;
