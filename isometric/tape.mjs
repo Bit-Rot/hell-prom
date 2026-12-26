@@ -2069,6 +2069,7 @@ export async function bout() {
   const m = (name, dmg = 0, extra = {}) => ({ name, dmg, ...extra });
   const g = stageRef.game;
   return open({
+    controls: state.night?.controls,
     foe: { name: 'Stuffhead · Channel 3', kind: 'fight', hp: 15,
       blurb: 'A good suit with a television where the head goes. The set is not plugged into anything.',
       moves: [m('Adjusts the aerial', 3), m('Please stand by', 0, { guard: 4 }), m('Test pattern', 5, { tell: 'swing' }), m('Snow', 2, { veil: 4 })] },

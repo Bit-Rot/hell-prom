@@ -138,6 +138,12 @@ function foot() {
   $('.td-foot').innerHTML = '<div class="td-notes">' + host.notes() + '</div>' +
     '<button type="button" class="td-act td-reroll"' + (full || have < prices.reroll ? ' disabled' : '') + '>' + (full ? 'NO MORE REROLLS FOR SALE' : '+1 REROLL, FOR GOOD · ' + prices.reroll + ' SUPPLIES') + '</button>';
 }
+export function refreshPurse() {
+  if (!view) return;
+  purse();
+  inspect();
+  foot();
+}
 function draw(animate) { purse(); tray(); mat(animate); inspect(); foot(); }
 
 function pop(i) {

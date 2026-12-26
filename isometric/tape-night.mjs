@@ -822,6 +822,11 @@ function diceButton() {
   el.innerHTML = (CARDS ? 'DECK' : 'DICE') + (n ? ' <b>✦' + n + '</b>' : '');
   el.classList.toggle('ready', n > 0);
 }
+export function refreshResources() {
+  keep();
+  diceButton();
+  dicebox.refreshPurse();
+}
 function showDice(opts) {
   mount();
   if (CARDS) {
@@ -913,6 +918,7 @@ export async function battle(foe, opts = {}) {
       foe.stage?.turn?.(out, api);
     },
   }) : await fight({
+    controls: host.controls,
     foe, art: last ? blankArt : './assets/isometric/tape/foes/' + foe.art + '.webp', hp: opts.hp ?? (opts.practice ? host.maxHP() : host.hp()), maxHP: host.maxHP(), dice: partyDice(),
     perks: opts.practice ? [] : S.perks, act: 0, rerolls: S.rerolls - sloth, practice: opts.practice, auto: host.auto || !!globalThis.__autoFight,
     guard: opts.practice || last ? 0 : bondGuard(),
@@ -1270,7 +1276,7 @@ export function setup(h) {
   }
   mount();
   // In the card version a room's imaginary door is tried once.
-  tape.state.night = { roomName, watcher, figures, beats, foeModel, party, hideParty, get fakeDoor() { return CARDS ? !S.seen['door-' + host.game()?.current] : !S.inLobby && host.game()?.current !== 'landing'; }, sunny, sunHeld };
+  tape.state.night = { controls: h.controls, roomName, watcher, figures, beats, foeModel, party, hideParty, get fakeDoor() { return CARDS ? !S.seen['door-' + host.game()?.current] : !S.inLobby && host.game()?.current !== 'landing'; }, sunny, sunHeld };
 
   tape.state.onFlip = (id, on) => {
     const f = rooms()[id]?.flip, mine = id === host.game()?.current && shadesIn(id).length;
@@ -1341,12 +1347,7 @@ async function descend() {
   busy++;
   try {
     const start = S.inLobby;
-    if (start && S.hub.returns) {
-      if (!(await choose())) return;
-    } else {
-      const label = start ? 'Start run' : 'Descend to Night ' + (S.night + 1);
-      if (await ask('', 'The stairs go down out of sight.', [{ label }, { label: 'Not yet.' }])) return;
-    }
+    if (start && S.hub.returns && !(await choose())) return;
     if (!start) {
       S.night++;
       api.upgradeSanity('the next night');

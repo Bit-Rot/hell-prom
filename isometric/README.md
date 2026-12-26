@@ -54,3 +54,21 @@ the hallway and enables party selection on the next descent.
   Run `node test/tape-loop-browser.mjs` with the browser harness for fixed
   dialogue, movement, save and reset fixtures. Set `EXPERIMENTS_EVIDENCE` to a
   screenshot directory to inspect the rooms.
+
+### Builds and cheats
+
+The checked-in tape page on GitHub Pages is a non-shipping build. Press F2
+to show or hide the controls below HP. God Mode protects HP while preserving
+hit effects. Kill Self and the final tape rewind still end the run. Auto Win
+Fights applies to the current fight and future fights. Both switches start
+off on a fresh page. Resource grants (+1 Spark or +5 Supplies) use the
+normal run save and reset on return to detention.
+
+Run `npm run build:shipping` from the repository root to stage a static site
+in a fresh directory under `out/playtest/`. The command prints the output
+path. Publish only the contents of that directory for shipping. It omits
+the cheat module and marks the page as shipping. Only the explicit
+`data-build="non-shipping"` HTML marker enables F2.
+
+Run `node test/tape-cheats-browser.mjs` with the browser harness to verify both
+builds, keyboard focus, resource grants, combat callbacks and a mid-scene death.

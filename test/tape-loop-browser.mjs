@@ -59,10 +59,6 @@ try {
   assert.equal(await page.locator('.map-door.locked:disabled').count(), 1);
   await shot('stairs');
   await page.locator('[data-value="descend"]').click();
-  await click('#night button[data-i="1"]');
-  await ready('stairs');
-  await mark('descend');
-  await click('#night button[data-i="0"]');
   await dialogue();
   await ready('lobby');
   // Run supplies, tools and keys never occupy permanent slots.
@@ -183,7 +179,6 @@ try {
       assert.equal(await page.evaluate(() => __game().run.hp), 32);
     }
     await mark('descend');
-    await click('#night button[data-i="0"]');
     await dialogue();
     assert.equal(await page.evaluate(() => __game().run.hp), night === 1 ? 32 : 7);
   }

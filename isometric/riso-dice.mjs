@@ -154,14 +154,16 @@ export function tally(s, faces) {
 }
 
 // faces: the three faces kept this turn. Returns what happened, for the log.
-export function resolve(s, faces) {
+export function resolve(s, faces, { preventHpLoss = false } = {}) {
   if (s.jam != null) faces = faces.map((x, i) => (i === s.jam ? blank() : x));
   const t = tally(s, faces);
   const was = hidden(s);
   const out = { ...t, burned: 0, thorned: 0, taken: 0, won: false, lost: false, veiled: 0, revealed: false, snagged: 0, ached: 0, eased: 0, jammed: null, aching: 0 };
   s.foeGuard -= t.blocked;
   hurt(s, t.dealt);
-  s.hp = Math.max(0, Math.min(s.maxHP, s.hp + t.healed) - t.recoil);
+  // Keep the damage events and their side effects even when HP is protected.
+  s.hp = Math.min(s.maxHP, s.hp + t.healed);
+  if (!preventHpLoss) s.hp = Math.max(0, s.hp - t.recoil);
   s.burn = t.burn;
   // A slow burn ticks after your dice, through guard, then cools by one.
   if (s.foeHP && s.burn) {
@@ -172,7 +174,7 @@ export function resolve(s, faces) {
   if (s.foeHP && s.hp > 0) {
     out.taken = t.taken;
     if (out.taken && s.perks.includes('deeproots') && !s.rooted) s.rooted = true;
-    s.hp = Math.max(0, s.hp - out.taken);
+    if (!preventHpLoss) s.hp = Math.max(0, s.hp - out.taken);
     if (t.thorn) out.thorned = hurt(s, t.thorn);
     // An ache from an earlier turn: anything you healed eases it first,
     // then it takes its toll and fades by one. It never finishes you off.
@@ -181,7 +183,7 @@ export function resolve(s, faces) {
       out.eased = Math.min(s.ache, mended);
       s.ache -= out.eased;
       out.ached = Math.min(Math.max(0, s.hp - 1), s.ache);
-      s.hp -= out.ached;
+      if (!preventHpLoss) s.hp -= out.ached;
       if (s.ache) s.ache--;
     }
     s.jam = null;

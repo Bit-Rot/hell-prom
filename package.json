@@ -2,6 +2,7 @@
   "name": "hell-prom",
   "private": true,
   "scripts": {
+    "build:shipping": "node tools/build-shipping.mjs",
     "apply:dialogue": "node tools/apply-dialogue.mjs",
     "build:dialogue": "node tools/build-dialogue.mjs",
     "check:dialogue": "node tools/build-dialogue.mjs --check && node tools/build-dialogue-parser.mjs --check",

@@ -597,6 +597,7 @@ async function update(action) {
   try {
     await stage.present(game, { scouting, highlight, action });
     drawHUD();
+    controls?.refresh();
   } catch (err) {
     if (!art?.RoomLoadError || !(err instanceof art.RoomLoadError)) throw err;
     show('Room artwork unavailable', '<p>Your progress is saved.</p>' + btn('Retry', 'retry-art', '', 'primary'), false);
@@ -759,11 +760,25 @@ const social = riso ? await import('./riso-social.mjs') : null;
 const foeData = riso ? await import('./riso-foes.mjs') : null;
 // Experiment 2's first night: its own people, rooms and voices over the same rules.
 const night = tapeLook ? await import('./tape-night.mjs') : null;
+// The static Pages entry opts in. A missing build marker always ships without the menu.
+const controls = tapeLoop && document.documentElement.dataset.build === 'non-shipping'
+  ? (await import('./tape-cheats.mjs')).install({
+      game: () => game,
+      night,
+      save: () => save(game, session?.dialogue),
+      redraw: () => update('social'),
+      error,
+    })
+  : null;
 night?.setup({
+  controls,
   saved: session?.night,
   hp: () => game.run.hp,
   maxHP: () => game.maxHP,
-  setHP: (n) => { game.run.hp = Math.max(0, Math.min(game.maxHP, n)); },
+  setHP: (n) => {
+    if (controls?.god && game.run.status === 'playing' && n < game.run.hp) return;
+    game.run.hp = Math.max(0, Math.min(game.maxHP, n));
+  },
   heal: (n) => game.heal(n),
   supply: (n) => game.supply(n),
   supplies: () => game.run.supplies,

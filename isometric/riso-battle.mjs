@@ -72,6 +72,8 @@ async function ouch(taken) {
 //   coach: { face(mood), say: { key: [[mood, line], …] } }, practice }
 // Resolves to { won, hp, helped }.
 export async function fight(spec) {
+  const { controls } = spec;
+  if (controls?.autoWin) return { won: true, hp: spec.hp, helped: null, turns: 0 };
   mount();
   const s = newFight(spec.foe, spec.hp, spec.maxHP, spec.dice, spec.perks, spec.act, Math.random, spec.heat ?? 0, { rerolls: spec.rerolls ?? 0, guard: spec.guard ?? 0, known: spec.known, practice: spec.practice });
   if (spec.practice) s.at = 0;
@@ -224,7 +226,21 @@ export async function fight(spec) {
   if (spec.coach) setTimeout(() => !said.locked && once('rolled'), still() ? 0 : 1700);
   return new Promise((done) => {
     let busy = false;
-    const finish = async (won) => {
+    const finish = async (won, instant = false) => {
+      busy = true;
+      removeEventListener('keydown', keys);
+      if (controls) controls.win = null;
+      if (!instant) await celebrate(won);
+      clearTimeout(sayTimer);
+      $('.battle-partner').hidden = true;
+      spec.onClose?.(root, won);
+      root.dataset.mode = '';
+      root.hidden = true;
+      document.documentElement.classList.remove('talking');
+      root.onclick = null;
+      done({ won, hp: s.hp, helped, turns: s.turn + (instant ? 0 : 1) });
+    };
+    const celebrate = async (won) => {
       coach(won ? 'win' : 'lose', true);
       if (won) partner('win');
       // The last hit of a real fight gets one long frame to itself.
@@ -241,14 +257,6 @@ export async function fight(spec) {
       banner.hidden = false;
       if (won && !spec.quiet) rain('confetti', spec.practice ? 28 : 46);
       await wait(spec.linger ?? (spec.coach || (duet && won) ? 2100 : 950));
-      clearTimeout(sayTimer);
-      $('.battle-partner').hidden = true;
-      spec.onClose?.(root, won);
-      root.dataset.mode = '';
-      root.hidden = true;
-      document.documentElement.classList.remove('talking');
-      root.onclick = null;
-      done({ won, hp: s.hp, helped, turns: s.turn + 1 });
     };
     // A friend steps in: the screen is theirs for a second.
     const call = async (h) => {
@@ -277,13 +285,14 @@ export async function fight(spec) {
       if (out.revealed) { burst($('.foe-intent'), 'sparks', 12, { spread: 150 }); lift($('.foe-intent'), 'Seen!', 'gold'); }
       $('.battle-log').textContent = h.name.split(' ')[0] + ' steps in: ' + h.move.text;
       draw();
+      if (controls?.autoWin) return finish(true, true);
       if (out.won) return finish(true);
       busy = false;
     };
     const commit = async () => {
       busy = true;
       const before = { guard: s.foeGuard };
-      const out = resolve(s, shown);
+      const out = resolve(s, shown, { preventHpLoss: controls?.god });
       const parts = [];
       if (out.dealt || out.blocked) parts.push('You hit for ' + out.dealt + (out.blocked ? ' (' + out.blocked + ' on guard)' : ''));
       if (out.echoed) lift(root.querySelector('.die .k-encore') ?? $('.dice'), 'Encore!', 'green');
@@ -319,6 +328,7 @@ export async function fight(spec) {
       $('.battle-log').textContent = parts.map((x) => x[0].toUpperCase() + x.slice(1)).join('. ') + '.';
       if (out.veiled) { root.classList.add('veil-in'); setTimeout(() => root.classList.remove('veil-in'), 700); }
       if (out.revealed) { burst($('.foe-intent'), 'sparks', 12, { spread: 150 }); lift($('.foe-intent'), 'Seen!', 'gold'); }
+      if (controls?.autoWin && !out.lost) return finish(true, true);
       if (out.won || out.lost) { draw(); return finish(out.won); }
       if (duet) {
         if (out.taken >= 6 || s.hp <= s.maxHP * 0.3) partner('worry');
@@ -329,6 +339,7 @@ export async function fight(spec) {
         coach(out.dealt >= 7 ? 'hitBig' : out.move.dmg && !out.taken ? 'blocked' : out.taken >= 4 ? 'took' : !out.dealt && !out.blocked ? 'whiff' : out.healed ? 'healed' : s.foeGuard > before.guard ? 'herGuard' : 'hitSmall');
       }
       await startTurn();
+      if (controls?.autoWin) return finish(true, true);
       busy = false;
       if (spec.auto) step();
     };
@@ -350,6 +361,10 @@ export async function fight(spec) {
       const q = ['1', '2', '3'].includes(e.key) ? '.die[data-i="' + (e.key - 1) + '"]' : e.key.toLowerCase() === 'r' ? '.reroll:enabled' : e.key === 'Enter' && !e.target.closest?.('button') ? '.commit' : null;
       if (q) { e.preventDefault(); root.querySelector(q)?.click(); }
     };
+    // During an animation, finish at the next input boundary so its pending
+    // callbacks cannot draw over the next scene.
+    if (controls?.autoWin) return finish(true, true);
+    if (controls) controls.win = () => { if (!busy) finish(true, true); };
     addEventListener('keydown', keys);
     root.onclick = async (e) => {
       if (busy) return;
@@ -360,6 +375,7 @@ export async function fight(spec) {
       if (e.target.closest('.reroll') && s.rerolls) {
         busy = true; s.rerolls--; used++;
         await tumble(locked.map((k, i) => (k || i === s.jam ? -1 : i)).filter((i) => i >= 0));
+        if (controls?.autoWin) return finish(true, true);
         busy = false;
         if (!once('rerolled') && !s.rerolls) once('spent');
       } else if (e.target.closest('.commit')) commit();
