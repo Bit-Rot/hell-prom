@@ -39,7 +39,7 @@ export const lobbyRooms = {
     name: 'A/V Room',
     beats: [{
       id: summer.id, item: summer, icon: 'key-item', label: 'Pick up VHS tape', at: [avDesk.x / 4, avDesk.z / 4, 1.62],
-    }, { id: 'monitor', label: 'Check the monitor', at: [-0.2, -0.68, 1.7], television: true }],
+    }, { id: 'monitor', label: 'Check the TV and VHS player', at: [-0.2, -0.68, 1.7], television: true }],
   },
 };
 

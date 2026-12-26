@@ -42,6 +42,7 @@ try {
   const open = async () => {
     await monitor.evaluate(el => el.click());
     await choices.first().waitFor();
+    assert.equal(await page.locator('#night .n-tag').textContent(), 'VHS player');
     assert.equal(await page.locator('#night .n-text').textContent(), 'Insert VHS tape');
   };
   const snapshot = () => page.evaluate(() => {
@@ -57,8 +58,10 @@ try {
   await load(true);
   const shipping = await page.evaluate(() => document.documentElement.dataset.build === 'shipping');
   const empty = await snapshot();
-  await monitor.click();
-  assert.match(await page.locator('#night').innerText(), /static.*slot.*PLAY/s);
+  await shot('desk');
+  await page.getByRole('button', { name: 'Check the TV and VHS player' }).click();
+  assert.match(await page.locator('#night').innerText(), /static.*VHS player.*slot.*PLAY/s);
+  await shot('player');
   assert.equal(await choices.count(), 0);
   await page.locator('#night').click();
   await ready();

@@ -1163,12 +1163,12 @@ async function television() {
   try {
     const tapes = permanentItems.filter(item => S.hub.inventory.includes(item.id) && recordings.has(item.recording));
     if (!tapes.length) {
-      await show('', 'The screen hisses with static. Beneath it, a narrow black slot. Somebody’s scratched <b>PLAY</b> into the plastic above the button.');
+      await show('', 'The screen hisses with static. Beneath it sits a VHS player with a narrow black slot. Somebody’s scratched <b>PLAY</b> into the plastic above the button.');
       return;
     }
     const choices = tapes.map(item => ({ label: esc(item.name) }));
     choices.push({ label: 'Cancel' });
-    const index = await show('', 'Insert VHS tape', { choices, cancel: tapes.length });
+    const index = await show('', 'Insert VHS tape', { tag: 'VHS player', choices, cancel: tapes.length });
     hide();
     if (tapes[index]) await tape.playRecording(recordings.get(tapes[index].recording));
   } finally {

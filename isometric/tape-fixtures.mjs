@@ -140,7 +140,8 @@ export function furnish(room, parts, width, depth) {
   if (room.decor === 'av') {
     // Laminate desk, steel drawer pedestal and a single cassette laid label up.
     const { x, z } = avDesk;
-    box(x, 0.97, z, 2.6, 0.14, 1.35, 0xb47753);
+    const deskTop = 1.04;
+    box(x, deskTop - 0.07, z, 2.6, 0.14, 1.35, 0xb47753);
     box(x, 0.79, z, 2.46, 0.22, 1.24, 0x423d47);
     box(x - 0.81, 0.42, z, 0.8, 0.84, 1.2, 0x252835);
     for (const y of [0.22, 0.59]) {
@@ -149,11 +150,13 @@ export function furnish(room, parts, width, depth) {
     }
     for (const dz of [-0.53, 0.53]) box(x + 1.12, 0.4, z + dz, 0.1, 0.8, 0.1, 0x76717a);
     if (parts.pickup) {
-      box(x, 1.105, z, 1, 0.13, 0.56, 0x11101a);
+      // About 19 × 10 × 2.5 cm beside a 2.04-unit student.
+      const top = deskTop + 0.03;
+      box(x, deskTop + 0.015, z, 0.225, 0.03, 0.124, 0x11101a);
       glow(3);
-      box(x, 1.18, z, 0.4, 0.02, 0.36, 0xffefcb);
-      box(x, 1.196, z, 0.31, 0.015, 0.08, 0xff2035);
-      for (const dx of [-0.33, 0.33]) box(x + dx, 1.18, z, 0.12, 0.02, 0.12, 0xbfbcb1);
+      box(x, top + 0.001, z, 0.09, 0.002, 0.08, 0xffefcb);
+      box(x, top + 0.003, z, 0.07, 0.002, 0.018, 0xff2035);
+      for (const dx of [-0.074, 0.074]) box(x + dx, top + 0.001, z, 0.027, 0.002, 0.027, 0xbfbcb1);
       glow(0);
     }
 
