@@ -141,7 +141,7 @@ export class Sound {
     const t = this.t + (o.delay ?? 0), r = this.rand;
     switch (name) {
       case 'pickup': {
-        // The pitch spread closes as the stereo field opens. Hold unison through the fade.
+        // Narrow the pitch spread as the stereo field opens, leaving a chorus through the fade.
         const lock = t + 7, end = t + 17.6;
         const c = this.ctx, drive = c.createWaveShaper(), level = c.createGain();
         const curve = new Float32Array(4097);
@@ -156,11 +156,11 @@ export class Sound {
         level.gain.linearRampToValueAtTime(0.12, lock);
         level.gain.linearRampToValueAtTime(0.18, end - 0.55);
         level.gain.linearRampToValueAtTime(0, end);
-        const voice = (cents, pan, gain) => {
+        const voice = (startCents, holdCents, pan, gain) => {
           const saw = c.createOscillator(), mix = c.createGain(), stereo = c.createStereoPanner();
           saw.type = 'sawtooth';
-          saw.frequency.setValueAtTime(65 * 2 ** (cents / 1200), t);
-          saw.frequency.exponentialRampToValueAtTime(520, lock);
+          saw.frequency.setValueAtTime(65 * 2 ** (startCents / 1200), t);
+          saw.frequency.exponentialRampToValueAtTime(520 * 2 ** (holdCents / 1200), lock);
           stereo.pan.setValueAtTime(pan * 0.12, t);
           stereo.pan.linearRampToValueAtTime(pan, lock);
           mix.gain.value = gain;
@@ -168,12 +168,11 @@ export class Sound {
           saw.start(t);
           saw.stop(end);
         };
-        voice(0, 0, 0.24);
-        // Alternate the higher voice between sides. The staggered starts leave
-        // different phases on the left and right even at the same final pitch.
-        for (const [cents, width] of [[23, 0.24], [-96, 0.46], [178, 0.68], [-309, 0.86], [620, 1]]) {
-          voice(cents, width, 0.16);
-          voice(-cents, -width, 0.16);
+        voice(0, 0, 0, 0.24);
+        // Mirror each pair around the center saw, alternating which side is higher.
+        for (const [start, hold, width] of [[23, 3, 0.24], [-96, -6.5, 0.46], [178, 11, 0.68], [-309, -16, 0.86], [620, 23, 1]]) {
+          voice(start, hold, width, 0.16);
+          voice(-start, -hold, -width, 0.16);
         }
         this.noise(t, 0.75, { freq: 1200, to: 5100, gain: 0.28, q: 0.45 });
         break;
