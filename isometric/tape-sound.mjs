@@ -170,7 +170,7 @@ export class Sound {
         };
         voice(0, 0, 0, 0.24);
         // Mirror each pair around the center saw, alternating which side is higher.
-        for (const [start, hold, width] of [[23, 3, 0.24], [-96, -6.5, 0.46], [178, 11, 0.68], [-309, -16, 0.86], [620, 23, 1]]) {
+        for (const [start, hold, width] of [[23, 6, 0.24], [-96, -14, 0.46], [178, 24, 0.68], [-309, -36, 0.86], [620, 50, 1]]) {
           voice(start, hold, width, 0.16);
           voice(-start, -hold, -width, 0.16);
         }

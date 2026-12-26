@@ -137,7 +137,11 @@ try {
         }
         return 2 * (sin ** 2 + cos ** 2) / (length * mid || 1);
       };
-      return { width: side / (mid || 1), low: tone(516), center: tone(520), high: tone(524), energy: mid + side };
+      // The outer two pairs hold about 11 and 15 Hz either side of 520 Hz.
+      return {
+        width: side / (mid || 1), energy: mid + side,
+        low: tone(504) + tone(508), center: tone(520), high: tone(532) + tone(536),
+      };
     });
   });
   const [early, middle, rising, held, late, ended] = audio;
@@ -145,7 +149,7 @@ try {
   assert.ok(rising.center < 0.1);
   for (const sample of [held, late]) {
     assert.ok(sample.low + sample.center + sample.high > 0.2);
-    assert.ok(sample.low > 0.01 && sample.high > 0.01, 'pickup collapsed to unison');
+    assert.ok(sample.low > 0.01 && sample.high > 0.01, 'pickup lost its outer voices');
   }
   assert.ok(ended.energy < 1e-6);
   assert.deepEqual(errors, []);
