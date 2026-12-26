@@ -1,6 +1,5 @@
 import { entrances, rooms, startVisit, visitMap, musicPuzzle } from './tape-upside-down.mjs';
 import * as tape from './tape.mjs';
-import { sound } from './tape-sound.mjs';
 
 const { state } = tape;
 const html = document.documentElement;
@@ -95,9 +94,8 @@ export function crossings({ game, stage, night, save, error }) {
       await wait(Math.max(0, started + 1900 - performance.now()));
       visit = next;
       await save();
-      // Release the held video-loss frame with the same rewind as a death.
+      // Keep the visual rewind without the death cue's burst of static.
       state.crossing.rewinding = true;
-      sound.sfx('rewind');
       await wait(1100);
     } catch (cause) {
       visit = previous;

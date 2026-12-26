@@ -17,6 +17,13 @@ try {
     await ready();
     await page.evaluate(async first => {
       __tape.state.frozen = true;
+      const { sound } = await import('./isometric/tape-sound.mjs');
+      const sfx = sound.sfx.bind(sound);
+      window.passageNoise = [];
+      sound.sfx = (name, ...args) => {
+        if (__tape.state.crossing && ['signal', 'rewind'].includes(name)) window.passageNoise.push(name);
+        return sfx(name, ...args);
+      };
       if (first) {
         const g = __game();
         Object.assign(__night.S.flags, { intro: true, katzDown: true, at: 'rehearsal' });
@@ -88,6 +95,7 @@ try {
   assert.equal(await page.evaluate(() => { __tape.film(106); return __tape.play.rew; }), 1);
   await ready();
   assert.ok(Date.now() - start >= 2990);
+  assert.deepEqual(await page.evaluate(() => window.passageNoise), []);
   // The idle figures finish turning while the switches are being flipped.
   origin.facing = (await saved()).upsideDown.origin.spots.map(s => s.facing);
   assert.deepEqual((await saved()).run, run);
@@ -166,6 +174,7 @@ try {
   assert.deepEqual(await camera(), darkCamera);
   await mark('return').click();
   await ready();
+  assert.deepEqual(await page.evaluate(() => window.passageNoise), []);
   assert.deepEqual(await here(), origin);
   assert.deepEqual((await saved()).run, run);
   assert.ok(!(await saved()).upsideDown);
