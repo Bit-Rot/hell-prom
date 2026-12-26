@@ -45,9 +45,11 @@ the hallway and enables party selection on the next descent. The campaign
 remembers explored rooms separately in the lobby and the Upside Down across
 deaths, descents and reloads. Each generated floor starts with its own map.
 
-- `tape-sweep.mjs` uses Challenge's spherical brush for level changes and
-  first reveals. New rooms spread from their doorway with TV snow at the
-  edge. Revisits, feature interactions and combat keep the scenery visible.
+- `tape-sweep.mjs` uses Challenge's spherical mask for level changes and
+  first reveals. New rooms spread from their doorway at two map cells per
+  second. The edge uses the same screen-space TV snow as VHS transitions.
+  Death rewinds cut straight to the lobby. Revisits, feature interactions
+  and combat keep the scenery visible.
   Run `node test/tape-sweep-browser.mjs` to check the transitions.
 - `tape-layout.mjs` builds the fixed lobby and shuffles the existing wing plans
   by footprint. The expedition seed reproduces the same doors on every step and

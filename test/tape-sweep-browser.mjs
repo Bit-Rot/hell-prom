@@ -17,20 +17,23 @@ try {
     Object.assign(__night.S.flags, { intro: true, katzDown: true, at: 'lobby' });
     await __night.leaveTitle();
     const { stage } = __tape;
-    // Control the walk and brush clocks together.
+    // Control the walk and sweep clocks together.
     stage.invalidate = () => {};
     window.present = async (g, action) => {
       let done = false;
       const pending = stage.present(g, { action }).finally(() => { done = true; });
       const frames = [];
       const start = performance.now();
-      for (let i = 0; i < 60 && !done; i++) {
+      for (let i = 0; i < 100 && !done; i++) {
         await new Promise(resolve => setTimeout(resolve, 10));
         if (stage.preparingSweep || done) continue;
         const kind = stage.canvas.dataset.sweep;
-        __tape.film((start + (750 / 8) * i) / 1000);
-        if (!kind) continue;
         const n = frames.filter(f => f.kind === kind).length;
+        const ms = start + 93.75 * i;
+        // Step the distant end of the hall without rendering dozens of identical views.
+        if (kind && n > 10 && !stage.walk) stage.advanceSweep(ms);
+        else __tape.film(ms / 1000);
+        if (!kind) continue;
         const frame = { kind, n };
         if (n === 4 || n === 6) {
           frame.image = __tape.play.canvas.toDataURL('image/jpeg', 0.96);
@@ -40,6 +43,7 @@ try {
             const shader = { uniforms: {}, vertexShader: '', fragmentShader: '' };
             part.material.onBeforeCompile(shader);
             if (shader.uniforms.sweepActive?.value) {
+              frame.radius = shader.uniforms.sweepRadius.value;
               frame.masked.push([part.userData.tapeRoom, shader.uniforms.sweepCenter.value.toArray()]);
             }
           }
@@ -67,6 +71,17 @@ try {
   });
   await check(reveal, ['reveal']);
   assert.deepEqual(reveal[4].masked, [['stairs', [8, 0, 4]]]);
+  const hallway = await page.evaluate(async () => {
+    const { lobbyLayout } = await import('./isometric/tape-layout.mjs');
+    const unlocked = new stairs.constructor(structuredClone(stairs.run), stairs.profile, lobbyLayout(true));
+    return present(unlocked.step({ type: 'enter', door: 'stairs/e' }), 'enter');
+  });
+  assert.deepEqual(hallway[4].masked, [['corridor', [16, 0, 4]]]);
+  for (const i of [4, 6]) {
+    // Six units after 375 ms and nine after 562.5 ms in either room.
+    for (const frames of [reveal, hallway]) assert.ok(Math.abs(frames[i].radius - i * 1.5) < 0.001);
+  }
+  assert.ok(hallway.length > 3 * reveal.length);
   await check(await page.evaluate(() => present(stairs, 'social')), []);
   await check(await page.evaluate(() => present(stairs.step({ type: 'move', room: 'lobby' }), 'move')), []);
   const levels = await page.evaluate(async () => {
@@ -93,10 +108,19 @@ try {
   }), []);
   assert.equal(await page.evaluate(() => __tape.stage.world.getObjectByName('lobby').material.opacity), 1);
   await check(await page.evaluate(() => present(floor, 'resolve')), []);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await check(await page.evaluate(() => {
+    const dead = new floor.constructor(structuredClone(floor.run), floor.profile, floor.layouts);
+    dead.run.status = 'dead';
+    return present(dead, 'resolve');
+  }), []);
   await check(await page.evaluate(() => present(__game(), 'restart')), []);
+  // Sanity loss can rewind to the lobby without a 'dead' expedition.
+  await check(await page.evaluate(() => present(floor, 'restart')), ['level-out', 'level-in']);
+  await check(await page.evaluate(() => present(__game(), 'restart')), []);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await check(await page.evaluate(() => present(floor, 'restart')), []);
   assert.deepEqual(errors, []);
-  console.log('Doorway reveal, level exit/entry, revisits, features, combat and reduced motion passed.');
+  console.log('Constant-speed doorway reveals, level changes, death cut, revisits, features, combat and reduced motion passed.');
 } finally {
   await browser.close();
   server.close();

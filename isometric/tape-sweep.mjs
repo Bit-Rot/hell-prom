@@ -1,16 +1,22 @@
-// Share Challenge's world-space brush, without its encounter camera or staging.
-import { loadSweep } from '../challenge/sweep.mjs';
+// Share Challenge's world-space mask, without its encounter camera or staging.
+import { sphericalSweep } from '../challenge/sweep.mjs';
 import { point, doorPoint, unit } from './rooms.mjs';
-import { state, u } from './tape.mjs';
+import { state, u, TV_SNOW } from './tape.mjs';
 
-const tuning = { brushSize: 5, sweepWidth: 2, snowWidth: 3.2 };
-const duration = { 'level-out': 650, 'level-in': 850, reveal: 750 };
-let brush;
+const tuning = { snowWidth: 3.2 };
+const duration = { 'level-out': 650, 'level-in': 850 };
+const revealSpeed = 2 * unit; // Two map cells per second, even in the long hallway.
+const seed = { value: 0 };
+const effect = sphericalSweep(null, { glsl: TV_SNOW, resolution: u.tRes, seed });
 
 export function transitionFor(prev, game, action, fromTitle) {
   // The Music Room puzzle has its own signal cut, including on the return.
   if (prev?.visit || game.visit) return;
+  if (game.run.status === 'dead' || prev?.run.status === 'dead') return;
   if (!prev || fromTitle) return { kind: 'level-in' };
+  // The rewind back to the lobby ends on a hard cut. A sanity loss can
+  // send the party home while the expedition itself is still 'playing'.
+  if (action === 'restart' && game.layouts[game.w.layout].hub && !prev.layouts[prev.w.layout].hub) return;
   // Both Detention and the first floor use the west layout.
   if (action === 'next-floor' || prev.s.seed !== game.s.seed || prev.w.layout !== game.w.layout ||
       prev.layouts[prev.w.layout].hub !== game.layouts[game.w.layout].hub) {
@@ -21,7 +27,7 @@ export function transitionFor(prev, game, action, fromTitle) {
   if (rooms.length) return { kind: 'reveal', rooms };
 }
 
-function field(stage, effect, kind, id) {
+function field(stage, kind, id) {
   const g = stage.game, room = g.school[id], center = point(room);
   const reveal = kind === 'reveal';
   const parts = reveal ? stage.world.children.filter(o => o.userData.tapeRoom === id) : [stage.world];
@@ -41,7 +47,7 @@ function field(stage, effect, kind, id) {
   }
   for (const part of parts) effect.prepare(part);
   return effect.sweep({
-    parts, markers: marks.map(({ el }) => ({ node: el })), origin, tuning, manageVisibility: false,
+    parts, markers: marks.map(({ el }) => ({ node: el })), origin, tuning, manageVisibility: false, linear: reveal,
     room: { center, width: room.rect[2] * unit, depth: room.rect[3] * unit },
   });
 }
@@ -49,25 +55,20 @@ function field(stage, effect, kind, id) {
 // Keep the previous frame until the arriving cast can share the room mask.
 export async function sweep(stage, kind, ids = [stage.game.current]) {
   stage.preparingSweep = true;
-  let effect;
   try {
-    brush ??= loadSweep(u.tTime).catch(error => {
-      console.warn('Unable to load the transition brush', error);
-      return null;
-    });
-    [effect] = await Promise.all([brush, ...stage.world.children.map(o => o.userData.ready)]);
+    await Promise.all(stage.world.children.map(o => o.userData.ready));
   } finally {
     stage.preparingSweep = false;
   }
-  if (!effect) {
-    stage.invalidate();
-    return;
-  }
-  const fields = ids.map(id => field(stage, effect, kind, id));
-  const apply = progress => {
-    for (const f of fields) f.apply(kind === 'level-out' ? progress : 1 - progress);
-  };
-  apply(0);
+  // Scouting can reveal several rooms at once. Each advances at the same
+  // speed and stops independently once its trailing edge clears the room.
+  const fields = ids.map(id => {
+    const mask = field(stage, kind, id);
+    const ms = kind === 'reveal' ? 1000 * mask.extent / revealSpeed : duration[kind];
+    mask.apply(kind === 'level-out' ? 0 : 1);
+    return { mask, ms };
+  });
+  const total = Math.max(...fields.map(f => f.ms));
   stage.canvas.dataset.sweep = kind;
   let elapsed = 0, last;
   try {
@@ -76,15 +77,18 @@ export async function sweep(stage, kind, ids = [stage.game.current]) {
         // Don't skip the entire reveal while the first shaders compile.
         elapsed += Math.max(0, Math.min(now - (last ?? now), 100));
         last = now;
-        const progress = Math.min(1, elapsed / duration[kind]);
-        apply(progress);
-        if (progress === 1) resolve();
+        seed.value = Math.floor(now * 60 / 1000);
+        for (const { mask, ms } of fields) {
+          const progress = Math.min(1, elapsed / ms);
+          mask.apply(kind === 'level-out' ? progress : 1 - progress);
+        }
+        if (elapsed >= total) resolve();
       };
       stage.invalidate();
     });
   } finally {
     stage.advanceSweep = null;
     delete stage.canvas.dataset.sweep;
-    for (const f of fields) f.dispose();
+    for (const { mask } of fields) mask.dispose();
   }
 }
