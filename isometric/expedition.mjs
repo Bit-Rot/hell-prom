@@ -117,7 +117,7 @@ export class Expedition {
     this.directFeatures = !!wing.directFeatures;
     this.school = {};
     for (const [id, site] of Object.entries(this.plan)) {
-      const spec = rooms[id];
+      const spec = rooms[site.template ?? id];
       const seed = roll([this.s.seed, run.act, this.w.layout, id].join('/'));
       const kind = site.kind ?? (Array.isArray(spec.entrance) ? spec.entrance[seed % spec.entrance.length] : spec.entrance);
       const objects = [...(site.features ?? spec.features)];
@@ -141,8 +141,8 @@ export class Expedition {
         const at = slots.find((p) => !objects.some((o) => same(o.at, p)));
         objects.push({ ...obj, at });
       };
-      if (this.s.equipment === 'purchase' && caches[id]) place(caches[id]);
-      const pickups = this.pickups(id, kind, seed);
+      if (!site.fixed && this.s.equipment === 'purchase' && caches[id]) place(caches[id]);
+      const pickups = site.fixed ? [] : this.pickups(id, kind, seed);
       // Older saves already received these effects when the entrance was resolved.
       if (!run.manualPickups && this.w.cleared.includes(id) && pickups.length) {
         (this.w.resolved[id] ??= []).push(...pickups.map((f) => f.id));
@@ -204,8 +204,8 @@ export class Expedition {
   }
   exits(id) {
     return Object.entries(this.plan[id].exits)
-      .filter(([, d]) => !d.shortcut || this.w.unlocked.includes(d.shortcut))
-      .map(([dir, d]) => ({ ...d, from: id, dir, id: id + '/' + dir }));
+      .filter(([, d]) => !d.locked && (!d.shortcut || this.w.unlocked.includes(d.shortcut)))
+      .map(([dir, d]) => ({ ...d, from: id, dir: thresholds[dir] ? dir : dir[0], id: id + '/' + dir }));
   }
   get doors() {
     return this.w.cleared.flatMap((id) => this.exits(id)).filter((d) => !this.w.visited.includes(d.to));
@@ -409,7 +409,17 @@ export class Expedition {
       const hit = Math.min(r.hp, this.damage(room.kind));
       r.hp -= hit;
       r.metrics.damage += hit;
-      if (!r.hp || boss) return this.finish(r.hp > 0);
+      if (!r.hp) return this.finish(false);
+      if (boss) {
+        if (!this.layouts[this.w.layout].landing) return this.finish(true);
+        // This boss becomes an ordinary transit room once the fight ends.
+        this.w.room = room.id;
+        this.w.cell = center;
+        this.w.visited.push(room.id);
+        this.w.cleared.push(room.id);
+        r.pending = null;
+        return;
+      }
       this.supply(outcome.supplies);
       if (outcome.relic) this.relic(room);
     } else this.use(this.choices()[action.choice], action.item);
@@ -441,6 +451,10 @@ export class Expedition {
         else {
           w.visited.push(d.to);
           w.room = d.to;
+          if (this.plan[d.to].decor === 'corridor') {
+            const back = this.exits(d.to).find(exit => exit.to === d.from);
+            w.point = [0.5, back.offset];
+          }
           w.cell = this.s.movement === 'interior' ? thresholds[thresholds[d.dir].opposite].cell : center;
           w.movement = this.limit;
           r.metrics.rooms++;
@@ -495,7 +509,7 @@ export class Expedition {
         break;
       }
       case 'boss':
-        check(this.doors.every((d) => d.to === 'bell'));
+        check(this.doors.length && this.doors.every((d) => d.to === 'bell'));
         r.pending = { type: 'boss' };
         break;
       default:

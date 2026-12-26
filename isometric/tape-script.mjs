@@ -604,13 +604,18 @@ export async function intro(a) {
     ['mirlande:afraid', 'I...'],
     ['sofia', "I'll go with you, Mirlande. I'd rather die out there than die waiting in here."],
     ['hunter', 'Me too.'],
-    ['shaun', "Then I'll take the corridor. Anything that comes down it gets me first."],
-    ['nidal', 'The lab has instruments. I want a number for that sky.'],
-    ['charity', "I am going to lie down in the nurse's office, and nobody is going to say one word about it."],
-    N('Wendy has already gone, quickly, the way you leave to meet a car. Ryan has gone too, in the other direction, faster.'),
-    (x) => { x.S.flags.scattered = true; x.tear('hit'); return x.redraw(); },
-    N('When the picture steadies, Detention Hall is mostly desks. Caleb has not moved.'),
-    N('<b>SEARCH AND RESCUE.</b> Find anyone who is left. Find the way up to the bell tower, where the weather is coming from. The class has not stayed put: you will come across them around the wing, some of them more than once, and some of them have something for you. <small>LUCK rerolls a dice check. You have three.</small>'),
+    ...(!a.cards ? [
+      ['mirlande', 'Just us three, then. Let’s start with the door by the copier. Shaun, keep everybody else here.'],
+      ['shaun', 'Give me a yell if you need me.'],
+    ] : [
+      ['shaun', "Then I'll take the corridor. Anything that comes down it gets me first."],
+      ['nidal', 'The lab has instruments. I want a number for that sky.'],
+      ['charity', "I am going to lie down in the nurse's office, and nobody is going to say one word about it."],
+      N('Wendy has already gone, quickly, the way you leave to meet a car. Ryan has gone too, in the other direction, faster.'),
+      (x) => { x.S.flags.scattered = true; x.tear('hit'); return x.redraw(); },
+      N('When the picture steadies, Detention Hall is mostly desks. Caleb has not moved.'),
+      N('<b>SEARCH AND RESCUE.</b> Find anyone who is left. Find the way up to the bell tower, where the weather is coming from. The class has not stayed put: you will come across them around the wing, some of them more than once, and some of them have something for you. <small>LUCK rerolls a dice check. You have three.</small>'),
+    ]),
   ]);
   a.S.flags.at = 'lobby';
 }
@@ -628,12 +633,16 @@ export const outro = {
   dead: (S) => [N('The picture rolls once and holds on blue.'), N('VIDEO LOSS · AV CART 3'),
     N('You are face down on a desk in Detention Hall. The clock over the door says it is earlier than it was. Everybody is looking at you, and nobody will say what they saw.'),
     ['caleb', S.flags.died ? 'Again. It does not like to keep you. I do not know why it is like that for us and not for the others.' : 'You came back. The chaperones did not. I do not know why it is different for us.']],
-  cleared: (S) => [
+  cleared: (S, a) => [
     N('The cloud comes apart into a rain of ordinary things: a toaster, a lamp, a rotary phone, landing on the roof of Helmsley High with the sound of a kitchen being dropped.'),
     N('From the bell tower you can see all of it. The school on its raft. The other rafts, going away. And very far off, where the lightning lives, the thing that the cloud was the smallest part of, which has stopped walking, and has turned.'),
     ['smarts', 'It knows where the school is now. On the other hand, so do you. That is the first true thing anyone has learned tonight.'],
-    S.flags.talia ? ['hunter', 'We found one. Torres. That is one more than they thought we would.'] : ['hunter', 'We did not find anybody. We go again tomorrow. Whatever tomorrow is here.'],
-    ['sofia:sad', "Back to detention, then. God. I can't believe that's the good news."],
-    N('<b>END OF TAPE · NIGHT ONE</b><br><small>The tape is changed. The next one is already labelled.</small>'),
+    ...(a && !a.cards ? [
+      N('A latch lifts behind you. Through the door, a vending machine hums beside another flight of stairs. Somewhere below, a whistle blows.'),
+    ] : [
+      S.flags.talia ? ['hunter', 'We found one. Torres. That is one more than they thought we would.'] : ['hunter', 'We did not find anybody. We go again tomorrow. Whatever tomorrow is here.'],
+      ['sofia:sad', "Back to detention, then. God. I can't believe that's the good news."],
+      N('<b>END OF TAPE · NIGHT ONE</b><br><small>The tape is changed. The next one is already labelled.</small>'),
+    ]),
   ],
 };

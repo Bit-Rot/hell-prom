@@ -238,7 +238,7 @@ export class Stage {
         type: 'move',
         room: id,
         cell: [Math.floor(u * 5), Math.floor(v * 5)],
-        point: [clamp(u, 0.14, 0.86), clamp(v, 0.14, 0.86)],
+        point: [clamp(u, 0.14, 0.86), this.game.plan[id].decor === 'corridor' ? clamp(v, 0.01, 0.99) : clamp(v, 0.14, 0.86)],
       });
       break;
     }
@@ -252,7 +252,7 @@ export class Stage {
   }
   focus({ overview = false, animate = true, ms = 520, scouted = [] } = {}) {
     const g = this.game;
-    const target = point(g.encounter);
+    const target = g.encounter.decor === 'corridor' && g.w.point ? point(g.encounter, ...g.w.point) : point(g.encounter);
     if (scouted.length) {
       // Show the reveal and keep the originating door in view at the same zoom.
       const middle = new T.Vector3();
@@ -320,7 +320,8 @@ export class Stage {
     const g = this.game,
       room = g.encounter,
       party = g.s.party;
-    const base = g.fighting ? point(room) : g.w.point ? point(room, ...g.w.point) : onCell(room, g.w.cell);
+    const base = g.fighting ? point(room) : g.w.point ? point(room, ...g.w.point)
+      : room.decor === 'stairs' || room.decor === 'landing' ? point(room, 0.45, 0.73) : onCell(room, g.w.cell);
     return party.map((id, i) => {
       const spread = (i - (party.length - 1) / 2) * Math.min(1.29, 4.7 / (party.length - 1));
       const p = g.fighting
@@ -480,32 +481,34 @@ export class Stage {
       }
     }
     if ((!pending || this.art?.mapExits) && g.run.status === 'playing')
-      for (const d of this.art?.mapExits?.(g) ?? doors) {
+      for (const d of this.art?.mapExits?.(g) ?? (g.layouts[g.w.layout].localDoors ? tape.doorMarkers(g, scouting) : doors)) {
         const source = g.school[d.from],
           p = doorPoint(source, d);
+        const bossDoor = d.to === 'bell' && !d.move;
         const wall = 'nw'.includes(d.dir[0]);
         if (!this.art) p.y = wall ? 1.15 : 0.32;
+        const threshold = thresholds[d.dir] ?? thresholds[d.dir[0]];
         const cost = pending
           ? null
           : d.move
             ? g.route(d.move.room, d.move.cell)?.cost
-            : g.route(d.from, thresholds[d.dir].cell)?.cost;
+            : g.route(d.from, threshold.cell)?.cost;
         const target = this.art?.doorTarget(source, d.dir, p, g.w.layout);
-        const label =
+        const label = d.label ??
           (scouting ? 'Scout ' : '') +
-          thresholds[d.dir].name +
+          threshold.name +
           ' door from ' +
           source.name +
           ' · ' +
           (d.to === 'bell' ? 'Boss entrance' : g.known(d.to) ? g.school[d.to].name : 'Unknown room');
         const el = this.mark(
           p,
-          'map-door ' + d.dir + (d.to === 'bell' ? ' boss' : '') + (scouting ? ' scout' : ''),
+          'map-door ' + d.dir + (d.locked ? ' locked' : d.label ? ' unlocked' : '') + (bossDoor ? ' boss' : '') + (scouting ? ' scout' : ''),
           d.id,
           label,
           (this.art ? '' : icon(scouting ? 'scout' : 'door')) +
-            (d.to === 'bell' ? '<i>' + icon('crown') + '</i>' : !scouting && cost ? '<i>' + cost + '</i>' : ''),
-          !!pending || (scouting
+            (bossDoor ? '<i>' + icon('crown') + '</i>' : !scouting && cost ? '<i>' + cost + '</i>' : ''),
+          !!pending || !!d.locked || (scouting
             ? !!d.move || !g.scoutable(d).length || g.w.charges < g.scoutCost
             : cost == null || cost > g.w.movement),
           target
@@ -781,6 +784,11 @@ export class Stage {
       const r = this.game?.school?.[this.game.current]?.rect, deep = r ? Math.max(0, r[3] - 1) * 0.3 + Math.max(0, r[2] - 1) * 0.06 : 0;
       this.pose.dist *= this.game?.fighting ? 0.92 : Math.min(0.98, tape.state.reach + deep);
       this.pose.pitch -= tape.state.tilt;
+      if (this.game.encounter.decor === 'corridor' && !this.tween && this.lens.value > -0.8 && tape.state.spotsRoom === this.game.current) {
+        const lead = tape.state.spots?.[0];
+        if (lead) this.pose.target.z = lead.z;
+      }
+      if (this.game.encounter.decor === 'rehearsal') this.pose.dist *= 1.22;
     }
     if (this.walk) {
       const w = this.walk,

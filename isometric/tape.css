@@ -500,3 +500,12 @@ html.titled :is(#mind,#night-dice,#night-keys,#markers,#hud,#night-bark) {visibi
   #tape-title .tt-logo {font-size:22vw;gap:0 .2em}
     #tape-title .tt-foot {max-width:84vw}
 }
+
+/* The school keeps its viewfinder brackets, even on a barred passage. */
+html[data-look="tape"] #markers button.map-door.unlocked {--ink:#67d6ff;background-color:#041522dd}
+html[data-look="tape"] #markers button.map-door.locked:disabled {--ink:#ff5361;opacity:1;background-color:#24060dee;cursor:not-allowed}
+html[data-look="tape"] #markers button.map-door.locked::after {content:"";position:absolute;inset:19px 3px auto;height:3px;background:var(--ink);transform:rotate(-45deg);box-shadow:0 0 0 1px #24060d}
+html[data-look="tape"] #markers button.beat-pin.fixture {width:44px;height:44px;display:grid;place-items:center;transform:translate(-50%,-60%);background:#130f08ee;color:#ffcf58;border:2px solid currentColor;box-shadow:0 0 14px #ffb43666}
+html[data-look="tape"] #markers button.beat-pin.heal {color:#7fffd0;box-shadow:0 0 14px #7fffd055}
+html[data-look="tape"] #markers button.beat-pin.fixture svg {width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+html[data-look="tape"] #markers button.beat-pin.fixture:hover {background:#fff;color:#130f08}

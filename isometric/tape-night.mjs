@@ -3,6 +3,8 @@
 // rules of the school and of the fights are the team's and Experiment 1's;
 // this file is the nights laid over them, plus two things from the team's
 // 12/24 design notes: Sanity Dice (MIND) and dice checks against the rooms.
+import { lobbyLayout, floorLayout } from './tape-layout.mjs';
+import { greetings, lobbyRooms, returnScene, meeting, fatalPlayback } from './tape-lobby.mjs';
 import * as tape from './tape.mjs';
 import { sound } from './tape-sound.mjs';
 import { fight } from './riso-battle.mjs';
@@ -25,8 +27,8 @@ const deckbox = CARDS ? await import('./tape-deck.mjs') : null;
 // What is only in a room while the light is off, and the creatures some of it turns out to be.
 const darkset = CARDS ? await import('./tape-dark.mjs') : null;
 if (darkset) Object.assign(foes, darkset.foes);
-// Bumped with the rebuilt dice (24 Dec): an older night would carry the old ones.
-const KEY = CARDS ? 'hell-prom.experiments.cards-1.night' : 'hell-prom.experiments.tape-3.night';
+// The continuous run has its own save slot. Leave the original tapes intact.
+const KEY = CARDS ? 'hell-prom.experiments.cards-1.night' : 'hell-prom.experiments.tape-4.night';
 const query = new URLSearchParams(globalThis.location?.search);
 // Each student is one die, a voice, and the things the team's notes say they are good at.
 export const roster = {
@@ -38,12 +40,15 @@ export const roster = {
   caleb: { name: 'Caleb', voice: 'weird', faces: starter.caleb, knacks: ['Wisdom', 'Pick', 'Fire', 'Demonic'] },
 };
 const SANITY = 5, tiers = { 1: [0, 0, 1, 1, 2, 2], 2: [0, 1, 1, 2, 2, 3], 3: [0, 1, 2, 2, 3, 4] };
+const floorId = () => crypto.randomUUID?.() ?? Date.now() + '/' + Math.random();
 const fresh = () => ({
   night: 1, party: ['sofia', 'mirlande', 'hunter'], perks: [], rerolls: 0, luck: 3, utility: [], flags: {}, seen: {}, done: {},
   dice: Object.fromEntries(Object.entries(roster).map(([id, r]) => [id, r.faces()])),
   sanity: Array.from({ length: SANITY }, () => ({ tier: 1, state: 'whole', sin: null, dead: [] })),
   start: null,
-  ...(CARDS ? { cards: cardset.starterCards() } : {}),
+  ...(CARDS ? { cards: cardset.starterCards() } : {
+    inLobby: true, hub: { returns: 0, lights: {} }, floorId: floorId(),
+  }),
 });
 let S = fresh();
 try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved?.sanity && saved?.dice?.sofia) S = { ...fresh(), ...saved }; } catch {}
@@ -51,14 +56,35 @@ try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved?.sanity && 
 const reEncore = () => { for (const list of Object.values(S.cards ?? {})) for (const inst of list) if (inst.own?.name === 'Encore' && inst.own.fx?.twice) { delete inst.own.fx.twice; inst.own.fx.echo = true; } };
 if (CARDS) reEncore();
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
-const snapshot = () => { S.start = null; S.start = JSON.stringify(S); keep(); };
+const snapshot = () => { if (!CARDS) return keep(); S.start = null; S.start = JSON.stringify(S); keep(); };
 
 let host, root, meter, busy = 0;
 export const party = () => S.party;
 export const state = () => S;
 export const isBusy = () => busy > 0;
 export const finished = () => !!S.flags.over;
-const rooms = () => (S.night === 3 ? rooms3 : S.night === 2 ? rooms2 : rooms1);
+// The first room on each floor is still called 'lobby' in Expedition.
+// It is distinct from the real detention room upstairs.
+const entries = [null, rooms1, rooms2, rooms3].map((floor, i) => floor && ({
+  ...floor,
+  lobby: {
+    ...floor.lobby, name: 'Lower Landing',
+    people: floor.lobby.people.filter(p => i === 1 ? p.key === 'back' || p.id === 'talia' : i === 3 && p.sun === 'day'),
+    enter: [
+      null,
+      [['', 'The steps end at a window. High above the school, the bell tower is pulling the clouds in like thread. Somewhere in this wing, somebody calls for help.']],
+      [['', 'The second night. Hornet maroon lockers. The Field House was across the parking lot. Down here, the swimming pool drains into the ceiling.'], ['guts', 'Water. And the gym. We need to see what happened at prom.']],
+      [['', 'The third night. A carpet runner, college pamphlets, an A/V cart. On the monitor, nine students sit in detention. The clock is stopped.'], ['smarts', 'The front office. Katz kept a ledger of everything he confiscated. Including the egg.']],
+    ][i],
+  },
+}));
+const detention = {
+  ...lobbyRooms,
+  lobby: { ...rooms1.lobby, beats: [], people: rooms2.lobby.people },
+};
+const rooms = () => CARDS ? [null, rooms1, rooms2, rooms3][S.night]
+  : S.inLobby ? (S.flags.intro ? detention : rooms1) : entries[S.night];
+export const layouts = () => S.inLobby ? lobbyLayout(S.hub.returns > 0) : floorLayout(wing());
 // Each night the door of Detention Hall opens on a different part of the school.
 const wing = () => ['west', 'west', 'field', 'east'][S.night] ?? 'west';
 const wait = (ms) => new Promise((r) => setTimeout(r, globalThis.__fast ? 0 : ms));
@@ -431,7 +457,7 @@ function checkWindow({ title, why, ok, total, dice, luck: canLuck, maxHold = 1, 
 // Beat it and your head comes back whole. Lose, and you wake at your desk like any other death.
 let unmaking = false;
 async function unmade() {
-  if (S.sanity.some((d) => d.state !== 'lost') || unmaking) return false;
+  if (S.inLobby || S.sanity.some((d) => d.state !== 'lost') || unmaking) return false;
   // Not saved: if the page is reloaded in the middle of it, it is still waiting.
   unmaking = true;
   busy++;
@@ -455,13 +481,14 @@ async function unmade() {
     await host.commit?.();
     return false;
   }
-  await scene(outro.dead(S));
+  if (CARDS) await scene(outro.dead(S));
   busy--;
   await rebirth();
   return true;
 }
 // Dying here does not take. You are face down at your desk, and it is earlier.
-async function rebirth() {
+async function rebirth(won = false) {
+  if (!CARDS) return returnToLobby(won);
   busy++;
   tape.rewind();
   sound.sfx('rewind');
@@ -817,7 +844,7 @@ function glances() {
   nextSun = t + (24 + Math.random() * 30) * 1000;
   const sec = tape.sun();
   S.flags.suns = (S.flags.suns ?? 0) + 1;
-  setTimeout(() => { if (busy) return; partyBark(barks3.sun); if (Math.random() < 0.3) sanity(3, 'the weather out there', { quick: true }); }, sec * 1000 + 350);
+  setTimeout(() => { if (busy || S.night !== 3) return; partyBark(barks3.sun); if (Math.random() < 0.3) sanity(3, 'the weather out there', { quick: true }); }, sec * 1000 + 350);
 }
 
 // ---------------------------------------------------------------- fights
@@ -921,6 +948,7 @@ export async function battle(foe, opts = {}) {
 }
 export async function afterFight(room, won) {
   if (!won) return;
+  if (!CARDS && room.kind === 'boss') return; // after() owns the boss scene and sanity check.
   const r = rooms()[room.id];
   busy++;
   if (r?.won) await scene(typeof r.won === 'function' ? r.won(S, api) : r.won);
@@ -951,7 +979,7 @@ export const hideParty = () => !!S.flags.cardUp;
 export const sunny = () => S.night === 3;
 export const sunHeld = (id) => S.night === 3 && !!rooms()[id]?.lure && lit(id);
 // Whether there is anything new left to hear from somebody standing here: what they have to say anywhere, and what being in this place has added.
-const said = (p) => (p.main === false || !!S.done['talk' + S.night + '-' + p.id]) && (!p.say || !!S.done['talk' + S.night + '-' + p.id + '-' + p.key]);
+const said = (p) => S.inLobby ? S.done['home-' + p.id] : (p.main === false || !!S.done['talk' + S.night + '-' + p.id]) && (!p.say || !!S.done['talk' + S.night + '-' + p.id + '-' + p.key]);
 // Something that went wrong outside a fight leaves a card in the deck: one of the ones that can be acted away.
 const strays = ['pinkslip', 'lethargy', 'popquiz', 'holdmusic'];
 function leaveBad(title) {
@@ -996,10 +1024,19 @@ export function figures(id) {
   }))];
 }
 export function beats(id) {
+  if (!CARDS && (id === 'stairs' || id === 'landing')) {
+    const list = [{ id: 'descend', at: [0.32, -0.75, 1.35], label: S.inLobby ? 'Start run' : 'Descend to Night ' + (S.night + 1), icon: 'stairs' }];
+    if (id === 'landing') list.push({ id: 'vending', at: [-0.55, -0.76, 1.8], label: 'Restore full HP', icon: 'heal' });
+    return list;
+  }
   return (rooms()[id]?.beats ?? []).filter((b) => !S.done[b.id] && (!b.when || b.when(S, api)) && (b.needs !== 'dark' || !lit(id))).map((b) => ({ id: b.id, at: b.at, label: b.label, dark: b.needs === 'dark' }));
 }
 export const fakeDoor = true;
-const theme = () => (tape.state.dayRoom ? 'day' : host?.game()?.current === 'lobby' && S.night >= 2 && !S.flags.left ? 'camp' : 'night');
+function theme() {
+  if (tape.state.dayRoom) return 'day';
+  if (S.inLobby || (host?.game()?.current === 'lobby' && S.night >= 2 && !S.flags.left)) return 'camp';
+  return 'night';
+}
 const api = {
   get S() { return S; }, show, scene, ask, check, mind, sanity, challenge, luck, spark, give, perk, bark, toast, keep, lit, card,
   heal: (n) => { host.heal(n); sound.sfx('mend'); }, hurt: (n) => { host.setHP(Math.max(1, host.hp() - n)); sound.sfx('hurt'); }, supply: (n) => host.supply(n), supplies: () => host.supplies(), spend: (n) => host.spend(n),
@@ -1059,6 +1096,18 @@ async function run(fn) {
 }
 // Talking to somebody standing in the room.
 export const talk = (id) => run(async () => {
+  if (S.inLobby) {
+    const key = 'home-' + id;
+    const fn = S.hub.returns > 1 ? talk3[id] : S.hub.returns ? talk2[id] : null;
+    if (!fn && greetings[id]) await show(id, greetings[id]);
+    else await (fn ?? cast[id]?.talk)?.(api, S.done[key]);
+    S.done[key] = true;
+    return;
+  }
+  if (!CARDS && !S.flags.double && greetings[id]) {
+    S.flags.double = true;
+    await show('', 'You left ' + cast[id].name + ' in detention. On the camcorder’s little screen, the desk upstairs is still occupied. You lower the camera. Here they are again.');
+  }
   const key = 'talk' + S.night + '-' + id, p = cast[id], fn = S.night === 3 ? talk3[id] ?? p?.talk : S.night === 2 ? talk2[id] ?? p?.talk : p?.talk;
   // Somebody met away from Detention Hall says what they would have said there, if they have not yet; after that, what this place has put in their head.
   const g = host.game(), spot = (rooms()[g.current]?.people ?? []).find((x) => x.id === id && x.say && (!x.when || x.when(S, g)));
@@ -1069,6 +1118,11 @@ export const talk = (id) => run(async () => {
 // Something in the room worth a look.
 export function touch(id) {
   const room = host.game().current;
+  if (!CARDS && id === 'descend' && (room === 'stairs' || room === 'landing')) return descend();
+  if (!CARDS && id === 'vending' && room === 'landing') return run(async () => {
+    api.heal(host.maxHP());
+    toast('FULL HP', 'good');
+  });
   if (id === 'fake-door' && CARDS) return run(async () => {
     S.seen['door-' + room] = true;
     await show('', 'A door. It has always been there, between the windows and the corner. You have walked past it for four years.');
@@ -1118,7 +1172,7 @@ let titled = !globalThis.__auto && !globalThis.__fast && !query.has('skiptitle')
 const going = () => !!S.flags.intro || S.night > 1;
 function retitle() {
   const b = titleEl?.querySelector('.tt-start');
-  if (b) b.innerHTML = '<i>▶</i> ' + (going() ? 'CONTINUE · NIGHT ' + nightWord().toUpperCase() : 'START');
+  if (b) b.innerHTML = '<i>▶</i> ' + (going() ? S.inLobby ? 'CONTINUE · DETENTION' : 'CONTINUE · NIGHT ' + nightWord().toUpperCase() : 'START');
 }
 function showTitle() {
   tape.state.title = true;
@@ -1194,13 +1248,25 @@ async function leaveTitle() {
 // ---------------------------------------------------------------- the nights themselves
 export function setup(h) {
   host = h;
+  // The session checkpoint and the live script must describe the same floor
+  // even if a reload interrupted a rewind or descent between storage writes.
+  if (!CARDS && h.saved?.floorId !== S.floorId) S = h.saved ?? fresh();
+  if (S.inLobby) {
+    Object.assign(tape.state.lights, S.hub.lights);
+    document.documentElement.dataset.power = Object.values(S.hub.lights).some(Boolean) ? 'on' : 'off';
+  }
   mount();
   // In the card version a room's imaginary door is tried once.
-  tape.state.night = { roomName, watcher, figures, beats, foeModel, party, hideParty, get fakeDoor() { return !CARDS || !S.seen['door-' + host.game()?.current]; }, sunny, sunHeld };
+  tape.state.night = { roomName, watcher, figures, beats, foeModel, party, hideParty, get fakeDoor() { return CARDS ? !S.seen['door-' + host.game()?.current] : !S.inLobby && host.game()?.current !== 'landing'; }, sunny, sunHeld };
 
   tape.state.onFlip = (id, on) => {
     const f = rooms()[id]?.flip, mine = id === host.game()?.current && shadesIn(id).length;
     if (busy) return;
+    if (S.inLobby) {
+      S.hub.lights[id] = on;
+      keep();
+      return;
+    }
     if (f) return run((a) => f(a, on));
     // Something was in here with the light off. Either it goes, or it was waiting for exactly this.
     if (mine) return run(() => (on ? shadeLit(id) : shadeSeen(id)));
@@ -1209,8 +1275,8 @@ export function setup(h) {
   if (CARDS) setInterval(lingering, 1000);
   setInterval(glances, 1000);
   // The rare kind of lightning gets a word out of whoever saw it, and asks something of them.
-  tape.state.onReveal = (why) => { if (why === 'storm' && !busy && S.flags.intro) { setTimeout(() => partyBark(barks.reveal), 500); sanity(4, 'what was standing in it', { quick: true }); } };
-  if (['2', '3'].includes(query.get('night')) && S.night !== +query.get('night')) skipTo(+query.get('night'));
+  tape.state.onReveal = (why) => { if (why === 'storm' && !busy && !S.inLobby && S.flags.intro) { setTimeout(() => partyBark(barks.reveal), 500); sanity(4, 'what was standing in it', { quick: true }); } };
+  if ((CARDS || !h.saved) && ['2', '3'].includes(query.get('night')) && S.night !== +query.get('night')) skipTo(+query.get('night'));
   if (titled) showTitle();
   else if (S.night === 1 && !S.flags.intro) tape.begin('lobby');
   if (S.flags.clock) tape.state.held = S.flags.clock;
@@ -1219,6 +1285,7 @@ export function setup(h) {
 function skipTo(n) {
   S = fresh();
   S.night = n;
+  if (!CARDS) { S.inLobby = false; S.flags.left = true; }
   S.flags.intro = true;
   S.flags.talia = true;
   S.perks = ['pep', 'nightlight'];
@@ -1238,11 +1305,81 @@ function skipTo(n) {
 }
 export function newRun() {
   if (['2', '3'].includes(query.get('night'))) skipTo(+query.get('night'));
-  else { S = fresh(); keep(); if (!titled) tape.begin('lobby'); }
+  else { S = fresh(); keep(); }
+  if (CARDS) {
+    tape.state.lights = {};
+    drawMind();
+  } else clearStage();
+  if (!titled && !S.flags.intro) tape.begin('lobby');
   retitle();
-  for (const k of Object.keys(tape.state.lights)) delete tape.state.lights[k];
+}
+function clearStage() {
+  tape.settle();
+  Object.assign(tape.state, {
+    lights: S.inLobby ? { ...S.hub.lights } : {}, poses: {}, keys: {}, spots: null,
+    sunHold: false, sunAt: -99, growth: 0, meal: 0, egg: 0, eggAt: null,
+  });
+  document.documentElement.dataset.power = Object.values(tape.state.lights).some(Boolean) ? 'on' : 'off';
   drawMind();
 }
+
+async function descend() {
+  if (busy) return;
+  busy++;
+  try {
+    const start = S.inLobby;
+    if (start && S.hub.returns) {
+      if (!(await choose())) return;
+    } else {
+      const label = start ? 'Start run' : 'Descend to Night ' + (S.night + 1);
+      if (await ask('', 'The stairs go down out of sight.', [{ label }, { label: 'Not yet.' }])) return;
+    }
+    if (!start) {
+      S.night++;
+      api.upgradeSanity('the next night');
+      S.luck = Math.max(S.luck, 3);
+    }
+    S.inLobby = false;
+    S.floorId = floorId();
+    S.flags.left = true;
+    S.flags.at = null;
+    S.seen = {};
+    clearStage();
+    sound.sfx('door');
+    await host.begin(wing(), true);
+    keep();
+  } finally { busy--; }
+  await after();
+}
+
+async function returnToLobby(won) {
+  busy++;
+  try {
+    if (won) {
+      tape.reveal('end');
+      await scene(outro3.cleared(S, api));
+      await scene(fatalPlayback);
+      host.setHP(0);
+      tape.tear('loss');
+    }
+    await scene(outro.dead(S).slice(0, 2));
+    tape.rewind();
+    sound.sfx('rewind');
+    await wait(1100);
+    const { hub, flags, party } = S;
+    hub.returns++;
+    S = fresh();
+    S.hub = hub;
+    S.flags = { intro: true, katzDown: true, clock: flags.clock, died: hub.returns, at: 'lobby' };
+    S.seen = { lobby: true, stairs: true };
+    S.homecoming = { won, party, water: !!flags.water };
+    clearStage();
+    await host.begin('west');
+    keep();
+  } finally { busy--; }
+  await after();
+}
+
 let lastRoom = null;
 export async function after() {
   if (titled) { sound.music('title'); return; }
@@ -1251,6 +1388,7 @@ export async function after() {
   sound.music(theme());
   if (g.current !== lastRoom) { if (lastRoom && !tape.state.dayRoom) sound.sfx('door'); lastRoom = g.current; }
   if (run_.status !== 'playing') {
+    if (!CARDS) return rebirth(run_.status === 'cleared');
     if (S.flags.ended === run_.status) return;
     S.flags.ended = run_.status;
     keep();
@@ -1263,12 +1401,15 @@ export async function after() {
       // The next night: the same room, the same people, a different school outside the door.
       S.night += 1; S.flags.ended = null; S.flags.at = null; S.flags.camp = false; S.flags.left = false; S.seen = {}; S.done = Object.fromEntries(Object.entries(S.done).filter(([k]) => !k.startsWith('talk')));
       // In the card version nothing is given back at the end of a night: health and sanity carry over as they stand.
-      if (CARDS) S.hpCarry = host.hp(); else api.upgradeSanity('you came back');
+      S.hpCarry = host.hp();
       S.luck = Math.max(S.luck, 3);
       snapshot();
       for (const k of Object.keys(tape.state.lights)) delete tape.state.lights[k];
-      if (CARDS) { await host.begin(wing()); host.setHP(Math.max(1, S.hpCarry)); keep(); drawMind(); return host.commit(); }
-      return host.begin(wing());
+      await host.begin(wing());
+      host.setHP(Math.max(1, S.hpCarry));
+      keep();
+      drawMind();
+      return host.commit();
     }
     S.flags.over = true;
     keep();
@@ -1284,7 +1425,31 @@ export async function after() {
     snapshot();
     return host.commit();
   }
-  if (S.night >= 2 && !S.flags.camp) {
+  if (S.inLobby) {
+    if (S.homecoming) {
+      const { won, party, water } = S.homecoming, count = S.hub.returns;
+      busy++;
+      try {
+        await scene(outro.dead({ flags: { died: count - 1 } }).slice(2));
+        await scene(returnScene(count, won, party));
+        await scene(meeting(count, water, tape.clock()));
+        delete S.homecoming;
+        keep();
+      } finally { busy--; }
+    }
+    return arrive(g);
+  }
+  if (!CARDS && g.w.cleared.includes('bell') && !S.done['boss-' + S.night]) {
+    busy++;
+    try {
+      tape.reveal('end');
+      await scene((S.night === 1 ? outro : outro2).cleared(S, api));
+      S.done['boss-' + S.night] = true;
+      keep();
+    } finally { busy--; }
+    if (await unmade()) return;
+  }
+  if (CARDS && S.night >= 2 && !S.flags.camp) {
     busy++;
     host.setHP(host.maxHP());
     await (S.night === 3 ? camp3 : camp)(api);
@@ -1295,11 +1460,11 @@ export async function after() {
     return host.commit();
   }
   await arrive(g);
-  await entrance(g);
+  if (host.game() === g) await entrance(g);
 }
 // Leaving Detention Hall on the second night: say who is going.
 export async function leave() {
-  if (S.night < 2 || S.flags.left) return true;
+  if (!CARDS || S.night < 2 || S.flags.left) return true;
   busy++;
   const ok = await choose();
   busy--;
@@ -1319,7 +1484,7 @@ function choose() {
       Object.entries(roster).map(([id, r]) => '<button type="button" class="p-one' + (going.has(id) ? ' in' : '') + '" data-id="' + id + '"><img alt="" src="' + face(id) + '"><b>' + r.name.toUpperCase() + '</b><i class="v-' + r.voice + '">' + voices[r.voice].name + '</i>' +
         (CARDS ? '<span class="brings">' + S.cards[id].map((x) => '<span class="' + (cardset.isBad(x) || cardset.defOf(x).bag ? 'bag' : '') + '" title="' + esc(cardset.actText(x).replace(/<[^>]+>/g, '')) + '">' + esc(cardset.defOf(x).name) + (x.up ? ' ' + '✦'.repeat(x.up) : '') + '</span>').join('') + '</span>'
           : '<span class="faces">' + S.dice[id].map((x) => '<span class="die k-' + (isBlank(whole(x)) ? 'blank' : 'on') + '" title="' + esc(faceText(x)) + '">' + faceHTML(x) + '</span>').join('') + '</span>') + '<small>' + r.knacks.map((k) => '[' + k + ']').join(' ') + '</small></button>').join('') +
-      '</div><div class="c-go"><button type="button" data-go="stay">Not yet.</button><button type="button" data-go="go"' + (going.size === 3 ? '' : ' disabled') + '>' + (going.size === 3 ? 'Open the door.' : 'Pick three (' + going.size + ')') + '</button></div></div>';
+      '</div><div class="c-go"><button type="button" data-go="stay">Not yet.</button><button type="button" data-go="go"' + (going.size === 3 ? '' : ' disabled') + '>' + (going.size === 3 ? (CARDS ? 'Open the door.' : 'Start run') : 'Pick three (' + going.size + ')') + '</button></div></div>';
   };
   draw();
   return new Promise((done) => {
@@ -1354,12 +1519,12 @@ async function arrive(g) {
   const id = g.current, r = rooms()[id], again = !!r?.replay?.(S) && !!S.seen[id] && S.flags.at === id;
   if (S.flags.at === id && !again) return;
   S.flags.at = id;
-  shuffle(id, g);
+  if (!S.inLobby) shuffle(id, g);
   keep();
   busy++;
   if (r?.enter && (!S.seen[id] || r.replay?.(S))) { S.seen[id] = true; await scene(typeof r.enter === 'function' ? r.enter(S, api) : r.enter); }
   // The dark asks a small question of you every time.
-  if (!lit(id) && id !== 'lobby' && Math.random() < 0.6) { if (!(await sanity(4, 'the dark in here', { quick: true }))) partyBark(barks.dark); }
+  if (!g.encounter.fixed && !lit(id) && id !== 'lobby' && Math.random() < 0.6) { if (!(await sanity(4, 'the dark in here', { quick: true }))) partyBark(barks.dark); }
   if (CARDS) { stayed = 0; asked = 0; await shadeSeen(id); }
   busy--;
   keep();

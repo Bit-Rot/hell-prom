@@ -1,0 +1,160 @@
+// Fixed story and UI fixtures. Combat outcomes are supplied as saved states.
+// No battle automation or balance assertions.
+import assert from 'node:assert/strict';
+import { openHarness } from '../tools/browser-harness.mjs';
+
+const { browser, server, base } = await openHarness();
+try {
+  const page = await browser.newPage({ viewport: { width: 1180, height: 760 }, reducedMotion: 'reduce' });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  const url = (process.env.EXPERIMENTS_URL ?? base) + 'isometric-tape.html?calm=1';
+  const shot = async name => {
+    if (!process.env.EXPERIMENTS_EVIDENCE) return;
+    await page.waitForTimeout(750);
+    await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/lp-' + name + '.jpg' });
+  };
+  const click = selector => page.locator(selector).evaluate(el => el.click());
+  const mark = id => click('#markers [data-value="' + id + '"]');
+  const ready = async room => {
+    await page.waitForFunction(id => window.__game?.()?.current === id && !__night.isBusy() &&
+      !document.querySelector('#game').inert, room);
+  };
+  const dialogue = async () => page.evaluate(async () => {
+    const lines = [];
+    const box = document.querySelector('#night');
+    for (let i = 0; i < 120; i++) {
+      await new Promise(resolve => setTimeout(resolve, 70));
+      if (!box.hidden) {
+        if (box.querySelector('button')) throw Error('Unexpected choice');
+        lines.push(box.innerText);
+        box.click();
+      } else if (!__night.isBusy() && !document.querySelector('#game').inert) return lines.join('\n');
+    }
+    throw Error('Scene stalled ' + lines.at(-1));
+  });
+  const load = async () => {
+    await page.goto(url);
+    await page.waitForFunction(() => window.__game?.()?.w);
+    await page.evaluate(() => { window.__fast = true; });
+  };
+  await load();
+  await page.evaluate(() => __night.leaveTitle());
+  await page.waitForSelector('#night-card:not([hidden])');
+  assert.match(await page.locator('#night-card').textContent(), /HELMSLEY/);
+  await load();
+  assert.equal(await page.evaluate(() => !!__night.S.flags.intro), false);
+  // Fixture immediately after the opening fight and search party decision.
+  await page.evaluate(async () => {
+    Object.assign(__night.S.flags, { intro: true, katzDown: true, at: 'lobby' });
+    await __night.leaveTitle();
+    await __night.api.redraw();
+  });
+  await ready('lobby');
+  assert.deepEqual(await page.evaluate(() => __game().doors.map(d => d.id)), ['lobby/e']);
+  await page.locator('[data-value="lobby/e"]').click();
+  assert.match(await dialogue(), /weren’t stairs/);
+  await ready('stairs');
+  assert.equal(await page.locator('.map-door.locked:disabled').count(), 1);
+  await shot('stairs');
+  await page.locator('[data-value="descend"]').click();
+  await click('#night button[data-i="1"]');
+  await ready('stairs');
+  await mark('descend');
+  await click('#night button[data-i="0"]');
+  await dialogue();
+  await ready('lobby');
+  const first = await page.evaluate(() => __game().s.seed);
+  await page.evaluate(() => {
+    Object.assign(__game().run, { status: 'dead', hp: 0, supplies: 20 });
+    __night.S.luck = 0;
+    __night.S.dice.sofia = [];
+    __night.S.sanity[0].tier = 3;
+    __night.after();
+  });
+  assert.match(await dialogue(), /picked the lock/);
+  await ready('lobby');
+  assert.deepEqual(await page.evaluate(() => [__night.S.luck, __night.S.dice.sofia.length,
+    __night.S.sanity[0].tier, __game().run.supplies, __game().run.hp]), [3, 6, 1, 0, 32]);
+  await mark('lobby/e');
+  await ready('stairs');
+  assert.equal(await page.locator('.map-door.unlocked:enabled').count(), 2);
+  await shot('open');
+  await page.locator('[data-value="stairs/e"]').click();
+  await ready('corridor');
+  assert.equal(await page.locator('.map-door.locked:disabled').count(), 8);
+  await shot('hall');
+  await mark('corridor/w1');
+  await ready('rehearsal');
+  for (let i = 0; i < 3; i++) await mark('bank' + i);
+  await mark('bank1');
+  assert.equal(await page.locator('.light-pin.live').count(), 2);
+  await mark('bank1');
+  await shot('lit');
+  await mark('rehearsal/e');
+  await ready('corridor');
+  await mark('corridor/w7');
+  await ready('av');
+  await shot('av');
+  await mark('av/e');
+  await ready('corridor');
+  await mark('corridor/w0');
+  await ready('stairs');
+  await mark('descend');
+  await click('[data-go="stay"]');
+  await ready('stairs');
+  await mark('descend');
+  await click('[data-id="hunter"].p-one');
+  await click('[data-id="shaun"].p-one');
+  await click('[data-go="go"]');
+  await dialogue();
+  const party = ['sofia', 'mirlande', 'shaun'];
+  assert.notEqual(await page.evaluate(() => __game().s.seed), first);
+  for (const night of [1, 2, 3]) {
+    await ready('lobby');
+    assert.deepEqual(await page.evaluate(() => [__night.S.night, __night.S.party]), [night, party]);
+    await page.evaluate(n => {
+      const g = __game();
+      g.w.room = 'bell';
+      g.w.visited.push('bell');
+      g.w.cleared.push('bell');
+      __night.S.flags.at = 'bell';
+      g.run.hp = 7;
+      if (n === 3) g.run.status = 'cleared';
+      return __night.api.redraw();
+    }, night);
+    const lines = await dialogue();
+    if (night === 3) {
+      assert.match(lines, /WENDY/);
+      assert.match(lines, /three hearts stop/);
+      break;
+    }
+    await ready('bell');
+    await mark('bell/' + (night === 1 ? 'e' : 'w'));
+    await ready('landing');
+    if (night === 1) {
+      await shot('landing');
+      const plan = await page.evaluate(() => __game().plan);
+      await load();
+      await page.evaluate(() => __night.leaveTitle());
+      await ready('landing');
+      assert.deepEqual(await page.evaluate(() => __game().plan), plan);
+      await mark('vending');
+      await ready('landing');
+      assert.equal(await page.evaluate(() => __game().run.hp), 32);
+    }
+    await mark('descend');
+    await click('#night button[data-i="0"]');
+    await dialogue();
+    assert.equal(await page.evaluate(() => __game().run.hp), night === 1 ? 32 : 7);
+  }
+  await ready('lobby');
+  assert.deepEqual(await page.evaluate(() => [__night.S.hub.returns, __night.S.inLobby, __night.S.night,
+    __tape.state.lights.bank1, __game().run.hp]), [2, true, 1, true, 32]);
+  assert.deepEqual(errors, []);
+  console.log('Tape lobby, death, party selection, landings, resume and final return passed.');
+} finally {
+  await browser.close();
+  server.close();
+}

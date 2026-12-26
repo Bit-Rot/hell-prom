@@ -8,6 +8,7 @@
 // Under the grey school there is something in flat poster colours. It shows
 // through cracks, in whatever lightning touches, on a Stuffhead's screen, and
 // for a frame or two at a time when the mind slips.
+import { banks, furnish as fixtures, riserHeight, customLighting, hasStairs } from './tape-fixtures.mjs';
 import * as T from './three.mjs';
 
 import { sound } from './tape-sound.mjs';
@@ -140,6 +141,7 @@ export const u = {
   tLampOn: { value: 1 },
   tLampR: { value: 5.8 },
   tBulbs: { value: new Float32Array(16) },
+  tBanks: { value: new Float32Array(3) },
   tSmall: { value: new T.Vector3(0.55, 0.78, 1.0) },
   tDark: { value: 1 },
   tPower: { value: 0 },
@@ -166,7 +168,7 @@ function maps() {
 
 const lightGLSL = /* glsl */ `
   uniform float tTime; uniform vec3 tLamp; uniform float tLampOn; uniform float tLampR; uniform vec4 tBulbs[4]; uniform vec3 tSmall;
-  uniform float tDark; uniform float tPower;
+  uniform float tDark; uniform float tPower; uniform vec3 tBanks;
   float tBayer(vec2 p) {
     ivec2 i = ivec2(mod(p, 4.0));
     float m[16] = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.);
@@ -311,7 +313,10 @@ export function surface(material, textured = true, stark = false) {
           ? 'vec3(1.0, 0.97, 0.88) * 1.5 * step(0.2, dot(base, vec3(0.3, 0.59, 0.11))) + vec3(0.03, 0.0, 0.05)'
           : 'pow(base, vec3(1.5)) * 1.15'};
         // Things that give off their own light.
-        if (tGlow > 6.5) {
+        if (tGlow > 7.5) {
+          float bank = tGlow < 8.5 ? tBanks.x : tGlow < 9.5 ? tBanks.y : tBanks.z;
+          c = mix(c * 0.4, diffuseColor.rgb * 2.4, bank);
+        } else if (tGlow > 6.5) {
           // A chalkboard. What is written on it holds still until it does not.
           vec2 s = vec2(tP.x, tP.y);
           float run = tMelt * (0.55 + 0.45 * sin(s.x * 7.0 + 1.3)) * (0.6 + 0.4 * sin(s.x * 23.0));
@@ -389,6 +394,7 @@ function rng(seed) {
 // Where a room's west wall has windows, as centres along the wall. A room
 // with a west door keeps clear of it.
 export function windows(room, D) {
+  if (customLighting(room)) return [];
   const door = room.exits?.w ? (room.exits.w.offset - 0.5) * D : 99;
   return [-D * 0.28, -D * 0.02].filter((z) => Math.abs(z - door) > 1.9);
 }
@@ -412,6 +418,7 @@ export function skyline(room, face, length, H) {
     for (let i = Math.max(0, Math.floor(at - reach)); i <= Math.min(n - 1, Math.floor(at + reach)); i++) heights[i] = Math.max(heights[i], H + 0.1);
   };
   for (const [dir, exit] of Object.entries(room.exits || {})) if (dir[0] === face) keep(exit.offset * n, 0.9);
+  if (face === 'w' && room.decor === 'rehearsal') for (const { z } of banks) keep((z / length + 0.5) * n, 0.6);
   if (face === 'w') for (const z of windows(room, length)) keep((z / length + 0.5) * n, 0.75);
   return heights;
 }
@@ -485,10 +492,14 @@ export function island(room, { box, tri, glow }, W, D, H) {
   // Pieces that came away and have not finished leaving.
   const drift = [[W * 0.62, -1.4, D * 0.2], [W * 0.3, -2.6, D * 0.66], [-W * 0.1, -3.4, D * 0.72], [W * 0.74, -3.1, -D * 0.2], [W * 0.66, 0.9, D * 0.58]];
   for (const [x, y, z] of drift) chunk(tri, [x + (rand() - 0.5), y, z + (rand() - 0.5)], [0.7 + rand() * 1.3, 0.3 + rand() * 0.5, 0.6 + rand() * 1.1], rand() * 6.28, (rand() - 0.5) * 0.9, rock[Math.floor(rand() * 3)]);
+  if (customLighting(room)) return;
   // A flight of stairs that goes on after the building stops.
-  const sx = W / 2 + 0.6, sz = D * 0.12;
-  for (let s = 0; s < 7; s++) box(sx + s * 0.62, -0.25 + s * 0.3 + (s > 4 ? (s - 4) * 0.35 : 0), sz + (s > 4 ? (s - 4) * 0.3 : 0), 0.6, 0.14, 1.5, s % 2 ? 0x5c5a60 : 0x6b6468);
+  if (!room.fixed) {
+    const sx = W / 2 + 0.6, sz = D * 0.12;
+    for (let s = 0; s < 7; s++) box(sx + s * 0.62, -0.25 + s * 0.3 + (s > 4 ? (s - 4) * 0.35 : 0), sz + (s > 4 ? (s - 4) * 0.3 : 0), 0.6, 0.14, 1.5, s % 2 ? 0x5c5a60 : 0x6b6468);
+  }
   fittings(room, { box, tri, glow }, W, D, H);
+  if (room.fixed) return;
   // What somebody wrote on the wall, in something that only shows in the dark.
   const board = room.id === 'lobby';
   glow(2);
@@ -723,6 +734,10 @@ export function switchAt(room, W, D) {
 }
 
 // A box at any angle, for rubble.
+export function furnish(room, parts) {
+  fixtures(room, { ...parts, chunk: (...args) => chunk(parts.tri, ...args) });
+}
+
 function chunk(tri, [cx, cy, cz], [w, h, d], yaw, roll, colour) {
   const cy_ = Math.cos(yaw), sy = Math.sin(yaw), cr = Math.cos(roll), sr = Math.sin(roll);
   const v = [];
@@ -1162,7 +1177,7 @@ class Tears {
 // ---------------------------------------------------------------- the deck
 // One object the stage talks to: sizes the two canvases, moves the lights,
 // and keeps the tape rolling when nothing else is happening.
-export const lit = (room) => !!state.lights[room];
+export const lit = (room) => room === 'rehearsal' ? banks.some(({ id }) => state.lights[id]) : !!state.lights[room];
 let play, tears, stageRef, heard = -9, placed = -1, wasSunny = false, restamp = () => {};
 // The ordinary evening's clock: it starts at 7:52 and stops when the egg lights.
 let early = 19 * 3600 + 52 * 60;
@@ -1282,7 +1297,7 @@ function readout() {
     const h = Math.floor(t / 3600) % 24, m = Math.floor(t / 60) % 60, s = t % 60;
     stamp.textContent = 'MAY. 22 2004  ' + two(((h + 11) % 12) + 1) + ':' + two(m) + ':' + two(s) + (h < 12 ? ' AM' : ' PM');
     const g = stageRef.game;
-    mode.textContent = !g ? '' : state.title ? 'STANDBY' : state.dayRoom || glance ? 'AUTO  ·  SP' : (state.lamp ? 'LAMP ON' : 'LAMP OFF') + '  ·  ' + (state.lights[g.current] ? 'POWER ON' : 'NO POWER');
+    mode.textContent = !g ? '' : state.title ? 'STANDBY' : state.dayRoom || glance ? 'AUTO  ·  SP' : (state.lamp ? 'LAMP ON' : 'LAMP OFF') + '  ·  ' + (lit(g.current) ? 'POWER ON' : 'NO POWER');
   };
   tick();
   setInterval(tick, 1000);
@@ -1325,6 +1340,12 @@ export function light(stage, seconds) {
   u.tEgg.value.set([ex, 1.55, ez, state.eggAt ? state.egg : 0]);
   const bulbs = u.tBulbs.value.fill(0);
   let n = 0;
+  const band = g.encounter.decor === 'rehearsal';
+  banks.forEach(({ id }, i) => { u.tBanks.value[i] = Number(lit(id)); });
+  if (band) {
+    const c = centre(g.encounter);
+    for (const { id, z } of banks) if (lit(id)) bulbs.set([c.x - 1.5, 3.94, c.z + z, 0.85], n++ * 4);
+  }
   for (const id of Object.keys(g.school)) {
     if (n === 4 || !g.known(id) || !state.lights[id]) continue;
     const [x, z, w, d] = g.school[id].rect;
@@ -1332,7 +1353,7 @@ export function light(stage, seconds) {
     const buzz = (0.97 + 0.03 * Math.sin(t * 23 + x)) * (Math.sin(t * 0.37 + x * 1.7) > 0.994 ? 0.72 : 1);
     bulbs.set([(x + w / 2) * 8 + 0.7, 2.75, (z + d / 2) * 8, 1.05 * buzz], n++ * 4);
   }
-  const here = !!state.lights[g.current];
+  const here = lit(g.current);
   u.tPower.value = sunny ? 1 : here ? 0.97 + 0.03 * Math.sin(t * 23) : 0;
   u.tDark.value += ((here || sunny ? 0 : 1) - u.tDark.value) * 0.35;
   if (sunny) u.tDark.value = 0;
@@ -1365,7 +1386,8 @@ export function light(stage, seconds) {
     if (f.follow) {
       const b = state.spots?.[f.index] ? { position: state.spots[f.index] } : f.follow, dx = b.position.x - m.position.x, dz = b.position.z - m.position.z;
       if (Math.hypot(dx, dz) > 0.004) { f.turn = Math.atan2(dx, dz); f.walked = t; }
-      m.position.set(b.position.x, 0, b.position.z);
+      const lift = band ? riserHeight(b.position.x - (rx + rw / 2) * 8, b.position.z - (rz + rd / 2) * 8) : 0;
+      m.position.set(b.position.x, lift, b.position.z);
       const walking = t - (f.walked ?? -9) < 0.2;
       const want = walking ? f.turn : f.rest ?? Math.PI / 4;
       if (!walking && f.turn !== undefined) f.rest = f.turn;
@@ -1433,6 +1455,32 @@ export const capture = (canvas) => play?.capture(canvas);
 export const face = () => 'isometric/tape/cast/talia';
 export const foe = () => 'isometric/tape/foes/stuffhead-tv';
 const centre = (room) => { const [x, z, w, d] = room.rect; return new T.Vector3((x + w / 2) * 8, 0, (z + d / 2) * 8); };
+// Visited doors remain usable in both directions. Locked doors are visual
+// only and never enter the expedition's travel or scouting graph.
+export function doorMarkers(g, scouting) {
+  if (scouting) return g.doors;
+  const markers = [];
+  for (const [key, d] of Object.entries(g.encounter.exits)) {
+    if (d.shortcut && !g.w.unlocked.includes(d.shortcut)) continue;
+    const dest = g.school[d.to];
+    const visited = g.w.cleared.includes(d.to);
+    const name = g.encounter.fixed || dest.fixed || g.known(d.to)
+      ? state.roomName(d.to, dest.name) : d.to === 'bell' ? 'Boss entrance' : 'Unknown room';
+    const mark = { ...d, id: g.current + '/' + key, dir: key, from: g.current, label: (d.locked ? 'Locked · ' : 'Enter · ') + name };
+    if (visited) {
+      mark.move = { type: 'move', room: d.to };
+      if (dest.decor === 'corridor') mark.move.point = [0.5, g.exits(d.to).find(e => e.to === g.current).offset];
+    }
+    markers.push(mark);
+  }
+  return markers;
+}
+
+const symbols = {
+  stairs: '<svg viewBox="0 0 24 24"><path d="M2 5h5v5h5v5h5v5h5M13 4l8 8m0-6v6h-6"/></svg>',
+  heal: '<svg viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>',
+};
+
 export function dress(stage, g, pending) {
   state.figures = [];
   // A twin built for this drawing of the school is kept; one left over from the last is not.
@@ -1446,7 +1494,12 @@ export function dress(stage, g, pending) {
     const room = g.school[id];
     if (!g.known(id) || !(g.w.cleared.includes(id) || id === g.current)) continue;
     const W = room.rect[2] * 8, D = room.rect[3] * 8, c = centre(room);
-    if (live) {
+    if (live && room.decor === 'rehearsal' && id === g.current) {
+      banks.forEach(({ id, z }, i) => {
+        stage.mark(c.clone().add(new T.Vector3(-7.72, 2.35, z)), 'light-pin' + (lit(id) ? ' live' : ''), id, 'Music lights ' + (i + 1), '<i></i>').setAttribute('aria-pressed', String(lit(id)));
+      });
+    }
+    if (live && !customLighting(room) && (!g.layouts[g.w.layout].localDoors || id === g.current)) {
       const pin = c.clone().add(new T.Vector3(...switchAt(room, W, D)));
       stage.mark(pin, 'light-pin' + (state.lights[id] ? ' live' : ''), id, 'Light switch · ' + (night?.roomName(id, room.name) ?? room.name), '<i></i>');
     }
@@ -1467,7 +1520,7 @@ export function dress(stage, g, pending) {
       stage.mark(c.clone().add(new T.Vector3(fx + 0.1, fy, fz)), 'beat-pin fake-door', 'fake-door', 'A door', '<i></i>');
     }
     if (live && !state.dayRoom) for (const b of night?.beats(id) ?? []) {
-      stage.mark(c.clone().add(new T.Vector3((b.at[0] * W) / 2, b.at[2] ?? 1.1, (b.at[1] * D) / 2)), 'beat-pin' + (b.dark ? ' dark-only' : ''), b.id, b.label, '<i></i>');
+      stage.mark(c.clone().add(new T.Vector3((b.at[0] * W) / 2, b.at[2] ?? 1.1, (b.at[1] * D) / 2)), 'beat-pin' + (b.dark ? ' dark-only' : '') + (b.icon ? ' fixture ' + b.icon : ''), b.id, b.label, symbols[b.icon] ?? '<i></i>');
     }
     // Something stands in the far corner of some rooms whenever nobody can see the corner.
     if (!night || night.watcher(id)) {
@@ -1924,6 +1977,13 @@ function walk(stage, g, t) {
       const dx = nx - f.model.position.x, dz = nz - f.model.position.z, d = Math.hypot(dx, dz);
       if (d < 0.6 && d > 0.001) { nx = f.model.position.x + (dx / d) * 0.6; nz = f.model.position.z + (dz / d) * 0.6; }
     }
+    if (hasStairs(g.encounter)) {
+      const x = nx - (rx + rw / 2) * 8, z = nz - (rz + rd / 2) * 8;
+      if (x > -0.2 && x < 2.8 && z < 0.5) {
+        if (lead.z >= (rz + rd / 2) * 8 + 0.5) nz = (rz + rd / 2) * 8 + 0.5;
+        else nx = lead.x;
+      }
+    }
     lead.x = Math.max(x0, Math.min(x1, nx));
     lead.z = Math.max(z0, Math.min(z1, nz));
     if (t - stepAt > 0.3) { stepAt = t; sound.sfx('step'); }
@@ -1950,8 +2010,10 @@ function walk(stage, g, t) {
 export function flip(id) {
   state.lights[id] = !state.lights[id];
   sound.sfx('switch');
-  document.querySelector('#markers .light-pin[data-value="' + id + '"]')?.classList.toggle('live', state.lights[id]);
+  const pin = document.querySelector('#markers .light-pin[data-value="' + id + '"]');
+  pin?.classList.toggle('live', state.lights[id]);
   document.documentElement.dataset.power = Object.values(state.lights).some(Boolean) ? 'on' : 'off';
+  pin?.setAttribute('aria-pressed', String(state.lights[id]));
   repaint();
   state.onFlip?.(id, state.lights[id]);
 }

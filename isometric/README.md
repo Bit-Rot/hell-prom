@@ -35,3 +35,22 @@ node_modules/.bin/esbuild out/playtest/iso-renderer/entry.mjs --bundle --format=
 sed -i 's/[[:blank:]]*$//' isometric/three.mjs
 cp out/playtest/iso-renderer/node_modules/three/LICENSE isometric/THREE-LICENSE.txt
 ```
+
+## Chris Aesthetic Experiment 2
+
+Open [the tape experiment](../isometric-tape.html). The dice version uses a separate
+`tape-4` save. A campaign starts in detention. The stairwell starts a run, and
+the same party stays together through all three nights. The first return opens
+the hallway and enables party selection on the next descent.
+
+- `tape-layout.mjs` builds the fixed lobby and shuffles the existing wing plans
+  by footprint. The expedition seed reproduces the same doors on every step and
+  reload. Keep authored encounters on the room ID and loose finds in the
+  expedition pickup pass.
+- `tape-night.mjs` carries the party and resources between floors. Only the
+  lobby state and story clock survive a return. `tape-lobby.mjs` contains the
+  dialogue and `tape-fixtures.mjs` builds the new props.
+- Run `node --test test/tape-layout.test.mjs` for routing and boss rules.
+  Run `node test/tape-loop-browser.mjs` with the browser harness for fixed
+  dialogue, movement, save and reset fixtures. Set `EXPERIMENTS_EVIDENCE` to a
+  screenshot directory to inspect the rooms.

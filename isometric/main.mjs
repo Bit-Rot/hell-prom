@@ -21,7 +21,8 @@ const title = document.title.split(' · ')[0];
 const riso = document.documentElement.dataset.look === 'riso';
 const tapeLook = document.documentElement.dataset.look === 'tape';
 const cardsMech = document.documentElement.dataset.mech === 'cards';
-const savePrefix = riso ? 'hell-prom.experiments.riso-1' : tapeLook ? (cardsMech ? 'hell-prom.experiments.cards-1' : 'hell-prom.experiments.tape-1') : 'hell-prom.experiments' + (art ? '.' + art.saveSlot : '');
+const tapeLoop = tapeLook && !cardsMech;
+const savePrefix = riso ? 'hell-prom.experiments.riso-1' : tapeLook ? (cardsMech ? 'hell-prom.experiments.cards-1' : 'hell-prom.experiments.tape-4') : 'hell-prom.experiments' + (art ? '.' + art.saveSlot : '');
 // The riso school grew new wings; runs saved before that cannot resume.
 const sessionKey = savePrefix + (riso ? '.expedition.v2' : tapeLook ? '.expedition.v4' : '.expedition.v1'),
   profileKey = savePrefix + '.profile.v1';
@@ -34,7 +35,7 @@ const read = (k) => {
 };
 const school = riso ? await import('./riso-school.mjs') : null;
 const tapeDeck = tapeLook ? await import('./tape.mjs') : null;
-const layoutsFor = (seed) => (school ? school.layouts(seed) : art?.layouts);
+const layoutsFor = (seed) => tapeLoop ? night.layouts() : (school ? school.layouts(seed) : art?.layouts);
 let session = read(sessionKey);
 let account = session?.profile ?? read(profileKey) ?? { stash: 8, wings: 0 };
 const risoLook = document.documentElement.dataset.look === 'riso';
@@ -103,6 +104,7 @@ async function save(next, dialogue) {
       throw Error('Expedition changed in another tab. Reload to resume.');
     const data = {
       run: next.run,
+      ...(tapeLoop ? { night: night.state() } : {}),
       profile: next.profile,
       dialogue: structuredClone(dialogue),
       revision: crypto.randomUUID?.() ?? Date.now() + '/' + Math.random(),
@@ -352,7 +354,7 @@ function decision() {
 }
 function drawHUD() {
   const { w, s, run } = game;
-  const showScout = s.knowledge === 'scouting';
+  const showScout = s.knowledge === 'scouting' && !game.layouts[w.layout].hub;
   const noScout = w.charges < game.scoutCost || !game.doors.some((d) => game.scoutable(d).length);
   const inventory = Object.entries(run.inventory)
     .filter(([, n]) => n > 0)
@@ -411,7 +413,7 @@ function drawHUD() {
         inventory +
         (highlight ? btn('Clear highlight', 'highlight') : '') +
         '</div>' +
-        (game.doors.every((d) => d.to === 'bell') ? act('Face the boss', { type: 'boss' }, 'primary') : '') +
+        (game.doors.length && game.doors.every((d) => d.to === 'bell') ? act('Face the boss', { type: 'boss' }, 'primary') : '') +
         '<div class="row controls end">' +
         btn(icon('minus'), 'out', '', '', false, 'Zoom out') +
         btn(icon('center'), 'center', '', '', false, 'Recenter map') +
@@ -474,7 +476,7 @@ function menu() {
         .map((v) => '<small>' + v.name + ' · ' + v.description + '</small>')
         .join('') +
       btn(stage.audio.enabled ? 'Sound on' : 'Sound off', 'sound') +
-      btn(riso ? 'Start tonight again' : 'Restart Same Scenario', 'restart') +
+      btn(riso ? 'Start tonight again' : tapeLoop ? 'Restart from intro' : 'Restart Same Scenario', 'restart') +
       (riso ? btn('Reset to the first night', 'forget') : '') +
       btn('Copy Experiment Link', 'copy') +
       btn('Tune preset', 'tune') +
@@ -662,14 +664,16 @@ async function launch(mode) {
     // Every new night at the riso school is laid out from a new seed.
     const seed = school?.newSeed();
     const from = restart ? game.s : settings;
-    const using = seed ? { ...from, seed } : from;
+    if (tapeLoop) night.newRun();
+    const using = tapeLoop ? { ...from, layout: Object.keys(night.layouts())[0], length: 'wing' }
+      : seed ? { ...from, seed } : from;
     const next = restart
       ? begin(using, account, game.run.startingScoutingBonus, game.run.practice || !!price(game.s), layoutsFor(seed))
       : begin(using, account, bonus, false, layoutsFor(seed));
     await save(next);
     game = next;
     social?.newRun(next.s.seed);
-    night?.newRun();
+    if (cardsMech) night?.newRun();
   }
   scouting = false;
   highlight = '';
@@ -703,7 +707,7 @@ function showReward(action, reward, next) {
 }
 
 async function play(action, reward) {
-  if (busy) return;
+  if (busy || (tapeLoop && night.isBusy())) return;
   let fought = null;
   if ((riso || tapeLook) && !action.diced && ['resolve', 'resolve-boss'].includes(action.type) && game.fighting) {
     if (tapeLook && night.isBusy()) return;
@@ -756,6 +760,7 @@ const foeData = riso ? await import('./riso-foes.mjs') : null;
 // Experiment 2's first night: its own people, rooms and voices over the same rules.
 const night = tapeLook ? await import('./tape-night.mjs') : null;
 night?.setup({
+  saved: session?.night,
   hp: () => game.run.hp,
   maxHP: () => game.maxHP,
   setHP: (n) => { game.run.hp = Math.max(0, Math.min(game.maxHP, n)); },
@@ -769,7 +774,19 @@ night?.setup({
   // Draw the school again from scratch, as when the title gives way to the game.
   fresh: () => update('restart'),
   // A new tape: the same people and dice, a different wing outside the door.
-  begin: async (layout) => {
+  begin: async (layout, carry = false) => {
+    if (tapeLoop) {
+      settings = configure({ ...game.s, layout, seed: night.state().floorId, length: 'wing' });
+      const next = begin(settings, account, bonus, true, layoutsFor());
+      if (carry) {
+        for (const key of ['hp', 'supplies', 'inventory', 'relics', 'metrics']) next.run[key] = game.run[key];
+      }
+      await save(next);
+      game = next;
+      scouting = false;
+      highlight = '';
+      return update('restart');
+    }
     settings = configure({ ...game.s, layout, seed: layout === 'field' ? 'second-bell' : layout === 'east' ? 'third-bell' : 'first-bell' });
     const next = begin(settings, account, bonus, false, layoutsFor());
     await save(next);
@@ -826,7 +843,7 @@ async function diceFight(action) {
 }
 markers.onclick = (e) => {
   const b = e.target.closest('button');
-  if (!b || busy) return;
+  if (!b || busy || (tapeLoop && night.isBusy())) return;
   if (b.classList.contains('map-door')) {
     if (b.disabled) return;
     const action = b.dataset.move
@@ -951,7 +968,7 @@ addEventListener('storage', (e) => {
 });
 try {
   if (params.has('setup') || (params.get('preset') === 'floor' && !params.has('play'))) prepare();
-  else if (params.has('resume') && !resume()) prepare();
+  else if (!tapeLoop && params.has('resume') && !resume()) prepare();
   else await launch(!params.has('play') && resume() ? 'resume' : 'start');
 } catch (e) {
   prepare();

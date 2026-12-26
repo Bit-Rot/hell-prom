@@ -1,6 +1,7 @@
 import * as T from './three.mjs';
 import { extraFinishes, looks } from './riso-school.mjs';
 import { dress } from './riso-props.mjs';
+import { hasStairs, stairFloor } from './tape-fixtures.mjs';
 import * as tape from './tape.mjs';
 
 export const unit = 8;
@@ -200,15 +201,18 @@ export function roomModel(room, active, cleared, doors, padding = 0) {
   const { box, tri, mesh, glow } = builder();
   const W = room.rect[2] * unit,
     D = room.rect[3] * unit,
-    H = room.id === 'courtyard' ? 0.9 : 2.65;
-  const [floor, wall] = (riso ? { ...risoFinishes, ...extraFinishes } : finishes)[room.id];
+    H = room.id === 'courtyard' ? 0.9 : room.decor === 'rehearsal' ? 4 : 2.65;
+  const [floor, wall] = (riso ? { ...risoFinishes, ...extraFinishes } : finishes)[room.template ?? room.id];
   const dark = new T.Color(wall).multiplyScalar(0.5);
   const edge = active ? (riso ? 0xe64166 : tape.on ? 0x7a1820 : 0xffce79) : ink;
-  box(0, -0.23, 0, W - 0.02, 0.42, D - 0.02, ink);
-  box(0, -0.075, 0, W - 0.01, 0.09, D - 0.01, edge);
-  const floorColor = new T.Color(floor).multiplyScalar(cleared ? 1 : 0.8);
-  // Experiment 2 keeps the floor and lets each wall stand as high as it still does.
-  box(0, H / 2, 0, W, H, D, [wall, wall, wall, floorColor, wall, wall], true, tape.on ? 3 : null);
+  if (hasStairs(room)) stairFloor(box, floor);
+  else {
+    box(0, -0.23, 0, W - 0.02, 0.42, D - 0.02, ink);
+    box(0, -0.075, 0, W - 0.01, 0.09, D - 0.01, edge);
+    const floorColor = new T.Color(floor).multiplyScalar(cleared ? 1 : 0.8);
+    // Experiment 2 keeps the floor and lets each wall stand as high as it still does.
+    box(0, H / 2, 0, W, H, D, [wall, wall, wall, floorColor, wall, wall], true, tape.on ? 3 : null);
+  }
   const slab = (x, z, w, d, c, y = 0.012) => box(x, y, z, w, 0.012, d, c);
   // A slim perimeter inlay and expansion joints trace the underlying grid.
   // Experiment 2 leaves these out: at its 380 lines they are thinner than a pixel and sit a hair above the floor, so they flicker as the camera moves.
@@ -241,7 +245,7 @@ export function roomModel(room, active, cleared, doors, padding = 0) {
     for (const [dir, exit] of Object.entries(room.exits)) {
       if (dir[0] !== face) continue;
       const offset = length * (exit.offset - 0.5);
-      const shut = doors.some((d) => d.dir === dir);
+      const shut = exit.locked || doors.some((d) => d.id === room.id + '/' + dir);
       strip(offset, 1.05, 1.65, 2.1, ink, 0.038);
       strip(offset, 0.98, 1.39, 1.96, shut ? wood : 0x212434, 0.05);
       if (shut) {
@@ -287,7 +291,10 @@ export function roomModel(room, active, cleared, doors, padding = 0) {
   const clearNorth = padding && room.exits.n?.offset === 0.5;
   const clearWest = padding && room.exits.w?.offset === 0.5;
   // Rooms the riso school added borrow the furniture of a room like them.
-  switch ((riso && looks[room.id]) || room.id) {
+  switch ((riso && looks[room.id]) || room.decor || room.id) {
+    case 'stairs': case 'landing': case 'rehearsal': case 'corridor': case 'av': case 'entry': case 'classroom':
+      tape.furnish(room, { box, tri, glow }, W, D);
+      break;
     case 'bare':
       break;
     case 'lobby':

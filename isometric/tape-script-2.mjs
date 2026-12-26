@@ -553,18 +553,23 @@ export const rooms = {
 
 // ---------------------------------------------------------------- the end of the second tape
 export const outro2 = {
-  cleared: (S) => [
+  cleared: (S, a) => [
     N('The curtains close. The uniform folds itself, sleeves first, the way they taught it. On top of the pile, a ticket stub.'),
     N('ADMIT ONE · CALEBELAC · HEIR · ROW ∞<br>The date on it is tonight. The date on it has always been tonight.'),
     ['caleb:sad', 'That is my name. The long one. I was sent to tell it when you were ready to be eaten, and I would not, and so it has come to fetch me and it has brought the whole school along so that I would have something to carry.', { if: has('caleb') }],
     ['caleb', 'I am sorry. I liked it here. I did not expect to.', { if: has('caleb') }],
     ['smarts', 'CALEBELAC. Say it slowly. Now say Caleb Elac. Now think about who did not fall down when the room went over.', { if: lacks('caleb') }],
     ['guts', 'You are going to have to walk back into that room and look at him.', { if: lacks('caleb') }],
-    N(S.flags.water ? 'You carry the water back along the lockers. Sixty metres. It takes a long time.' : 'You go back along the lockers without the water. Somebody will have to come out again for it.'),
-    N('Detention Hall. Eleven people. One of them was never one of them, and has just been called for by name.'),
-    S.flags.gym ? ['charity:sad', 'Did you find the box. Did it... who was it.'] : ['charity', 'Well?'],
-    S.flags.gym ? N('Mirlande Saint is holding a tiara behind her back with both hands, like a present she has not decided to give.') : N('Nobody answers her.'),
-    N('Far off, where the lightning lives, something that has been standing still for two nights takes one step. The floor of the school feels it arrive.'),
-    N('<b>END OF TAPE · NIGHT TWO</b><br><small>The next tape is labelled ASOMOSA. Nobody in the room wrote that.</small>'),
+    ...(a && !a.cards ? [
+      N('Far off, something that has been standing still for two nights takes one step. The floor feels it arrive. The door behind the curtain swings open.'),
+      N('A vending machine. Another staircase. On the bottom step, a tape labelled ASOMOSA.'),
+    ] : [
+      N(S.flags.water ? 'You carry the water back along the lockers. Sixty metres. It takes a long time.' : 'You go back along the lockers without the water. Somebody will have to come out again for it.'),
+      N('Detention Hall. Eleven people. One of them was never one of them, and has just been called for by name.'),
+      S.flags.gym ? ['charity:sad', 'Did you find the box. Did it... who was it.'] : ['charity', 'Well?'],
+      S.flags.gym ? N('Mirlande Saint is holding a tiara behind her back with both hands, like a present she has not decided to give.') : N('Nobody answers her.'),
+      N('Far off, where the lightning lives, something that has been standing still for two nights takes one step. The floor of the school feels it arrive.'),
+      N('<b>END OF TAPE · NIGHT TWO</b><br><small>The next tape is labelled ASOMOSA. Nobody in the room wrote that.</small>'),
+    ]),
   ],
 };
