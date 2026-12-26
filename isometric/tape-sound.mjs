@@ -183,7 +183,7 @@ export class Sound {
         this.stopPickup = stop;
         voices[0].onended = () => { if (this.stopPickup === stop) this.stopPickup = null; };
         // Mirror each pair around the center saw, alternating which side is higher.
-        for (const [start, hold, width] of [[23, 6, 0.24], [-96, -14, 0.46], [178, 24, 0.68], [-309, -36, 0.86], [620, 50, 1]]) {
+        for (const [start, hold, width] of [[23, 12, 0.24], [-96, -28, 0.46], [178, 48, 0.68], [-309, -72, 0.86], [620, 100, 1]]) {
           voice(start, hold, width, 0.16);
           voice(-start, -hold, -width, 0.16);
         }

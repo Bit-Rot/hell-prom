@@ -137,10 +137,12 @@ try {
         }
         return 2 * (sin ** 2 + cos ** 2) / (length * mid || 1);
       };
-      // The outer two pairs hold about 11 and 15 Hz either side of 520 Hz.
+      // The outer pairs hold at ±72 and ±100 cents. Include both bins around each peak.
       return {
         width: side / (mid || 1), energy: mid + side,
-        low: tone(504) + tone(508), center: tone(520), high: tone(532) + tone(536),
+        low: tone(488) + tone(492) + tone(496) + tone(500),
+        center: tone(520),
+        high: tone(540) + tone(544) + tone(548) + tone(552),
       };
     });
   });
