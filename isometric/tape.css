@@ -389,17 +389,19 @@ html[data-look="tape"] #battle[data-mode="infinite"] .battle-banner::before {con
 /* ---- The dice menu (tape-dice.mjs): every die laid open as a net of six faces. ---- */
 html[data-look="tape"] #tape-dice {position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;display:grid;place-items:center;background:#050305e6;font:600 clamp(12px,1.2vw,15px)/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:#e9e0c9;--ink:#e9e0c9}
 #tape-dice::backdrop {background:transparent}
-#tape-dice .td-sheet {position:relative;width:min(1080px,96vw);max-height:94vh;overflow:auto;padding:1.2em 1.5em;border:1px solid #e9e0c9;background:#07040a;box-shadow:6px 6px 0 #000a}
-#tape-dice header {display:flex;align-items:baseline;gap:1.2em;flex-wrap:wrap}
+#tape-dice .td-sheet {display:grid;grid-template:auto minmax(0,1fr) / minmax(0,1fr);width:min(1080px,96vw);height:min(680px,94dvh);padding:1.2em 1.5em;border:1px solid #e9e0c9;background:#07040a;box-shadow:6px 6px 0 #000a}
+#tape-dice [role="tabpanel"] {overflow:auto}
+#tape-dice header {display:flex;align-items:baseline;justify-content:space-between;gap:1.2em;flex-wrap:wrap}
 #tape-dice [role="tablist"] {display:flex;gap:1.3em}
 #tape-dice [role="tab"] {all:unset;cursor:pointer;font-weight:700;letter-spacing:.16em;padding:.3em 0;border-bottom:2px solid transparent}
 #tape-dice [role="tab"]:hover {color:#fff}
 #tape-dice [role="tab"][aria-selected="true"] {color:#ffd23a;border-color:currentColor}
 #tape-dice :is([role="tab"],.td-close):focus-visible {outline:2px solid #ffd23a;outline-offset:3px}
 #tape-dice .td-sub {margin:0;opacity:.7;flex:1}
+#tape-dice .td-sub:empty {display:none}
 #tape-dice .td-purse {display:flex;flex-wrap:wrap;gap:.3em 1.3em;letter-spacing:.1em}
 #tape-dice .td-purse b {color:#fff} #tape-dice .td-purse .has b {color:#ffd23a}
-#tape-dice .td-close {all:unset;cursor:pointer;margin-left:auto;white-space:nowrap;padding:.3em .7em;border:1px solid #e9e0c988;letter-spacing:.1em}
+#tape-dice .td-close {all:unset;cursor:pointer;white-space:nowrap;padding:.3em .7em;border:1px solid #e9e0c988;letter-spacing:.1em}
 #tape-dice .td-close:hover {background:#e9e0c9;color:#050305}
 #tape-dice .td-tray {display:flex;gap:8px;margin:.9em 0;flex-wrap:wrap}
 #tape-dice .td-die {all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto 1fr;column-gap:.8em;align-items:center;padding:.45em .75em .45em .55em;border:1px solid #e9e0c955;background:#0d0710}
@@ -426,10 +428,10 @@ html[data-look="tape"] #tape-dice {position:fixed;inset:0;width:100%;height:100%
 #tape-dice .net.big.snap .tf {transition:none}
 #tape-dice .net.big .c-centre {z-index:1}
 #tape-dice :is(.net.big,.td-grid) button.tf:hover {background:#1f1326}
-#tape-dice #td-inventory {margin:1.2em 0 0;align-items:stretch}
+#tape-dice #td-inventory {margin:1.2em 0 0;align-content:start}
 #tape-dice .td-grid {display:grid;grid-template-columns:repeat(4,var(--c));gap:var(--g);justify-content:center}
 #tape-dice .td-grid .tf.empty {cursor:default}
-#tape-dice .td-description {min-height:8em;padding:1em 1.4em;border:1px solid #e9e0c933;background:#0d0710;overflow-wrap:anywhere}
+#tape-dice .td-inspect {overflow-wrap:anywhere}
 #tape-dice .tf.sel {outline:2px solid #fff;outline-offset:3px}
 #tape-dice .tf.raised {border-color:#ffd23a} #tape-dice .tf.rare {border-color:#b48cff} #tape-dice .tf.empty {border-style:dashed}
 #tape-dice .tf.k-hit, #tape-dice .tf.k-pierce {box-shadow:inset 0 -3px 0 #c2242e} #tape-dice .tf.k-guard {box-shadow:inset 0 -3px 0 #2f9db8} #tape-dice .tf.k-mend {box-shadow:inset 0 -3px 0 #35b06a} #tape-dice .tf.k-daze {box-shadow:inset 0 -3px 0 #c9a52a}
@@ -466,7 +468,7 @@ html[data-look="tape"] #tape-dice {position:fixed;inset:0;width:100%;height:100%
 #tape-dice .td-notes p {margin:.25em 0;font-size:.88em}
 #tape-dice .sdn {display:inline-block;padding:0 .45em;border:1px solid #e9e0c955;letter-spacing:.14em}
 #tape-dice .sdn.sd-cracked {border-color:#ff8a1a;color:#ff8a1a;border-style:dashed} #tape-dice .sdn.sd-lost {opacity:.35}
-#tape-dice .td-reroll {margin:0;flex:none}
+#tape-dice .td-reroll {margin:0;flex:none;max-width:100%}
 #tape-dice .td-notes {min-width:0}
 #tape-dice .td-die i {position:absolute;right:4px;top:2px;font-size:8px;font-style:normal;letter-spacing:.14em;opacity:.8}
 #tape-dice .td-die {position:relative}
@@ -474,6 +476,7 @@ html[data-look="tape"] #tape-dice {position:fixed;inset:0;width:100%;height:100%
 #night-dice.ready {border-color:#ffd23a;animation:td-ready 1.2s steps(2) infinite}
 @keyframes td-ready {50% {background:#3a2c05}}
 @media (max-width:760px) {
+  #tape-dice .td-sheet {height:94dvh}
   #tape-dice .td-table {grid-template-columns:1fr;gap:1em}
   #tape-dice :is(.td-sheet,.td-mat) {padding-inline:.75em}
   #tape-dice .td-foot {flex-wrap:wrap}

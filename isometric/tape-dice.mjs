@@ -199,7 +199,7 @@ export function open(opts = {}) {
   const dice = host.dice();
   const at = opts.die ? dice.findIndex((d) => d.who === opts.die) : 0;
   view = { die: Math.max(0, at), face: null, items: host.inventory() };
-  $('.td-sub').textContent = dice.length > 3 ? 'Six of you. Three go out at a time.' : 'Three of you. Click one and it opens along the folds.';
+  $('.td-sub').textContent = dice.length > 3 ? 'Six of you. Three go out at a time.' : '';
   root.hidden = false;
   document.documentElement.classList.add('dicing');
   host.sfx('blip');

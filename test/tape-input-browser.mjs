@@ -48,7 +48,7 @@ try {
   await rightClick('#game canvas:first-child');
   await page.locator('#night-dice').click();
   await rightClick('#td-dice-tab');
-  await page.locator('.td-sub').dblclick();
+  await page.locator('#td-dice .td-inspect h3').dblclick();
   await unselected();
   await page.keyboard.press('Escape');
   assert.ok(!await page.locator('#tape-dice').isVisible());
