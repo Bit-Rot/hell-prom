@@ -721,6 +721,16 @@ export function perk(id, name) {
   toast(name, 'good');
 }
 // ---- the deck (Chris Mechanic Experiment 1)
+export async function openGallery() {
+  // Pause the dark room timer and storm checks while browsing.
+  busy++;
+  try {
+    await deckbox.gallery(S.party[0], face);
+  } finally {
+    busy--;
+  }
+}
+
 // Something somebody said that is worth keeping: it is offered beside two things from the Row, and you take one or none.
 const offered = [];
 const offersDue = () => offered.length > 0 && !offering;

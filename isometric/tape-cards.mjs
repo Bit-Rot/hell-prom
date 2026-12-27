@@ -315,7 +315,7 @@ export function glance(inst, boost = 0) {
 }
 const escq = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 export const artOf = (d) => (d.art?.startsWith('cast:') ? './assets/isometric/tape/cast/' + d.art.slice(5) + '.webp' : './assets/isometric/tape/cards/' + d.art + '.webp');
-// One card as a button. opts: { cls, attrs, price (on the Row: what it costs to buy), boost, say (big: full text and flavour) }
+// One card as a button. opts: { cls, attrs, price (on the Row: what it costs to buy), boost, full (rules text), say (rules and flavour) }
 export const costText = (inst) => { const d = defOf(inst); return d.res || d.cant ? '' : (d.cost ?? 0) ? '◆ ' + d.cost : 'FREE'; };
 export function cardHTML(inst, opts = {}) {
   const d = defOf(inst), up = inst.up || 0, g = glance(inst, opts.boost ?? 0);
@@ -324,7 +324,8 @@ export function cardHTML(inst, opts = {}) {
     ' data-look="' + look + '" style="--who:' + (owners[d.who]?.colour ?? '#e9e0c9') + (opts.style ? ';' + opts.style : '') + '" aria-label="' + escq(d.name + '. ' + actText(inst).replace(/<[^>]+>/g, '') + (d.res || d.cant ? '' : ' Costs ' + (d.cost ?? 0) + ' Nerve.') + (opts.price != null ? ' ' + opts.price + ' Nerve to buy.' : '')) + '">' +
     '<span class="tc-art' + (d.art?.startsWith('cast:') ? ' face' : '') + '" style="background-image:url(' + artOf(d) + ')"></span>' +
     '<b class="tc-name">' + escq(d.name) + (up ? ' <i class="tc-ups">' + '✦'.repeat(up) + '</i>' : '') + '</b>' +
-    (opts.say ? '<span class="tc-act">' + actText(inst, opts.boost ?? 0) + '</span><span class="tc-say">' + escq(d.say ?? '') + '</span>'
+    (opts.full || opts.say ? '<span class="tc-act">' + actText(inst, opts.boost ?? 0) + '</span>' +
+      (opts.say ? '<span class="tc-say">' + escq(d.say ?? '') + '</span>' : '')
       : '<span class="tc-chips">' + g.chips.map(([word, n, cls]) => '<i class="g-' + cls + '">' + word + (n !== '' ? ' <b>' + n + '</b>' : '') + '</i>').join('') + (g.more ? '<i class="g-more' + (g.cost ? ' cost' : '') + '" title="There is more to it">' + (g.cost ? '!' : '+') + '</i>' : '') + '</span>') +
     '<span class="tc-foot"><i class="tc-who">' + escq(d.res ? 'Resource' : owners[d.who]?.name ?? '') + '</i>' + (opts.price != null ? '<i class="tc-buy">BUY <b>' + opts.price + '</b></i>' : costText(inst) ? '<i class="tc-cost' + (d.cost ? '' : ' free') + '">' + costText(inst) + '</i>' : '') + '</span>' +
     '</button>';

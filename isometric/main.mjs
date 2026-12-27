@@ -496,6 +496,7 @@ function menu() {
       [...game.run.relics.map((k) => relics[k]), ...game.run.curses.map((k) => curses[k])]
         .map((v) => '<small>' + v.name + ' · ' + v.description + '</small>')
         .join('') +
+      (cardsMech ? btn('Card Gallery', 'card-gallery') : '') +
       btn(stage.audio.enabled ? 'Sound on' : 'Sound off', 'sound') +
       btn(riso ? 'Start tonight again' : tapeLoop ? 'Restart from intro' : 'Restart Same Scenario', 'restart') +
       (riso ? btn('Reset to the first night', 'forget') : '') +
@@ -966,6 +967,12 @@ document.addEventListener('click', async (e) => {
         break;
       case 'menu':
         menu();
+        break;
+      case 'card-gallery':
+        if (cardsMech) {
+          panel.close();
+          await night.openGallery();
+        }
         break;
       case 'sound':
         stage.audio.enabled = !stage.audio.enabled;

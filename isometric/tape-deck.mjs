@@ -127,30 +127,103 @@ export function pick(opts) {
   });
 }
 
+// The catalogue follows the authored lists, even for starters that anyone can play.
+// Preview instances never come from the current deck.
+function galleryGroups(who) {
+  const groups = [['starter', 'Starters', C.starters[who]]];
+  if (who === 'shared') {
+    const byKind = (...kinds) => Object.keys(C.cards).filter(id => kinds.includes(C.cards[id].kind));
+    groups.push(
+      ['pool', 'Card pool', [...C.pools.found, ...C.pools.clear, ...C.pools.deep]],
+      ['thing', 'Gifts', byKind('thing')],
+      ['bad', 'Bad cards', byKind('bad', 'temp')],
+    );
+  } else {
+    groups.push(['pool', 'Card pool', C.pools[who]], ['prize', 'Prizes', C.prizes[who]]);
+  }
+  return groups;
+}
+
+export function gallery(lead, face) {
+  const dialog = document.querySelector('#card-gallery');
+  const form = dialog.querySelector('form');
+  const list = dialog.querySelector('#gallery-cards');
+  const cast = Object.keys(C.starters);
+  const name = id => id === 'all' ? 'All' : id === 'shared' ? 'Shared' : C.owners[id].name;
+  const colour = id => C.owners[id]?.colour ?? 'var(--ink)';
+  form.reset();
+  form.querySelector('.gallery-cast').innerHTML = ['all', ...cast].map(id =>
+    '<label style="--who:' + colour(id) + '"><input type="radio" name="character" value="' + id + '"' +
+    (id === lead ? ' checked' : '') + '><span>' +
+    (C.owners[id] ? '<img alt="" src="' + face(id) + '">' : '') + name(id) + '</span></label>'
+  ).join('');
+
+  function draw() {
+    const { character, source, upgrades } = form.elements;
+    const groups = [];
+    let count = 0;
+    for (const who of cast) {
+      if (character.value !== 'all' && character.value !== who) continue;
+      for (const [key, title, cards] of galleryGroups(who)) {
+        if (source.value !== 'all' && source.value !== key) continue;
+        const ids = [...new Set(cards)].sort((a, b) => C.cards[a].name.localeCompare(C.cards[b].name));
+        count += ids.length;
+        groups.push('<section style="--who:' + colour(who) + '"><h3>' + name(who) + ' · ' + title +
+          ' <small>' + ids.length + '</small></h3><div class="gallery-grid">' +
+          ids.map(id => C.cardHTML({ id, up: upgrades.checked && C.canUp({ id }) ? 1 : 0 }, { full: true })).join('') +
+          '</div></section>');
+      }
+    }
+    list.innerHTML = groups.join('');
+    dialog.querySelector('#gallery-count').textContent = count + (count === 1 ? ' card' : ' cards');
+  }
+  form.onchange = event => {
+    draw();
+    if (event.target.type === 'radio') list.scrollTop = 0;
+  };
+  // Escape dismisses the gallery without cancelling a pending scout.
+  dialog.onkeydown = event => { if (event.key === 'Escape') event.stopPropagation(); };
+  dialog.onclick = event => {
+    if (event.target === dialog) return dialog.close();
+    const card = event.target.closest('.tcard');
+    if (card) examine(fromEl(card));
+  };
+  draw();
+  dialog.showModal();
+  form.querySelector('[name=character]:checked').focus({ preventScroll: true });
+  list.scrollTop = 0;
+  return new Promise(resolve => {
+    dialog.onclose = () => {
+      list.replaceChildren();
+      resolve();
+    };
+  });
+}
+
 // ---------------------------------------------------------------- looking at one properly
 // Any card, anywhere: right-click it (or press E with the pointer on it) and it is held up to the light.
 let lookEl, hovered = null;
 export function examine(inst) {
   if (!lookEl) {
-    lookEl = document.createElement('section');
+    lookEl = document.createElement('dialog');
     lookEl.id = 'tape-look';
-    lookEl.hidden = true;
-    lookEl.setAttribute('role', 'dialog');
+    lookEl.setAttribute('aria-labelledby', 'look-title');
     document.body.append(lookEl);
-    lookEl.addEventListener('click', () => { lookEl.hidden = true; });
+    lookEl.addEventListener('click', () => { lookEl.close(); });
   }
   const d = C.defOf(inst), e = C.eff(inst), up = inst.up || 0, bad = C.isBad(inst);
   const kind = bad ? (d.kind === 'temp' ? 'Worn tape' : 'Something it left with you') : d.kind === 'starter' ? 'Something you walked in with' : d.kind === 'thing' ? 'Something somebody handed you' : d.kind === 'prize' ? 'Something you came away with' : d.kind === 'story' ? 'Something that happened between you' : d.clear ? 'A clear head' : d.risk ? 'From further down' : d.found ? 'Something lying about' : 'Something ' + (C.owners[d.who]?.name ?? 'they') + ' found in ' + (d.who === 'any' ? 'themselves' : 'themself');
   lookEl.className = (bad ? 'bad ' : '') + (d.mind ? 'mind ' : '') + (d.deep ? 'deep ' : '') + (d.art?.startsWith('cast:') ? 'face ' : '');
   lookEl.style.setProperty('--who', bad ? '#ff2238' : C.owners[d.who]?.colour ?? '#e9e0c9');
   lookEl.innerHTML = '<div class="lk-sheet"><div class="lk-art" style="background-image:url(' + C.artOf(d) + ')"></div><div class="lk-text">' +
-    '<p class="lk-kind">' + esc(kind) + '</p><h2>' + esc(d.name) + (up ? ' <i>' + '✦'.repeat(up) + '</i>' : '') + '</h2>' +
+    '<p class="lk-kind">' + esc(kind) + '</p><h2 id="look-title">' + esc(d.name) + (up ? ' <i>' + '✦'.repeat(up) + '</i>' : '') + '</h2>' +
     '<p class="lk-act">' + C.actText(inst) + '</p>' +
     '<p class="lk-keep">' + (d.res ? 'A resource card. Free to play; it uses nobody’s turn.' : d.cant ? 'It cannot be played.' : (d.who === 'any' ? 'Anybody can act it.' : 'Only <b>' + esc(C.owners[d.who]?.name ?? '') + '</b> can act it.') + ' It costs <b>' + e.cost + '</b> Nerve each time.') + (C.cards[inst.id]?.price ? ' On the Row it is ' + C.cards[inst.id].price + ' to buy.' : '') + (C.canUp(inst) ? ' A Spark would sharpen it (' + C.upCost(inst) + ').' : '') + '</p>' +
     '<blockquote>' + esc(d.say ?? '') + '</blockquote>' +
     '<dl>' + C.glossary(inst).map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>').join('') + '</dl>' +
     '<p class="lk-close">CLICK, OR ESC, TO PUT IT DOWN</p></div></div>';
-  lookEl.hidden = false;
+  lookEl.showModal();
+  lookEl.scrollTop = 0;
   host?.sfx?.('reveal');
 }
 const fromEl = (el) => { try { return JSON.parse(el.dataset.look); } catch { return null; } };
@@ -158,7 +231,7 @@ if (globalThis.document) {
   document.addEventListener('contextmenu', (e) => { const card = e.target.closest?.('.tcard[data-look]'); if (!card) return; e.preventDefault(); const inst = fromEl(card); if (inst) examine(inst); });
   document.addEventListener('pointerover', (e) => { hovered = e.target.closest?.('.tcard[data-look]') ?? null; });
   addEventListener('keydown', (e) => {
-    if (lookEl && !lookEl.hidden && ['Escape', 'e', 'E', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); lookEl.hidden = true; return; }
+    if (lookEl?.open && ['Escape', 'e', 'E', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); lookEl.close(); return; }
     if ((e.key === 'e' || e.key === 'E') && hovered?.isConnected && !e.metaKey && !e.ctrlKey) { const inst = fromEl(hovered); if (inst) { e.preventDefault(); e.stopImmediatePropagation(); examine(inst); } }
   }, true);
 }

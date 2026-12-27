@@ -34,6 +34,25 @@
   </section>
   <section id="setup" hidden></section>
   <dialog id="panel"></dialog>
+  <dialog id="card-gallery" aria-labelledby="gallery-title">
+    <form method="dialog">
+      <header>
+        <h2 id="gallery-title">Card Gallery</h2>
+        <output id="gallery-count"></output>
+        <button type="submit" aria-label="Close">×</button>
+      </header>
+      <div class="gallery-cast" role="radiogroup" aria-label="Character"></div>
+      <div class="gallery-tools">
+        <div role="radiogroup" aria-label="Card source">
+          <label><input type="radio" name="source" value="all" checked><span>All cards</span></label>
+          <label><input type="radio" name="source" value="starter"><span>Starters</span></label>
+          <label><input type="radio" name="source" value="pool"><span>Card pool</span></label>
+        </div>
+        <label><input type="checkbox" name="upgrades"> Show upgrades</label>
+      </div>
+    </form>
+    <div id="gallery-cards" role="region" aria-label="Cards" tabindex="0"></div>
+  </dialog>
   <output id="notice" role="status"></output>
   <script type="module" src="./isometric/main.mjs"></script>
 </body>

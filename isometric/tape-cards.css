@@ -201,6 +201,73 @@ html[data-look="tape"] #battle.cards[data-mode="infinite"] .pile-view {right:3vw
 html[data-look="tape"] #battle.cards[data-mode="infinite"] .you-top {width:min(560px,50vw);bottom:1.5vh}
 html[data-look="tape"] #battle.cards[data-mode="infinite"][data-phase="2"] .hand .tcard .tc-art, html[data-look="tape"] #battle.cards[data-mode="infinite"][data-phase="3"] .hand .tcard .tc-art {animation:inf-slice 1.7s steps(1) infinite}
 
+/* ---- the card gallery */
+#card-gallery {
+  width:min(1160px,96vw);height:min(940px,94dvh);max-width:none;max-height:none;
+  padding:0;overflow:hidden;background:#0a0608fa;font-size:13px;
+  --gutter:clamp(12px,2vw,26px);
+}
+#card-gallery[open] {display:flex;flex-direction:column}
+#card-gallery::backdrop {background:#050305be}
+#card-gallery form {padding:14px var(--gutter) 0;border-bottom:1px solid #e9e0c944;background:#120a0e}
+#card-gallery header,#card-gallery .gallery-tools {display:flex;align-items:center;gap:12px}
+#card-gallery h2 {
+  margin:0;color:#fff;font-size:clamp(17px,2vw,23px);letter-spacing:.15em;
+  text-shadow:1px 0 #ff2a4d,-1px 0 #2a6bff;text-transform:uppercase;
+}
+#gallery-count {color:#cfc6b4;text-transform:uppercase;letter-spacing:.08em;font-size:12px}
+#card-gallery header button {margin-left:auto;width:34px;height:34px;padding:0;border-radius:0;font-size:23px}
+#card-gallery [role=radiogroup] {display:flex;gap:5px}
+#card-gallery label {display:flex;align-items:center;gap:6px;cursor:pointer;position:relative}
+#card-gallery input[type=radio] {position:absolute;clip-path:inset(50%);width:1px;height:1px;padding:0;border:0}
+#card-gallery label span {
+  display:flex;align-items:center;justify-content:center;gap:7px;flex:1;height:34px;
+  padding:0 10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:12px;
+  color:#b9b1a2;border:1px solid transparent;
+}
+#card-gallery .gallery-cast {display:grid;grid-template-columns:.65fr repeat(6,1fr) .8fr;margin:14px 0}
+#card-gallery .gallery-cast span {height:42px;background:#050305;padding:0 4px;border-bottom-color:var(--who)}
+#card-gallery .gallery-cast img {width:32px;height:32px;object-fit:cover;object-position:center 15%;image-rendering:pixelated}
+#card-gallery label:hover span {color:#fff;border-color:#e9e0c977}
+#card-gallery input:checked + span {color:#050305;background:var(--who,var(--ink));border-color:transparent}
+#card-gallery input:focus-visible + span,#card-gallery :focus-visible {outline:2px solid #fff;outline-offset:2px}
+#card-gallery .gallery-tools {justify-content:space-between;flex-wrap:wrap;padding-bottom:12px}
+#card-gallery .gallery-tools > label {white-space:nowrap}
+#card-gallery input[type=checkbox] {width:16px;height:16px;margin:0;accent-color:#ffd23a}
+#gallery-cards {overflow:auto;overscroll-behavior:contain;padding:18px var(--gutter) 26px;scrollbar-color:#8d8576 #120a0e}
+#card-gallery #gallery-cards:focus-visible {outline-offset:-2px}
+#gallery-cards section + section {margin-top:22px}
+#gallery-cards h3 {display:flex;gap:10px;align-items:center;margin-bottom:8px;letter-spacing:.12em;text-transform:uppercase;color:var(--who);font-size:13px}
+#gallery-cards h3 small {color:#b9b1a2}
+#gallery-cards h3::after {content:"";height:1px;flex:1;background:#e9e0c92e}
+.gallery-grid {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+#gallery-cards .tcard {border-radius:0;border-top:3px solid var(--who);letter-spacing:normal;font-weight:400;justify-content:start}
+#gallery-cards .tcard.res {border-color:#ffd23a;background:#1d1606}
+#gallery-cards .tcard.bad {border-color:#ff2238;background:#12060a}
+#gallery-cards .tcard:hover {outline:1px solid #fff;outline-offset:2px}
+#gallery-cards .tc-art {height:auto;aspect-ratio:1.85}
+#gallery-cards .tc-name {padding:8px 8px 4px;font-size:12px}
+#gallery-cards .tc-act {padding:0 8px 8px;font-size:12px;line-height:1.35}
+#gallery-cards .tc-foot {padding:5px 8px}
+@media (max-width:1050px) {
+  #card-gallery .gallery-cast {grid-template-columns:repeat(4,1fr);margin:9px 0}
+  .gallery-grid {grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+}
+@media (max-width:650px), (max-height:530px) {
+  #card-gallery {height:100dvh;width:100vw;border:0}
+  #card-gallery form {padding-top:6px}
+  #card-gallery label span {font-size:11px;padding:0 6px;letter-spacing:0}
+  #card-gallery .gallery-cast span {height:31px}
+  #card-gallery .gallery-cast img {display:none}
+  #card-gallery .gallery-tools {gap:5px;padding-bottom:8px;font-size:12px}
+  #gallery-cards {padding-top:12px}
+  .gallery-grid {grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:9px}
+}
+@media (max-height:460px) {
+  #card-gallery {overflow:auto}
+  #gallery-cards {overflow:visible}
+}
+
 /* ---- the deck, on the desk */
 #tape-deck, #tape-pick {position:fixed;inset:0;z-index:40;background:#050305f0;color:#e9e0c9;font:400 13px/1.4 ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;overflow:auto}
 #tape-deck[hidden], #tape-pick[hidden] {display:none}
@@ -280,8 +347,10 @@ html[data-look="tape"] #battle.cards.deeper h2 {color:#ffd91f}
 #battle.cards.unreal .foe-bar span {filter:blur(1.2px)}
 
 /* ---- one card, held up to the light */
-#tape-look {position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#050305f2;color:#e9e0c9;font:400 14px/1.5 ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;cursor:pointer;overflow:auto}
-#tape-look[hidden] {display:none}
+#tape-look {width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;
+  position:fixed;inset:0;place-items:center;background:#050305f2;color:#e9e0c9;font:400 14px/1.5 ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;cursor:pointer;overflow:auto}
+#tape-look[open] {display:grid}
+#tape-look::backdrop {background:transparent}
 #tape-look .lk-sheet {display:grid;grid-template-columns:minmax(260px,44vw) minmax(260px,30rem);gap:2rem;align-items:center;max-width:1120px;padding:3vh 3vw;animation:lk-in .24s steps(4)}
 @keyframes lk-in {from {transform:scale(.86);opacity:0;filter:brightness(3)}}
 #tape-look .lk-art {aspect-ratio:4 / 3;background:#000 center/cover no-repeat;image-rendering:pixelated;border:1px solid var(--who);border-top:6px solid var(--who);position:relative;box-shadow:3px 0 0 #ff2a4d55,-3px 0 0 #2a6bff55}
@@ -301,7 +370,7 @@ html[data-look="tape"] #battle.cards.deeper h2 {color:#ffd91f}
 #tape-look dd {margin:0}
 #tape-look .lk-close {margin:0;font-size:10.5px;letter-spacing:.24em;color:#8d8576}
 @media (max-width: 760px) {#tape-look .lk-sheet {grid-template-columns:1fr;gap:1rem}}
-@media (prefers-reduced-motion: reduce) {.tcard.mind .tc-art, #tape-look .lk-art {animation:none!important}}
+@media (prefers-reduced-motion: reduce) {.tcard.mind .tc-art, #tape-look .lk-sheet, #tape-look .lk-art {animation:none!important}}
 
 /* ---- sanity as a bar, top left, where the five dice were */
 html[data-mech="cards"] #mind .ticks {display:flex;gap:3px}

@@ -36,6 +36,16 @@ sed -i 's/[[:blank:]]*$//' isometric/three.mjs
 cp out/playtest/iso-renderer/node_modules/three/LICENSE isometric/THREE-LICENSE.txt
 ```
 
+## Chris Mechanical Experiment 1
+
+In the [deckbuilder](../isometric-cards.html), open **Expedition menu → Card Gallery**.
+Choose a student or Shared, then filter by Starters or Card pool. All cards
+also includes prizes, gifts and bad cards. Show upgrades previews the first
+Spark without changing the deck. Select a card to inspect it.
+
+Run `node test/tape-gallery-browser.mjs` with the browser harness to check
+the catalogue against the card lists in `tape-cards.mjs`.
+
 ## Chris Aesthetic Experiment 2
 
 Open [the tape experiment](../isometric-tape.html). The dice version uses a separate
