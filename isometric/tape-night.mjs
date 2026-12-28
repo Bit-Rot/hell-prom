@@ -1107,6 +1107,14 @@ async function run(fn) {
   await host.commit();
   await unmade();
 }
+// These two deckbuilder conversations moved to detention. Only the matching
+// visit tells Wendy's secret or grants Shaun's Luck, even in older saves.
+function rememberDetentionTalk() {
+  if (!CARDS) return;
+  if (S.hub.returns === 1 && S.done['home-shaun']) S.done['talk2-shaun'] = true;
+  if (S.hub.returns >= 2 && S.done['home-wendy']) S.done['talk3-wendy'] = true;
+}
+
 // Talking to somebody standing in the room.
 export const talk = (id) => run(async () => {
   if (S.inLobby) {
@@ -1115,6 +1123,7 @@ export const talk = (id) => run(async () => {
     if (!fn && greetings[id]) await show(id, greetings[id]);
     else await (fn ?? cast[id]?.talk)?.(api, S.done[key]);
     S.done[key] = true;
+    rememberDetentionTalk();
     return;
   }
   if (!S.flags.double && greetings[id]) {
@@ -1297,6 +1306,7 @@ export function setup(h) {
   // The session checkpoint and the live script must describe the same floor
   // even if a reload interrupted a rewind or descent between storage writes.
   if (h.saved?.floorId !== S.floorId) S = h.saved ?? fresh();
+  rememberDetentionTalk();
   S.hub.inventory ??= [];
   // A room move can reach the expedition checkpoint before the dialogue save.
   S.hub.explored = h.saved?.hub?.explored ?? S.hub.explored ?? {};
