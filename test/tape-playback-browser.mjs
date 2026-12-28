@@ -1,5 +1,6 @@
 // Fixed post-return save, real pickup, then step the deck in seconds.
 import assert from 'node:assert/strict';
+import { tapeURL } from './tape-browser-target.mjs';
 import { openHarness } from '../tools/browser-harness.mjs';
 
 const { browser, server, base } = await openHarness();
@@ -13,7 +14,7 @@ try {
     if (process.env.EXPERIMENTS_EVIDENCE)
       await page.screenshot({ path: process.env.EXPERIMENTS_EVIDENCE + '/play-' + name + '.jpg', quality: 94 });
   };
-  const url = new URL('isometric-tape.html', new URL(process.env.EXPERIMENTS_URL ?? '.', base)).href;
+  const url = tapeURL(base, '');
   const load = async first => {
     await page.goto(url);
     await page.waitForFunction(() => window.__game?.()?.w && !document.querySelector('#game').inert);

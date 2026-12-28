@@ -4,29 +4,26 @@
 import * as C from './tape-cards.mjs';
 import { esc } from './riso-ui.mjs';
 
-let host, root, view = null, closed = null, sel = null, sure = false;
+let host, root, sel = null, sure = false;
 const $ = (q) => root.querySelector(q);
 
-function mount() {
-  if (root) return;
-  root = document.createElement('section');
-  root.id = 'tape-deck';
-  root.hidden = true;
+export function mount(panel) {
+  root = panel;
   root.setAttribute('aria-label', 'The deck');
-  root.innerHTML = '<div class="dk-sheet"><header><h2>THE DECK</h2><p class="dk-sub"></p><div class="dk-purse"></div><button type="button" class="dk-close" aria-label="Close">CLOSE · ESC</button></header>' +
+  root.innerHTML = '<div class="dk-sheet"><header><p class="dk-sub"></p><div class="dk-purse"></div></header>' +
     '<div class="dk-table"><div class="dk-groups"></div><aside class="dk-inspect" aria-live="polite"></aside></div>' +
     '<footer class="dk-foot"></footer></div>';
-  document.body.append(root);
   root.addEventListener('click', click);
-  addEventListener('keydown', (e) => { if (view && e.key === 'Escape') { e.preventDefault(); close(); } });
 }
-// h: { groups(): [{ id, name, face, away, cards: [inst] }], sparks(), useSparks(n), notes(), keep(), sfx(name), closed() }
-export function setup(h) { host = h; }
-export const showing = () => !!view;
+export function setup(h) {
+  host = h;
+  sel = null;
+  sure = false;
+}
 
 const find = () => { if (!sel) return null; const g = host.groups().find((x) => x.id === sel[0]); return g && g.cards[sel[1]] ? { g, inst: g.cards[sel[1]], i: sel[1] } : null; };
 const canRemove = (g) => g.id === 'shared' || g.cards.length > C.tune.minOwn;
-function draw() {
+export function draw() {
   const groups = host.groups(), sparks = host.sparks(), going = groups.filter((g) => !g.away).reduce((n, g) => n + g.cards.length, 0);
   const [have, cap] = host.count?.() ?? [0, 0];
   $('.dk-sub').textContent = going + ' cards go out of the door with you. A hand is ' + C.tune.hand + '.' + (cap ? ' ' + have + ' of ' + cap + ' chosen cards among all of you.' : '');
@@ -50,7 +47,6 @@ function draw() {
   $('.dk-foot').innerHTML = host.notes?.() ?? '';
 }
 function click(e) {
-  if (e.target.closest('.dk-close') || e.target === root) return close();
   const card = e.target.closest('.dk-groups .tcard');
   if (card) { sel = [card.dataset.g, +card.dataset.c]; sure = false; host.sfx?.('keep'); return draw(); }
   const at = find();
@@ -73,22 +69,6 @@ function click(e) {
     sel = null; sure = false;
     draw();
   }
-}
-export function open() {
-  mount();
-  sel = null; sure = false;
-  root.hidden = false;
-  document.documentElement.classList.add('decking');
-  draw();
-  return new Promise((done) => { view = true; closed = done; });
-}
-export function close() {
-  if (!view) return;
-  view = null;
-  root.hidden = true;
-  document.documentElement.classList.remove('decking');
-  host.closed?.();
-  closed?.();
 }
 // The automatic player spends Sparks where they do the most: the dearest card that can still be sharpened.
 export function autoSpend(list, sparks) {

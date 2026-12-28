@@ -5,8 +5,8 @@ html[data-look="tape"] {
 }
 html[data-look="tape"] body {background:#050305;color:var(--ink);font-family:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace}
 /* Cover the whole page, including native dialogs, popovers and controls that reset all styles. */
-html[data-look="tape"]:not([data-mech="cards"]),
-html[data-look="tape"]:not([data-mech="cards"]) * {
+html[data-look="tape"],
+html[data-look="tape"] * {
   -webkit-touch-callout:none !important;
   -webkit-user-select:none !important;
   user-select:none !important;
@@ -14,7 +14,7 @@ html[data-look="tape"]:not([data-mech="cards"]) * {
 /* Keyboard focus gets a single ink line, including on controls that reset all styles.
    Keep the system outline in high contrast mode. */
 @media (forced-colors:none) {
-  html[data-look="tape"]:not([data-mech="cards"]) :focus-visible {
+  html[data-look="tape"] :focus-visible {
     outline:none;
     box-shadow:inset 0 -2px var(--ink) !important;
   }
@@ -53,7 +53,7 @@ html[data-look="tape"] #hud .bottom {padding-bottom:10.5vh;padding-left:4.2vw;pa
 html[data-look="tape"] #hud .location {text-shadow:1px 0 0 #ff2a4d88,-1px 0 0 #2a6bff88,0 0 6px #000}
 html[data-look="tape"] #hud .location .eyebrow {color:#ff5a6e;letter-spacing:.2em}
 html[data-look="tape"] #hud .location strong {font-size:clamp(17px,1.9vw,26px);letter-spacing:.06em;text-transform:uppercase}
-html[data-look="tape"]:not([data-mech="cards"]) #markers button {
+html[data-look="tape"] #markers button {
   transform-origin:0 0;
   scale:var(--pin-scale,1);
 }
@@ -188,7 +188,7 @@ html.vhs #game {cursor:none}
 #night .n-opts button:hover, #night .n-opts button:focus-visible {background:#e9e0c9;color:#050305}
 #night .n-opts button:disabled {opacity:.35;cursor:default;background:none;color:#e9e0c9}
 #night .n-opts small {margin-left:.6em;opacity:.75;font-size:.82em;letter-spacing:.04em}
-html.talking #mind, html.talking #night-controls, html.talking #night-keys {opacity:.35}
+html.talking #mind, html.talking #night-controls {opacity:.35}
 
 #mind {position:absolute;left:clamp(14px,6vw,120px);top:calc(16.5vh + 2.3em);z-index:3;display:flex;align-items:center;gap:.6em;font:700 clamp(12px,1.25vw,16px)/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:#e9e0c9;letter-spacing:.14em;
   text-shadow:1px 0 0 #ff2a4d88,-1px 0 0 #2a6bff88,0 0 6px #000;pointer-events:none}
@@ -256,8 +256,7 @@ html[data-look="tape"] #battle .ico {image-rendering:pixelated}
 /* ---- the second pass: sound, keys, dice checks, who goes, the evening before */
 #night-sound {padding:.3em .6em;border:1px solid #e9e0c955;border-radius:0;background:#050305aa;color:#e9e0c9;font:700 clamp(10px,1vw,13px)/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;box-shadow:none;cursor:pointer;opacity:.8}
 #night-sound:hover {background:#e9e0c9;color:#050305;opacity:1}
-#night-keys {position:absolute;left:50%;bottom:calc(9vh + 2.4em);z-index:3;transform:translateX(-50%);font:700 clamp(10px,1vw,13px)/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:#e9e0c9;opacity:.5;text-shadow:0 0 6px #000;pointer-events:none;white-space:pre}
-html.day :is(#mind,#night-dice,#night-inventory,#night-keys,#markers,#hud) {visibility:hidden}
+html.day :is(#mind,#night-dice,#night-inventory,#markers,#hud) {visibility:hidden}
 html.day #osd .rec b {animation:none}
 #night.v-weird .n-who {color:#a6e22e} #night.v-weird .n-box {border-color:#a6e22e;border-style:dotted}
 #night.v-weird .n-text {letter-spacing:.08em;font-style:normal;color:#d7f7a0}
@@ -411,7 +410,6 @@ html[data-look="tape"] #tape-dice {position:fixed;inset:0;width:100%;height:100%
 #tape-dice [role="tab"] {all:unset;cursor:pointer;font-weight:700;letter-spacing:.16em;padding:.3em 0;border-bottom:2px solid transparent}
 #tape-dice [role="tab"]:hover {color:#fff}
 #tape-dice [role="tab"][aria-selected="true"] {color:#ffd23a;border-color:currentColor}
-html[data-mech="cards"] #tape-dice :is([role="tab"],.td-close):focus-visible {outline:2px solid #ffd23a;outline-offset:3px}
 @media (forced-colors:active) {
   #tape-dice :is([role="tab"],.td-close):focus-visible {outline:2px solid Highlight;outline-offset:3px}
 }
@@ -515,7 +513,7 @@ html.sunny #osd .stamp {color:#fff}
 
 /* ---- The title: the school adrift, and its name in the lettering off the prom posters. */
 @font-face {font-family:"Luckiest Guy";src:url(../assets/isometric/tape/fonts/luckiest-guy.woff2) format("woff2");font-display:block}
-html.titled :is(#mind,#night-dice,#night-inventory,#night-keys,#markers,#hud,#night-bark) {visibility:hidden}
+html.titled :is(#mind,#night-dice,#night-inventory,#markers,#hud,#night-bark) {visibility:hidden}
 #tape-title {position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;padding:3.5vh 4vw 8.5vh;pointer-events:none;text-align:center;font-family:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;transition:opacity .45s steps(6),filter .45s steps(6)}
 #tape-title.out {opacity:0;filter:brightness(4) saturate(0)}
 #tape-title .tt-logo {margin:0;display:flex;flex-wrap:wrap;justify-content:center;gap:0 .3em;font:400 clamp(52px,12.4vw,230px)/.92 "Luckiest Guy","Arial Black",Impact,sans-serif;letter-spacing:.015em;color:#ffd23f;filter:drop-shadow(0 0 22px #ffd23f33);animation:tt-bob 5.5s ease-in-out infinite}

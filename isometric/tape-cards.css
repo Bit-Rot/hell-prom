@@ -269,17 +269,15 @@ html[data-look="tape"] #battle.cards[data-mode="infinite"][data-phase="2"] .hand
 }
 
 /* ---- the deck, on the desk */
-#tape-deck, #tape-pick {position:fixed;inset:0;z-index:40;background:#050305f0;color:#e9e0c9;font:400 13px/1.4 ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;overflow:auto}
+#tape-deck {font:400 13px/1.4 ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace}
+#tape-pick {position:fixed;inset:0;z-index:40;background:#050305f0;color:#e9e0c9;font:400 13px/1.4 ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;overflow:auto}
 #tape-deck[hidden], #tape-pick[hidden] {display:none}
 #tape-deck .dk-sheet {max-width:1180px;margin:0 auto;padding:2.2vh 2vw 3vh;display:flex;flex-direction:column;gap:.8rem;min-height:100%;box-sizing:border-box}
 #tape-deck header {display:flex;align-items:baseline;gap:1.2rem;flex-wrap:wrap;border-bottom:1px solid #e9e0c955;padding-bottom:.6rem}
-#tape-deck h2 {margin:0;font:700 1.5rem/1 inherit;font-family:inherit;letter-spacing:.2em;color:#fff;text-shadow:1px 0 0 #ff2a4d,-1px 0 0 #2a6bff}
 #tape-deck .dk-sub {margin:0;color:#b9b1a2;flex:1}
 #tape-deck .dk-purse {letter-spacing:.14em}
 #tape-deck .dk-sparks {font-size:1.4em;color:#8d8576} #tape-deck .dk-sparks.have {color:#ffd23a}
 #tape-deck button {font-family:inherit;border-radius:0}
-#tape-deck .dk-close {border:1px solid #e9e0c9;background:#120a0e;color:#e9e0c9;padding:.4rem .8rem;font-weight:700;letter-spacing:.1em;cursor:pointer}
-#tape-deck .dk-close:hover {background:#e9e0c9;color:#050305}
 #tape-deck .dk-table {display:grid;grid-template-columns:1fr 270px;gap:1.4rem;align-items:start;flex:1}
 #tape-deck .dk-groups {display:flex;flex-direction:column;gap:.9rem}
 #tape-deck .dk-group h3 {display:flex;align-items:center;gap:.5rem;margin:0 0 .35rem;font:700 12px/1 inherit;font-family:inherit;letter-spacing:.18em;color:var(--who)}

@@ -38,13 +38,25 @@ cp out/playtest/iso-renderer/node_modules/three/LICENSE isometric/THREE-LICENSE.
 
 ## Chris Mechanical Experiment 1
 
-In the [deckbuilder](../isometric-cards.html), open **Expedition menu → Card Gallery**.
+The [deckbuilder](../isometric-cards.html) shares the detention lobby, three
+floors, VHS player and Music Room passage described below. Its new save slot
+is `cards-2`. The original `cards-1` saves are left untouched.
+
+The party, deck, upgrades, HP and sanity carry between floors. Death or victory
+returns everyone to detention with fresh starting decks. Permanent items,
+lights, explored lobby and Upside Down rooms, and the number of returns persist.
+The first return unlocks the hallway and party selection at the stairs. Later
+returns advance the meetings and detention slips. Reloading resumes the active
+floor. There is no retry from the beginning of a night.
+
+Open **Expedition menu → Card Gallery**.
 Choose a student or Shared, then filter by Starters or Card pool. All cards
 also includes prizes, gifts and bad cards. Show upgrades previews the first
 Spark without changing the deck. Select a card to inspect it.
 
 Run `node test/tape-gallery-browser.mjs` with the browser harness to check
-the catalogue against the card lists in `tape-cards.mjs`.
+the catalogue against the card lists in `tape-cards.mjs`. Set `TAPE_MECH=cards`
+to run the loop, playback, upside-down and sweep browser fixtures on this page.
 
 ## Chris Aesthetic Experiment 2
 

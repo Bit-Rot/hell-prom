@@ -46,7 +46,7 @@ function mount() {
   root = document.createElement('dialog');
   root.id = 'tape-dice';
   root.hidden = true;
-  root.setAttribute('aria-label', 'Dice and inventory');
+  root.setAttribute('aria-label', host.deck ? 'Deck and inventory' : 'Dice and inventory');
   root.innerHTML = '<div class="td-sheet"><header><div role="tablist" aria-label="Menu">' +
     '<button type="button" role="tab" id="td-dice-tab" aria-controls="td-dice">DICE</button>' +
     '<button type="button" role="tab" id="td-inventory-tab" aria-controls="td-inventory">INVENTORY</button></div>' +
@@ -58,6 +58,13 @@ function mount() {
     '<div role="tabpanel" id="td-inventory" aria-labelledby="td-inventory-tab" class="td-table">' +
     '<div class="td-mat"><div class="td-grid" role="group" aria-label="Permanent items and unlocks"></div></div>' +
     '<aside class="td-inspect td-description" aria-label="Item description" aria-live="polite"></aside></div></div>';
+  if (host.deck) {
+    const tab = $('#td-dice-tab'), panel = $('#td-dice');
+    tab.textContent = 'DECK';
+    panel.id = 'tape-deck';
+    tab.setAttribute('aria-controls', panel.id);
+    host.deck.mount(panel);
+  }
   document.body.append(root);
   new ResizeObserver(([entry]) => fitInventory(entry.target, entry.contentRect.height)).observe($('.td-grid'));
   root.addEventListener('click', click);
@@ -81,7 +88,7 @@ function selectTab(tab) {
     button.tabIndex = button === tab ? 0 : -1;
     $('#' + button.getAttribute('aria-controls')).hidden = button !== tab;
   }
-  $('.td-sub').hidden = $('.td-purse').hidden = $('#td-dice').hidden;
+  $('.td-sub').hidden = $('.td-purse').hidden = !!host.deck || $('#td-dice').hidden;
   tab.focus();
 }
 
@@ -162,6 +169,7 @@ function foot() {
 }
 export function refreshPurse() {
   if (!view) return;
+  if (host.deck) return host.deck.draw();
   purse();
   inspect();
   foot();
@@ -222,7 +230,7 @@ function click(e) {
 export function open(opts = {}) {
   mount();
   if (view) close();
-  const dice = host.dice();
+  const dice = host.deck ? [] : host.dice();
   const at = opts.die ? dice.findIndex((d) => d.who === opts.die) : 0;
   view = { die: Math.max(0, at), face: null };
   $('.td-sub').textContent = dice.length > 3 ? 'Six of you. Three go out at a time.' : '';
@@ -232,7 +240,8 @@ export function open(opts = {}) {
   root.showModal();
   selectTab($(opts.tab === 'inventory' ? '#td-inventory-tab' : '#td-dice-tab'));
   refreshInventory();
-  draw(true);
+  if (host.deck) host.deck.draw();
+  else draw(true);
   return new Promise((resolve) => { closed = resolve; });
 }
 export function close() {

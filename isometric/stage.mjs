@@ -12,7 +12,6 @@ import * as tape from './tape.mjs';
 import { sweep, transitionFor } from './tape-sweep.mjs';
 
 // Challenge Dice's run lens. The tape lobby is also a multi-room map.
-const tapeMap = tape.on && document.documentElement.dataset.mech !== 'cards';
 const roomWalkMs = 360;
 const zoomStops = [-1, 0.25, 1]; // 0%, 62.5%, 100% on the shared framing curve.
 const rad = Math.PI / 180,
@@ -129,7 +128,7 @@ export class Stage {
     // from the room below it, especially in portrait orientation.
     this.camera = art?.padding
       ? new T.PerspectiveCamera(34, 1, 2, 1000)
-      : new T.PerspectiveCamera(34, 1, 0.1, tapeMap ? 600 : 400);
+      : new T.PerspectiveCamera(34, 1, 0.1, tape.on ? 600 : 400);
     this.scene.add(new T.HemisphereLight(0xfff2de, 0xb2a4e1, 1.77));
     const key = new T.DirectionalLight(0xffecd0, 1.65);
     key.position.set(4, 9, 6);
@@ -168,12 +167,12 @@ export class Stage {
       const [a, b] = contacts.values();
       return Math.hypot(a.x - b.x, a.y - b.y);
     };
-    const surface = tapeMap ? this.canvas.parentElement : this.canvas;
+    const surface = tape.on ? this.canvas.parentElement : this.canvas;
     surface.addEventListener('pointerdown', (e) => {
       if (!this.pose || this.busy || this.game.run.pending || this.game.run.status !== 'playing') return;
-      if (tapeMap && !tape.idle()) return;
+      if (tape.on && !tape.idle()) return;
       // Right drags can start on a marker. Its primary click still belongs to the button.
-      if (!(tapeMap && e.button === 2) && (e.button !== 0 || e.target !== this.canvas)) return;
+      if (!(tape.on && e.button === 2) && (e.button !== 0 || e.target !== this.canvas)) return;
       this.canvas.setPointerCapture(e.pointerId);
       contacts.set(e.pointerId, e);
       drag = { x: e.x, y: e.y, at: this.pose.target.clone(), moved: contacts.size > 1, button: e.button };
@@ -184,7 +183,7 @@ export class Stage {
       contacts.set(e.pointerId, e);
       if (contacts.size === 2) {
         const next = distance();
-        if (tapeMap) {
+        if (tape.on) {
           // One stop per gesture. Retain the initial span through small jitters.
           if (span && Math.abs(next - span) >= 12) {
             this.magnify(next - span);
@@ -201,7 +200,7 @@ export class Stage {
       if (Math.hypot(dx, dy) < 5) return;
       this.tween = null;
       drag.moved = true;
-      if (tapeMap) this.panned = true;
+      if (tape.on) this.panned = true;
       const ratio = (2 * this.pose.dist * Math.tan(17 * rad)) / innerHeight;
       const sign = this.game.visit ? -1 : 1;
       this.pose.target = offset(drag.at, sign * dx * ratio, (sign * dy * ratio) / Math.sin(this.pose.pitch * rad));
@@ -211,7 +210,7 @@ export class Stage {
       if (!contacts.delete(e.pointerId)) return;
       const click = e.type === 'pointerup' && e.button === 0 && drag?.button === 0 && !drag.moved;
       drag = null;
-      if (click && !this.busy && (!tapeMap || tape.idle())) this.pick(e);
+      if (click && !this.busy && (!tape.on || tape.idle())) this.pick(e);
     };
     this.canvas.onkeydown = (e) => {
       const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
@@ -262,7 +261,7 @@ export class Stage {
   }
   magnify(delta) {
     if (!delta || !this.pose || this.busy || this.game.fighting) return;
-    if (tapeMap) {
+    if (tape.on) {
       if (!tape.idle() || this.game.run.status !== 'playing') return;
       // Ignore bursts in either direction until the final 5% of this particular step.
       if (Math.abs(this.lens.value - this.lens.goal) > this.zoomDistance * 0.05) return;
@@ -281,7 +280,7 @@ export class Stage {
   }
   setLens(now, animate) {
     // A combat close-up never overwrites the player's exploration stop.
-    const goal = this.game.fighting ? 1 : tapeMap ? zoomStops[this.zoom + 1] : this.zoom;
+    const goal = this.game.fighting ? 1 : tape.on ? zoomStops[this.zoom + 1] : this.zoom;
     const changed = goal !== this.lens.goal;
     this.lens.set(goal, now, animate);
     if (changed) this.zoomDistance = Math.abs(goal - this.lens.value);
@@ -290,7 +289,7 @@ export class Stage {
     const g = this.game;
     this.panned = false;
     this.overview = overview && !g.fighting;
-    const follow = g.encounter.decor === 'corridor' || (tapeMap && !g.fighting);
+    const follow = g.encounter.decor === 'corridor' || (tape.on && !g.fighting);
     const target = follow && g.w.point ? point(g.encounter, ...g.w.point) : point(g.encounter);
     // The live WASD position can be a long way from the last clicked cell.
     if (this.keyboardLead) target.set(this.keyboardLead.x, 0, this.keyboardLead.z);
@@ -320,7 +319,7 @@ export class Stage {
       }
       const fit = (Math.max(width * 0.91 + 2.55, (width + 2.1) / this.camera.aspect) * 1.11) / 0.61;
       const normal = framing(0, this.camera.aspect, g.s.party.length).dist;
-      this.zoom = tapeMap ? -1 : clamp(Math.log(normal / fit), -1, 0);
+      this.zoom = tape.on ? -1 : clamp(Math.log(normal / fit), -1, 0);
     }
     const now = performance.now();
     const glide = this.pose && animate && !reduced();
@@ -380,7 +379,7 @@ export class Stage {
   partyOrigins() {
     return this.party?.map((b, i) => {
       // A keyboard walk may have left the figures far from their last click.
-      const spot = tapeMap && tape.state.spots?.[i];
+      const spot = tape.on && tape.state.spots?.[i];
       return spot ? new T.Vector3(spot.x, 0, spot.z) : b.position.clone();
     });
   }
@@ -452,7 +451,7 @@ export class Stage {
     const doors = g.doors;
     // Experiment 2's title shows the whole of tonight's school, known or not, from a long way off.
     const titled = tape.on && tape.state.title;
-    const transition = tapeMap && animate && !titled && transitionFor(prev, g, action, this.wasTitle);
+    const transition = tape.on && animate && !titled && transitionFor(prev, g, action, this.wasTitle);
     this.wasTitle = titled;
     if (transition?.exit) await sweep(this, 'level-out');
     const rooms = Object.values(g.school).filter(room => titled || g.known(room.id)).map(room => ({
@@ -498,7 +497,7 @@ export class Stage {
         model.name = id;
         if (current) this.canvas.dataset.painted = id;
       }
-      if (!tapeMap && g.fighting && !current) fadeRoom(model);
+      if (!tape.on && g.fighting && !current) fadeRoom(model);
       this.world.add(model);
       // Experiment 2 keeps a second copy of one room: the way it was earlier that evening.
       if (tape.on && !build) tape.twin(room, model, () => roomModel(room, current, true, this.art?.mapExits ? null : exits, this.art?.seam), this.world);
@@ -514,7 +513,7 @@ export class Stage {
         );
         body.material.color.set(current ? 0xffffff : 0xd5dbe9);
         body.userData.room = id;
-        if (tapeMap) this.actors.at(-1).disc.userData.tapeRoom = id;
+        if (tape.on) this.actors.at(-1).disc.userData.tapeRoom = id;
       }
       if (pending || g.run.status !== 'playing') continue;
       if (!this.art && !current) {
@@ -546,7 +545,7 @@ export class Stage {
           p.y = 0.14;
           prop.position.copy(p);
           prop.material.opacity = highlight && !matched ? 0.35 : 1;
-          if (tapeMap) prop.userData.tapeRoom = id;
+          if (tape.on) prop.userData.tapeRoom = id;
           this.world.add(prop);
           this.props.push(prop);
         }
@@ -694,13 +693,13 @@ export class Stage {
     if (first || action === 'move' || prev.current !== g.current || prev.fighting !== g.fighting)
       this.keyboardLead = null;
     if (first && action !== 'next-floor') this.zoom = 0;
-    const overview = action === 'overview' || (!tapeMap && first && g.s.knowledge === 'full');
+    const overview = action === 'overview' || (!tape.on && first && g.s.knowledge === 'full');
     if (
       first ||
       overview ||
       action === 'scout' ||
       action === 'center' ||
-      (tapeMap && action === 'move') ||
+      (tape.on && action === 'move') ||
       prev.current !== g.current ||
       prev.fighting !== g.fighting
     ) {
@@ -748,8 +747,8 @@ export class Stage {
     const taken = [];
     // Match Challenge's map marker scale. The tape has several classmates
     // standing much closer together than its doors, even in a single room.
-    const scale = tapeMap ? clamp(innerHeight * 0.078 / this.pose.dist, 0.55, 1) : 1;
-    if (tapeMap) {
+    const scale = tape.on ? clamp(innerHeight * 0.078 / this.pose.dist, 0.55, 1) : 1;
+    if (tape.on) {
       this.overlay.style.setProperty('--pin-scale', scale);
       const controls = document.getElementById('night-controls');
       if (controls) {
@@ -781,7 +780,7 @@ export class Stage {
     // priority over text when neighbouring anchors converge in perspective.
     for (const { p, el, rank, corners, outward, scaleArrow } of this.marks) {
       const [x, y, depth] = at(p);
-      if (tapeMap && (depth > 1 || depth < 0)) {
+      if (tape.on && (depth > 1 || depth < 0)) {
         el.style.visibility = 'hidden';
         continue;
       }
@@ -810,7 +809,7 @@ export class Stage {
       }
       const w = (rank === 2 ? el.offsetWidth / 2 + 2 : 21) * scale;
       const h = (rank === 2 ? 14 : 21) * scale;
-      if (tapeMap && el.classList.contains('cast-pin')) {
+      if (tape.on && el.classList.contains('cast-pin')) {
         const size = el.offsetWidth * scale;
         const half = size / 2 + 1, step = size + 3;
         const cy = y - size * 0.6;
@@ -889,15 +888,7 @@ export class Stage {
     this.pose.target.y = lens.height;
     this.pose.dist = this.art?.mapDistance?.(lens.dist, this.camera.aspect, this.lens.value, this.pose.scale) ?? lens.dist;
     this.pose.pitch = lens.pitch;
-    // The deckbuilder retains its own room-dependent camcorder framing.
-    if (tape.on && !tapeMap) {
-      // Held close in a classroom; stepped back in anything longer than it is wide.
-      const r = this.game?.school?.[this.game.current]?.rect, deep = r ? Math.max(0, r[3] - 1) * 0.3 + Math.max(0, r[2] - 1) * 0.06 : 0;
-      this.pose.dist *= this.game?.fighting ? 0.92 : Math.min(0.98, tape.state.reach + deep);
-      this.pose.pitch -= tape.state.tilt;
-      if (this.game.encounter.decor === 'rehearsal') this.pose.dist *= 1.22;
-    }
-    if (tapeMap && !this.tween && !this.walk && tape.state.spotsRoom === this.game.current) {
+    if (tape.on && !this.tween && !this.walk && tape.state.spotsRoom === this.game.current) {
       if (Object.keys(tape.state.keys).length && !this.game.fighting && tape.idle()) {
         this.keyboardLead = tape.state.spots?.[0];
         this.overview = this.panned = false;

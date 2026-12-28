@@ -1,6 +1,7 @@
 // Fixed story and UI fixtures. Combat outcomes are supplied as saved states.
 // No battle automation or balance assertions.
 import assert from 'node:assert/strict';
+import { cards, tapeURL } from './tape-browser-target.mjs';
 import { openHarness } from '../tools/browser-harness.mjs';
 
 const { browser, server, base } = await openHarness();
@@ -9,7 +10,7 @@ try {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  const url = new URL('isometric-tape.html?calm=1', new URL(process.env.EXPERIMENTS_URL ?? '.', base)).href;
+  const url = tapeURL(base);
   const shot = async name => {
     if (!process.env.EXPERIMENTS_EVIDENCE) return;
     await page.waitForTimeout(750);
@@ -46,6 +47,17 @@ try {
   await page.evaluate(() => __night.leaveTitle());
   await page.waitForSelector('#night-card:not([hidden])');
   assert.match(await page.locator('#night-card').textContent(), /HELMSLEY/);
+  if (cards) {
+    // Advance the fixed hallway dialogue only, stopping at the first hand.
+    await page.evaluate(async () => {
+      for (let line = 0; line < 11; line++) {
+        await new Promise(resolve => setTimeout(resolve, 70));
+        document.querySelector('#night').click();
+      }
+    });
+    await page.locator('#battle.cards .hand .tcard').first().waitFor();
+    assert.deepEqual(await page.evaluate(() => __cardFight.party), ['sofia', 'mirlande']);
+  }
   await load();
   assert.equal(await page.evaluate(() => !!__night.S.flags.intro), false);
   // Fixture immediately after the opening fight and search party decision.
@@ -99,13 +111,19 @@ try {
   await page.keyboard.press('ArrowLeft');
   assert.deepEqual(await frame(), bounds);
   assert.doesNotMatch(await page.locator('.td-sheet').innerText(), /Three of you/);
-  const face = await page.locator('.net.big .tf').first().boundingBox();
-  assert.equal(face.width, slot.width);
-  await page.click('.net.big [data-f="1"]');
-  assert.deepEqual(await frame(), bounds);
-  await page.click('#td-inventory-tab');
-  await page.click('#td-dice-tab');
-  assert.equal(await page.locator('.net.big .tf.sel').getAttribute('data-f'), '1');
+  if (cards) {
+    assert.equal(await page.getByRole('tab', { name: 'Deck' }).getAttribute('aria-selected'), 'true');
+    await page.locator('#tape-deck .tcard').first().waitFor();
+    assert.equal(await page.locator('.td-die').count(), 0);
+  } else {
+    const face = await page.locator('.net.big .tf').first().boundingBox();
+    assert.equal(face.width, slot.width);
+    await page.click('.net.big [data-f="1"]');
+    assert.deepEqual(await frame(), bounds);
+    await page.click('#td-inventory-tab');
+    await page.click('#td-dice-tab');
+    assert.equal(await page.locator('.net.big .tf.sel').getAttribute('data-f'), '1');
+  }
   await page.keyboard.press('Escape');
   await page.click('#night-dice');
   assert.equal(await page.locator('#td-dice-tab').getAttribute('aria-selected'), 'true');
@@ -117,9 +135,15 @@ try {
     permanentItems.push({ id: 'fixture', name: 'Test item', description: 'Test description', icon: './assets/favicon.png' });
     __night.S.hub.inventory.push('fixture', 'summer-hits');
   });
+  const starters = await page.evaluate(() => __night.S.cards);
   const first = await page.evaluate(() => __game().s.seed);
   await page.evaluate(() => {
     Object.assign(__game().run, { status: 'dead', hp: 0, supplies: 20 });
+    if (__night.S.cards) {
+      __night.S.cards.shared.push({ id: 'dread', up: 0 });
+      __night.S.cards.hunter[0].up = 1;
+      __night.S.sparks = 7;
+    }
     __night.S.luck = 0;
     __night.S.dice.sofia = [];
     __night.S.sanity[0].tier = 3;
@@ -129,6 +153,10 @@ try {
   await ready('lobby');
   assert.deepEqual(await page.evaluate(() => [__night.S.luck, __night.S.dice.sofia.length,
     __night.S.sanity[0].tier, __game().run.supplies, __game().run.hp]), [3, 6, 1, 0, 32]);
+  if (cards) {
+    assert.deepEqual(await page.evaluate(() => __night.S.cards), starters);
+    assert.equal(await page.evaluate(() => __night.S.sparks ?? 0), 0);
+  }
   assert.deepEqual(await page.evaluate(() => __game().w.visited), ['lobby', 'stairs']);
   assert.equal(await page.evaluate(() => __game().known('corridor')), false);
   await page.click('#night-inventory');
@@ -170,7 +198,15 @@ try {
   await dialogue();
   const party = ['sofia', 'mirlande', 'shaun'];
   assert.notEqual(await page.evaluate(() => __game().s.seed), first);
+  if (cards) await page.evaluate(() => {
+    __night.S.cards.shared.push({ id: 'pep', up: 0 });
+    __night.S.cards.shaun[0].up = 1;
+    __night.S.sanity[0].state = 'cracked';
+  });
   for (const night of [1, 2, 3]) {
+    if (cards) assert.deepEqual(await page.evaluate(() => [
+      __night.S.cards.shared.at(-1).id, __night.S.cards.shaun[0].up, __night.S.sanity[0].state,
+    ]), ['pep', 1, 'cracked']);
     await ready('lobby');
     assert.deepEqual(await page.evaluate(() => [__night.S.night, __night.S.party]), [night, party]);
     await page.evaluate(n => {
@@ -187,6 +223,8 @@ try {
     if (night === 3) {
       assert.match(lines, /WENDY/);
       assert.match(lines, /three hearts stop/);
+      assert.match(lines, /last of the cake/);
+      if (cards) assert.deepEqual(await page.evaluate(() => __night.S.cards), starters);
       break;
     }
     await ready('bell');
@@ -237,6 +275,53 @@ try {
   await mark('corridor/w7');
   await ready('av');
   await remembered();
+  if (cards) {
+    // A later death must not restore a night-two deck or replay the lock scene.
+    await mark('av/e');
+    await ready('corridor');
+    await mark('corridor/w0');
+    await ready('stairs');
+    await mark('descend');
+    await click('[data-id="hunter"].p-one');
+    await click('[data-id="caleb"].p-one');
+    await click('[data-go="go"]');
+    await dialogue();
+    await ready('lobby');
+    await page.evaluate(() => {
+      const g = __game();
+      g.run.pending = { type: 'boss' };
+      g.run.hp = 7 + g.damage('boss');
+      g.resolve({ type: 'resolve-boss' });
+      __night.S.flags.at = 'bell';
+      return __night.api.redraw();
+    });
+    await dialogue();
+    await ready('bell');
+    await mark('bell/e');
+    await ready('landing');
+    await mark('descend');
+    await dialogue();
+    await ready('lobby');
+    assert.equal(await page.evaluate(() => __night.S.night), 2);
+    await page.evaluate(() => {
+      const g = __game();
+      __night.S.cards.shared.push({ id: 'dread', up: 0 });
+      g.run.hp = 1;
+      g.run.pending = { type: 'boss' };
+      g.resolve({ type: 'resolve-boss' });
+      return __night.api.redraw();
+    });
+    const third = await dialogue();
+    assert.match(third, /003.*Sofia.*Mirlande.*Caleb/i);
+    assert.doesNotMatch(third, /picked the lock/);
+    await ready('lobby');
+    await load();
+    await page.evaluate(() => __night.leaveTitle());
+    await ready('lobby');
+    assert.deepEqual(await page.evaluate(() => [__night.S.hub.returns, __night.S.inLobby,
+      __night.S.night, __night.S.cards, __night.S.homecoming ?? null]), [3, true, 1, starters, null]);
+    await remembered();
+  }
   assert.deepEqual(errors, []);
   console.log('Tape lobby, death, party selection, landings, resume and final return passed.');
 } finally {

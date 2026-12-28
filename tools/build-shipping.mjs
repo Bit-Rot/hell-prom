@@ -7,13 +7,15 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const out = join(root, 'out/playtest');
 await mkdir(out, { recursive: true });
 const dest = await mkdtemp(join(out, 'shipping-'));
-const tape = 'isometric-tape.html';
-const html = await readFile(join(root, tape), 'utf8');
+const experiments = ['isometric-tape.html', 'isometric-cards.html'];
 const marker = 'data-build="non-shipping"';
-if (!html.includes(marker)) throw Error('Check the tape build marker before publishing.');
-await writeFile(join(dest, tape), html.replace(marker, 'data-build="shipping"'));
+for (const name of experiments) {
+  const html = await readFile(join(root, name), 'utf8');
+  if (!html.includes(marker)) throw Error('Check the build marker in ' + name);
+  await writeFile(join(dest, name), html.replace(marker, 'data-build="shipping"'));
+}
 for (const name of await readdir(root)) {
-  if (name === tape) continue;
+  if (experiments.includes(name)) continue;
   if (!/\.(html|mjs|css)$/.test(name) &&
       !['.nojekyll', 'assets', 'challenge', 'content', 'experiments', 'isometric', 'vendor'].includes(name)) continue;
   await cp(join(root, name), join(dest, name), {

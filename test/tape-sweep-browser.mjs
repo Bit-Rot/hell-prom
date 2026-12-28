@@ -1,6 +1,7 @@
 // Fixed map fixtures only. Step the deck so even a slow GPU sees the moving edge.
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
+import { tapeURL } from './tape-browser-target.mjs';
 import { openHarness } from '../tools/browser-harness.mjs';
 
 const { browser, server, base } = await openHarness();
@@ -9,7 +10,7 @@ try {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto((process.env.EXPERIMENTS_URL ?? base) + 'isometric-tape.html?calm=1');
+  await page.goto(tapeURL(base));
   await page.waitForFunction(() => window.__game?.()?.w && !document.querySelector('#game').inert);
   await page.evaluate(async () => {
     window.__fast = true;

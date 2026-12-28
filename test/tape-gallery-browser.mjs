@@ -95,7 +95,18 @@ try {
   await detail.waitFor();
   await page.keyboard.press('Escape');
   await detail.waitFor({ state: 'hidden' });
-  assert.ok(await page.locator('#tape-deck').isVisible());
+  const deckPanel = page.locator('#tape-deck');
+  assert.ok(await deckPanel.isVisible());
+  await deckPanel.locator('.dk-groups .tcard').first().click();
+  for (const [width, height] of [[1024, 720], [390, 844], [320, 568]]) {
+    await page.setViewportSize({ width, height });
+    await capture('deck-' + width);
+    assert.ok(await deckPanel.evaluate(el => el.scrollWidth <= el.clientWidth), 'Deck width at ' + width);
+  }
+  await page.getByRole('tab', { name: 'Inventory' }).click();
+  await page.getByRole('tab', { name: 'Deck' }).click();
+  assert.equal(await deckPanel.locator('.tcard.marked').count(), 1);
+  assert.equal(await deck(), before);
   await page.keyboard.press('Escape');
   await page.locator('#tape-deck').waitFor({ state: 'hidden' });
   assert.deepEqual(errors, []);

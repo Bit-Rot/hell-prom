@@ -73,8 +73,12 @@ async function ouch(taken) {
 //   benign: what it is called when everything is fine, unease: 0..1, how often the screen slips }
 // Resolves to { won, hp, turns, bought: [{ inst, slot }], left: [inst], gone: [inst] }.
 export async function fight(spec) {
+  const { controls } = spec;
+  if (controls?.autoWin) return { won: true, hp: spec.hp, turns: 0 };
   mount();
   const s = C.newFight({ foe: spec.foe, hp: spec.hp, maxHP: spec.maxHP, party: spec.party, deck: spec.deck, guard: spec.guard, practice: spec.practice, deals: spec.deals, first: spec.first, shortFirst: spec.shortFirst, sting: spec.sting, mind: spec.mind, mindMax: spec.mindMax, room: spec.room, nerve: spec.nerve, haunts: spec.haunts, stall: spec.stall, double: spec.double, gift: spec.gift, rounds: spec.rounds });
+  // Read the live setting even if it changes during this fight.
+  s.preventHpLoss = () => !!controls?.god;
   const plain = (name) => String(name).replace(/\s*\(SANITY \d+\)/, '');
   globalThis.__cardFight = s;
   const $ = (q) => root.querySelector(q), sfx = (n) => spec.sfx?.(n), name = (id) => (spec.names?.[id] ?? C.owners[id]?.name ?? '').toUpperCase();
@@ -299,6 +303,7 @@ export async function fight(spec) {
     let busy = false;
     const finish = async (won) => {
       busy = true;
+      if (controls) controls.win = null;
       if (won && !spec.practice && !still() && !globalThis.__fast) {
         root.style.setProperty('--tilt', '-6deg');
         root.classList.add('impact', 'impact-a'); await wait(130);
@@ -335,6 +340,11 @@ export async function fight(spec) {
       const sp = C.spoils(s);
       done({ won, hp: s.hp, mind: s.mind, helped: null, turns: s.turn + 1, bought: spec.practice && !spec.keeps ? [] : sp.bought.filter((b) => !sp.gone.includes(b.inst)), left: spec.practice ? [] : sp.left.filter((x) => !sp.gone.includes(x)), gone: spec.practice ? [] : sp.gone });
     };
+    const ready = () => {
+      busy = false;
+      if (controls?.autoWin) finish(true);
+      else if (spec.auto) step();
+    };
     const play = async (i) => {
       const inst = s.hand[i], d = C.defOf(inst), el = root.querySelector('.hand .tcard[data-i="' + i + '"]');
       // Something is being torn out: the card you click is the one that goes.
@@ -344,9 +354,9 @@ export async function fight(spec) {
         el?.classList.add('torn');
         log(d.name.toUpperCase() + ' is torn out of the deck for good.' + (s.pendingTear ? ' One more.' : ''));
         lift($('.piles'), 'TORN OUT', 'gold');
-        busy = true; await wait(260); busy = false;
+        busy = true; await wait(260);
         draw();
-        if (spec.auto) step();
+        ready();
         return t;
       }
       const c = C.can(s, i);
@@ -404,8 +414,7 @@ export async function fight(spec) {
       if (s.rewound) { s.rewound = false; await rewindFx(); }
       if (out.won) return finish(true);
       if (!(out.dealt || out.blocked) && !c.res) await wait(140);
-      busy = false;
-      if (spec.auto) step();
+      ready();
     };
     // Buy from the Row, now, out of the same Nerve.
     const buyNow = async (k) => {
@@ -422,10 +431,9 @@ export async function fight(spec) {
       el?.classList.add('bought');
       log('Bought: ' + C.cards[out.inst.id].name.toUpperCase() + (out.price ? ', for ' + out.price : ', for nothing') + '. It is in your discard, and it is yours.');
       await wait(380);
-      busy = false;
       draw();
       const n = $('.nerve'); n.classList.remove('bump'); void n.offsetWidth; n.classList.add('bump');
-      if (spec.auto) step();
+      ready();
     };
     const end = async () => {
       if (s.pendingTear) { C.tear(s, -1); log('Nothing is torn out.'); draw(); if (spec.auto) step(); return; }
@@ -489,8 +497,7 @@ export async function fight(spec) {
       draw();
       sfx('chalk');
       if (out.rewound) await rewindFx();
-      busy = false;
-      if (spec.auto) step();
+      ready();
     };
     const luck = async () => {
       if (!(spec.luck?.() > 0) || luckUsed || busy) return;
@@ -505,7 +512,7 @@ export async function fight(spec) {
       log('Luck. A different five.');
       draw();
       if (re) await rewindFx();
-      busy = false;
+      ready();
     };
     const newRow = async () => {
       if (!(spec.luck?.() > 0) || busy || s.over || !s.row.some((r) => r.id)) return;
@@ -516,8 +523,8 @@ export async function fight(spec) {
       await wait(240);
       for (const c of C.rerow(s)) newOnRow.add(c.k);
       log('Luck. A different Row.');
-      busy = false;
       draw();
+      ready();
     };
     // In the fights that earn it, now and then, the screen is not quite where it was. Sparingly: this is The End's trick, lent out.
     const slipTimer = setInterval(() => {
@@ -562,6 +569,7 @@ export async function fight(spec) {
       if (e.target.closest('.commit')) return end();
       if (!e.target.closest('.pile-view')) $('.pile-view').hidden = true;
     };
-    if (spec.auto) step();
+    if (controls) controls.win = () => { if (!busy) finish(true); };
+    ready();
   });
 }

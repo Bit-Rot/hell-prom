@@ -14,7 +14,7 @@ The game opens on the **Main Menu**. Select **New Game** to choose 2–5 charact
 
 ## Exploration experiments
 
-Choose **Experiments** from the main menu to play [Challenge Dice](isometric-challenge.html), [Chris Aesthetic Experiment 1](isometric-riso.html) or [Chris Aesthetic Experiment 2 (horror)](isometric-tape.html).
+Choose **Experiments** from the main menu to play [Challenge Dice](isometric-challenge.html), [Chris Aesthetic Experiment 1](isometric-riso.html), [Chris Aesthetic Experiment 2 (horror)](isometric-tape.html) or [Chris Mechanical Experiment 1 (deckbuilder)](isometric-cards.html).
 
 [Challenge Dice](docs/challenge-dice.md) combines isometric exploration, Sanity checks and card battles. The [experiment guide](docs/experiments.md) covers the other prototypes and the direct CLI workflow.
 

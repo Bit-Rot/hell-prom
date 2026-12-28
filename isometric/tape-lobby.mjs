@@ -95,6 +95,32 @@ export function meeting(count, foundWater, clock) {
   return [];
 }
 
+// After the two meetings, the deckbuilder keeps a record on the backs of
+// detention slips. The names come from the party that just returned.
+export function attendance(count, names, won) {
+  const slip = N('DETENTION · ' + String(count).padStart(3, '0') + ' · ' + names.join(' / '));
+  const result = won ? N('Wendy is back at her desk. She has ink on her fingers.') : N('Charity heard all three of you through the ceiling.');
+  if (count === 3) return [
+    result,
+    ['nidal', 'Look under your desks. I taped a blank detention slip to each one before you went down.'],
+    slip,
+    ['mirlande:afraid', 'That’s my handwriting.'],
+    ['nidal', 'I know. I was watching you write it on the monitor.'],
+  ];
+  if (count === 4) return [
+    result,
+    N('This time Mirlande keeps both hands flat on her desk. On the monitor her hand keeps writing.'),
+    slip,
+    ['wendy', 'Turn it over.'],
+    N('On the back, in tiny block capitals, somebody has written PRESENT.'),
+  ];
+  return [
+    N('Another pink slip slides out of the stairwell wall. Wendy adds it to the stack.'),
+    slip,
+    ['wendy', won ? 'This one says DISMISSED. So why are you still here?' : 'PRESENT. All three of you. I’ll sign for you.'],
+  ];
+}
+
 export const fatalPlayback = [
   N('The new tape has three names on it now. Yours.'),
   ['caleb:afraid', 'Don’t let it get to the end.'],

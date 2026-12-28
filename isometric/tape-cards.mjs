@@ -34,7 +34,6 @@ export const tune = {
   handMax: 7,       // the most cards a hand can ever hold, whatever is drawing them
   startNerve: 2,    // Nerve at the start of a fight. What is not spent carries over from turn to turn.
   mindOverflow: 2,  // health lost per point of sanity lost when there is none left
-  rebirthFloor: 12, // after dying in a night you come round with the health you began that night with, but never less than this
   freeRewinds: 1,   // rewinds in one fight before the tape starts adding Static
   minOwn: 2,        // a student cannot be left with fewer cards than this
 };
@@ -491,7 +490,7 @@ export function loseMind(s, n, out = {}) {
   const take = Math.min(s.mind, n), over = n - take;
   s.mind -= take;
   out.mindLost = (out.mindLost ?? 0) + take;
-  if (over > 0) { const r = Math.min(Math.max(0, s.hp - 1), over * tune.mindOverflow); s.hp -= r; out.mindHurt = (out.mindHurt ?? 0) + r; }
+  if (over > 0) { const r = Math.min(Math.max(0, s.hp - 1), over * tune.mindOverflow); if (!s.preventHpLoss?.()) s.hp -= r; out.mindHurt = (out.mindHurt ?? 0) + r; }
   return take;
 }
 const calmMind = (s, n, out) => { if (s.mind == null) return; const g = Math.min(s.mindMax - s.mind, n); s.mind += g; out.calmed = (out.calmed ?? 0) + g; };
@@ -528,7 +527,7 @@ function apply(s, fx, inst, by, out, boost) {
   if (fx.burn) { s.burn += v('burn'); out.burn = s.burn; }
   if (fx.expose) s.exposeNext += v('expose');
   if (fx.thorn) s.thorn += v('thorn');
-  if (fx.self) { const r = Math.min(s.hp - 1, fx.self); s.hp -= r; out.recoil += r; }
+  if (fx.self) { const r = Math.min(s.hp - 1, fx.self); if (!s.preventHpLoss?.()) s.hp -= r; out.recoil += r; }
   if (fx.draw) out.drew += draw(s, v('draw'));
   if (fx.drawNext) s.drawNext += v('drawNext');
   if (fx.boost) s.boost += v('boost');
@@ -637,7 +636,7 @@ export function endTurn(s) {
   let held = 0;
   for (const inst of s.hand.slice()) {
     const d = defOf(inst);
-    if (d.keepHurt) { const r = Math.min(s.hp - 1, d.keepHurt); s.hp -= r; out.keptHurt += r; if (d.keepFade) { s.hand.splice(s.hand.indexOf(inst), 1); s.aside.push(inst); } }
+    if (d.keepHurt) { const r = Math.min(s.hp - 1, d.keepHurt); if (!s.preventHpLoss?.()) s.hp -= r; out.keptHurt += r; if (d.keepFade) { s.hand.splice(s.hand.indexOf(inst), 1); s.aside.push(inst); } }
     if (d.keepMind) loseMind(s, d.keepMind, out);
     if (d.keepShort) { s.snag += d.keepShort; if (d.keepFade && s.hand.includes(inst)) { s.hand.splice(s.hand.indexOf(inst), 1); s.aside.push(inst); } }
     held += d.heldFoe ?? 0;
@@ -649,11 +648,11 @@ export function endTurn(s) {
     if (move.dmg) {
       const soft = Math.max(0, move.dmg + held - s.weaken);
       out.taken = move.pierce ? soft : Math.max(0, soft - s.guard);
-      s.hp = Math.max(0, s.hp - out.taken);
+      if (!s.preventHpLoss?.()) s.hp = Math.max(0, s.hp - out.taken);
       if (s.thorn) out.thorned = hurt(s, s.thorn);
     }
     if (move.mind && s.foeHP && s.hp > 0) { const o = {}; loseMind(s, 1, o); out.moveMind = o.mindLost ?? 0; out.moveSteadied = !!o.steadied; out.mindHurt = (out.mindHurt ?? 0) + (o.mindHurt ?? 0); }
-    if (s.ache && s.foeHP && s.hp > 0) { out.ached = Math.min(Math.max(0, s.hp - 1), s.ache); s.hp -= out.ached; s.ache--; }
+    if (s.ache && s.foeHP && s.hp > 0) { out.ached = Math.min(Math.max(0, s.hp - 1), s.ache); if (!s.preventHpLoss?.()) s.hp -= out.ached; s.ache--; }
     if (s.foeHP && s.hp > 0) {
       if (move.dot) out.aching = s.ache = s.ache + move.dot;
       if (move.jam) { out.benched = s.party[Math.floor(s.random() * s.party.length)]; s.benchNext.push(out.benched); }
@@ -772,4 +771,4 @@ export function simulate(spec, limit = 60) {
 }
 
 // Shown small on the title, so it is plain which copy a browser is running.
-export const build = '26 DEC 02:40';
+export const build = '28 DEC · LOBBY';

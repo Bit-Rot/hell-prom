@@ -1,10 +1,11 @@
 // Fixed post-return Music Room and mid-run checkpoints. No combat automation.
 import assert from 'node:assert/strict';
+import { cards, tapeURL } from './tape-browser-target.mjs';
 import { openHarness } from '../tools/browser-harness.mjs';
 
 const { browser, server, base } = await openHarness();
-const url = new URL('isometric-tape.html?calm=1', new URL(process.env.EXPERIMENTS_URL ?? '.', base)).href;
-const key = 'hell-prom.experiments.tape-4.expedition.v4';
+const url = tapeURL(base);
+const key = 'hell-prom.experiments.' + (cards ? 'cards-2' : 'tape-4') + '.expedition.v4';
 const wide = { width: 1180, height: 760 };
 try {
   const errors = [];

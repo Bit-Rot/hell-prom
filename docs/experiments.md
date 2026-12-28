@@ -1,6 +1,6 @@
 # Hell Prom exploration experiments
 
-Open **Experiments** from the main menu, even during a campaign. The menu lists Challenge Dice and both Chris Aesthetic Experiments. Other prototypes remain available by direct link, including [Numeric-Dice and Isometric-Inventory](expeditions.md).
+Open **Experiments** from the main menu, even during a campaign. The menu lists Challenge Dice, both Chris Aesthetic Experiments and [Chris Mechanical Experiment 1](../isometric-cards.html). Other prototypes remain available by direct link, including [Numeric-Dice and Isometric-Inventory](expeditions.md).
 
 Isometric Rooms and Uniform Grid start in the West Wing with Stasi, Mirlande and Hunter, free movement, multiple room features and two scouting charges. Uniform Grid marks the current room with the party leader’s portrait. Isometric Rooms shows the whole party walking through the school. Use the same seed (default `first-bell`) to compare layouts with matching encounters and rewards.
 
