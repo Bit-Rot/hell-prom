@@ -202,6 +202,11 @@ html[data-look="tape"] #battle.cards[data-mode="infinite"] .hand .tcard {pointer
 html[data-look="tape"] #battle.cards[data-mode="infinite"] .hand .tcard.ready:hover {transform:translate(var(--jx,0px),calc(var(--jy,0px) - 9px)) rotate(0deg)}
 html[data-look="tape"] #battle.cards[data-mode="infinite"] .hand .tcard.dealt {animation:none}
 html[data-look="tape"] #battle.cards[data-mode="infinite"] .battle-actions > button {bottom:3.5vh}
+/* End Turn sits clear of the three seats: further right, and with its note on a second line so it is no wider than it needs to be. */
+html[data-look="tape"] #battle.cards[data-mode="infinite"] .battle-actions .commit {right:1%;flex-wrap:wrap;row-gap:.15em;max-width:19%;text-align:left}
+html[data-look="tape"] #battle.cards[data-mode="infinite"] .battle-actions .commit small {flex:0 0 100%;margin:0}
+/* The same on the other side: on a wide window the Luck button was measured from the window, not the picture, and slid under the health bar. */
+html[data-look="tape"] #battle.cards[data-mode="infinite"] .battle-actions .reroll {left:1%}
 html[data-look="tape"] #battle.cards[data-mode="infinite"] .battle-actions .piles {right:3vw;left:auto;top:calc(9vh + 322px);bottom:auto;margin:0;transform:none}
 html[data-look="tape"] #battle.cards[data-mode="infinite"] .pile-view {right:3vw;left:auto;top:calc(9vh + 362px);bottom:auto;pointer-events:auto}
 html[data-look="tape"] #battle.cards[data-mode="infinite"] .you-top {width:min(560px,50vw);bottom:1.5vh}
