@@ -14,7 +14,7 @@ The game opens on the **Main Menu**. Select **New Game** to choose 2–5 charact
 
 ## Exploration experiments
 
-Choose **Experiments** from the main menu to play [Chris Mechanical Experiment 1 (deckbuilder)](isometric-cards.html).
+Choose **Experiments** from the main menu to play [Da Cool Boyz' WIDE Mechanical Experiment 1 (deckbuilder)](isometric-cards.html).
 
 [Challenge Dice](docs/challenge-dice.md) combines isometric exploration, Sanity checks and card battles. The [experiment guide](docs/experiments.md) covers the other prototypes and the direct CLI workflow.
 
