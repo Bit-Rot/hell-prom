@@ -892,6 +892,8 @@ export async function battle(foe, opts = {}) {
     names: Object.fromEntries(S.party.map((id) => [id, roster[id].name])), face: (id) => face(id),
     practice: opts.practice, auto: host.auto || !!globalThis.__autoFight, guard: (opts.practice || last ? 0 : bondGuard()) + (gift?.guard ?? 0), shortFirst: !!sloth, nerve: rattled ? 0 : undefined,
     haunts: foe.haunts, frozen: foe.frozen, frozenTip: foe.frozenTip,
+    // Floor three is eased: its ordinary creatures do not get the extra point on every hit.
+    sting: !opts.practice && !last && S.night >= 3 && !['elite', 'boss'].includes(foe.kind) ? cardset.tune.stingLate : undefined,
     stall: !opts.practice && !last && !!S.flags.intro, double: foe.kind === 'boss' && !opts.practice && !last && !!S.flags.intro, gift,
     mind: opts.practice || last ? null : steps(), mindMax: SANITY * 2, room: opts.practice ? 99 : Math.max(0, cardset.tune.cap - chosen()),
     deals: opts.practice || last ? null : cardset.dealsFor(foe), luck: () => S.luck, useLuck: () => { S.luck = Math.max(0, S.luck - 1); keep(); drawMind(); },

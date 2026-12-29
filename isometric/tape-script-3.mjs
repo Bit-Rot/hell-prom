@@ -432,6 +432,13 @@ export const rooms = {
       ['nidal', 'The flag. It is the same ripple as on the tape. It is one frame. We are being shown a slide.', { if: has('nidal') }],
       ['caleb', 'That is its best picture of your world. It has been practising on it.', { if: has('caleb') }]],
     beats: [
+      // The card version: one first-aid kit to carry on this floor.
+      { id: 'n3-aid', at: [0.72, -0.62, 1.25], label: 'The first-aid tin', icon: 'heal', needs: 'light', when: (S, a) => !!a.cards, async run(a) {
+        await a.show('', 'Behind the visitors\' desk, a first-aid tin with a log sheet taped to the lid. The last entry is from 1997: "paper cut (staff)". There is a column for a signature.');
+        await a.show('guts', 'Take the tin. Do not sign for it. Nobody is coming to audit this.');
+        a.item('aid'); a.toast('FIRST-AID KIT · carried · use it from the top left', 'good');
+        a.done('n3-aid');
+      } },
       { id: 'n3-doors', at: [0.0, 0.92, 1.2], label: 'The front doors', async run(a) {
         await a.show('', 'The push bar is cold. Past the glass the nothing goes on a long way down, and a flight of stairs carries on into it after the building stops.');
         const n = await a.ask('', 'You could hold the door open and wait for it to be Friday.', [{ label: 'Hold it open. Wait.', note: 'SANITY CHECK 6' }, { label: 'Take your hand off the bar.' }]);

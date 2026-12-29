@@ -12,6 +12,7 @@ export const tune = {
   hand: 6,          // cards drawn each turn (resource cards cost nothing to play, so a hand is one bigger than it was)
   sting: 1,         // added to every hit from an ordinary creature (the dice version adds 1 to everything)
   stingBig: 0,      // added to every hit from an elite or a boss
+  stingLate: 0,     // on floor three, what an ordinary creature's hits get instead of sting: by then the run has taken enough out of you
   strayLeave: 0.3,  // an ordinary creature with nothing of its own to leave: the chance it leaves something anyway
   maxUp: 3,         // how many times one card can be sharpened
   removeCost: 2,    // Sparks to tear a card out of the deck
@@ -37,7 +38,7 @@ export const tune = {
   freeRewinds: 1,   // rewinds in one fight before the tape starts adding Static
   minOwn: 2,        // a student cannot be left with fewer cards than this
   takeFloor: 3,     // a creature cannot take a card of yours while the three of you have this few left between you (what the school left does not count)
-  goneCap: 4,       // cards that count the destroyed stop counting here
+  goneCap: 4,       // cards that count the destroyed stop counting here (single-use cards used up are never counted)
   keepOffer: 0.5,   // facing something that takes cards: the chance the fourth place on the Row offers a way of keeping them
 };
 
@@ -123,10 +124,10 @@ export const cards = {
   granola: c('Granola Bar', 'any', { gain: 1, heal: 2 }, 0, 'Oats and honey. Mostly the wrapper. It is the first thing all night that has been exactly what it said it was.', { price: 3, found: true, res: true }),
   // Nerve, and a little something with it. One each.
   grudge: c('Grudge', 'hunter', { gain: 1, hit: 2 }, 0, 'He has kept every one, in order, with dates. They burn very clean.', { price: 4, mind: true, res: true }),
-  warmup: c('Warm-Up', 'shaun', { gain: 1, guard: 3 }, 0, 'The same eleven stretches since he was nine. His body starts without him.', { price: 5, mind: true, res: true }),
+  warmup: c('Warm-Up', 'shaun', { gain: 1, guard: 2 }, 0, 'The same eleven stretches since he was nine. His body starts without him.', { price: 4, mind: true, res: true }),
   nextitem: c('Next Item', 'mirlande', { gain: 1, draw: 1 }, 0, 'There is always a next item. That is the whole comfort of an agenda.', { price: 4, mind: true, res: true }),
   theory: c('Working Theory', 'nidal', { gain: 1, expose: 2 }, 0, 'Not proven. Not even likely. But it has one end they can get hold of, and that is where you pull.', { price: 4, mind: true, res: true }),
-  kindness: c('Small Kindness', 'sofia', { gain: 1, heal: 3 }, 0, 'A paper cup of water, handed over without a word. It is astonishing what people will do next.', { price: 5, mind: true, res: true }),
+  kindness: c('Small Kindness', 'sofia', { gain: 1, heal: 2 }, 0, 'A paper cup of water, handed over without a word. It is astonishing what people will do next.', { price: 4, mind: true, res: true }),
   humming: c('Humming', 'caleb', { gain: 1, weaken: 2 }, 0, 'No tune you know. The room leans in to hear how it goes, and forgets for a moment what it was doing.', { price: 4, mind: true, res: true }),
   deepbreath: c('Deep Breath', 'any', { calm: 1, banishAll: true }, 0, 'In for four. Hold for four. Out for four. Your lungs are two bare trees and nothing is perched in them.', { price: 3, clear: true, mind: true }),
   nameit: c('Name It', 'any', { hit: 1, tear: 1 }, 1, 'You write one word on it. It is the right word. It gets smaller while you watch, the way they do when they know they have been seen.', { price: 6, clear: true, mind: true }),
@@ -307,9 +308,9 @@ export function actText(inst, boost = 0) {
     if (fx.tearPays?.gain) out.push('If you do: Nerve ' + N('+' + fx.tearPays.gain) + '.');
     if (fx.tearPays?.stun) out.push('If you do: it does nothing this turn.');
     if (fx.ward) out.push(fx.ward > 1 ? 'Protect all.' : 'Protect ' + N(1) + '.');
-    if (fx.reclaim) out.push('The last ' + (v('reclaim') === 1 ? 'card' : N(v('reclaim')) + ' cards') + ' Destroyed this fight ' + (v('reclaim') === 1 ? 'returns' : 'return') + ' to your hand. Never a bad card.');
-    if (fx.perGone?.hit) out.push(N('+' + fx.perGone.hit) + ' for each card Destroyed this fight, counting ' + tune.goneCap + ' at most.');
-    if (fx.perGone?.heal) out.push(N('+' + fx.perGone.heal) + ' for each card Destroyed this fight, counting ' + tune.goneCap + ' at most.');
+    if (fx.reclaim) out.push('The last ' + (v('reclaim') === 1 ? 'card' : N(v('reclaim')) + ' cards') + ' Destroyed this fight ' + (v('reclaim') === 1 ? 'returns' : 'return') + ' to your hand. Not bad cards. Not single-use cards.');
+    if (fx.perGone?.hit) out.push(N('+' + fx.perGone.hit) + ' for each card Destroyed this fight, counting ' + tune.goneCap + ' at most. Not single-use cards.');
+    if (fx.perGone?.heal) out.push(N('+' + fx.perGone.heal) + ' for each card Destroyed this fight, counting ' + tune.goneCap + ' at most. Not single-use cards.');
     if (fx.buyToHand) out.push('The next card you buy this turn comes straight to your hand.');
     if (fx.rehand) out.push('Discard your hand. Draw that many, plus ' + N(v('rehand')) + '.');
     if (fx.cleanse) out.push('Destroy ' + N(v('cleanse')) + ' bad ' + (v('cleanse') === 1 ? 'card' : 'cards') + ' in your hand.');
@@ -698,7 +699,8 @@ export function act(s, i) {
     if (s.freeNext && c.by !== s.freeNext) s.freeNext = null;
     s.actedCount++;
   }
-  if (fx.once) { s.gone.push(inst); out.gone = true; if (d.kind !== 'temp') { s.destroyedN++; if (!isBad(inst)) s.lostLog.push({ inst, how: 'used', bought: null, added: false }); } } else if (fx.fade) s.aside.push(inst); else s.played.push(inst);
+  // A single-use card that has been used is gone, but it is not counted as destroyed and nothing brings it back.
+  if (fx.once) { s.gone.push(inst); out.gone = true; } else if (fx.fade) s.aside.push(inst); else s.played.push(inst);
   out.won = s.foeHP === 0;
   return out;
 }
@@ -909,4 +911,4 @@ export function simulate(spec, limit = 60) {
 }
 
 // Shown small on the title, so it is plain which copy a browser is running.
-export const build = '28 DEC · WIDE · DESTROY';
+export const build = '29 DEC · WIDE · DESTROY · 3';

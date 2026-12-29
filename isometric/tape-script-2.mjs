@@ -281,6 +281,13 @@ export const rooms = {
       }
     } }],
     beats: [
+      // The card version: one first-aid kit to carry on this floor.
+      { id: 'n2-aid', at: [0.72, -0.62, 1.25], label: 'The first-aid box', icon: 'heal', needs: 'light', when: (S, a) => !!a.cards, async run(a) {
+        await a.show('', 'A white metal box on the wall between two lockers, with a green cross and IN CASE OF INJURY. Under that, in marker: "ask Coach first". Coach is not available.');
+        await a.show('smarts', 'It was restocked in September and has not been opened since. Until tonight you could have said that about most of the building.');
+        a.item('aid'); a.toast('FIRST-AID KIT · carried · use it from the top left', 'good');
+        a.done('n2-aid');
+      } },
       { id: 'crate', at: [0.4, 0.3, 0.6], label: 'A lost-property crate', async run(a) {
         if ((await a.challenge('THE CRATE', 'A plywood crate, nailed shut, stencilled LOST PROPERTY 1987 TO PRESENT. It is heavy in the way that a full thing is heavy.', [
           { need: [], label: 'It comes apart, and so does what was in it', run: async (x) => { await x.show('', 'It comes apart in your hands like wet cake. Whatever was in it has been in there too long to be anything.'); } },
