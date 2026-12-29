@@ -33,7 +33,7 @@ export function draw() {
     (g.cards.map((inst, i) => C.cardHTML(inst, { cls: 'mini' + (sel && sel[0] === g.id && sel[1] === i ? ' marked' : ''), attrs: 'data-g="' + g.id + '" data-c="' + i + '"' })).join('') || '<p class="dk-none">Nothing yet.</p>') + '</div></section>').join('');
   const at = find(), box = $('.dk-inspect');
   if (!at) {
-    box.innerHTML = '<p class="dk-hint"><b>Pick a card.</b> Right-click one to look at it properly.</p><p>A <b>Spark</b> sharpens one card: its main number goes up by 1. The first time costs 1, the second 2, the third 3.</p><p><b>' + C.tune.removeCost + ' Sparks</b> tear a card out of the deck for good. So do a few cards on the Row.</p>' +
+    box.innerHTML = '<p class="dk-hint"><b>Pick a card.</b> Right-click one to look at it properly.</p><p>A <b>Spark</b> sharpens one card: its main number goes up by 1. The first time costs 1, the second 2, the third 3.</p><p><b>' + C.tune.removeCost + ' Sparks</b> Destroy a card: it is out of the deck and does not come back. So do a few cards on the Row.</p>' +
       '<p>Gold cards are <b>resources</b>: played, they turn into Nerve. Every other card belongs to somebody, costs Nerve to act, and only goes out of the door when its owner does. The cards at the bottom are everybody’s.</p>';
   } else {
     const { g, inst } = at, d = C.defOf(inst), cost = C.upCost(inst), can = C.canUp(inst), next = { ...inst, up: (inst.up || 0) + 1 };
@@ -42,7 +42,7 @@ export function draw() {
     box.innerHTML = C.cardHTML(inst, { cls: 'big', say: true }) +
       '<p class="dk-kept">' + (d.res ? 'A resource card: free to play, and it uses nobody’s turn.' : d.cant ? 'It cannot be played.' : 'Acted by <b>' + esc(C.owners[d.who]?.name ?? '') + '</b>, for <b>' + (d.cost ?? 0) + '</b> Nerve.') + '</p>' +
       '<button type="button" class="dk-up"' + (noUp ? ' disabled' : '') + '>SHARPEN <b>✦' + cost + '</b>' + (can ? '<small>' + C.actText(next).replace(/<[^>]+>/g, '') + '</small>' : '') + (noUp ? '<small class="no">' + noUp + '</small>' : '') + '</button>' +
-      '<button type="button" class="dk-out' + (sure ? ' sure' : '') + '"' + (noOut ? ' disabled' : '') + '>' + (sure ? 'TEAR IT OUT. SURE?' : 'TEAR OUT') + ' <b>✦' + C.tune.removeCost + '</b>' + (noOut ? '<small class="no">' + noOut + '</small>' : '<small>Gone for good.</small>') + '</button>';
+      '<button type="button" class="dk-out' + (sure ? ' sure' : '') + '"' + (noOut ? ' disabled' : '') + '>' + (sure ? 'DESTROY IT. SURE?' : 'DESTROY') + ' <b>✦' + C.tune.removeCost + '</b>' + (noOut ? '<small class="no">' + noOut + '</small>' : '<small>It does not come back.</small>') + '</button>';
   }
   $('.dk-foot').innerHTML = host.notes?.() ?? '';
 }
@@ -114,7 +114,7 @@ function galleryGroups(who) {
   if (who === 'shared') {
     const byKind = (...kinds) => Object.keys(C.cards).filter(id => kinds.includes(C.cards[id].kind));
     groups.push(
-      ['pool', 'Card pool', [...C.pools.found, ...C.pools.clear, ...C.pools.deep]],
+      ['pool', 'Card pool', [...C.pools.found, ...C.pools.clear, ...C.pools.kept, ...C.pools.deep]],
       ['thing', 'Gifts', byKind('thing')],
       ['bad', 'Bad cards', byKind('bad', 'temp')],
     );
@@ -192,7 +192,7 @@ export function examine(inst) {
     lookEl.addEventListener('click', () => { lookEl.close(); });
   }
   const d = C.defOf(inst), e = C.eff(inst), up = inst.up || 0, bad = C.isBad(inst);
-  const kind = bad ? (d.kind === 'temp' ? 'Worn tape' : 'Something it left with you') : d.kind === 'starter' ? 'Something you walked in with' : d.kind === 'thing' ? 'Something somebody handed you' : d.kind === 'prize' ? 'Something you came away with' : d.kind === 'story' ? 'Something that happened between you' : d.clear ? 'A clear head' : d.risk ? 'From further down' : d.found ? 'Something lying about' : 'Something ' + (C.owners[d.who]?.name ?? 'they') + ' found in ' + (d.who === 'any' ? 'themselves' : 'themself');
+  const kind = bad ? (d.kind === 'temp' ? 'Worn tape' : 'A bad card: something it left with you') : d.kind === 'starter' ? 'Something you walked in with' : d.kind === 'thing' ? 'Something somebody handed you' : d.kind === 'prize' ? 'Something you came away with' : d.kind === 'story' ? 'Something that happened between you' : d.clear ? 'A clear head' : d.risk ? 'From further down' : d.found ? 'Something lying about' : 'Something ' + (C.owners[d.who]?.name ?? 'they') + ' found in ' + (d.who === 'any' ? 'themselves' : 'themself');
   lookEl.className = (bad ? 'bad ' : '') + (d.mind ? 'mind ' : '') + (d.deep ? 'deep ' : '') + (d.art?.startsWith('cast:') ? 'face ' : '');
   lookEl.style.setProperty('--who', bad ? '#ff2238' : C.owners[d.who]?.colour ?? '#e9e0c9');
   lookEl.innerHTML = '<div class="lk-sheet"><div class="lk-art" style="background-image:url(' + C.artOf(d) + ')"></div><div class="lk-text">' +

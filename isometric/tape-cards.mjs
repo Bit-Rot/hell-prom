@@ -36,6 +36,9 @@ export const tune = {
   mindOverflow: 2,  // health lost per point of sanity lost when there is none left
   freeRewinds: 1,   // rewinds in one fight before the tape starts adding Static
   minOwn: 2,        // a student cannot be left with fewer cards than this
+  takeFloor: 3,     // a creature cannot take a card of yours while the three of you have this few left between you (what the school left does not count)
+  goneCap: 4,       // cards that count the destroyed stop counting here
+  keepOffer: 0.5,   // facing something that takes cards: the chance the fourth place on the Row offers a way of keeping them
 };
 
 export const owners = {
@@ -97,18 +100,18 @@ export const cards = {
   lullaby: c('Lullaby', 'caleb', { weaken: 3, calm: 2 }, 2, 'Nobody sang it to him. He knows it anyway. That is the trouble with it.', { price: 5, mind: true, deep: true }),
   whatitsounds: c('The Long Way To Say His Name', 'caleb', { hit: 2, perBad: { hit: 2 } }, 1, 'He can hear it in the walls. There are stairs in the sound, going down.', { price: 5, mind: true, deep: true }),
   swallowit: c('Swallow It', 'caleb', { banish: true, heal: 3 }, 2, 'He has always been able to. He thought everybody could. It sits in his throat like a star that has gone out.', { price: 5, mind: true, deep: true }),
-  inheritance: c('Inheritance', 'caleb', { burn: 4, mindCost: 1 }, 2, 'It was left to him. He did not ask what else was.', { price: 6, mind: true, deep: true }),
+  inheritance: c('Inheritance', 'caleb', { burn: 4, mindCost: 1 }, 3, 'It was left to him. He did not ask what else was.', { price: 6, mind: true, deep: true }),
   thinplace: c('Thin Place', 'caleb', { hit: 4, pierce: true }, 2, 'There is a door in everything. He would rather not know where his is.', { price: 5, mind: true, deep: true }),
 
   // ---- what happens to be lying about in the room you are in. Cheap, and it shows.
   fire: c('Fire Extinguisher', 'any', { hit: 4, strip: true }, 1, 'IN CASE OF. This is a case of.', { price: 3, found: true }),
   change: c('Vending Machine Change', 'any', { gain: 2 }, 0, 'It kept the dollar and gave back more than the dollar. Do not think about that.', { res: true, price: 3, found: true }),
-  trophy: c('Trophy', 'any', { hit: 7, once: true }, 0, 'REGIONAL CHAMPIONS 1987. Nobody alive remembers which sport.', { price: 2, found: true }),
-  mop: c('Mop', 'any', { guard: 4 }, 0, 'The custodian has not been seen since Friday. The floor is very clean.', { price: 2, found: true }),
+  trophy: c('Trophy', 'any', { hit: 7, once: true }, 1, 'REGIONAL CHAMPIONS 1987. Nobody alive remembers which sport.', { price: 2, found: true }),
+  mop: c('Mop', 'any', { guard: 4 }, 1, 'The custodian has not been seen since Friday. The floor is very clean.', { price: 2, found: true }),
   yearbook: c('Yearbook', 'any', { draw: 2 }, 1, 'Somebody went through and scratched the faces out. They missed one. It is yours.', { price: 4, found: true }),
-  chalk: c('Chalk Line', 'any', { weaken: 3, guard: 2 }, 0, 'Talia says it only works if you mean it. Mean it.', { price: 3, found: true }),
+  chalk: c('Chalk Line', 'any', { weaken: 3, guard: 2 }, 1, 'Talia says it only works if you mean it. Mean it.', { price: 3, found: true }),
   balloon: c('Prom Balloon', 'any', { heal: 3, calm: 1, fade: true }, 0, 'It has not gone down since Friday. It is trying its best.', { price: 2, found: true }),
-  camera: c('Disposable Camera', 'any', { weaken: 6, once: true }, 0, 'Twenty-four exposures. Twenty-three are of the prom committee.', { price: 2, found: true }),
+  camera: c('Disposable Camera', 'any', { weaken: 6, once: true }, 1, 'Twenty-four exposures. Twenty-three are of the prom committee.', { price: 2, found: true }),
 
   // ---- a clear head. These do one thing: they deal with what the school has put in your deck.
   // Used once and gone: things you find, and one thing you said.
@@ -120,14 +123,28 @@ export const cards = {
   granola: c('Granola Bar', 'any', { gain: 1, heal: 2 }, 0, 'Oats and honey. Mostly the wrapper. It is the first thing all night that has been exactly what it said it was.', { price: 3, found: true, res: true }),
   // Nerve, and a little something with it. One each.
   grudge: c('Grudge', 'hunter', { gain: 1, hit: 2 }, 0, 'He has kept every one, in order, with dates. They burn very clean.', { price: 4, mind: true, res: true }),
-  warmup: c('Warm-Up', 'shaun', { gain: 1, guard: 3 }, 0, 'The same eleven stretches since he was nine. His body starts without him.', { price: 4, mind: true, res: true }),
+  warmup: c('Warm-Up', 'shaun', { gain: 1, guard: 3 }, 0, 'The same eleven stretches since he was nine. His body starts without him.', { price: 5, mind: true, res: true }),
   nextitem: c('Next Item', 'mirlande', { gain: 1, draw: 1 }, 0, 'There is always a next item. That is the whole comfort of an agenda.', { price: 4, mind: true, res: true }),
   theory: c('Working Theory', 'nidal', { gain: 1, expose: 2 }, 0, 'Not proven. Not even likely. But it has one end they can get hold of, and that is where you pull.', { price: 4, mind: true, res: true }),
-  kindness: c('Small Kindness', 'sofia', { gain: 1, heal: 3 }, 0, 'A paper cup of water, handed over without a word. It is astonishing what people will do next.', { price: 4, mind: true, res: true }),
+  kindness: c('Small Kindness', 'sofia', { gain: 1, heal: 3 }, 0, 'A paper cup of water, handed over without a word. It is astonishing what people will do next.', { price: 5, mind: true, res: true }),
   humming: c('Humming', 'caleb', { gain: 1, weaken: 2 }, 0, 'No tune you know. The room leans in to hear how it goes, and forgets for a moment what it was doing.', { price: 4, mind: true, res: true }),
   deepbreath: c('Deep Breath', 'any', { calm: 1, banishAll: true }, 0, 'In for four. Hold for four. Out for four. Your lungs are two bare trees and nothing is perched in them.', { price: 3, clear: true, mind: true }),
   nameit: c('Name It', 'any', { hit: 1, tear: 1 }, 1, 'You write one word on it. It is the right word. It gets smaller while you watch, the way they do when they know they have been seen.', { price: 6, clear: true, mind: true }),
   letgo: c('Let It Go', 'any', { calm: 1, tear: 1 }, 1, 'You open your hand. You had not known it was closed. Something leaves it, and goes toward the only light there is.', { price: 7, clear: true, mind: true }),
+
+  // ---- keeping it together. Some of them take cards from you for good. These are for that, and for a deck that will not stay the same shape.
+  holdonto: c('Hold On To It', 'any', { guard: 3, ward: 1 }, 1, 'Both hands. It is only a thing, you know that. It is yours, and tonight that is a great deal to be.', { price: 3, keep: true, mind: true }),
+  makedo: c('Make Do', 'any', { tear: 1, draw: 2 }, 1, 'It was never going to be the plan. It is what there is. You put down the part that is not working and pick up whatever comes next.', { price: 6, keep: true, mind: true }),
+  sparepencil: c('Spare Pencil', 'any', { gain: 1 }, 0, 'Somebody always asks to borrow one. You never get it back. That is what it is for.', { res: true, price: 1, found: true, keep: true, bait: true }),
+  wallet: c('Wallet On A String', 'any', { guard: 2 }, 0, 'The oldest trick in the building. Something reaches for it. You are holding the other end.', { price: 3, found: true, keep: true, bait: true, whenTaken: { hit: 6 } }),
+  lostfound: c('Lost Property Box', 'any', { reclaim: 1, once: true }, 1, 'One glove. A retainer. Eleven umbrellas. Everything anybody ever lost here is in it, if you are prepared to put your hand in.', { price: 3, found: true, keep: true }),
+  forparts: c('Strip It For Parts', 'hunter', { tear: 1, tearPays: { gain: 3 } }, 1, 'Nothing in the shop is ever thrown out. It is taken apart, and the good bits go in a coffee can for the next thing.', { price: 6, mind: true }),
+  downaman: c('Down A Man', 'shaun', { hit: 3, perGone: { hit: 2 } }, 1, 'They have played short before. You run the same plays. Everybody just has to be two people.', { price: 5, mind: true }),
+  fortherecord: c('For The Record', 'mirlande', { ward: 9, draw: 1 }, 1, 'She writes down what everyone is holding, and the time. Things that have been minuted are much harder to lose.', { price: 4, mind: true }),
+  requisition: c('Requisition Form', 'mirlande', { gain: 1, buyToHand: true }, 0, 'In triplicate. Signed by her, countersigned by her. It arrives the moment it is approved, which is unheard of.', { res: true, price: 4, mind: true }),
+  scratchthat: c('Scratch That', 'nidal', { rehand: 1 }, 1, 'A clean line through all of it. Not erased: you should always be able to see what you got wrong. Then the next page.', { price: 4, mind: true }),
+  whatsleft: c('Count Who Is Here', 'sofia', { heal: 2, perGone: { heal: 2 } }, 1, 'She does it out loud, on her fingers, every time. It is not about the number. It is about being counted.', { price: 4, mind: true }),
+  itcamefor: c('What It Came For', 'caleb', { tear: 1, tearPays: { stun: 1 } }, 1, 'He holds one out, flat on his palm, the way you would for a horse. It takes it very gently. It forgets, for a moment, the rest of you.', { price: 6, mind: true, deep: true }),
 
   // ---- further down. These work. That is what is wrong with them.
   promise: c('A Promise', 'any', { calm: 3, once: true }, 0, 'You said you would get them home. You said it out loud, to somebody. It will hold a great deal of weight, exactly once.', { price: 4, clear: true, mind: true }),
@@ -150,10 +167,10 @@ export const cards = {
   // ---- what the school puts in your deck. It stays until something takes it out.
   dread: c('Something Behind You', 'any', {}, 0, 'You have not turned round. You have decided, very reasonably, never to turn round again. It has a face. It is using your hair to hold on.', { kind: 'bad', cant: true, keepMind: 1, mind: true }),
   holdmusic: c('Intrusive Thought', 'any', { hit: 5, mindCost: 1 }, 0, 'It is not yours. It arrived fully formed, through the front of your head, and it would like to stay for dinner. It is, unfortunately, a very good idea.', { kind: 'bad', mind: true }),
-  pinkslip: c('Guilt', 'any', { once: true }, 1, 'Something very large is pointing at you. All it wants is for somebody to stop and look at where it is pointing. It wants that very badly.', { kind: 'bad', keepHurt: 1, text: 'Face it. It is gone for good.', mind: true }),
+  pinkslip: c('Guilt', 'any', { once: true }, 1, 'Something very large is pointing at you. All it wants is for somebody to stop and look at where it is pointing. It wants that very badly.', { kind: 'bad', keepHurt: 1, text: 'Face it: this card is Destroyed.', mind: true }),
   popquiz: c('Spiral', 'any', { self: 2, draw: 2 }, 0, 'Every question is about you. Every answer leads to the next question. The water goes round and you go with it, and the hole is the shape of your face.', { kind: 'bad', mind: true }),
   agony: c('Panic', 'any', { weaken: 4, hit: 3, mindCost: 1 }, 0, 'There is a bell in your chest and something is ringing it. There is no outside any more to compare it with.', { kind: 'bad', keepHurt: 3, keepFade: true, mind: true }),
-  lethargy: c('Numb', 'any', { once: true }, 1, 'You could put your head down. Just for the period. You are made of wet sand and the tide is being very patient.', { kind: 'bad', text: 'Shake it off. It is gone for good.', mind: true }),
+  lethargy: c('Numb', 'any', { once: true }, 1, 'You could put your head down. Just for the period. You are made of wet sand and the tide is being very patient.', { kind: 'bad', text: 'Shake it off: this card is Destroyed.', mind: true }),
   dereal: c('None Of This Is Real', 'any', {}, 0, 'The room is a picture of a room. Somebody has torn a hole in it the shape of your face and you are looking through from the wrong side.', { kind: 'bad', cant: true, heldBlind: true, mind: true }),
   vertigo: c('Vertigo', 'any', {}, 0, 'You are standing on the edge of an eye. It is a long way down into the pupil. It has noticed that you are thinking about it.', { kind: 'bad', cant: true, keepShort: 1, keepFade: true, mind: true }),
   // Worn tape. Only for as long as the fight lasts.
@@ -181,12 +198,14 @@ export const starters = {
   nidal: ['showwork', 'braceN', 'overthink'], sofia: ['peptalk', 'patch', 'holditin'], caleb: ['notmine', 'patchC', 'homesick'], shared: ['lunch', 'lunch'],
 };
 export const pools = {
-  hunter: ['crowbar', 'standbehind', 'jumpstart', 'scrap', 'codysphoto', 'grudge'], shaun: ['takethehit', 'rally', 'fourthq', 'handoff', 'throughme', 'warmup'],
-  mirlande: ['seatingchart', 'motion', 'quorum', 'pointoforder', 'thelist', 'nextitem'], nidal: ['controlgroup', 'hypothesis', 'extracredit', 'lightmeter', 'checkedtwice', 'theory'],
-  sofia: ['firstaid', 'pyramid', 'braveface', 'spiritfingers', 'cartwheel', 'kindness'], caleb: ['lullaby', 'whatitsounds', 'swallowit', 'inheritance', 'thinplace', 'humming'],
+  hunter: ['crowbar', 'standbehind', 'jumpstart', 'scrap', 'codysphoto', 'grudge', 'forparts'], shaun: ['takethehit', 'rally', 'fourthq', 'handoff', 'throughme', 'warmup', 'downaman'],
+  mirlande: ['seatingchart', 'motion', 'quorum', 'pointoforder', 'thelist', 'nextitem', 'fortherecord', 'requisition'], nidal: ['controlgroup', 'hypothesis', 'extracredit', 'lightmeter', 'checkedtwice', 'theory', 'scratchthat'],
+  sofia: ['firstaid', 'pyramid', 'braveface', 'spiritfingers', 'cartwheel', 'kindness', 'whatsleft'], caleb: ['lullaby', 'whatitsounds', 'swallowit', 'inheritance', 'thinplace', 'humming', 'itcamefor'],
   found: ['fire', 'change', 'trophy', 'mop', 'yearbook', 'chalk', 'balloon', 'camera', 'lighter', 'firealarm', 'aidkit', 'flare', 'energy', 'granola'],
   // The fourth place on the Row is usually something lying about. If the school has put something in your deck, it is more often a clear head; now and then it is something from further down.
   clear: ['deepbreath', 'nameit', 'letgo', 'promise'], deep: ['lookdirectly', 'scream', 'dissociate'],
+  // Facing something that takes cards, it is as often a way of keeping them, or something to give it instead.
+  kept: ['holdonto', 'makedo', 'sparepencil', 'wallet', 'lostfound'],
 };
 // What a creature leaves in your deck, by the picture it fights under: [which of its moves, which card]. Once a fight.
 export const leavings = {
@@ -203,11 +222,28 @@ export function dealsFor(foe, random = Math.random) {
   return [Math.floor(random() * foe.moves.length), strays[Math.floor(random() * strays.length)]];
 }
 
+// Some of them take things, and you do not get them back. By the name of the move: [how many, where from].
+// 'hand' is whatever you are still holding when the turn ends, so what you have acted is safe. 'deck' is the draw pile and the discards, and nothing you do with your hand helps.
+// It only ever takes what is yours: what the school left in the deck is not something it wants back.
+// Only in this version: the dice game reads the same creatures and does not know the word.
+export const takings = {
+  // the first floor: it is shown to you gently, and the weather does it properly
+  'Asks to see your pass': [1, 'hand'], 'Checks the list': [1, 'hand'], 'Gathers': [1, 'deck'],
+  // the second
+  'No outside food': [1, 'hand'], 'Adult swim': [1, 'hand'], 'Develops you': [1, 'deck'], 'Curtsey': [1, 'hand'], 'Tears your ticket': [1, 'deck'],
+  // the third
+  'Puts you on hold': [1, 'hand'], 'Rewinds you': [1, 'deck'], 'Takes attendance': [1, 'hand'], 'Sends you to the office': [1, 'deck'], 'It is all on file': [1, 'deck'], 'A word with your parents': [1, 'hand'],
+  // and what is under all of it
+  'your name, said wrong': [1, 'deck'],
+};
+const withTakings = (foe) => (foe.moves.some((mv) => takings[mv.name] && !mv.take) ? { ...foe, moves: foe.moves.map((mv) => (takings[mv.name] && !mv.take ? { ...mv, take: takings[mv.name][0], from: takings[mv.name][1] } : mv)) } : foe);
+export const foeTakes = (s) => s.foe.moves.some((mv) => mv.take);
+
 // ---------------------------------------------------------------- one card
 // A card in somebody's deck: { id, up } or, for something a person gave you in a scene, { own: { name, who, fx, keep, art } , up }.
 export const defOf = (inst) => inst.own ?? cards[inst.id];
 export const isBad = (inst) => ['bad', 'temp'].includes(defOf(inst).kind);
-const mains = ['gain', 'hitAll', 'hit', 'guard', 'heal', 'calm', 'weaken', 'burn', 'expose', 'draw', 'nerve', 'boost', 'throws', 'drawNext', 'guardPerActed', 'thorn', 'cleanse'];
+const mains = ['gain', 'hitAll', 'hit', 'guard', 'heal', 'calm', 'weaken', 'burn', 'expose', 'draw', 'nerve', 'boost', 'throws', 'drawNext', 'guardPerActed', 'thorn', 'cleanse', 'rehand', 'reclaim'];
 export const mainOf = (d) => mains.find((k) => d.fx[k]);
 // What the card does at its level: a Spark adds 1 to its main number, or to what it is worth kept if it cannot be acted.
 export function eff(inst) {
@@ -219,77 +255,87 @@ export const canUp = (inst) => (inst.up || 0) < tune.maxUp && defOf(inst).kind !
 const N = (n) => '<b>' + n + '</b>';
 export function actText(inst, boost = 0) {
   const d = defOf(inst), { fx } = eff(inst), who = owners[d.who]?.name ?? 'They', out = [];
-  if (d.cant) out.push('Cannot be played.');
+  if (d.cant) out.push('Cannot be acted.');
   else if (d.text) out.push(d.text);
   else {
     const k = mainOf(d), v = (key) => fx[key] + (key === k ? boost : 0);
     if (fx.gain) out.push('Nerve ' + N('+' + v('gain')) + '.');
-    if (fx.gainPerBad) out.push('Nerve ' + N('+' + fx.gainPerBad) + ' for each bad card you hold.');
+    if (fx.gainPerBad) out.push('Nerve ' + N('+' + fx.gainPerBad) + ' for each bad card in your hand.');
     if (fx.hitAll) out.push('Spend all your Nerve. Hit that much, plus ' + N(v('hitAll')) + '.');
-    if (fx.hit) out.push('Hit ' + N(v('hit')) + (fx.pierce ? ' through guard' : '') + '.');
-    if (fx.hitPerBad) out.push(N('+' + fx.hitPerBad) + ' for every bad card anywhere in your deck.');
-    if (fx.hitPerLostMind) out.push(N('+' + fx.hitPerLostMind) + ' for each point of sanity you are missing.');
+    if (fx.hit) out.push('Hit ' + N(v('hit')) + (fx.pierce ? ' through Guard' : '') + '.');
+    if (fx.hitPerBad) out.push(N('+' + fx.hitPerBad) + ' for each bad card in your deck.');
+    if (fx.hitPerLostMind) out.push(N('+' + fx.hitPerLostMind) + ' for each point of Sanity you are missing.');
     if (fx.hitGuard) out.push('Hit for as much as you have Guard. You keep the Guard.');
     if (fx.replay) out.push('The last card acted this turn acts again: its numbers, in full, at no cost.');
     if (fx.guard) out.push('Guard ' + N(v('guard')) + '.');
     if (fx.guardPerActed) out.push('Guard ' + N(v('guardPerActed')) + ' for each of you who has acted.');
     if (fx.heal) out.push('Mend ' + N(v('heal')) + '.');
     if (fx.healPerActed) out.push('Mend ' + N(fx.healPerActed) + ' for each of you who has acted this turn.');
-    if (fx.ifAll) out.push('If the other two have already acted this turn: Nerve ' + N('+' + fx.ifAll.gain) + ' and draw ' + N(fx.ifAll.draw) + ' more.');
-    if (fx.weakenPerHand) out.push('Its next hit ' + N('−' + fx.weakenPerHand) + ' for every card left in your hand.');
+    if (fx.ifAll) out.push('If the other two have already acted this turn: Nerve ' + N('+' + fx.ifAll.gain) + ' and Draw ' + N(fx.ifAll.draw) + '.');
+    if (fx.weakenPerHand) out.push('Daze ' + N(fx.weakenPerHand) + ' for each card left in your hand.');
     if (fx.freeNext) out.push('The next card another of you acts this turn costs nothing.');
     if (fx.freeBuy) out.push('The next card you buy this turn costs nothing.');
     if (fx.rerow) out.push('Everything on the Row is swapped for something else.');
     if (fx.rewindFree) out.push('The tape rewinds now: your discards go back into the deck, and no Static comes of it.');
     if (fx.calm) out.push('Sanity ' + N('+' + v('calm')) + '.');
-    if (fx.steady) out.push('The next thing that would cost you sanity this turn does not.');
+    if (fx.steady) out.push('The next thing that would cost you Sanity this turn does not.');
     if (fx.mindCost) out.push('Sanity ' + N('−' + fx.mindCost) + '.');
-    if (fx.weaken > 0) out.push('Its next hit ' + N('−' + v('weaken')) + '.');
+    if (fx.weaken > 0) out.push('Daze ' + N(v('weaken')) + '.');
     if (fx.weaken < 0) out.push('Its next hit ' + N('+' + -fx.weaken) + '.');
     if (fx.burn) out.push('Burn ' + N(v('burn')) + '.');
-    if (fx.expose) out.push('Next turn, hits ' + N('+' + v('expose')) + '.');
-    if (fx.perBad?.hit) out.push(N('+' + fx.perBad.hit) + ' per bad card held.');
-    if (fx.perBad?.guard) out.push(N('+' + fx.perBad.guard) + ' per bad card held.');
+    if (fx.expose) out.push('Open ' + N(v('expose')) + '.');
+    if (fx.perBad?.hit) out.push(N('+' + fx.perBad.hit) + ' for each bad card in your hand.');
+    if (fx.perBad?.guard) out.push(N('+' + fx.perBad.guard) + ' for each bad card in your hand.');
     if (fx.low) out.push(N('+' + fx.low) + ' at half health.');
     if (fx.third) out.push(N('+' + fx.third) + ' as the third card.');
-    if (fx.strip) out.push('Its guard is gone.');
+    if (fx.strip) out.push('Its Guard is gone.');
     if (fx.self) out.push('You take ' + N(fx.self) + '.');
-    if (fx.draw) out.push('Draw ' + N(v('draw')) + ' more.');
+    if (fx.draw) out.push('Draw ' + N(v('draw')) + '.');
     if (fx.drawNext) out.push('Next hand ' + N('+' + v('drawNext')) + '.');
     if (fx.boost) out.push('Next card ' + N('+' + v('boost')) + '.');
     if (fx.twice) out.push('The next card acts twice.');
     if (fx.echo) out.push('The next card acts again at half strength.');
     if (fx.again === 'self') out.push(who + ' may act again.');
     if (fx.again === 'other') out.push('Another of you may act again.');
-    if (fx.nerve) out.push(N('+' + v('nerve')) + ' Nerve.');
+    if (fx.nerve) out.push('Nerve ' + N('+' + v('nerve')) + '.');
     if (fx.throws) out.push('Throws hit ' + N(v('throws')) + ' this turn.');
-    if (fx.badNerve) out.push('Bad cards held: ' + N('+' + fx.badNerve) + ' Nerve each.');
-    if (fx.banish) out.push('Set a bad card aside.');
-    if (fx.banishAll) out.push('Set aside every bad card you hold until the fight ends.');
-    if (fx.burnPerBanished) out.push('Burn ' + N(fx.burnPerBanished) + ' for each one.');
-    if (fx.tear) out.push('Tear ' + N(v('tear')) + (v('tear') === 1 ? ' card' : ' cards') + ' you hold out of the deck for good. You choose.');
-    if (fx.cleanse) out.push('Tear ' + N(v('cleanse')) + ' bad ' + (v('cleanse') === 1 ? 'card' : 'cards') + ' you hold out of the deck for good.');
-    if (fx.addBad) out.push(N(cards[fx.addBad].name) + ' goes into your deck.');
+    if (fx.badNerve) out.push('Nerve ' + N('+' + fx.badNerve) + ' for each bad card in your hand.');
+    if (fx.banish) out.push('Set aside ' + N(1) + ' bad card in your hand.');
+    if (fx.banishAll) out.push('Set aside every bad card in your hand.');
+    if (fx.burnPerBanished) out.push('Burn ' + N(fx.burnPerBanished) + ' for each.');
+    if (fx.tear) out.push('Destroy ' + N(v('tear')) + (v('tear') === 1 ? ' card' : ' cards') + ' in your hand. You choose.');
+    if (fx.tearPays?.gain) out.push('If you do: Nerve ' + N('+' + fx.tearPays.gain) + '.');
+    if (fx.tearPays?.stun) out.push('If you do: it does nothing this turn.');
+    if (fx.ward) out.push(fx.ward > 1 ? 'Protect all.' : 'Protect ' + N(1) + '.');
+    if (fx.reclaim) out.push('The last ' + (v('reclaim') === 1 ? 'card' : N(v('reclaim')) + ' cards') + ' Destroyed this fight ' + (v('reclaim') === 1 ? 'returns' : 'return') + ' to your hand. Never a bad card.');
+    if (fx.perGone?.hit) out.push(N('+' + fx.perGone.hit) + ' for each card Destroyed this fight, counting ' + tune.goneCap + ' at most.');
+    if (fx.perGone?.heal) out.push(N('+' + fx.perGone.heal) + ' for each card Destroyed this fight, counting ' + tune.goneCap + ' at most.');
+    if (fx.buyToHand) out.push('The next card you buy this turn comes straight to your hand.');
+    if (fx.rehand) out.push('Discard your hand. Draw that many, plus ' + N(v('rehand')) + '.');
+    if (fx.cleanse) out.push('Destroy ' + N(v('cleanse')) + ' bad ' + (v('cleanse') === 1 ? 'card' : 'cards') + ' in your hand.');
+    if (fx.addBad) out.push('Add ' + N(cards[fx.addBad].name) + ' to your deck.');
     if (fx.shortNext) out.push('Next hand ' + N('−' + fx.shortNext) + '.');
-    if (fx.clearAche) out.push('Ends an ache.');
+    if (fx.clearAche) out.push('Ends your Ache.');
     if (fx.benchSelf) out.push(who + ' sits out next turn.');
-    if (fx.addStatic) out.push('Adds Static.');
-    if (fx.once) out.push('Then gone for good.');
-    if (fx.fade) out.push('Gone until the fight ends.');
+    if (fx.addStatic) out.push('Add Static to your deck.');
+    if (fx.once) out.push('Destroyed after use.');
+    if (fx.fade) out.push('Set aside after use.');
   }
-  if (d.keepHurt) out.push('Held at turn’s end: take ' + N(d.keepHurt) + '.');
-  if (d.keepHeal) out.push('Kept: mend ' + N(d.keepHeal) + '.');
-  if (d.keepCalm) out.push('Kept: sanity ' + N('+' + d.keepCalm) + '.');
-  if (d.keepMind) out.push('Held at turn’s end: sanity ' + N('−' + d.keepMind) + '.');
-  if (d.heldFoe) out.push('Held: it hits ' + N('+' + d.heldFoe) + '.');
-  if (d.heldBlind) out.push('Held: you cannot read what it means to do.');
-  if (d.keepShort) out.push('Held at turn’s end: next hand ' + N('−' + d.keepShort) + '.');
-  if (d.keepFade) out.push('Then set aside until the fight ends.');
+  if (d.bait) out.push('Bait.');
+  if (d.whenTaken?.hit) out.push('When it Destroys this: Hit ' + N(d.whenTaken.hit) + '.');
+  if (d.keepHurt) out.push('In hand at end of turn: you take ' + N(d.keepHurt) + '.');
+  if (d.keepHeal) out.push('In hand at end of turn: Mend ' + N(d.keepHeal) + '.');
+  if (d.keepCalm) out.push('In hand at end of turn: Sanity ' + N('+' + d.keepCalm) + '.');
+  if (d.keepMind) out.push('In hand at end of turn: Sanity ' + N('−' + d.keepMind) + '.');
+  if (d.heldFoe) out.push('While in hand: its hits ' + N('+' + d.heldFoe) + '.');
+  if (d.heldBlind) out.push('While in hand: you cannot see what it will do next.');
+  if (d.keepShort) out.push('In hand at end of turn: next hand ' + N('−' + d.keepShort) + '.');
+  if (d.keepFade) out.push('Then Set aside.');
   return out.join(' ');
 }
 // What a card does, at a glance: one or two words with a number. The rest is in the pop-up.
-const glances = [['gain', 'NERVE', 'nerve', '+'], ['hitAll', 'HIT ALL', 'hit', '+'], ['tear', 'TEAR OUT', 'clear'], ['hit', 'HIT', 'hit'], ['guard', 'GUARD', 'guard'], ['guardPerActed', 'GUARD', 'guard', '×'], ['heal', 'MEND', 'heal'], ['calm', 'SANITY', 'calm', '+'], ['weaken', 'DAZE', 'mind'], ['burn', 'BURN', 'hit'], ['expose', 'OPEN', 'mind'], ['draw', 'DRAW', 'mind'], ['drawNext', 'NEXT HAND', 'mind', '+'],
-  ['nerve', 'NERVE', 'nerve', '+'], ['boost', 'NEXT CARD', 'mind', '+'], ['throws', 'THROWS', 'hit'], ['cleanse', 'CLEAR', 'clear'], ['thorn', 'HITS BACK', 'hit']];
+const glances = [['gain', 'NERVE', 'nerve', '+'], ['hitAll', 'HIT ALL', 'hit', '+'], ['tear', 'DESTROY', 'clear'], ['hit', 'HIT', 'hit'], ['guard', 'GUARD', 'guard'], ['guardPerActed', 'GUARD', 'guard', '×'], ['heal', 'MEND', 'heal'], ['calm', 'SANITY', 'calm', '+'], ['weaken', 'DAZE', 'mind'], ['burn', 'BURN', 'hit'], ['expose', 'OPEN', 'mind'], ['draw', 'DRAW', 'mind'], ['drawNext', 'NEXT HAND', 'mind', '+'],
+  ['nerve', 'NERVE', 'nerve', '+'], ['boost', 'NEXT CARD', 'mind', '+'], ['throws', 'THROWS', 'hit'], ['thorn', 'HITS BACK', 'hit']];
 export function glance(inst, boost = 0) {
   const d = defOf(inst), { fx } = eff(inst), k = mainOf(d), out = [];
   if (d.cant) return { chips: [['DEAD WEIGHT', '', 'cant']], more: !!(d.keepHurt || d.keepHeal || d.keepCalm || d.keepMind || d.heldFoe || d.heldBlind || d.keepShort), cost: !!(d.keepHurt || d.keepMind) };
@@ -306,10 +352,15 @@ export function glance(inst, boost = 0) {
   if (fx.echo) out.push(['NEXT CARD', '+½', 'mind']);
   if (fx.again) out.push(['AGAIN', '', 'mind']);
   if (fx.steady) out.push(['STEADY', '', 'calm']);
-  if (fx.banish || fx.banishAll) out.push(['CLEAR', fx.banishAll ? 'ALL' : '', 'clear']);
+  if (fx.cleanse) out.push(['DESTROY', (fx.cleanse + (k === 'cleanse' ? boost : 0)) + ' BAD', 'clear']);
+  if (fx.banish || fx.banishAll) out.push(['SET ASIDE', fx.banishAll ? 'ALL BAD' : '1 BAD', 'clear']);
+  if (fx.ward) out.push(['PROTECT', fx.ward > 1 ? 'ALL' : '1', 'clear']);
+  if (fx.reclaim) out.push(['RETURN', String(fx.reclaim + (k === 'reclaim' ? boost : 0)), 'clear']);
+  if (fx.rehand) out.push(['NEW HAND', '+' + (fx.rehand + (k === 'rehand' ? boost : 0)), 'mind']);
+  if (fx.buyToHand) out.push(['BUY TO HAND', '', 'nerve']);
   if (fx.strip && out.length < 2) out.push(['BREAK GUARD', '', 'hit']);
   if (d.text && !out.length) out.push([d.kind === 'bad' ? 'FACE IT' : 'USE', '', 'clear']);
-  const extra = out.length > 2 || !!(fx.self || fx.benchSelf || fx.addStatic || fx.addBad || fx.shortNext || fx.once || fx.fade || fx.pierce || fx.perBad || fx.low || fx.third || fx.hitPerBad || fx.hitPerLostMind || fx.ifAll || fx.burnPerBanished || fx.badNerve || fx.clearAche || fx.mindCost || fx.gainPerBad || fx.weaken < 0 || (fx.strip && out.length >= 2) || d.keepHurt || d.keepHeal || d.keepMind);
+  const extra = out.length > 2 || !!(fx.self || fx.benchSelf || fx.addStatic || fx.addBad || fx.shortNext || fx.once || fx.fade || fx.pierce || fx.perBad || fx.low || fx.third || fx.hitPerBad || fx.hitPerLostMind || fx.ifAll || fx.burnPerBanished || fx.badNerve || fx.clearAche || fx.mindCost || fx.gainPerBad || fx.weaken < 0 || (fx.strip && out.length >= 2) || d.keepHurt || d.keepHeal || d.keepMind || fx.perGone || fx.tearPays || d.bait);
   return { chips: out.slice(0, 2), more: extra, cost: !!(fx.self || fx.benchSelf || fx.addStatic || fx.addBad || fx.shortNext || fx.mindCost || fx.weaken < 0 || d.keepHurt || d.keepMind) };
 }
 const escq = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
@@ -329,28 +380,60 @@ export function cardHTML(inst, opts = {}) {
     '<span class="tc-foot"><i class="tc-who">' + escq(d.res ? 'Resource' : owners[d.who]?.name ?? '') + '</i>' + (opts.price != null ? '<i class="tc-buy">BUY <b>' + opts.price + '</b></i>' : costText(inst) ? '<i class="tc-cost' + (d.cost ? '' : ' free') + '">' + costText(inst) + '</i>' : '') + '</span>' +
     '</button>';
 }
+// The keywords. Each thing that can happen has one name, and this is the only place that says what the name means.
+export const KW = {
+  destroy: ['Destroy', 'Removed from your deck permanently. A destroyed card does not come back when the fight ends.'],
+  aside: ['Set aside', 'Out of your deck for this fight only. It is back when the fight ends.'],
+  discard: ['Discard', 'To the discard pile. It returns to the deck at the next rewind.'],
+  protect: ['Protect', 'This turn it cannot destroy that many of your cards. Protect all: it cannot destroy any.'],
+  bait: ['Bait', 'When it destroys a card from your hand or your deck, it destroys Bait from there first.'],
+  guard: ['Guard', 'Comes off its next hit. Gone when the turn ends.'],
+  daze: ['Daze', 'Its next hit is that much weaker.'],
+  open: ['Open', 'Next turn, every hit on it lands that much harder.'],
+  burn: ['Burn', 'Damage to it at the end of each turn: that much, then one less each turn.'],
+  ache: ['Ache', 'Damage to you at the end of each turn: that much, then one less each turn.'],
+  sanity: ['Sanity', 'The second bar, ' + tune.mindMax + ' points. At nothing, something comes to look at you.'],
+  bad: ['Bad card', 'Added to your deck by something else. It stays from fight to fight until it is destroyed.'],
+  static: ['Static', 'A bad card for this fight only. The tape adds one each time it rewinds after the first.'],
+  through: ['Through guard', 'Its Guard does not stop this.'],
+  next: ['Next card', 'Spent on the next card anybody acts this turn.'],
+  half: ['Half strength', 'The card happens once in full, then its numbers happen again at half, rounded down and never less than 1.'],
+  again: ['Again', 'Each of you acts one card a turn. This lets one of you act a second.'],
+  nexthand: ['Next hand', 'A hand is ' + tune.hand + ' cards. This changes the next one.'],
+};
+// Which keywords a card uses, in the order they matter.
+export function keywords(inst) {
+  const d = defOf(inst), { fx } = eff(inst), out = [];
+  const has = (k) => { if (!out.includes(k)) out.push(k); };
+  if (fx.tear || fx.cleanse || fx.once || fx.ward || fx.reclaim || fx.perGone || d.bait || d.whenTaken) has('destroy');
+  if (fx.ward) has('protect');
+  if (d.bait) has('bait');
+  if (fx.banish || fx.banishAll || fx.fade || d.keepFade) has('aside');
+  if (fx.rehand) has('discard');
+  if (fx.guard || fx.guardPerActed || fx.hitGuard) has('guard');
+  if (fx.weaken > 0 || fx.weakenPerHand) has('daze');
+  if (fx.expose) has('open');
+  if (fx.burn || fx.burnPerBanished) has('burn');
+  if (fx.clearAche) has('ache');
+  if (fx.pierce) has('through');
+  if (fx.boost || fx.twice || fx.echo) has('next');
+  if (fx.echo) has('half');
+  if (fx.again) has('again');
+  if (fx.shortNext || fx.drawNext || d.keepShort) has('nexthand');
+  if (fx.calm || fx.steady || fx.mindCost || d.keepCalm || d.keepMind || fx.hitPerLostMind) has('sanity');
+  if (fx.addBad || fx.gainPerBad || fx.badNerve || fx.perBad || fx.hitPerBad || fx.cleanse || fx.banish || fx.banishAll || d.kind === 'bad') has('bad');
+  if (fx.addStatic || fx.rewindFree || d.kind === 'temp') has('static');
+  return out;
+}
+// The same, as lines for a pop-up: only the words somebody might not know yet.
+export const keywordLines = (inst, skip = ['guard', 'sanity', 'next', 'nexthand', 'again', 'through', 'half']) => keywords(inst).filter((k) => !skip.includes(k)).map((k) => '<b>' + KW[k][0] + '</b> ' + KW[k][1]);
 // What the words on a card mean, for the long look.
 export function glossary(inst) {
-  const d = defOf(inst), { fx } = eff(inst), out = [];
-  if (fx.guard || fx.guardPerActed) out.push(['Guard', 'Comes off its next hit. Gone when the turn ends.']);
-  if (fx.weaken) out.push(['Daze', 'Its next hit is that much softer.']);
-  if (fx.calm || fx.steady || fx.mindCost || d.keepCalm || d.keepMind) out.push(['Sanity', 'The second bar, ' + tune.mindMax + ' points. Some of what they do and some of what they leave with you takes it; so do the rooms. At nothing, something comes to look at you. A few cards give it back.']);
-  if (fx.burn) out.push(['Burn', 'At the end of each turn it takes that much, then one less.']);
-  if (fx.expose) out.push(['Open', 'Next turn, every hit lands that much harder.']);
-  if (fx.pierce) out.push(['Through guard', 'Its guard does not stop this.']);
-  if (fx.boost || fx.twice || fx.echo) out.push(['Next card', 'Spent on the next card anybody acts this turn.']);
-  if (fx.echo) out.push(['Half strength', 'The card happens once in full, then its numbers happen again at half, rounded down and never less than 1. Nothing else about it repeats.']);
-  if (fx.again) out.push(['Again', 'Each of you acts one card a turn. This lets one of you act a second.']);
-  if (fx.banish || fx.banishAll) out.push(['Set aside', 'Out of the deck until the fight is over. It comes back afterwards.']);
-  if (fx.cleanse || fx.tear) out.push(['Tear out', 'Gone from your deck for good, as if a Spark had done it. Any card: something the school left, or something you walked in with and have outgrown.']);
-  if (fx.addBad) out.push(['Goes into your deck', 'The same kind of card the school leaves with you, taken on purpose. It stays from fight to fight.']);
-  if (fx.shortNext || fx.drawNext) out.push(['Next hand', 'A hand is ' + tune.hand + ' cards. This changes the next one.']);
-  if (fx.hit && !out.length) out.push(['Hit', 'Comes off its guard first, then its health.']);
-  if (fx.once) out.push(['Gone for good', 'Once it is acted it leaves your deck.']);
-  if (fx.fade) out.push(['Gone until the fight ends', 'It is back in your deck for the next fight.']);
+  const d = defOf(inst), out = keywords(inst).map((k) => KW[k].slice());
+  const at = out.findIndex(([k]) => k === 'Destroy');
+  if (at >= 0 && (eff(inst).fx.ward || eff(inst).fx.reclaim || eff(inst).fx.perGone || d.bait)) out.splice(at + 1, 0, ['When it destroys a card', 'You can see it coming. From your hand means whatever is still in your hand when the turn ends, so a card you have acted is safe. From your deck means the draw pile and the discards. It never destroys a bad card, and it will not destroy your last ' + tune.takeFloor + '.']);
   out.push(['Nerve', d.res ? 'Playing a resource card costs nothing and uses nobody’s turn. Its Nerve goes into one pool that pays for acting cards and for buying them, and what is not spent carries over to the next turn.' : 'One pool, filled by resource cards. It pays for acting cards and for buying them. What is not spent carries over, so it can be saved for something big.']);
-  if (d.kind === 'bad') out.push(['Something it left with you', 'It stays in your deck from fight to fight. ' + tune.removeCost + ' Sparks tear it out. So do Name It and Let It Go. Deep Breath, Say It Out Loud and Swallow It set it aside for a fight.']);
-  if (d.kind === 'temp') out.push(['Static', 'Only for this fight. The tape adds one each time it rewinds after the first.']);
+  if (d.kind === 'bad') out.push(['Getting rid of it', tune.removeCost + ' Sparks destroy it. So do Name It and Let It Go. Deep Breath, Say It Out Loud and Swallow It set it aside for a fight.']);
   return out;
 }
 
@@ -367,10 +450,10 @@ export function storyCard(name, who, face) {
   return { own: { name, who, fx, cost: 1, kind: 'story', art: 'cast:' + who, say: 'Something somebody said to you, kept.' }, up: 0 };
 }
 export const newRow = (party) => [...party.map((slot) => ({ slot, id: null })), { slot: 'found', id: null }];
-export function refill(row, random = Math.random, fresh = false, bad = false) {
+export function refill(row, random = Math.random, fresh = false, bad = false, takes = false) {
   for (const r of row) {
     if (r.id && !(fresh && r.slot === 'found')) continue;
-    const roll = random(), from = r.slot !== 'found' ? r.slot : bad && roll < 0.6 ? 'clear' : roll > 0.85 ? 'deep' : 'found';
+    const roll = random(), from = r.slot !== 'found' ? r.slot : takes && random() < tune.keepOffer ? 'kept' : bad && roll < 0.6 ? 'clear' : roll > 0.85 ? 'deep' : 'found';
     const pool = pools[from].filter((id) => !row.some((x) => x.id === id));
     r.id = pool[Math.floor(random() * pool.length)] ?? null;
   }
@@ -381,13 +464,13 @@ export function refill(row, random = Math.random, fresh = false, bad = false) {
 const shuffle = (list, random) => { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // spec: { foe, hp, maxHP, party, deck, row, guard, practice, deals: [moveIndex, cardId], first, random, shortFirst, mind, mindMax, room }
 export function newFight(spec) {
-  const random = spec.random ?? Math.random, foe = spec.foe;
+  const random = spec.random ?? Math.random, foe = spec.practice || spec.noTakes ? spec.foe : withTakings(spec.foe);
   const s = {
     foe, random, party: spec.party.slice(), turn: 0, hp: spec.hp, maxHP: spec.maxHP, scale: 1,
     foeHP: foe.hp, foeMax: foe.hp, foeGuard: foe.armor ?? 0, bonus: spec.practice ? 0 : spec.sting ?? (['elite', 'boss'].includes(foe.kind) ? tune.stingBig : tune.sting), known: false, charge: 0,
     at: spec.practice ? 0 : spec.first ?? Math.floor(random() * foe.moves.length),
     opening: spec.guard ?? 0, burn: 0, ache: 0, veil: 0, hideAbove: foe.shroud ? foe.hp - Math.max(1, Math.round(foe.hp * foe.shroud)) : 0,
-    pile: shuffle(spec.deck, random), hand: [], discard: [], played: [], aside: [], gone: [], added: [], bought: [],
+    pile: shuffle(spec.deck, random), hand: [], discard: [], played: [], aside: [], gone: [], added: [], bought: [], taken: [], lostLog: [], destroyedN: 0, ward: 0, stun: 0,
     row: spec.row ?? newRow(spec.party), rewinds: 0, statics: 0, deals: spec.deals ?? null, dealtOut: false,
     seats: Object.fromEntries(spec.party.map((id) => [id, { acted: 0, allow: 1, benched: false }])),
     benchNext: [], drawNext: (spec.shortFirst ? -1 : 0) + (spec.gift?.hand ?? 0), snag: 0, exposeNext: 0, exposed: 0, log: [], rewound: false,
@@ -447,8 +530,8 @@ function startTurn(s, first = false) {
   s.also = null;
   if (s.double && !first && !s.alsoLast && s.turn >= 2 && s.random() < tune.bossAlso) s.also = alsos[Math.floor(s.random() * alsos.length)];
   s.alsoLast = !!s.also;
-  Object.assign(s, { guard: first ? s.opening : 0, weaken: 0, thorn: 0, boost: 0, twice: false, echo: false, steady: false, bonusActs: 0, bonusBy: null, extraUsed: false, actedCount: 0, dealtTurn: 0, exposed: s.exposeNext, exposeNext: 0, rewound: false, pendingTear: 0, last: null, freeNext: null, freeBuy: false });
-  refill(s.row, s.random, false, [...s.pile, ...s.hand, ...s.discard].some((x) => defOf(x).kind === 'bad'));
+  Object.assign(s, { guard: first ? s.opening : 0, weaken: 0, thorn: 0, boost: 0, twice: false, echo: false, steady: false, bonusActs: 0, bonusBy: null, extraUsed: false, actedCount: 0, dealtTurn: 0, exposed: s.exposeNext, exposeNext: 0, rewound: false, pendingTear: 0, last: null, freeNext: null, freeBuy: false, ward: 0, buyToHand: false, tearPays: null });
+  refill(s.row, s.random, false, [...s.pile, ...s.hand, ...s.discard].some((x) => defOf(x).kind === 'bad'), foeTakes(s));
   const n = Math.min(tune.handMax, Math.max(3, tune.hand + s.drawNext - s.snag));
   s.drawNext = 0;
   s.snag = 0;
@@ -510,10 +593,10 @@ function apply(s, fx, inst, by, out, boost) {
   if (fx.rewindFree) { s.pile = shuffle([...s.pile, ...s.discard], s.random); s.discard = []; out.rewoundFree = true; }
   if (fx.hitGuard) strike(s, s.guard + s.exposed, false, out);
   if (fx.replay && s.last) { out.replayed = s.last.inst; apply(s, s.last.fx, s.last.inst, by, out, 0); }
-  if (fx.hit) strike(s, v('hit') + s.exposed + (fx.hitPerBad ?? 0) * badDeck(s) + (fx.hitPerLostMind && s.mind != null ? fx.hitPerLostMind * Math.max(0, s.mindMax - s.mind) : 0) + (fx.perBad?.hit ?? 0) * bad + (fx.low && s.hp * 2 <= s.maxHP ? fx.low : 0) + (fx.third && s.actedCount === 2 ? fx.third : 0), fx.pierce, out);
+  if (fx.hit) strike(s, v('hit') + s.exposed + (fx.perGone?.hit ?? 0) * goneCount(s) + (fx.hitPerBad ?? 0) * badDeck(s) + (fx.hitPerLostMind && s.mind != null ? fx.hitPerLostMind * Math.max(0, s.mindMax - s.mind) : 0) + (fx.perBad?.hit ?? 0) * bad + (fx.low && s.hp * 2 <= s.maxHP ? fx.low : 0) + (fx.third && s.actedCount === 2 ? fx.third : 0), fx.pierce, out);
   if (fx.guard) { const g = v('guard') + (fx.perBad?.guard ?? 0) * bad; s.guard += g; out.guard += g; }
   if (fx.guardPerActed) { const g = v('guardPerActed') * (s.party.filter((id) => s.seats[id].acted > 0).length); s.guard += g; out.guard += g; }
-  if (fx.heal) { const h = Math.min(s.maxHP - s.hp, v('heal')); s.hp += h; out.healed += h; const ease = Math.min(s.ache, v('heal')); s.ache -= ease; out.eased += ease; }
+  if (fx.heal) { const more = (fx.perGone?.heal ?? 0) * goneCount(s), h = Math.min(s.maxHP - s.hp, v('heal') + more); s.hp += h; out.healed += h; const ease = Math.min(s.ache, v('heal')); s.ache -= ease; out.eased += ease; }
   if (fx.healPerActed) { const n = fx.healPerActed * s.party.filter((id) => s.seats[id].acted > 0).length, h = Math.min(s.maxHP - s.hp, n); s.hp += h; out.healed += h; const ease = Math.min(s.ache, n); s.ache -= ease; out.eased += ease; }
   if (fx.ifAll && by && s.party.every((id) => id === by || s.seats[id].acted > 0)) { out.allIn = true; apply(s, fx.ifAll, inst, by, out, 0); }
   if (fx.weakenPerHand) { const w = fx.weakenPerHand * s.hand.length; s.weaken += w; out.weakened += w; }
@@ -540,10 +623,54 @@ function apply(s, fx, inst, by, out, boost) {
   if (fx.banish) { const j = s.hand.findIndex(isBad); if (j >= 0) { const [gone] = s.hand.splice(j, 1); s.aside.push(gone); out.banished = gone; } }
   if (fx.addStatic) { s.discard.push({ id: 'static', up: 0 }); s.statics++; }
   if (fx.banishAll) { out.banishedAll = s.hand.filter(isBad); s.hand = s.hand.filter((x) => !isBad(x)); s.aside.push(...out.banishedAll); if (fx.burnPerBanished && out.banishedAll.length) { s.burn += fx.burnPerBanished * out.banishedAll.length; out.burn = s.burn; } }
-  if (fx.cleanse) for (let n = v('cleanse'); n > 0; n--) { const j = s.hand.findIndex((x) => defOf(x).kind === 'bad') >= 0 ? s.hand.findIndex((x) => defOf(x).kind === 'bad') : s.hand.findIndex(isBad); if (j < 0) break; const [gone] = s.hand.splice(j, 1); if (defOf(gone).kind === 'bad') s.gone.push(gone); (out.cleansed ??= []).push(gone); }
+  if (fx.cleanse) for (let n = v('cleanse'); n > 0; n--) { const j = s.hand.findIndex((x) => defOf(x).kind === 'bad') >= 0 ? s.hand.findIndex((x) => defOf(x).kind === 'bad') : s.hand.findIndex(isBad); if (j < 0) break; const [gone] = s.hand.splice(j, 1); if (defOf(gone).kind === 'bad') s.gone.push(gone); if (defOf(gone).kind !== 'temp') s.destroyedN++; (out.cleansed ??= []).push(gone); }
   if (fx.addBad) { const inst2 = { id: fx.addBad, up: 0 }; s.discard.push(inst2); s.added.push(inst2); out.took = inst2; }
   if (fx.shortNext) s.snag += fx.shortNext;
-  if (fx.tear && s.hand.length) { s.pendingTear += v('tear'); out.tearing = s.pendingTear; }
+  if (fx.ward) { s.ward += fx.ward; out.warding = s.ward; }
+  if (fx.buyToHand) s.buyToHand = true;
+  if (fx.rehand) { const n = s.hand.length; s.discard.push(...s.hand); s.hand = []; out.drew += draw(s, n + v('rehand')); out.rehanded = n; }
+  if (fx.reclaim) for (let n = v('reclaim'); n > 0; n--) { const back = giveBack(s); if (!back) break; (out.reclaimed ??= []).push(back); }
+  if (fx.tear && s.hand.length) { s.pendingTear += v('tear'); out.tearing = s.pendingTear; if (fx.tearPays) s.tearPays = fx.tearPays; }
+}
+// A card of yours has gone for good this fight, by their doing or yours. Kept in order, so the last of them can be had back.
+function lose(s, inst, how) {
+  const b = s.bought.find((x) => x.inst === inst), added = s.added.includes(inst);
+  if (b) { s.bought = s.bought.filter((x) => x.inst !== inst); s.boughtCount = s.bought.length; s.room++; }
+  if (added) s.added = s.added.filter((x) => x !== inst);
+  if (!b && !added && defOf(inst).kind !== 'temp') s.gone.push(inst);
+  if (defOf(inst).kind !== 'temp') { s.lostLog.push({ inst, how, bought: b ?? null, added }); s.destroyedN++; }
+}
+// How many cards have been destroyed this fight, as far as the cards that count them are concerned.
+export const goneCount = (s) => Math.min(tune.goneCap, s.destroyedN ?? 0);
+// The last of your own cards to go comes back into your hand. What the school left does not come back.
+function giveBack(s) {
+  for (let k = s.lostLog.length - 1; k >= 0; k--) {
+    const e = s.lostLog[k];
+    if (isBad(e.inst)) continue;
+    s.lostLog.splice(k, 1);
+    s.gone = s.gone.filter((x) => x !== e.inst); s.taken = s.taken.filter((x) => x !== e.inst);
+    if (e.bought) { s.bought.push(e.bought); s.boughtCount = s.bought.length; s.room--; }
+    if (s.hand.length >= tune.handMax) s.discard.push(e.inst); else s.hand.push(e.inst);
+    return e.inst;
+  }
+  return null;
+}
+// It takes cards from you: n of them, from your hand or from the rest of the deck. Bait goes first. Returns what went.
+export function takeCards(s, n, from, out = {}) {
+  const lost = [];
+  for (let k = 0; k < n; k++) {
+    if (s.ward > 0) { s.ward--; out.warded = (out.warded ?? 0) + 1; continue; }
+    const mine = [...s.pile, ...s.hand, ...s.discard, ...s.played].filter((x) => !isBad(x)).length;
+    const zone = (from === 'deck' ? [...s.pile, ...s.discard] : s.hand).filter((x) => !isBad(x) && (defOf(x).bait || mine > tune.takeFloor));
+    if (!zone.length) { out.tookNothing = true; break; }
+    const bait = zone.filter((x) => defOf(x).bait), pool = bait.length ? bait : zone, inst = pool[Math.floor(s.random() * pool.length)];
+    for (const list of [s.pile, s.hand, s.discard]) { const j = list.indexOf(inst); if (j >= 0) { list.splice(j, 1); break; } }
+    lose(s, inst, 'taken'); s.taken.push(inst); lost.push(inst);
+    const trap = defOf(inst).whenTaken;
+    if (trap?.hit && s.foeHP) out.trapped = (out.trapped ?? 0) + hurt(s, Math.max(0, trap.hit - s.foeGuard));
+  }
+  if (lost.length) out.lostCards = lost;
+  return lost;
 }
 // Play a card: a resource card for its Nerve, or anything else for its cost and one of your three turns. Returns what happened, or null.
 export function act(s, i) {
@@ -571,7 +698,7 @@ export function act(s, i) {
     if (s.freeNext && c.by !== s.freeNext) s.freeNext = null;
     s.actedCount++;
   }
-  if (fx.once) { s.gone.push(inst); out.gone = true; } else if (fx.fade) s.aside.push(inst); else s.played.push(inst);
+  if (fx.once) { s.gone.push(inst); out.gone = true; if (d.kind !== 'temp') { s.destroyedN++; if (!isBad(inst)) s.lostLog.push({ inst, how: 'used', bought: null, added: false }); } } else if (fx.fade) s.aside.push(inst); else s.played.push(inst);
   out.won = s.foeHP === 0;
   return out;
 }
@@ -587,14 +714,16 @@ export function halved(fx, part = 0.5) {
 // After a card that tears one out: which card in your hand goes for good. -1 to tear nothing.
 export function tear(s, i) {
   if (!s.pendingTear) return null;
-  if (i < 0 || !s.hand[i]) { s.pendingTear = 0; return { inst: null }; }
+  if (i < 0 || !s.hand[i]) { s.pendingTear = 0; s.tearPays = null; return { inst: null }; }
   const [inst] = s.hand.splice(i, 1);
   s.pendingTear = s.hand.length ? s.pendingTear - 1 : 0;
-  if (defOf(inst).kind !== 'temp') s.gone.push(inst);
-  s.bought = s.bought.filter((b) => b.inst !== inst);
-  if (s.bought.length < s.boughtCount) s.room++;
-  s.boughtCount = s.bought.length;
-  return { inst };
+  lose(s, inst, 'torn');
+  // Some cards are paid for what is torn out.
+  const paid = {}, pays = s.tearPays;
+  if (pays?.gain) { s.nerve += pays.gain; paid.gain = pays.gain; }
+  if (pays?.stun) { s.stun = 1; paid.stun = true; }
+  if (!s.pendingTear) s.tearPays = null;
+  return { inst, paid };
 }
 export const priceOf = (slot) => (slot?.id ? cards[slot.id].price : null);
 // What it would cost right now, which is nothing if something has made the next one free.
@@ -605,7 +734,7 @@ export function rotateRow(s, k) {
   const filled = s.row.map((r, j) => j).filter((j) => s.row[j].id);
   if (!filled.length) return null;
   const j = k ?? filled[Math.floor(s.random() * filled.length)], r = s.row[j], was = r.id;
-  const roll = s.random(), from = r.slot !== 'found' ? r.slot : deckBadNow(s) && roll < 0.6 ? 'clear' : roll > 0.85 ? 'deep' : 'found';
+  const roll = s.random(), from = r.slot !== 'found' ? r.slot : foeTakes(s) && s.random() < tune.keepOffer ? 'kept' : deckBadNow(s) && roll < 0.6 ? 'clear' : roll > 0.85 ? 'deep' : 'found';
   const pool = pools[from].filter((id) => id !== was && !s.row.some((x) => x.id === id));
   if (!pool.length) return null;
   r.id = pool[Math.floor(s.random() * pool.length)];
@@ -621,12 +750,13 @@ export function buy(s, k) {
   const inst = { id: slot.id, up: 0 };
   s.nerve -= price;
   s.room--;
-  s.discard.push(inst);
+  const toHand = s.buyToHand && s.hand.length < tune.handMax;
+  if (toHand) { s.hand.push(inst); s.buyToHand = false; } else s.discard.push(inst);
   s.bought.push({ inst, slot: slot.slot });
   s.boughtCount = s.bought.length;
   const was = { ...slot };
   slot.id = null;
-  return { inst, slot: was, price };
+  return { inst, slot: was, price, toHand };
 }
 // The turn ends: what is still in your hand does what it does to you, the creature has its go, and you draw again. Nerve stays.
 export function endTurn(s) {
@@ -642,7 +772,12 @@ export function endTurn(s) {
     held += d.heldFoe ?? 0;
   }
   if (s.foeHP && s.burn) { out.burned = hurt(s, s.burn); s.burn--; }
-  if (s.foeHP && s.hp > 0) {
+  // Something was held out to it, and it took that instead of its turn.
+  if (s.stun && s.foeHP && s.hp > 0) {
+    s.stun = 0; out.stunned = intent(s);
+    if (tune.rowTurns) out.rotated = rotateRow(s);
+    s.at++; s.turn++;
+  } else if (s.foeHP && s.hp > 0) {
     const move = intent(s);
     out.move = move;
     if (move.dmg) {
@@ -662,6 +797,8 @@ export function endTurn(s) {
       if (move.heal) s.foeHP = Math.min(s.foeMax, s.foeHP + move.heal);
       if (move.veil) out.veiled = s.veil = Math.max(2, move.veil);
       if (move.snag) { out.snagged = move.snag; s.snag += move.snag; }
+      // Some of them take a card, and that is the last you see of it.
+      if (move.take) takeCards(s, move.take, move.from, out);
       s.charge = move.charge ? s.charge + move.charge : move.dmg ? 0 : s.charge;
       // Some of them leave something with you. It goes home in your pocket.
       if (s.deals && !s.dealtOut && s.at % s.foe.moves.length === s.deals[0]) {
@@ -704,7 +841,7 @@ export function redraw(s) {
   return s.rewound;
 }
 export function spoils(s) {
-  return { bought: s.bought, left: s.added, gone: s.gone, row: s.row };
+  return { bought: s.bought, left: s.added, gone: s.gone, taken: s.taken, row: s.row };
 }
 
 // ---------------------------------------------------------------- playing it without a person (tests, and the automatic player)
@@ -723,10 +860,11 @@ export function autoMove(s) {
   const move = hidden(s) ? { dmg: 5 } : intent(s), threat = Math.max(0, (move.dmg || 0) - s.weaken - s.guard), missing = s.maxHP - s.hp, bad = badHeld(s);
   const worth = (inst) => {
     const d = defOf(inst), fx = eff(inst).fx;
-    const hitN = (fx.hitGuard ? s.guard + s.exposed : 0) + (fx.hit ? fx.hit + s.boost + s.exposed + (fx.hitPerBad ?? 0) * badDeck(s) + (fx.hitPerLostMind && s.mind != null ? fx.hitPerLostMind * (s.mindMax - s.mind) : 0) + (fx.perBad?.hit ?? 0) * bad + (fx.low && s.hp * 2 <= s.maxHP ? fx.low : 0) : 0) + (fx.hitAll ? s.nerve + fx.hitAll + s.exposed : 0);
+    const hitN = (fx.hitGuard ? s.guard + s.exposed : 0) + (fx.hit ? fx.hit + s.boost + s.exposed + (fx.perGone?.hit ?? 0) * goneCount(s) + (fx.hitPerBad ?? 0) * badDeck(s) + (fx.hitPerLostMind && s.mind != null ? fx.hitPerLostMind * (s.mindMax - s.mind) : 0) + (fx.perBad?.hit ?? 0) * bad + (fx.low && s.hp * 2 <= s.maxHP ? fx.low : 0) : 0) + (fx.hitAll ? s.nerve + fx.hitAll + s.exposed : 0);
     return Math.min(hitN, s.foeHP + (fx.pierce ? 0 : s.foeGuard)) * (hitN >= s.foeHP + s.foeGuard ? 3 : 1) +
       Math.min((fx.guard ?? 0) + (fx.perBad?.guard ?? 0) * bad + (fx.guardPerActed ?? 0) * 2 + Math.max(0, fx.weaken ?? 0), threat) * 1.1 +
-      Math.min(fx.heal ?? 0, missing) * 0.8 + (fx.burn ?? 0) * 1.5 + (fx.expose ?? 0) * 1.1 + ((fx.draw ?? 0) + (fx.drawNext ?? 0)) * 1.0 + (fx.boost ?? 0) * 0.7 + (fx.twice ? 2 : 0) + (fx.echo ? 1.2 : 0) + (fx.again ? 1.2 : 0) +
+      Math.min((fx.heal ?? 0) + (fx.perGone?.heal ?? 0) * goneCount(s), missing) * 0.8 + (fx.ward && move.take && !s.ward ? 4.5 : 0) + (fx.reclaim && s.lostLog.some((e) => !isBad(e.inst)) ? 4 : fx.reclaim ? -3 : 0) + (fx.rehand ? bad * 1.2 - 0.6 : 0) +
+      (fx.tearPays?.gain ? (bad ? 2.5 : 0.4) : 0) + (fx.tearPays?.stun ? (threat >= 6 && s.hand.length > 1 ? threat * 0.9 : -2) : 0) + (fx.burn ?? 0) * 1.5 + (fx.expose ?? 0) * 1.1 + ((fx.draw ?? 0) + (fx.drawNext ?? 0)) * 1.0 + (fx.boost ?? 0) * 0.7 + (fx.twice ? 2 : 0) + (fx.echo ? 1.2 : 0) + (fx.again ? 1.2 : 0) +
       Math.min(fx.calm ?? 0, s.mind == null ? 0 : s.mindMax - s.mind) * 1.3 + (fx.steady && move.mind ? 1.6 : 0) - (fx.mindCost ?? 0) * (s.mind != null && s.mind <= 3 ? 3 : 1.2) +
       (fx.strip && s.foeGuard ? s.foeGuard * 0.8 : 0) + (fx.banish && bad ? 1.5 : 0) + (fx.banishAll ? bad * 1.4 : 0) + (fx.cleanse ? Math.min(fx.cleanse, bad) * 3 : 0) + (fx.tear ? (bad ? 3 : 1.2) : 0) + (fx.gainPerBad ?? 0) * bad * 0.5 - (fx.addBad ? 2.5 : 0) - (fx.shortNext ?? 0) * 0.9 +
       (fx.replay ? (s.last ? 3.5 : -5) : 0) + (fx.ifAll && s.party.every((id) => id === d.who || s.seats[id].acted > 0) ? 5 : 0) + Math.min((fx.weakenPerHand ?? 0) * (s.hand.length - 1), threat) * 1.1 + (fx.freeNext ? 0.8 : 0) + (fx.freeBuy ? 1 : 0) + (fx.rerow ? 0.3 : 0) + (fx.rewindFree ? 0.4 : 0) +
@@ -771,4 +909,4 @@ export function simulate(spec, limit = 60) {
 }
 
 // Shown small on the title, so it is plain which copy a browser is running.
-export const build = '28 DEC · LOBBY';
+export const build = '28 DEC · WIDE · DESTROY';

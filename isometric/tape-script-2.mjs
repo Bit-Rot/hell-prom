@@ -110,7 +110,7 @@ export const talk2 = {
         await a.show('caleb', 'You did not have to. I did not know that people did that when they did not have to.');
         a.S.flags.ryanDown = true;
         a.give('caleb', { guard: 3, hit: 2 }, 'Somebody Stood There');
-      } else { a.hurt(2); a.fallout?.({ title: 'HOW YOU WERE STANDING', card: { name: 'He Laughed', fx: { once: true }, cost: 1, heldFoe: 1, text: 'Stand there again, properly. It is gone for good.', art: 'cast:ryan-smug', say: 'He looked at how you were standing, and he laughed, and now you know how you were standing. So does everything else in the building.' } }); }
+      } else { a.hurt(2); a.fallout?.({ title: 'HOW YOU WERE STANDING', card: { name: 'He Laughed', fx: { once: true }, cost: 1, heldFoe: 1, text: 'Stand there again, properly: this card is Destroyed.', art: 'cast:ryan-smug', say: 'He looked at how you were standing, and he laughed, and now you know how you were standing. So does everything else in the building.' } }); }
     } else if (n === 1) {
       if (await a.check('charm', 'hard', ['He opens his mouth for the comeback and it is not there. Something else is, for a second, and it is much older than the jacket.', 'He has a comeback for that. He has had it ready for years.'], { with: 'ryan' })) {
         await a.show('ryan:sad', "...Shut up. Nobody. Shut UP.");

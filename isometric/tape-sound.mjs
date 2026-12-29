@@ -229,6 +229,9 @@ export class Sound {
       // The reveal: the storm, and under it a chord nobody should be able to sing.
       case 'reveal': this.sfx('thunder'); for (const [n, d] of [[38, 0], [44, 18], [51, -22], [57, 31], [62.5, 0]]) this.tone(midi(n), t, 1.5, { type: 'sawtooth', gain: 0.06, attack: 0.4, detune: d, vib: 3, vibRate: 0.7 + n * 0.01 }); this.fm(midi(86), t + 0.1, 1.2, { ratio: 1.5, index: 900, to: midi(80), gain: 0.05, attack: 0.3 }); break;
       case 'tear': this.noise(t, 0.12, { type: 'highpass', freq: 2500, gain: 0.3 }); this.tone(60, t, 0.1, { type: 'square', gain: 0.1 }); break;
+      // A card is destroyed: the tape lets go, and for half a second the chord from the last fight is in the room.
+      case 'rupture': this.noise(t, 0.07, { type: 'highpass', freq: 1800, gain: 0.34 }); this.noise(t + 0.04, 0.55, { type: 'lowpass', freq: 520, to: 70, gain: 0.4, attack: 0.03 }); for (const [n, d] of [[26, 0], [33, 14], [38, -19], [45, 23], [50.5, 0]]) this.tone(midi(n), t, 0.62, { type: 'sawtooth', to: midi(n - 3), gain: 0.065, attack: 0.03, detune: d }); this.fm(midi(86), t + 0.05, 0.4, { ratio: 1.5, index: 900, to: midi(74), gain: 0.05 }); break;
+      case 'rupture-small': this.noise(t, 0.05, { type: 'highpass', freq: 2400, gain: 0.26 }); for (const [n, d] of [[38, -19], [45, 23], [50.5, 0]]) this.tone(midi(n), t, 0.34, { type: 'sawtooth', to: midi(n - 2), gain: 0.05, attack: 0.02, detune: d }); break;
       case 'loss': this.noise(t, 0.3, { type: 'highpass', freq: 1200, gain: 0.35 }); this.tone(1000, t + 0.28, 0.4, { gain: 0.12 }); break;
       case 'bell': for (let i = 0; i < 14; i++) { this.fm(1480, t + i * 0.055, 0.09, { ratio: 2.4, index: 1600, gain: 0.11 }); } this.fm(1480, t + 0.77, 0.7, { ratio: 2.4, index: 900, gain: 0.1 }); break;
       case 'pa': this.fm(midi(76), t, 0.5, { ratio: 2, index: 60, gain: 0.1 }); this.fm(midi(72), t + 0.35, 0.8, { ratio: 2, index: 60, gain: 0.1 }); break;

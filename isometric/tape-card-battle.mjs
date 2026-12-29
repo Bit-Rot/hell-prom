@@ -3,6 +3,7 @@
 // it means to do next); below it, a hand of five, three students who may each
 // act one card, and the Row, where the cards you did not act buy a new one.
 import * as C from './tape-cards.mjs';
+import { rupture } from './tape-rupture.mjs';
 import { tells } from './riso-foes.mjs';
 import { tipAttr, esc, burst, lift, setupTips } from './riso-ui.mjs';
 
@@ -100,6 +101,7 @@ export async function fight(spec) {
   $('.foe-blurb').textContent = spec.foe.blurb ?? '';
   let luckUsed = false, freshFrom = 0, said = spec.opening ?? (s.opening ? 'You start with ' + s.opening + ' guard.' : spec.practice ? 'A hallway fight. Nothing here leaves a mark. Gold cards are Nerve: play them first.' : 'Gold cards are Nerve. Nerve acts cards and buys them. Right-click any card to look at it properly.');
   const log = (text) => { said = text; $('.battle-log').textContent = text; };
+  const TAKE_KEY = 'hell-prom.experiments.cards-2.told-take'; let toldTake = false;
 
   const chip = (cls, label, n, tip) => '<span class="chip tchip ' + cls + '" tabindex="0"' + tipAttr(tip) + '><i>' + label + '</i><b>' + n + '</b></span>';
   const why = (c) => (c.why === 'nerve' ? 'NEEDS ' + c.need + ' NERVE' : c.why === 'acted' ? name(c.who === 'any' ? '' : c.who) + (c.who === 'any' ? 'NOBODY IS FREE' : ' HAS ACTED') : c.why === 'benched' ? name(c.who) + (s.seats[c.who]?.frozen ? ' CANNOT' : ' SITS OUT') : c.why === 'away' ? 'NOT HERE' : '');
@@ -142,12 +144,15 @@ export async function fight(spec) {
         : '<b>Next: <span class="qqq">?&thinsp;?&thinsp;?</span></b> ' + (s.veil > 0 ? 'Deal <b>' + s.veil + '</b> more damage to see it.' : 'Get its health down to the notch to see it.');
       $('.foe-then').textContent = 'Then: who can say';
     } else {
-      const does = [move.dmg && '<b>' + move.dmg + '</b> damage', move.guard && 'gains <b>' + move.guard + '</b> guard', move.heal && 'heals <b>' + move.heal + '</b>', move.charge && 'winds up <b>+' + move.charge + '</b>',
-        move.mind && s.mind != null && 'takes <b>1</b> sanity', move.dot && 'leaves an ache of <b>' + move.dot + '</b>', move.jam && 'one of you sits the next turn out', move.freeze && s.haunts && '<span class="leaves">' + esc(name(s.haunts)) + ' will not be able to act next turn</span>', move.snag && 'your next hand is <b>' + move.snag + '</b> short', move.veil && 'hides what comes after',
-        s.deals && !s.dealtOut && s.at % n === s.deals[0] && '<span class="leaves">leaves something with you</span>'].filter(Boolean).join(' · ') || 'waits';
+      const does = [move.dmg && 'Hit <b>' + move.dmg + '</b>', move.guard && 'Guard <b>' + move.guard + '</b>', move.heal && 'Mend <b>' + move.heal + '</b>', move.charge && 'winds up <b>+' + move.charge + '</b>',
+        move.mind && s.mind != null && 'Sanity <b>−1</b>', move.dot && 'Ache <b>' + move.dot + '</b>', move.jam && 'one of you sits out next turn', move.freeze && s.haunts && '<span class="leaves">' + esc(name(s.haunts)) + ' will not be able to act next turn</span>', move.snag && 'next hand <b>−' + move.snag + '</b>', move.veil && 'hides what comes after',
+        move.take && '<span class="leaves takes"' + tipAttr('<b class="tip-title">It destroys a card</b>' + (move.from === 'deck' ? 'One card, at random, from your draw pile or your discards. Nothing you do with your hand stops it.' : 'One card, at random, from whatever is still in your hand when the turn ends. A card you have acted by then is safe.') + ' It never destroys a bad card, and it will not destroy your last ' + C.tune.takeFloor + '.<small class="tip-kw"><b>' + C.KW.destroy[0] + '</b> ' + C.KW.destroy[1] + '</small>') + '>Destroys <b>' + move.take + '</b> ' + (move.take === 1 ? 'card' : 'cards') + (move.from === 'deck' ? ' in your deck' : ' in your hand') + (s.ward ? ' (protected)' : '') + '</span>',
+        s.deals && !s.dealtOut && s.at % n === s.deals[0] && '<span class="leaves">adds a bad card to your deck</span>'].filter(Boolean).join(' · ') || 'waits';
       box.innerHTML = '<b>Next: ' + esc(plain(move.name)) + '</b> ' + does + (s.also ? '<small class="also"' + tipAttr('<b class="tip-title">A second thing</b>' + s.also.tip) + '>And it also ' + esc(s.also.name) + '.</small>' : '') + (move.tell && tells[move.tell] ? '<small class="tell">It is winding up. Guard, or put it off balance.</small>' : move.big ? '<small class="tell">This is the big one.</small>' : '');
       box.classList.toggle('telling', !!(move.tell || move.big));
-      const later = n > 1 ? [1, 2].filter((k) => k < n).map((k) => { const m = s.foe.moves[(s.at + k) % n]; return esc(plain(m.name)) + (m.dmg ? ' ' + (m.dmg + s.bonus) : ''); }) : [];
+      box.classList.toggle('taking', !!move.take);
+      if (move.take && !toldTake && !spec.auto) { toldTake = true; try { if (!localStorage.getItem(TAKE_KEY)) { localStorage.setItem(TAKE_KEY, '1'); log(move.from === 'deck' ? 'NEW: this one DESTROYS a card in your deck. Destroyed cards do not come back. Nothing in your hand stops it; a card with Protect does.' : 'NEW: this one DESTROYS a card in your hand when the turn ends. Destroyed cards do not come back. What you act first is safe.'); } } catch {} }
+      const later = n > 1 ? [1, 2].filter((k) => k < n).map((k) => { const m = s.foe.moves[(s.at + k) % n]; return esc(plain(m.name)) + (m.dmg ? ' ' + (m.dmg + s.bonus) : '') + (m.take ? ' (destroys a card)' : ''); }) : [];
       $('.foe-then').textContent = later.length && !move.veil ? 'Then: ' + later.join(' · ') : move.veil ? 'Then: who can say' : '';
     }
     box.dataset.tip = '<b class="tip-title">What it does next</b>This happens when you end the turn. Guard comes off it; so does anything that puts it off balance.';
@@ -163,7 +168,7 @@ export async function fight(spec) {
     // The Row.
     $('.nerve').innerHTML = 'NERVE <b>' + nerve + '</b>';
     $('.nerve').dataset.tip = '<b class="tip-title">Nerve ' + nerve + '</b>One pool. Resource cards (the gold ones) fill it. Acting a card spends it, and so does buying one from the Row. What you do not spend carries over to your next turn.';
-    $('.row-head small').textContent = spec.practice && !spec.keeps ? 'buy with Nerve, any time in your turn · nothing bought here is kept' : s.room <= 0 ? 'the deck is full: ' + C.tune.cap + ' chosen cards. Tear something out to make room' : 'buy with Nerve, any time in your turn. What you buy is yours' + (s.room <= 5 ? ' · room for ' + s.room + ' more' : '');
+    $('.row-head small').textContent = spec.practice && !spec.keeps ? 'buy with Nerve, any time in your turn · nothing bought here is kept' : s.room <= 0 ? 'the deck is full: ' + C.tune.cap + ' chosen cards. Destroy a card to make room' : 'buy with Nerve, any time in your turn. What you buy is yours' + (s.room <= 5 ? ' · room for ' + s.room + ' more' : '');
     $('.row').innerHTML = s.row.map((slot, k) => {
       if (!slot.id) return '<span class="tcard gap" aria-hidden="true"></span>';
       const p = C.buyPrice(s, slot), inst = { id: slot.id, up: 0 }, d = C.cards[slot.id];
@@ -178,7 +183,7 @@ export async function fight(spec) {
     $('.hand').innerHTML = s.hand.map((inst, i) => {
       const c = C.can(s, i), d = C.defOf(inst), reason = c.ok || tearing ? '' : why(c);
       return C.cardHTML(inst, { cls: (tearing ? 'pick' : c.ok ? 'ready' : 'stuck') + (i >= freshFrom ? ' dealt' : '') + (c.ok && !c.res && c.cost === 0 && d.cost ? ' spotted' : ''), boost: c.ok && !c.res ? s.boost : 0,
-        attrs: 'data-i="' + i + '"' + (reason ? ' data-why="' + reason + '"' : '') + tipAttr(tipFor(inst) + '<i class="tip-foot">' + (tearing ? 'Click to tear it out of the deck for good.' : d.cant ? 'It cannot be played. It sits in your hand.' : d.res ? 'A resource card. Free to play, and it uses nobody’s turn.' : (c.by ? esc(spec.names?.[c.by] ?? c.by) + ' acts it. ' : '') + (d.cost ? 'Costs ' + d.cost + ' Nerve.' : 'Free.') + (reason ? ' ' + reason[0] + reason.slice(1).toLowerCase() + '.' : '')) + '</i>'), style: '--n:' + (i >= freshFrom ? i - freshFrom : i) });
+        attrs: 'data-i="' + i + '"' + (reason ? ' data-why="' + reason + '"' : '') + tipAttr(tipFor(inst) + '<i class="tip-foot">' + (tearing ? 'Click to Destroy it. It does not come back.' : d.cant ? 'It cannot be acted. It sits in your hand.' : d.res ? 'A resource card. Free to play, and it uses nobody’s turn.' : (c.by ? esc(spec.names?.[c.by] ?? c.by) + ' acts it. ' : '') + (d.cost ? 'Costs ' + d.cost + ' Nerve.' : 'Free.') + (reason ? ' ' + reason[0] + reason.slice(1).toLowerCase() + '.' : '')) + '</i>'), style: '--n:' + (i >= freshFrom ? i - freshFrom : i) });
     }).join('');
     freshFrom = Infinity;
     $('.battle-log').textContent = said;
@@ -187,9 +192,9 @@ export async function fight(spec) {
     const luck = spec.luck?.() ?? 0;
     $('.reroll').innerHTML = 'LUCK <b>' + luck + '</b> <small>new hand</small> <kbd>L</kbd>';
     $('.reroll').disabled = !luck || luckUsed || !s.hand.length;
-    $('.reroll').dataset.tip = '<b class="tip-title">Luck</b>Spend one Luck to throw this hand in and draw the same number again. Once a turn. It is the same Luck the rooms ask for.';
+    $('.reroll').dataset.tip = '<b class="tip-title">Luck</b>Spend one Luck to Discard this hand and Draw the same number again. Once a turn. It is the same Luck the rooms ask for.';
     const anyReady = s.hand.some((_, i) => C.can(s, i).ok);
-    $('.commit').innerHTML = tearing ? 'TEAR NOTHING <kbd>Enter</kbd>' : 'END TURN <kbd>Enter</kbd>' + (nerve ? '<small>' + nerve + ' Nerve carries over</small>' : '');
+    $('.commit').innerHTML = tearing ? 'DESTROY NOTHING <kbd>Enter</kbd>' : 'END TURN <kbd>Enter</kbd>' + (nerve ? '<small>' + nerve + ' Nerve carries over</small>' : '');
     $('.commit').classList.toggle('go', !anyReady && !tearing);
     spec.onDraw?.(s, root);
     placeTip();
@@ -249,7 +254,7 @@ export async function fight(spec) {
   const onResize = () => placeTip();
   addEventListener('resize', onResize);
   const newOnRow = new Set();
-  const tipFor = (inst) => { const d = C.defOf(inst), up = inst.up || 0; return '<b class="tip-title">' + esc(d.name) + (up ? ' ' + '✦'.repeat(up) : '') + '</b>' + C.actText(inst); };
+  const tipFor = (inst) => { const d = C.defOf(inst), up = inst.up || 0; return '<b class="tip-title">' + esc(d.name) + (up ? ' ' + '✦'.repeat(up) : '') + '</b>' + C.actText(inst) + (C.keywordLines(inst).length ? '<small class="tip-kw">' + C.keywordLines(inst).join('<br>') + '</small>' : ''); };
   const scramble = (text) => text.replace(/[a-z]/gi, (ch) => (Math.random() < 0.45 ? '▓░#%?/0x'[Math.floor(Math.random() * 8)] : ch));
   // Hit hard enough, and for a few frames everything lines up: an ordinary room, an ordinary thing in it, nothing wrong at all.
   const aligned = async () => {
@@ -284,10 +289,20 @@ export async function fight(spec) {
   };
   const leftWith = async (inst, title) => {
     const box = $('.battle-left');
-    box.innerHTML = '<p>' + title + '</p>' + C.cardHTML(inst, { cls: 'big', say: true }) + '<small>It is in your deck now, and it will still be there tomorrow. ' + C.tune.removeCost + ' Sparks tear it out. A clear head on the Row will deal with it too.</small>';
+    box.innerHTML = '<p>' + title + '</p>' + C.cardHTML(inst, { cls: 'big', say: true }) + '<small>It is in your deck now, and it will still be there tomorrow. ' + C.tune.removeCost + ' Sparks Destroy it. A clear head on the Row will deal with it too.</small>';
     box.hidden = false;
     await wait(spec.auto ? 300 : 2600);
     box.hidden = true;
+  };
+  // Something of yours that it has taken. It does not come back.
+  const takenFrom = async (inst, from) => {
+    const box = $('.battle-left'), bait = C.defOf(inst).bait;
+    box.innerHTML = '<p>' + (bait ? 'IT DESTROYS THE BAIT' : 'IT DESTROYS SOMETHING OF YOURS') + '</p>' + C.cardHTML(inst, { cls: 'big taken', say: true }) + '<small>' + (bait ? 'That is what Bait is for. Everything else is where you left it.' : 'Destroyed: it is out of your deck and it does not come back. ' + (from === 'deck' ? 'It came out of your deck, where nothing in your hand could have stopped it.' : 'It chose from what was still in your hand. A card you act before the turn ends is safe.')) + '</small>';
+    box.classList.add('took');
+    box.hidden = false;
+    await wait(spec.auto ? 300 : 2400);
+    box.hidden = true;
+    box.classList.remove('took');
   };
   const rewindFx = async () => {
     sfx('rewind');
@@ -338,7 +353,7 @@ export async function fight(spec) {
       removeEventListener('keydown', keys);
       removeEventListener('resize', onResize);
       const sp = C.spoils(s);
-      done({ won, hp: s.hp, mind: s.mind, helped: null, turns: s.turn + 1, bought: spec.practice && !spec.keeps ? [] : sp.bought.filter((b) => !sp.gone.includes(b.inst)), left: spec.practice ? [] : sp.left.filter((x) => !sp.gone.includes(x)), gone: spec.practice ? [] : sp.gone });
+      done({ won, hp: s.hp, mind: s.mind, helped: null, turns: s.turn + 1, bought: spec.practice && !spec.keeps ? [] : sp.bought.filter((b) => !sp.gone.includes(b.inst)), left: spec.practice ? [] : sp.left.filter((x) => !sp.gone.includes(x)), gone: spec.practice ? [] : sp.gone, taken: spec.practice ? [] : sp.taken });
     };
     const ready = () => {
       busy = false;
@@ -352,9 +367,11 @@ export async function fight(spec) {
         const t = C.tear(s, i);
         sfx('tear');
         el?.classList.add('torn');
-        log(d.name.toUpperCase() + ' is torn out of the deck for good.' + (s.pendingTear ? ' One more.' : ''));
-        lift($('.piles'), 'TORN OUT', 'gold');
-        busy = true; await wait(260);
+        busy = true;
+        await rupture(root, { strength: 0.55, at: el, sfx });
+        log(d.name.toUpperCase() + ' is Destroyed.' + (t?.paid?.gain ? ' Nerve +' + t.paid.gain + '.' : '') + (t?.paid?.stun ? ' It takes it from his hand, and this turn it does nothing else.' : '') + (s.pendingTear ? ' One more.' : ''));
+        lift($('.piles'), 'DESTROYED', 'gold');
+        await wait(120);
         draw();
         ready();
         return t;
@@ -380,21 +397,26 @@ export async function fight(spec) {
       if (out.dealt || out.blocked) parts.push(out.dealt + (out.blocked ? ' (' + out.blocked + ' on its guard)' : '') + (out.twice ? ', twice over' : out.echo ? ', the second time at half' : ''));
       if (out.guard) parts.push('guard ' + out.guard);
       if (out.healed) parts.push('mend ' + out.healed);
-      if (out.weakened > 0) parts.push('its next hit −' + out.weakened);
+      if (out.weakened > 0) parts.push('Daze ' + out.weakened);
       if (out.weakened < 0) parts.push('its next hit +' + -out.weakened);
-      if (out.calmed) parts.push('sanity +' + out.calmed);
-      if (out.mindLost) parts.push('sanity −' + out.mindLost);
-      if (out.mindHurt) parts.push('no sanity left to pay with: ' + out.mindHurt + ' health instead');
-      if (fx.burn) parts.push('it burns');
+      if (out.calmed) parts.push('Sanity +' + out.calmed);
+      if (out.mindLost) parts.push('Sanity −' + out.mindLost);
+      if (out.mindHurt) parts.push('no Sanity left to pay with: ' + out.mindHurt + ' health instead');
+      if (fx.burn) parts.push('Burn ' + fx.burn);
       if (out.drew) parts.push('draw ' + out.drew);
       if (out.recoil) parts.push('it costs you ' + out.recoil);
-      if (fx.benchSelf && out.by) parts.push(name(out.by) + ' sits the next turn out');
-      if (out.banished) parts.push(C.defOf(out.banished).name + ' set aside');
-      if (out.banishedAll?.length) parts.push(out.banishedAll.map((x) => C.defOf(x).name).join(' and ') + ' set aside');
-      else if (out.banishedAll) parts.push('there was nothing to set aside');
-      if (out.took) parts.push(C.defOf(out.took).name + ' comes back with you');
-      if (out.gone) parts.push('gone for good');
-      if (out.tearing) parts.push('now choose a card in your hand to tear out for good');
+      if (fx.benchSelf && out.by) parts.push(name(out.by) + ' sits out next turn');
+      if (out.banished) parts.push(C.defOf(out.banished).name + ' Set aside');
+      if (out.banishedAll?.length) parts.push(out.banishedAll.map((x) => C.defOf(x).name).join(' and ') + ' Set aside');
+      else if (out.banishedAll) parts.push('there was nothing to Set aside');
+      if (out.took) parts.push(C.defOf(out.took).name + ' is added to your deck');
+      if (out.gone) parts.push('Destroyed after use');
+      if (out.warding) parts.push(fx.ward > 1 ? 'Protect all' : 'Protect 1');
+      if (out.rehanded != null) parts.push('hand Discarded, a new one drawn');
+      if (out.reclaimed) parts.push(out.reclaimed.map((x) => C.defOf(x).name).join(' and ') + ' returns to your hand');
+      else if (fx.reclaim) parts.push('nothing has been Destroyed, so nothing returns');
+      if (fx.buyToHand) parts.push('the next card you buy comes straight to your hand');
+      if (out.tearing) parts.push('now choose a card in your hand to Destroy');
       freshFrom = out.drew > 0 ? s.hand.length - out.drew : Infinity;
       log((c.res ? '' : name(out.by) + ' · ') + d.name.toUpperCase() + (parts.length ? ': ' + parts.join(', ') + '.' : '.'));
       draw();
@@ -420,23 +442,23 @@ export async function fight(spec) {
     const buyNow = async (k) => {
       const slot = s.row[k], el = root.querySelector('.row .tcard[data-row="' + k + '"]'), p = C.buyPrice(s, slot);
       const nope = (text) => { sfx('no'); el?.classList.remove('nope'); void el?.offsetWidth; el?.classList.add('nope'); log(text); };
-      if (s.pendingTear) return nope('First choose what to tear out, or TEAR NOTHING.');
+      if (s.pendingTear) return nope('First choose a card to Destroy, or DESTROY NOTHING.');
       if (s.over) return;
-      if (s.room <= 0 && (!spec.practice || spec.keeps)) return nope('The deck is full: ' + C.tune.cap + ' chosen cards. Tear something out and there is room.');
+      if (s.room <= 0 && (!spec.practice || spec.keeps)) return nope('The deck is full: ' + C.tune.cap + ' chosen cards. Destroy a card and there is room.');
       if (p > s.nerve) return nope(C.cards[slot.id].name.toUpperCase() + ' costs ' + p + ' Nerve to buy. You have ' + s.nerve + '. What you do not spend carries over.');
       busy = true;
       const out = C.buy(s, k);
       taught('row');
       sfx('crate');
       el?.classList.add('bought');
-      log('Bought: ' + C.cards[out.inst.id].name.toUpperCase() + (out.price ? ', for ' + out.price : ', for nothing') + '. It is in your discard, and it is yours.');
+      log('Bought: ' + C.cards[out.inst.id].name.toUpperCase() + (out.price ? ', for ' + out.price : ', for nothing') + (out.toHand ? '. It is in your hand, and it is yours.' : '. It is in your discard, and it is yours.'));
       await wait(380);
       draw();
       const n = $('.nerve'); n.classList.remove('bump'); void n.offsetWidth; n.classList.add('bump');
       ready();
     };
     const end = async () => {
-      if (s.pendingTear) { C.tear(s, -1); log('Nothing is torn out.'); draw(); if (spec.auto) step(); return; }
+      if (s.pendingTear) { C.tear(s, -1); log('Nothing is Destroyed.'); draw(); if (spec.auto) step(); return; }
       busy = true;
       $('.pile-view').hidden = true;
       // Ending a turn settles every tip: the lesson is over once somebody has got through a turn by themselves.
@@ -445,10 +467,10 @@ export async function fight(spec) {
       luckUsed = false;
       const parts = [];
       root.classList.add('ending');
-      if (out.mindLost) { sfx('mindloss'); lift($('.mind-bar'), '−' + out.mindLost, 'pink'); parts.push('what you are still holding costs you ' + out.mindLost + ' sanity'); }
-      if (out.keptHurt) { parts.push('what you are still holding costs you ' + out.keptHurt); await ouch(out.keptHurt); }
+      if (out.mindLost) { sfx('mindloss'); lift($('.mind-bar'), '−' + out.mindLost, 'pink'); parts.push('what is still in your hand: Sanity −' + out.mindLost); }
+      if (out.keptHurt) { parts.push('what is still in your hand: you take ' + out.keptHurt); await ouch(out.keptHurt); }
       if (out.burned) {
-        parts.push('the burn takes ' + out.burned);
+        parts.push('Burn: it takes ' + out.burned);
         burst($('.battle-foe img'), 'burn', 10, { up: true, spread: 120 });
         lift($('.foe-bar'), '−' + out.burned, 'violet');
         root.classList.add('singe'); await wait(260); root.classList.remove('singe');
@@ -464,20 +486,26 @@ export async function fight(spec) {
         if (out.thorned) { parts.push('it catches ' + out.thorned + ' on the way in'); lift($('.foe-bar'), '−' + out.thorned, 'green'); }
         root.classList.remove('foe-turn');
       }
-      if (out.moveMind) { sfx('mindloss'); lift($('.mind-bar'), '−' + out.moveMind, 'pink'); parts.push('it takes ' + out.moveMind + ' sanity'); root.classList.add('mind-hit'); setTimeout(() => root.classList.remove('mind-hit'), 320); }
-      if (out.moveSteadied) parts.push('it goes for your head and you hold steady');
-      if (out.mindHurt) parts.push('there is no sanity left to take: ' + out.mindHurt + ' health instead');
+      if (out.stunned) { parts.push('it takes what was held out to it and does nothing else'); await wait(260); }
+      if (out.warded) { parts.push('it reaches for a card and the card is Protected'); sfx('guard'); lift($('.piles'), 'PROTECTED', 'teal'); await rupture(root, { strength: 0.3, at: $('.piles'), sfx }); }
+      if (out.tookNothing && !out.lostCards) parts.push('it reaches for a card and finds nothing it can Destroy');
+      if (out.lostCards) parts.push('it Destroys ' + out.lostCards.map((x) => C.defOf(x).name.toUpperCase()).join(' and '));
+      if (out.trapped) { parts.push('the string goes tight and it takes ' + out.trapped); lift($('.foe-bar'), '−' + out.trapped, 'green'); }
+      if (out.moveMind) { sfx('mindloss'); lift($('.mind-bar'), '−' + out.moveMind, 'pink'); parts.push('Sanity −' + out.moveMind); root.classList.add('mind-hit'); setTimeout(() => root.classList.remove('mind-hit'), 320); }
+      if (out.moveSteadied) parts.push('it goes for your Sanity and you hold steady');
+      if (out.mindHurt) parts.push('no Sanity left to take: ' + out.mindHurt + ' health instead');
       spec.onTurn?.(out, s);
-      if (out.ached) { parts.push('the ache takes ' + out.ached); lift($('.you-bar'), '−' + out.ached, 'violet'); }
-      if (out.aching) parts.push('it leaves an ache of ' + out.aching);
-      if (out.benched) { parts.push(name(out.benched) + ' is shaken and sits the next one out'); }
+      if (out.ached) { parts.push('Ache: you take ' + out.ached); lift($('.you-bar'), '−' + out.ached, 'violet'); }
+      if (out.aching) parts.push('Ache ' + out.aching);
+      if (out.benched) { parts.push(name(out.benched) + ' is shaken and sits out next turn'); }
       if (out.frozen) { parts.push(spec.frozen ?? name(out.frozen) + ' cannot move'); sfx('no'); }
       if (out.also) parts.push('it also ' + out.also.name);
-      if (out.snagged) parts.push('your next hand is ' + out.snagged + ' short');
+      if (out.snagged) parts.push('next hand −' + out.snagged);
       if (out.veiled) parts.push('you can no longer see what it is planning');
       if (out.revealed) parts.push('you can see what it is up to again');
       log(parts.map((x) => x[0].toUpperCase() + x.slice(1)).join('. ') + (parts.length ? '.' : 'Nothing happens. It is worse.'));
       root.classList.remove('ending');
+      if (out.lostCards && !out.lost) for (const inst of out.lostCards) { sfx('tear'); lift($('.piles'), 'DESTROYED', 'pink'); const went = rupture(root, { strength: 1, at: out.move?.from === 'deck' ? $('.piles') : $('.hand'), sfx }); spec.fx?.('destroyed'); await went; await takenFrom(inst, out.move?.from); }
       if (out.won || out.lost) { draw(); return finish(out.won); }
       if (out.rotated) newOnRow.add(out.rotated.k);
       // Broken up after so many rounds, whoever is ahead.

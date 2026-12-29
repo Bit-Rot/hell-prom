@@ -640,7 +640,7 @@ export async function spark(from) {
     keep();
     diceButton();
     sound.sfx('spark');
-    const n = await ask('', '<b>A SPARK</b>' + (from ? ' · ' + from : '') + '<br>It sharpens one card (1 Spark the first time, then 2, then 3), or ' + cardset.tune.removeCost + ' of them tear a card out of the deck for good. It keeps until you spend it.', [{ label: 'Open the deck.' }, { label: 'Later.', note: 'DECK, top right' }]);
+    const n = await ask('', '<b>A SPARK</b>' + (from ? ' · ' + from : '') + '<br>It sharpens one card (1 Spark the first time, then 2, then 3), or ' + cardset.tune.removeCost + ' of them Destroy a card: it is out of the deck and does not come back. It keeps until you spend it.', [{ label: 'Open the deck.' }, { label: 'Later.', note: 'DECK, top right' }]);
     if (n === 0) await showDice();
     return;
   }
@@ -703,7 +703,7 @@ async function offers() {
     if (!o.forced && chosen() >= cardset.tune.cap) { toast('THE DECK IS FULL · ' + cardset.tune.cap + ' chosen cards · nothing more can be carried until something goes', 'bad'); continue; }
     // Something that went wrong between you and somebody. This one is not offered.
     if (o.forced) {
-      await deckbox.pick({ title: o.title ?? 'WHAT THAT LEFT WITH YOU', sub: 'This one is not a choice. It goes in the deck and it stays there until something tears it out.', cards: [o.forced], none: 'Carry it.', sfx: (k) => sound.sfx(k), auto: host?.auto });
+      await deckbox.pick({ title: o.title ?? 'WHAT THAT LEFT WITH YOU', sub: 'This one is not a choice. It is added to your deck as a bad card, and it stays there until something Destroys it.', cards: [o.forced], none: 'Carry it.', sfx: (k) => sound.sfx(k), auto: host?.auto });
       S.cards.shared.push(o.forced);
       sound.sfx('no');
       keep();
@@ -727,7 +727,7 @@ async function offers() {
     const other = S.party.filter((p) => p !== o.who).flatMap((p) => cardset.pools[p].map((id) => [p, id])).filter(([p, id]) => !S.cards[p].some((x) => x.id === id));
     const a = own.length ? pick(own) : null, b = other.length ? pick(other) : null;
     const list = [[o.who, story, 'What ' + (cast[o.who]?.name ?? roster[o.who].name).split(' ')[0] + ' takes from this.'], a && [o.who, { id: a, up: 0 }, 'Or what it reminds them of.'], b && [b[0], { id: b[1], up: 0 }, 'Or it gives ' + roster[b[0]].name + ' an idea.']].filter(Boolean);
-    const n = await deckbox.pick({ title: 'SOMETHING TO KEEP', sub: 'One of these goes into the deck for good. Or none of them does.', cards: list.map((x) => x[1]), notes: list.map((x) => x[2]), none: 'Take nothing. Keep the deck small.', sfx: (k) => sound.sfx(k), auto: host?.auto });
+    const n = await deckbox.pick({ title: 'SOMETHING TO KEEP', sub: 'One of these is added to your deck. Or none of them is.', cards: list.map((x) => x[1]), notes: list.map((x) => x[2]), none: 'Take nothing. Keep the deck small.', sfx: (k) => sound.sfx(k), auto: host?.auto });
     if (n >= 0) { S.cards[list[n][0]].push(list[n][1]); toast(roster[list[n][0]].name.toUpperCase() + ' keeps ' + cardset.defOf(list[n][1]).name, 'good'); }
     keep();
   }
@@ -741,7 +741,7 @@ function prize(from, voice) {
   let who = S.party.filter(next);
   if (from === 'person') { const mine = who.filter((p) => roster[p].voice === voice), rest = who.filter((p) => roster[p].voice !== voice).sort(() => Math.random() - 0.5); who = [...mine, ...rest].slice(0, 2); }
   if (!who.length) return;
-  offered.push({ prize: who.map((p) => [p, { id: next(p), up: 0 }]), title: from === 'boss' ? 'WHAT YOU CAME AWAY WITH' : 'WHAT GETTING THROUGH TO SOMEBODY LEFT YOU', sub: from === 'boss' ? 'Something that big does not go down without one of you finding out what they are made of. <b>One</b> of these goes into the deck for good.' : 'It went well, and that does something to a person. <b>One</b> of these goes into the deck for good.' });
+  offered.push({ prize: who.map((p) => [p, { id: next(p), up: 0 }]), title: from === 'boss' ? 'WHAT YOU CAME AWAY WITH' : 'WHAT GETTING THROUGH TO SOMEBODY LEFT YOU', sub: from === 'boss' ? 'Something that big does not go down without one of you finding out what they are made of. <b>One</b> of these is added to your deck.' : 'It went well, and that does something to a person. <b>One</b> of these is added to your deck.' });
 }
 // After a fight: of what you bought with your Nerve in there, one card stays.
 async function keepOne(bought) {
@@ -796,7 +796,7 @@ const cardWords = (text) => (typeof text === 'string' ? wordsFor.reduce((t, [a, 
 const menuDice = () => (S.night >= 2 ? [...S.party, ...Object.keys(roster).filter((id) => !S.party.includes(id))] : S.party).map((id) => ({ ...dieOf(id), away: !S.party.includes(id) }));
 const chosen = () => Object.values(S.cards).flat().filter((x) => !cardset.isBad(x)).length;
 function diceNotes() {
-  if (CARDS) return '<p><b>SANITY</b> ' + steps() + ' of ' + SANITY * 2 + ' &nbsp; <b>LUCK</b> ' + S.luck + ' &nbsp; <b>CHOSEN CARDS</b> ' + chosen() + ' of ' + cardset.tune.cap + (S.utility.length ? ' &nbsp; <b>BOUGHT</b> ' + S.utility.map((u) => '[' + esc(u) + ']').join(' ') : '') + '</p><p>What the school has left with you does not count toward the ' + cardset.tune.cap + '. It does not need the room.</p>';
+  if (CARDS) return '<p><b>SANITY</b> ' + steps() + ' of ' + SANITY * 2 + ' &nbsp; <b>LUCK</b> ' + S.luck + ' &nbsp; <b>CHOSEN CARDS</b> ' + chosen() + ' of ' + cardset.tune.cap + (S.utility.length ? ' &nbsp; <b>BOUGHT</b> ' + S.utility.map((u) => '[' + esc(u) + ']').join(' ') : '') + '</p><p>Bad cards do not count toward the ' + cardset.tune.cap + '. It does not need the room.</p>';
   return '<p><b>MIND</b> ' + S.sanity.map((d) => '<span class="sdn sd-' + d.state + '" title="' + esc(d.state === 'cracked' ? sins[d.sin].name + ': ' + sins[d.sin].text : d.state) + '">' + (d.state === 'lost' ? '—' : tiers[d.tier].map((v, k) => (d.dead.includes(k) ? '·' : v)).join('')) + (d.sin ? ' ' + esc(sins[d.sin].name) : '') + '</span>').join(' ') +
     ' &nbsp; <b>LUCK</b> ' + S.luck + (S.utility.length ? ' &nbsp; <b>BOUGHT</b> ' + S.utility.map((u) => '[' + esc(u) + ']').join(' ') : '') + '</p>' +
     (CARDS ? '' : '<p>' + (S.perks.length ? S.perks.map((p) => esc(perkNames[p] ?? p)).join(' · ') : 'Nothing borrowed yet.') + '</p>');
@@ -897,7 +897,7 @@ export async function battle(foe, opts = {}) {
     deals: opts.practice || last ? null : cardset.dealsFor(foe), luck: () => S.luck, useLuck: () => { S.luck = Math.max(0, S.luck - 1); keep(); drawMind(); },
     sfx: (n) => sound.sfx(n), linger: last ? 2600 : 1500,
     // Hit hard, the tape shows a few frames of the evening that is still going on without you; a card from further down brings the storm in.
-    fx: (kind) => { if (kind === 'aligned') { tape.sun('1101'); sound.sfx('sun'); } else if (kind === 'deep') { tape.lightning(); sound.sfx('shock'); } },
+    fx: (kind) => { if (kind === 'aligned') { tape.sun('1101'); sound.sfx('sun'); } else if (kind === 'deep') { tape.lightning(); sound.sfx('shock'); } else if (kind === 'destroyed') tape.lightning(); },
     benign: benign[foe.art] ?? darkset?.benign[foe.art], unease: opts.practice ? 0 : foe.kind === 'boss' ? 0.55 : foe.kind === 'elite' ? 0.3 : 0,
     banner: (won, practice) => (won && !practice && !last && foe.gone) || (practice && pick(stops.practiceCalled)) || pick(stops[(last ? 'infinite' : practice ? 'practice' : '') + (last || practice ? (won ? 'Won' : 'Lost') : won ? 'won' : 'lost')]),
     mode: last ? 'infinite' : '', opening: last ? 'look' : undefined,
@@ -907,6 +907,7 @@ export async function battle(foe, opts = {}) {
     onTurn: (out) => {
       if (out.move?.dmg && !out.won) sound.strike(foe.sound ?? foe.model);
       if (last && (out.dealt >= 5 || out.taken >= 6)) infinite.clap(0.9);
+      if (out.lostCards?.length) tape.tear('hit');
       foe.stage?.turn?.(out, api);
     },
   }) : await fight({
@@ -948,6 +949,7 @@ export async function battle(foe, opts = {}) {
     keep();
     drawMind();
     if (result.won && (result.bought ?? []).length && !host.auto) toast('KEPT · ' + result.bought.map((b) => cardset.cards[b.inst.id].name).join(' · '), 'good');
+    { const lost = result.taken ?? []; if (lost.length && !host.auto) toast('DESTROYED · ' + lost.map((x) => cardset.defOf(x).name).join(' · '), 'bad'); }
     if (result.won && foe.kind === 'boss' && S.night < 3 && !last && S.flags.intro) prize('boss');
   }
   // Some of them leave something behind in the room, and the room is still on screen.

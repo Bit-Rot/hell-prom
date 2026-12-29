@@ -172,6 +172,12 @@ html[data-look="tape"] #battle.cards .battle-actions .commit.go {animation:tc-go
 /* something it leaves with you */
 #battle.cards .battle-left {position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.9rem;background:#050305d9;text-align:center}
 #battle.cards .battle-left[hidden] {display:none}
+/* something it takes from you */
+#battle.cards .battle-left.took p {color:#ff9fc4}
+#battle.cards .battle-left .tcard.taken {animation:tc-left .5s steps(5) backwards, tc-taken 1.5s steps(9) .7s forwards}
+@keyframes tc-taken {0% {filter:none;transform:none;opacity:1} 55% {filter:grayscale(1) contrast(1.6);transform:translate(3px,-2px) skewX(-3deg);opacity:.9} 100% {filter:grayscale(1) contrast(2.4) brightness(.45);transform:translate(-5px,-26px) skewX(5deg) scaleY(.94);opacity:.12}}
+html[data-look="tape"] #battle.cards .foe-intent .leaves.takes {color:#ff9fc4}
+html[data-look="tape"] #battle.cards .foe-intent.taking {box-shadow:inset 3px 0 0 #ff9fc4}
 #battle.cards .battle-left p {margin:0;font:700 clamp(14px,1.7vw,22px)/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.28em;color:#ff2238;text-shadow:2px 0 0 #2a6bff66}
 #battle.cards .battle-left small {max-width:34rem;color:#b9b1a2;font:400 12.5px/1.4 ui-monospace,Menlo,Consolas,monospace}
 #battle.cards .battle-left .tcard {animation:tc-left .5s steps(5) backwards;text-align:left}
@@ -200,6 +206,43 @@ html[data-look="tape"] #battle.cards[data-mode="infinite"] .battle-actions .pile
 html[data-look="tape"] #battle.cards[data-mode="infinite"] .pile-view {right:3vw;left:auto;top:calc(9vh + 362px);bottom:auto;pointer-events:auto}
 html[data-look="tape"] #battle.cards[data-mode="infinite"] .you-top {width:min(560px,50vw);bottom:1.5vh}
 html[data-look="tape"] #battle.cards[data-mode="infinite"][data-phase="2"] .hand .tcard .tc-art, html[data-look="tape"] #battle.cards[data-mode="infinite"][data-phase="3"] .hand .tcard .tc-art {animation:inf-slice 1.7s steps(1) infinite}
+
+/* ---- a card is destroyed: the screen comes apart for half a second, the way it does in front of THE END (tape-rupture.mjs) */
+#battle.cards .battle-rupture {position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-events:none;image-rendering:pixelated;display:none}
+#battle.cards.rupture .battle-rupture {display:block}
+#battle.cards.rupture :is(.hand .tcard,.row .tcard,.foe-card,.you-top,.seat,.piles,.commit,.reroll,.nerve,.battle-log) {translate:var(--rx,0px) var(--ry,0px);rotate:var(--rr,0deg);transition:translate .08s steps(2),rotate .08s steps(2)}
+#battle.cards.rupture :is(.hand,.row-wrap,.foe-card,.you-top) {animation:rup-ink var(--rup,.6s) steps(1) both}
+#battle.cards.rupture .row-wrap {animation-delay:-70ms} #battle.cards.rupture .foe-card {animation-delay:-140ms}
+html[data-look="tape"] #battle.cards.rupture .battle-foe > img {animation:rup-foe var(--rup,.6s) steps(1) both}
+#battle.cards[data-rupture="small"] :is(.hand,.row-wrap,.foe-card,.you-top) {animation-name:rup-ink-small}
+@keyframes rup-ink {
+  0% {filter:invert(1) hue-rotate(205deg) saturate(4) contrast(1.2);clip-path:none}
+  11% {filter:none;clip-path:inset(0 0 46% 0)}
+  17% {filter:hue-rotate(120deg) saturate(5) brightness(1.3);clip-path:inset(38% 0 0 0)}
+  26% {filter:invert(1) hue-rotate(40deg) saturate(6);clip-path:none}
+  38% {filter:hue-rotate(-90deg) saturate(4) contrast(1.4);clip-path:inset(0 24% 0 0)}
+  47% {filter:invert(1) hue-rotate(205deg) saturate(3);clip-path:none}
+  58% {filter:hue-rotate(60deg) saturate(3);clip-path:inset(26% 0 30% 0)}
+  66% {filter:none;clip-path:none}
+  78% {filter:hue-rotate(205deg) saturate(2.5)}
+  86%,100% {filter:none;clip-path:none}
+}
+@keyframes rup-ink-small {
+  0% {filter:invert(1) hue-rotate(205deg) saturate(4) contrast(1.2)}
+  14% {filter:none;clip-path:inset(0 0 46% 0)}
+  22% {filter:hue-rotate(120deg) saturate(4) brightness(1.2);clip-path:none}
+  40% {filter:hue-rotate(-90deg) saturate(3)}
+  55%,100% {filter:none;clip-path:none}
+}
+@keyframes rup-foe {0% {filter:invert(1) hue-rotate(205deg) saturate(7) contrast(1.35);transform:scale(1.06)} 14% {filter:none;transform:none} 24% {filter:invert(1) hue-rotate(40deg) saturate(6);transform:translateX(-10px) skewX(-4deg)} 40% {filter:hue-rotate(140deg) saturate(5);transform:translateX(8px)} 55% {filter:invert(1) hue-rotate(205deg) saturate(5);transform:none} 68%,100% {filter:none;transform:none}}
+#battle.cards.rupture-still :is(.hand,.row-wrap,.foe-card) {filter:hue-rotate(205deg) saturate(1.8);transition:filter .2s}
+/* the card that went: a stamp across it */
+#battle.cards .battle-left.took .tcard.taken::after {content:"DESTROYED";position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) rotate(-12deg);padding:.15em .5em;border:3px solid #f2175c;color:#f2175c;background:#07040ad9;font:700 clamp(16px,2vw,26px)/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;text-shadow:2px 0 0 #00a8a0;animation:rup-stamp .5s steps(4) .55s backwards;pointer-events:none}
+@keyframes rup-stamp {from {opacity:0;transform:translate(-50%,-50%) rotate(-12deg) scale(2.6)}}
+/* keywords, under a card's pop-up text */
+.tip-kw {display:block;margin-top:.5em;padding-top:.45em;border-top:1px solid #e9e0c933;font-size:.9em;line-height:1.35;opacity:.86}
+.tip-kw b {color:#ffd23a;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:.92em}
+@media (prefers-reduced-motion: reduce) {#battle.cards.rupture :is(.hand,.row-wrap,.foe-card,.you-top) {animation:none}}
 
 /* ---- the card gallery */
 #card-gallery {

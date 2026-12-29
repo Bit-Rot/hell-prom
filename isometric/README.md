@@ -36,11 +36,21 @@ sed -i 's/[[:blank:]]*$//' isometric/three.mjs
 cp out/playtest/iso-renderer/node_modules/three/LICENSE isometric/THREE-LICENSE.txt
 ```
 
-## Chris Mechanical Experiment 1
+## Da Cool Boyz' WIDE Mechanical Experiment 1
 
 The [deckbuilder](../isometric-cards.html) shares the detention lobby, three
 floors, VHS player and Music Room passage described below. Its new save slot
 is `cards-2`. The original `cards-1` saves are left untouched.
+
+Card text uses one word for each thing that can happen, and the words are
+defined once, in `KW` in `tape-cards.mjs`: **Destroy** (removed from the deck
+permanently, whether a creature does it, a card of yours does it, or the card
+is single use), **Set aside** (out for this fight), **Discard**, **Protect**,
+**Bait**, **Daze**, **Open**, **Burn**, **Ache**. A card's pop-up lists the
+keywords it uses. Which enemy moves destroy cards is the `takings` table.
+When a card is destroyed in a fight, `tape-rupture.mjs` throws the interface
+about in THE END's five inks for about half a second; it respects
+`prefers-reduced-motion`.
 
 The party, deck, upgrades, HP and sanity carry between floors. Death or victory
 returns everyone to detention with fresh starting decks. Permanent items,
