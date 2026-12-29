@@ -489,3 +489,39 @@ html[data-look="tape"] #battle.cards:has(.battle-banner[data-hold]) {cursor:poin
 /* Scouting, said in a word: the eye beside your health is a thing you can spend. */
 html[data-mech="cards"] #hud button[data-op="scout"]::before {content:"SCOUT";font:700 12px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.16em;margin-right:.5em;color:#e9e0c9}
 html[data-mech="cards"] #hud button[data-op="scout"] {padding-left:.6em}
+/* One picture per keyword (tape-icons.mjs): on a card's face, in a pop-up, and in what the creature will do next. */
+.kw-i {display:inline-block;width:.95em;height:.95em;vertical-align:-.12em;margin-right:.3em;flex:none;image-rendering:pixelated}
+.tcard .tc-chips i .kw-i {width:9px;height:9px;margin-right:3px;vertical-align:-1px}
+.tcard.mini .tc-chips i .kw-i {width:8px;height:8px;margin-right:2px}
+.tcard.big .tc-chips i .kw-i {width:12px;height:12px}
+#battle.cards .foe-intent .kw-i {width:1em;height:1em;color:#ffd0d6}
+#battle.cards .foe-intent .leaves .kw-i {color:inherit}
+.tip-kw .kw-i {color:#ffd98a}
+.kw-ache, .kw-burn {color:#ff7a5a} .kw-guard {color:#bfe9ff} .kw-mend {color:#7be0b0} .kw-sanity {color:#c9a6ff} .kw-nerve {color:#ffd23f}
+/* A card that names another card shows it in the same pop-up. */
+.tip-ref {display:flex;gap:.55em;align-items:flex-start;margin-top:.55em;padding-top:.5em;border-top:1px dashed #e9e0c944;font-size:.92em}
+.tip-ref-art {flex:none;width:46px;height:34px;background:#000 center/cover;border:1px solid #e9e0c955;image-rendering:pixelated}
+.tip-ref i {color:#ff5a6e;font-style:normal;font-size:.85em;letter-spacing:.08em;text-transform:uppercase}
+/* The piles: whole cards. */
+#battle.cards .pile-view {max-width:calc(100vw - 2rem);max-height:62vh}
+#battle.cards .pile-view > div {min-width:150px;max-width:42vw}
+#battle.cards .pile-view ul {display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
+#battle.cards .pile-view li {position:relative;padding:0;border-left:0;margin:0}
+#battle.cards .pile-view li .tcard {pointer-events:auto;cursor:default}
+#battle.cards .pile-view .pv-n {position:absolute;right:-4px;top:-6px;z-index:2;background:#ffd23f;color:#120b0e;font-size:11px;padding:0 4px;letter-spacing:.04em}
+/* The first fight has no Row: only the Nerve counter is left of it. */
+#battle.cards.no-row .row, #battle.cards.no-row .rerow, #battle.cards.no-row .row-head > b, #battle.cards.no-row .row-head > small {display:none}
+/* Who an Anyone card will go to, on the card. */
+.tcard .tc-foot .tc-who.picked {color:#fff;background:#e9e0c922;padding:0 4px;letter-spacing:.06em}
+.tcard .tc-chips .g-more {font-size:15px;font-weight:700;color:#e9e0c9}
+#battle.cards .battle-actions .commit.nope {animation:tc-nope .3s steps(4)}
+@keyframes tc-nope {25% {transform:translateX(-5px)} 75% {transform:translateX(5px)}}
+#mission .q-title {display:inline-block;margin-right:.6em;padding:0 .45em;background:#ffd23f;color:#120b0e;font-style:normal;font-size:.72em;letter-spacing:.18em;vertical-align:.12em}
+#battle.cards .foe-intent .do {white-space:nowrap}
+#battle.cards .foe-intent .do .leaves {white-space:normal}
+#battle.cards .pile-view li .tcard.mini {width:226px}
+#battle.cards .pile-view > div {max-width:none}
+#battle.cards .pile-view ul {max-width:472px}
+/* THE END: the Row stands clear of the eclipse, and the pile count sits over the Luck button instead of over the Row's last card. */
+html[data-look="tape"] #battle.cards[data-mode="infinite"] .row-wrap {right:-2%;width:min(232px,23vw)}
+html[data-look="tape"] #battle.cards[data-mode="infinite"] .battle-actions .piles {left:1%;right:auto;top:auto;bottom:4.4rem}

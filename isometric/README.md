@@ -52,6 +52,8 @@ When a card is destroyed in a fight, `tape-rupture.mjs` throws the interface
 about in THE END's five inks for about half a second; it respects
 `prefers-reduced-motion`.
 
+As of build `29 DEC · WIDE · ICONS · 6`: every keyword has one eleven-pixel picture (`tape-icons.mjs`), shown on card faces, in pop-ups and in what a creature will do next. The opening hallway fight has no Row (it teaches acting and Nerve); the first fight after it opens the Row with one line and two pointers. Ache no longer fades (it stays until Mend eases it or a card ends it, goes through Guard, and is capped at 4); Burn still drops by one a turn, but a creature's Guard now takes it first. A card that Destroys must destroy something. A card that names another card shows it in its pop-up. The Row shows what a card costs to act as well as to buy, the pile viewer shows whole cards, and an Anyone card says on its face who it will go to (still chosen at random).
+
 The party, deck, upgrades, HP and sanity carry between floors. Death or victory
 returns everyone to detention with fresh starting decks. Permanent items,
 lights, explored lobby and Upside Down rooms, and the number of returns persist.

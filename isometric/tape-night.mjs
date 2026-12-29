@@ -187,7 +187,7 @@ function drawMission() {
   watchScouts();
   if (!missionEl) { missionEl = document.createElement('div'); missionEl.id = 'mission'; missionEl.setAttribute('aria-live', 'polite'); document.body.append(missionEl); }
   const [what, sub] = mission();
-  const html = what ? '<b>' + what + '</b>' + (sub ? '<small>' + sub + '</small>' : '') : '';
+  const html = what ? '<i class="q-title">QUEST</i><b>' + what + '</b>' + (sub ? '<small>' + sub + '</small>' : '') : '';
   if (missionEl.dataset.now !== html) { missionEl.dataset.now = html; missionEl.innerHTML = html; missionEl.hidden = !what; if (what) { missionEl.classList.remove('new'); void missionEl.offsetWidth; missionEl.classList.add('new'); } }
 }
 function drawMind() {
@@ -883,11 +883,14 @@ export async function battle(foe, opts = {}) {
   const gift = CARDS && !opts.practice && !last && S.flags.gift ? S.flags.gift : null;
   if (gift) { S.flags.gift = null; toast('What the door gave you goes in with you.', 'good'); }
   if (CARDS) await offers();
+  // The first real fight is where the Row opens: one line, and then the fight points at it.
+  const rowFirst = CARDS && !opts.practice && !opts.infinite && !S.flags.rowOpen && !host.auto && !globalThis.__autoFight;
+  if (rowFirst) { S.flags.rowOpen = true; keep(); await show('', 'Being this afraid shakes things loose. Whatever you find in yourselves in there is yours to take, and it stays yours.'); hide(); }
   const result = CARDS ? await cardFight({
     controls: host.controls,
     foe, art: last ? blankArt : './assets/isometric/tape/foes/' + foe.art + '.webp', hp: opts.hp ?? (opts.practice ? host.maxHP() : host.hp()), maxHP: host.maxHP(),
     // Somebody who is not in this one (opts.party) leaves an empty seat, and their cards stay out of it, except the ones anybody can act.
-    party: opts.party ?? S.party, slots: S.party, rounds: opts.rounds, teach: !!opts.teach, hold: !!opts.hold, keeps: !!opts.keeps, art2: foe.also ? './assets/isometric/tape/foes/' + foe.also + '.webp' : null,
+    party: opts.party ?? S.party, slots: S.party, rounds: opts.rounds, teach: !!opts.teach, hold: !!opts.hold, keeps: !!opts.keeps, noRow: !!opts.noRow, teachRow: rowFirst, art2: foe.also ? './assets/isometric/tape/foes/' + foe.also + '.webp' : null,
     deck: opts.party ? [...cardset.deckFor(S.cards, opts.party), ...S.party.filter((id) => !opts.party.includes(id)).flatMap((id) => (S.cards[id] ?? []).filter((inst) => cardset.defOf(inst).who === 'any'))] : cardset.deckFor(S.cards, S.party),
     names: Object.fromEntries(S.party.map((id) => [id, roster[id].name])), face: (id) => face(id),
     practice: opts.practice, auto: host.auto || !!globalThis.__autoFight, guard: (opts.practice || last ? 0 : bondGuard()) + (gift?.guard ?? 0), shortFirst: !!sloth, nerve: rattled ? 0 : undefined,

@@ -513,7 +513,7 @@ export async function intro(a) {
     N('<b>THREE DICE.</b> One for each of you. Hunter hits, Mirlande guards, Sofia mends. Each of them can do a little of what the other two do, and each die has one blank face. Click a die to keep it, reroll the rest, then commit. This one is only a hallway fight. Nothing here leaves a mark.'),
   ]);
   // Hunter is in detention already: this one is Sofia and Mirlande, and it is broken up after three rounds whoever is ahead.
-  await a.fight('duo', { practice: true, party: ['sofia', 'mirlande'], rounds: 3, teach: true, hold: true, keeps: true });
+  await a.fight('duo', { practice: true, party: ['sofia', 'mirlande'], rounds: 3, teach: true, hold: true, noRow: true });
   a.sfx('bell');
   await a.scene([
     ['katz:angry', 'Brookman! Ma! Kravchenko! Saint! No fighting in the hallway. Detention. NOW.'],

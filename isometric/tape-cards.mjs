@@ -8,6 +8,7 @@
 // (After Dune: Imperium's two-sided cards and Hogwarts Battle's shared row.)
 
 // The dials. Everything that is likely to be argued about is here.
+import { icon, chipIcon } from './tape-icons.mjs';
 export const tune = {
   hand: 6,          // cards drawn each turn (resource cards cost nothing to play, so a hand is one bigger than it was)
   sting: 1,         // added to every hit from an ordinary creature (the dice version adds 1 to everything)
@@ -17,6 +18,7 @@ export const tune = {
   removeCost: 2,    // Sparks to tear a card out of the deck
   cap: 40,          // cards you may choose to own, among all six of you. What the school leaves with you does not count.
   mindMax: 10,      // sanity points
+  acheCap: 4,       // Ache does not fade, so it is not allowed to pile up without limit
   sanityRisk: 0.4,  // a sanity check outside a fight: the chance it costs a point
   checkPass: { easy: 0.8, medium: 0.65, hard: 0.5 }, // a skill check outside a fight: the chance it simply works. Otherwise it can be pushed for a point of sanity.
   checkPassPerson: { easy: 0.8, medium: 0.65, hard: 0.5 }, // a check made on somebody: it cannot be pushed, and failing it leaves something
@@ -100,7 +102,7 @@ export const cards = {
   lullaby: c('Lullaby', 'caleb', { weaken: 3, calm: 2 }, 2, 'Nobody sang it to him. He knows it anyway. That is the trouble with it.', { price: 5, mind: true, deep: true }),
   whatitsounds: c('The Long Way To Say His Name', 'caleb', { hit: 2, perBad: { hit: 2 } }, 1, 'He can hear it in the walls. There are stairs in the sound, going down.', { price: 5, mind: true, deep: true }),
   swallowit: c('Swallow It', 'caleb', { banish: true, heal: 3 }, 2, 'He has always been able to. He thought everybody could. It sits in his throat like a star that has gone out.', { price: 5, mind: true, deep: true }),
-  inheritance: c('Inheritance', 'caleb', { burn: 4, mindCost: 1 }, 3, 'It was left to him. He did not ask what else was.', { price: 6, mind: true, deep: true }),
+  inheritance: c('Inheritance', 'caleb', { burn: 5, mindCost: 1 }, 3, 'It was left to him. He did not ask what else was.', { price: 6, mind: true, deep: true }),
   thinplace: c('Thin Place', 'caleb', { hit: 4, pierce: true }, 2, 'There is a door in everything. He would rather not know where his is.', { price: 5, mind: true, deep: true }),
 
   // ---- what happens to be lying about in the room you are in. Cheap, and it shows.
@@ -115,10 +117,10 @@ export const cards = {
 
   // ---- a clear head. These do one thing: they deal with what the school has put in your deck.
   // Used once and gone: things you find, and one thing you said.
-  lighter: c('Lighter', 'any', { burn: 3, tear: 1, once: true }, 1, 'Somebody’s older brother’s. It has lit one cigarette, and a great many things that were easier to burn than to keep.', { price: 4, found: true }),
+  lighter: c('Lighter', 'any', { burn: 4, tear: 1, once: true }, 1, 'Somebody’s older brother’s. It has lit one cigarette, and a great many things that were easier to burn than to keep.', { price: 4, found: true }),
   firealarm: c('Fire Alarm', 'any', { weaken: 5, guard: 4, once: true }, 1, 'PULL DOWN. For four years you have wanted to. It is exactly as loud as you hoped.', { price: 3, found: true }),
   aidkit: c('First Aid Tin', 'any', { heal: 8, clearAche: true, once: true }, 1, 'Plasters, a sling, a leaflet about choking from 1989. Everything in it works once.', { price: 4, found: true }),
-  flare: c('Road Flare', 'any', { hit: 6, burn: 3, once: true }, 1, 'From the driver’s ed car. Strike the cap. Point the other end at it.', { price: 4, found: true }),
+  flare: c('Road Flare', 'any', { hit: 6, burn: 4, once: true }, 1, 'From the driver’s ed car. Strike the cap. Point the other end at it.', { price: 4, found: true }),
   energy: c('Energy Drink', 'any', { gain: 3, once: true }, 0, 'Warm, and the colour of a highlighter. Your heart reads the label and agrees to everything.', { price: 2, found: true, res: true }),
   granola: c('Granola Bar', 'any', { gain: 1, heal: 2 }, 0, 'Oats and honey. Mostly the wrapper. It is the first thing all night that has been exactly what it said it was.', { price: 3, found: true, res: true }),
   // Nerve, and a little something with it. One each.
@@ -261,7 +263,7 @@ export function actText(inst, boost = 0) {
     const k = mainOf(d), v = (key) => fx[key] + (key === k ? boost : 0);
     if (fx.gain) out.push('Nerve ' + N('+' + v('gain')) + '.');
     if (fx.gainPerBad) out.push('Nerve ' + N('+' + fx.gainPerBad) + ' for each bad card in your hand.');
-    if (fx.hitAll) out.push('Spend all your Nerve. Hit that much, plus ' + N(v('hitAll')) + '.');
+    if (fx.hitAll) out.push('Spend all your Nerve. One Hit for that much, plus ' + N(v('hitAll')) + '.');
     if (fx.hit) out.push('Hit ' + N(v('hit')) + (fx.pierce ? ' through Guard' : '') + '.');
     if (fx.hitPerBad) out.push(N('+' + fx.hitPerBad) + ' for each bad card in your deck.');
     if (fx.hitPerLostMind) out.push(N('+' + fx.hitPerLostMind) + ' for each point of Sanity you are missing.');
@@ -334,7 +336,7 @@ export function actText(inst, boost = 0) {
   return out.join(' ');
 }
 // What a card does, at a glance: one or two words with a number. The rest is in the pop-up.
-const glances = [['gain', 'NERVE', 'nerve', '+'], ['hitAll', 'HIT ALL', 'hit', '+'], ['tear', 'DESTROY', 'clear'], ['hit', 'HIT', 'hit'], ['guard', 'GUARD', 'guard'], ['guardPerActed', 'GUARD', 'guard', '×'], ['heal', 'MEND', 'heal'], ['calm', 'SANITY', 'calm', '+'], ['weaken', 'DAZE', 'mind'], ['burn', 'BURN', 'hit'], ['expose', 'OPEN', 'mind'], ['draw', 'DRAW', 'mind'], ['drawNext', 'NEXT HAND', 'mind', '+'],
+const glances = [['gain', 'NERVE', 'nerve', '+'], ['hitAll', 'HIT NERVE', 'hit', '+'], ['tear', 'DESTROY', 'clear'], ['hit', 'HIT', 'hit'], ['guard', 'GUARD', 'guard'], ['guardPerActed', 'GUARD', 'guard', '×'], ['heal', 'MEND', 'heal'], ['calm', 'SANITY', 'calm', '+'], ['weaken', 'DAZE', 'mind'], ['burn', 'BURN', 'hit'], ['expose', 'OPEN', 'mind'], ['draw', 'DRAW', 'mind'], ['drawNext', 'NEXT HAND', 'mind', '+'],
   ['nerve', 'NERVE', 'nerve', '+'], ['boost', 'NEXT CARD', 'mind', '+'], ['throws', 'THROWS', 'hit'], ['thorn', 'HITS BACK', 'hit']];
 export function glance(inst, boost = 0) {
   const d = defOf(inst), { fx } = eff(inst), k = mainOf(d), out = [];
@@ -376,8 +378,8 @@ export function cardHTML(inst, opts = {}) {
     '<b class="tc-name">' + escq(d.name) + (up ? ' <i class="tc-ups">' + '✦'.repeat(up) + '</i>' : '') + '</b>' +
     (opts.full || opts.say ? '<span class="tc-act">' + actText(inst, opts.boost ?? 0) + '</span>' +
       (opts.say ? '<span class="tc-say">' + escq(d.say ?? '') + '</span>' : '')
-      : '<span class="tc-chips">' + g.chips.map(([word, n, cls]) => '<i class="g-' + cls + '">' + word + (n !== '' ? ' <b>' + n + '</b>' : '') + '</i>').join('') + (g.more ? '<i class="g-more' + (g.cost ? ' cost' : '') + '" title="There is more to it">' + (g.cost ? '!' : '+') + '</i>' : '') + '</span>') +
-    '<span class="tc-foot"><i class="tc-who">' + escq(d.res ? 'Resource' : owners[d.who]?.name ?? '') + '</i>' + (opts.price != null ? '<i class="tc-buy">BUY <b>' + opts.price + '</b></i>' : costText(inst) ? '<i class="tc-cost' + (d.cost ? '' : ' free') + '">' + costText(inst) + '</i>' : '') + '</span>' +
+      : '<span class="tc-chips">' + g.chips.map(([word, n, cls]) => '<i class="g-' + cls + '">' + icon(chipIcon[word]) + word + (n !== '' ? ' <b>' + n + '</b>' : '') + '</i>').join('') + (g.more ? '<i class="g-more' + (g.cost ? ' cost' : '') + '" title="There is more to it">' + (g.cost ? '!' : '+') + '</i>' : '') + '</span>') +
+    '<span class="tc-foot"><i class="tc-who' + (opts.by ? ' picked' : '') + '">' + escq(d.res ? 'Resource' : opts.by ? '→ ' + opts.by : owners[d.who]?.name ?? '') + '</i>' + (costText(inst) && (opts.price == null || !opts.noCost) ? '<i class="tc-cost' + (d.cost ? '' : ' free') + '">' + costText(inst) + '</i>' : '') + (opts.price != null ? '<i class="tc-buy">BUY <b>' + opts.price + '</b></i>' : '') + '</span>' +
     '</button>';
 }
 // The keywords. Each thing that can happen has one name, and this is the only place that says what the name means.
@@ -390,8 +392,8 @@ export const KW = {
   guard: ['Guard', 'Comes off its next hit. Gone when the turn ends.'],
   daze: ['Daze', 'Its next hit is that much weaker.'],
   open: ['Open', 'Next turn, every hit on it lands that much harder.'],
-  burn: ['Burn', 'Damage to it at the end of each turn: that much, then one less each turn.'],
-  ache: ['Ache', 'Damage to you at the end of each turn: that much, then one less each turn.'],
+  burn: ['Burn', 'Damage to it at the end of each turn: that much, then one less each turn until it is out. Its Guard takes the Burn first.'],
+  ache: ['Ache', 'Damage to you at the end of every turn, the same amount each time, straight through your Guard. It does not fade: it lasts until Mend eases it, a card ends it, or the fight is over.'],
   sanity: ['Sanity', 'The second bar, ' + tune.mindMax + ' points. At nothing, something comes to look at you.'],
   bad: ['Bad card', 'Added to your deck by something else. It stays from fight to fight until it is destroyed.'],
   static: ['Static', 'A bad card for this fight only. The tape adds one each time it rewinds after the first.'],
@@ -401,6 +403,17 @@ export const KW = {
   again: ['Again', 'Each of you acts one card a turn. This lets one of you act a second.'],
   nexthand: ['Next hand', 'A hand is ' + tune.hand + ' cards. This changes the next one.'],
 };
+// The cards a card names: what it adds to your deck, or what it turns into. For showing beside it.
+export function refsOf(inst) {
+  const d = defOf(inst), { fx } = eff(inst), out = [];
+  const add = (id) => { if (id && cards[id] && !out.includes(id)) out.push(id); };
+  if (fx.addBad) add(typeof fx.addBad === 'string' ? fx.addBad : 'dread');
+  if (fx.addStatic) add('static');
+  if (d.faced) add(d.faced);
+  return out.map((id) => ({ id, up: 0 }));
+}
+// How many cards of Static are in the deck now (they can be set aside or destroyed, and then they are not).
+export const staticCount = (s) => [...s.pile, ...s.discard, ...s.played, ...s.hand].filter((x) => x.id === 'static').length;
 // Which keywords a card uses, in the order they matter.
 export function keywords(inst) {
   const d = defOf(inst), { fx } = eff(inst), out = [];
@@ -426,7 +439,8 @@ export function keywords(inst) {
   return out;
 }
 // The same, as lines for a pop-up: only the words somebody might not know yet.
-export const keywordLines = (inst, skip = ['guard', 'sanity', 'next', 'nexthand', 'again', 'through', 'half']) => keywords(inst).filter((k) => !skip.includes(k)).map((k) => '<b>' + KW[k][0] + '</b> ' + KW[k][1]);
+export const kwIcon = { destroy: 'destroy', aside: 'aside', discard: 'discard', protect: 'protect', bait: 'bait', guard: 'guard', daze: 'daze', open: 'open', burn: 'burn', ache: 'ache', sanity: 'sanity', bad: 'bad', static: 'static', through: 'through', next: 'next', half: 'half', again: 'again', nexthand: 'nexthand' };
+export const keywordLines = (inst, skip = ['guard', 'sanity', 'through', 'half']) => keywords(inst).filter((k) => !skip.includes(k)).map((k) => icon(kwIcon[k]) + '<b>' + KW[k][0] + '</b> ' + KW[k][1]);
 // What the words on a card mean, for the long look.
 export function glossary(inst) {
   const d = defOf(inst), out = keywords(inst).map((k) => KW[k].slice());
@@ -471,7 +485,7 @@ export function newFight(spec) {
     at: spec.practice ? 0 : spec.first ?? Math.floor(random() * foe.moves.length),
     opening: spec.guard ?? 0, burn: 0, ache: 0, veil: 0, hideAbove: foe.shroud ? foe.hp - Math.max(1, Math.round(foe.hp * foe.shroud)) : 0,
     pile: shuffle(spec.deck, random), hand: [], discard: [], played: [], aside: [], gone: [], added: [], bought: [], taken: [], lostLog: [], destroyedN: 0, ward: 0, stun: 0,
-    row: spec.row ?? newRow(spec.party), rewinds: 0, statics: 0, deals: spec.deals ?? null, dealtOut: false,
+    row: spec.row ?? newRow(spec.party), noRow: !!spec.noRow, rewinds: 0, statics: 0, deals: spec.deals ?? null, dealtOut: false,
     seats: Object.fromEntries(spec.party.map((id) => [id, { acted: 0, allow: 1, benched: false }])),
     benchNext: [], drawNext: (spec.shortFirst ? -1 : 0) + (spec.gift?.hand ?? 0), snag: 0, exposeNext: 0, exposed: 0, log: [], rewound: false,
     mind: spec.mind ?? null, mindMax: spec.mind == null ? 0 : spec.mindMax ?? tune.mindMax, room: spec.room ?? 99,
@@ -497,6 +511,8 @@ export function intent(s) {
   const move = s.foe.moves[s.at % s.foe.moves.length], loops = Math.floor(s.turn / s.foe.moves.length);
   return { ...move, dmg: move.dmg ? move.dmg + s.bonus + s.charge + (s.foe.grows ? loops * s.foe.grows : 0) : 0 };
 }
+// How much Ache one of its moves leaves. Ache used to fade by one a turn; now that it stays, a dose is half what it was.
+export const acheOf = (move) => (move.dot ? Math.ceil(move.dot / 2) : 0);
 function hurt(s, n) {
   const d = Math.min(s.foeHP, Math.max(0, n));
   s.foeHP -= d;
@@ -745,6 +761,7 @@ export function rotateRow(s, k) {
 export function rerow(s) { return s.row.map((r, j) => (r.id ? rotateRow(s, j) : null)).filter(Boolean); }
 // Buy a card from the Row, now, out of the same pool. It goes to the discard and is yours from then on.
 export function buy(s, k) {
+  if (s.noRow) return null;
   const slot = s.row[k], price = buyPrice(s, slot);
   if (price == null || price > s.nerve || s.room <= 0 || s.pendingTear) return null;
   s.freeBuy = false;
@@ -772,7 +789,8 @@ export function endTurn(s) {
     if (d.keepShort) { s.snag += d.keepShort; if (d.keepFade && s.hand.includes(inst)) { s.hand.splice(s.hand.indexOf(inst), 1); s.aside.push(inst); } }
     held += d.heldFoe ?? 0;
   }
-  if (s.foeHP && s.burn) { out.burned = hurt(s, s.burn); s.burn--; }
+  // Burn: its Guard takes it first, what is left gets through, and then the fire is one lower.
+  if (s.foeHP && s.burn) { const eaten = Math.min(s.foeGuard, s.burn); s.foeGuard -= eaten; out.burnBlocked = eaten; out.burned = hurt(s, s.burn - eaten); s.burn--; }
   // Something was held out to it, and it took that instead of its turn.
   if (s.stun && s.foeHP && s.hp > 0) {
     s.stun = 0; out.stunned = intent(s);
@@ -788,9 +806,9 @@ export function endTurn(s) {
       if (s.thorn) out.thorned = hurt(s, s.thorn);
     }
     if (move.mind && s.foeHP && s.hp > 0) { const o = {}; loseMind(s, 1, o); out.moveMind = o.mindLost ?? 0; out.moveSteadied = !!o.steadied; out.mindHurt = (out.mindHurt ?? 0) + (o.mindHurt ?? 0); }
-    if (s.ache && s.foeHP && s.hp > 0) { out.ached = Math.min(Math.max(0, s.hp - 1), s.ache); if (!s.preventHpLoss?.()) s.hp -= out.ached; s.ache--; }
+    if (s.ache && s.foeHP && s.hp > 0) { out.ached = Math.min(Math.max(0, s.hp - 1), s.ache); if (!s.preventHpLoss?.()) s.hp -= out.ached; }
     if (s.foeHP && s.hp > 0) {
-      if (move.dot) out.aching = s.ache = s.ache + move.dot;
+      if (move.dot) out.aching = s.ache = Math.min(tune.acheCap, s.ache + acheOf(move));
       if (move.jam) { out.benched = s.party[Math.floor(s.random() * s.party.length)]; s.benchNext.push(out.benched); }
       // Something that means too much to one of you: that one cannot act next turn. Nobody else is troubled by it.
       if (move.freeze && s.haunts && !s.benchNext.includes(s.haunts)) { out.frozen = s.frozeNext = s.haunts; s.benchNext.push(s.haunts); }
@@ -887,7 +905,7 @@ export function autoMove(s) {
   }
   if (best && best.v > 0.35) return { act: best.i };
   // What is worth buying with what is left: the dearest thing it can afford, a way of tearing cards out if the deck needs one, nothing from further down.
-  if (s.room > 0) {
+  if (s.room > 0 && !s.noRow) {
     const want = (slot) => (cards[slot.id].risk ? -1 : cards[slot.id].clear ? (deckBad(s) ? 20 : cards[slot.id].fx.tear ? 5.5 : -1) : priceOf(slot));
     let k = null;
     s.row.forEach((slot, j) => { const p = buyPrice(s, slot); if (p != null && p <= s.nerve && want(slot) > 0 && (k == null || want(slot) > want(s.row[k]))) k = j; });
@@ -910,4 +928,4 @@ export function simulate(spec, limit = 60) {
 }
 
 // Shown small on the title, so it is plain which copy a browser is running.
-export const build = '29 DEC · WIDE · DESTROY · 5';
+export const build = '29 DEC · WIDE · ICONS · 6';
