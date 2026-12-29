@@ -51,8 +51,8 @@ const cataloguePresets = {
     'A riso-print school that rearranges itself every night. Dice you can open up and improve, sixteen residents who remember you and will step into a fight for you, and a dance to get through. This version saves separately.'],
   'tape-1': ['Chris Aesthetic Experiment 2 (horror)',
     'Three nights. Helmsley High, prom 2004, as found footage: an ordinary detention until the egg lights, dice that talk, Sanity Dice that pick up sins, six students to send three of, something standing in the weather, and a light switch you should leave alone. With sound.'],
-  'cards-1': ['Chris Mechanical Experiment 1 (deckbuilder)',
-    'Gold cards become Nerve; Nerve acts your cards and buys new ones, and what you do not spend carries over. Two bars to look after, body and sanity, and neither is given back between nights. Every run ends back in detention with a fresh deck. Some things are only in a room while the light is off, and some of those are waiting for the switch. This version saves separately.'],
+  'cards-1': ["Da Cool Boyz' WIDE Mechanical Experiment 1 (deckbuilder)",
+    'Gold cards become Nerve; Nerve acts your cards and buys new ones, and what you do not spend carries over. Two bars to look after, body and sanity, and neither is given back between nights. Every run ends back in detention with a fresh deck. Some of what you meet destroys your cards, and a destroyed card does not come back. Some things are only in a room while the light is off, and some of those are waiting for the switch. This version saves separately.'],
   ...presets,
 };
 
