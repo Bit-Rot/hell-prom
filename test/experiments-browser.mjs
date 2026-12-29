@@ -144,7 +144,7 @@ try {
   await desktop.getByRole('heading', {name:'Experiments', exact:true}).waitFor();
   const passName = 'Interior 3D Asset Test';
   const exteriorName = 'Exterior 3D Asset Test';
-  const catalogueNames = ['Challenge Dice', 'Chris Aesthetic Experiment 1', 'Chris Aesthetic Experiment 2 (horror)', 'Chris Mechanical Experiment 1 (deckbuilder)'];
+  const catalogueNames = ['Chris Mechanical Experiment 1 (deckbuilder)'];
   assert.deepEqual(await desktop.locator('.preset-card h2').allTextContents(), catalogueNames);
   for (const name of catalogueNames) {
     await button(desktop, 'Play ' + name).waitFor();
@@ -465,7 +465,7 @@ try {
   await capture(mobile, 'uniform-grid-320');
   await button(mobile, 'Expedition menu').tap();
   await button(mobile, 'Experiments').tap();
-  await button(mobile, 'Play Challenge Dice').waitFor();
+  await button(mobile, 'Play ' + catalogueNames[0]).waitFor();
   assert.deepEqual(await mobile.locator('.preset-card h2').allTextContents(), catalogueNames);
   assert.equal(await button(mobile, 'Resume expedition').count(), 0);
   assert.equal(await button(mobile, 'Reset experiment progression').count(), 0);

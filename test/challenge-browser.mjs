@@ -112,9 +112,7 @@ try {
       assert.equal(await page.locator('footer [data-die=character-Hunter]').getAttribute('data-mesh'), mesh);
       assert.equal(await page.locator('footer .character').count(), 3);
     };
-    await page.goto(base + 'experiments.html');
-    await activate(page, page.getByRole('button', { name: 'Play Challenge Dice', exact: true }));
-    await page.waitForURL('**/isometric-challenge.html');
+    await page.goto(base + 'isometric-challenge.html');
     await page.locator('#markers .vendor').waitFor();
     await page.evaluate(() =>
       localStorage.setItem('hell-prom.experiments.riso-1.expedition.v2', 'unrelated'),

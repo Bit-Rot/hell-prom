@@ -52,16 +52,16 @@ const cataloguePresets = {
   'tape-1': ['Chris Aesthetic Experiment 2 (horror)',
     'Three nights. Helmsley High, prom 2004, as found footage: an ordinary detention until the egg lights, dice that talk, Sanity Dice that pick up sins, six students to send three of, something standing in the weather, and a light switch you should leave alone. With sound.'],
   'cards-1': ['Chris Mechanical Experiment 1 (deckbuilder)',
-    'Experiment 2 played with a small deck. Gold cards become Nerve; Nerve acts your cards and buys new ones, and what you do not spend carries over. Two bars to look after, body and sanity, and neither is given back between nights. Every run ends back in detention with a fresh deck. Some things are only in a room while the light is off, and some of those are waiting for the switch. This version saves separately.'],
+    'Gold cards become Nerve; Nerve acts your cards and buys new ones, and what you do not spend carries over. Two bars to look after, body and sanity, and neither is given back between nights. Every run ends back in detention with a fresh deck. Some things are only in a room while the light is off, and some of those are waiting for the switch. This version saves separately.'],
   ...presets,
 };
 
 // Keep unlisted experiments available through their existing links and saves.
-const listedPresets = ['challenge', 'riso-1', 'tape-1', 'cards-1'];
+const listedPresets = ['cards-1'];
 
 function catalogue() {
   return '<main class="catalogue"><header class="page-intro"><p class="eyebrow">Hell Prom · School exploration</p>' +
-    '<h1>Experiments</h1><p>Explore the same school under different rules. Pick a preset to play or tune it before departure.</p></header>' +
+    '<h1>Experiments</h1></header>' +
     '<div class="preset-grid">' + listedPresets.map(id => {
       const [title, question] = cataloguePresets[id];
       return '<article class="preset-card"><h2>' + esc(title) + '</h2><p>' + esc(question) +
