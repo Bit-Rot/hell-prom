@@ -928,4 +928,4 @@ export function simulate(spec, limit = 60) {
 }
 
 // Shown small on the title, so it is plain which copy a browser is running.
-export const build = '29 DEC · WIDE · ICONS · 6';
+export const build = '29 DEC · WIDE · DEMO · 7';

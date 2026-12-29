@@ -187,7 +187,7 @@ function drawMission() {
   watchScouts();
   if (!missionEl) { missionEl = document.createElement('div'); missionEl.id = 'mission'; missionEl.setAttribute('aria-live', 'polite'); document.body.append(missionEl); }
   const [what, sub] = mission();
-  const html = what ? '<i class="q-title">QUEST</i><b>' + what + '</b>' + (sub ? '<small>' + sub + '</small>' : '') : '';
+  const html = what ? (S.demo ? '<i class="q-demo">DEMO</i>' : '') + '<i class="q-title">QUEST</i><b>' + what + '</b>' + (sub ? '<small>' + sub + '</small>' : '') : '';
   if (missionEl.dataset.now !== html) { missionEl.dataset.now = html; missionEl.innerHTML = html; missionEl.hidden = !what; if (what) { missionEl.classList.remove('new'); void missionEl.offsetWidth; missionEl.classList.add('new'); } }
 }
 function drawMind() {
@@ -685,7 +685,7 @@ export async function openGallery() {
   // Pause the dark room timer and storm checks while browsing.
   busy++;
   try {
-    await deckbox.gallery(S.party[0], face);
+    await deckbox.gallery(S.party[0], face, S.demo ? { cards: S.cards, keep, sfx: (n) => sound.sfx(n) } : null);
   } finally {
     busy--;
   }
@@ -818,6 +818,7 @@ function showDice(opts) {
   mount();
   deckbox?.setup({
     groups: cardGroups, count: () => [chosen(), cardset.tune.cap], sparks: () => S.sparks || 0,
+    demo: () => (S.demo ? { cards: S.cards, lead: S.party[0], face, keep, sfx: (n) => sound.sfx(n) } : null),
     useSparks: (n) => { S.sparks = Math.max(0, (S.sparks || 0) - n); },
     notes: diceNotes, keep, sfx: (n) => sound.sfx(n),
   });
@@ -1241,14 +1242,25 @@ function showTitle() {
   titleEl = document.createElement('section');
   titleEl.id = 'tape-title';
   titleEl.innerHTML = '<h1 class="tt-logo" aria-label="Hell Prom">' + word('HELL') + word('PROM') + '</h1>' +
-    '<div class="tt-menu"><button type="button" class="tt-start" hidden></button><p class="tt-wake">CLICK OR PRESS ANY KEY</p></div>' +
+    '<div class="tt-menu"><button type="button" class="tt-start" hidden></button>' +
+    // Demo mode (the card version): start on any floor, and build the deck out of every card there is.
+    (CARDS ? '<div class="tt-demo" hidden><button type="button" class="tt-demo-open">DEMO</button><div class="tt-demo-floors" hidden><span>START ON</span>' +
+      demoFloors.map((n) => '<button type="button" data-floor="' + n + '">FLOOR ' + ['', 'ONE', 'TWO', 'THREE', 'FOUR'][n] + '</button>').join('') +
+      '<small>Demo mode: in the DECK screen you can put any card in your deck, or take it out.</small></div></div>' : '') +
+    '<p class="tt-wake">CLICK OR PRESS ANY KEY</p></div>' +
     '<small class="tt-foot">' + (CARDS ? '' : 'EXPERIMENT 2 · ') + 'THREE TAPES · BEST WITH HEADPHONES</small>' +
     // The card version says which copy this is, so a browser showing an old one can be told at a glance.
     (CARDS && cardset?.build ? '<small class="tt-build">MECHANICAL EXPERIMENT 1 (DECKBUILDER) · BUILD ' + cardset.build + '</small>' : '');
   document.body.append(titleEl);
   retitle();
   const start = titleEl.querySelector('.tt-start'), prompt = titleEl.querySelector('.tt-wake');
-  const ready = () => { if (!start.hidden) return; start.hidden = false; prompt.hidden = true; };
+  const demo = titleEl.querySelector('.tt-demo');
+  const ready = () => { if (!start.hidden) return; start.hidden = false; prompt.hidden = true; if (demo) demo.hidden = false; };
+  if (demo) demo.onclick = (e) => {
+    if (e.target.closest('.tt-demo-open')) { const f = demo.querySelector('.tt-demo-floors'); f.hidden = !f.hidden; sound.sfx('choose'); return; }
+    const b = e.target.closest('[data-floor]');
+    if (b) demoStart(+b.dataset.floor);
+  };
   sound.music('title');
   // Sound needs a click or a key in most browsers. If it is already running, or switched off, go straight to START.
   if (!sound.on) ready(); else sound.wake().then((ok) => { if (ok) ready(); });
@@ -1368,6 +1380,31 @@ function skipTo(n) {
   if (want.length === 3) { S.party = want; S.flags.picked = true; }
   keep();
 }
+// Demo mode: straight to a floor, with about the deck you would have by then, and leave to change it. It is marked on the save,
+// and it stays on through a return to detention until a new game is started.
+const demoFloors = [1, 2, 3];
+export const isDemo = () => !!S.demo;
+export async function demoStart(n) {
+  if (busy || !demoFloors.includes(n)) return;
+  busy++;
+  try {
+    offered.length = 0;
+    if (n === 1) { S = fresh(); S.inLobby = false; Object.assign(S.flags, { left: true, intro: true, talia: true, turned: true, katzDown: true }); }
+    else skipTo(n);
+    S.demo = true;
+    S.flags.rowOpen = true;
+    S.flags.at = null;
+    S.seen = {};
+    S.floorId = floorId();
+    keep();
+    clearStage();
+    if (titled) await leaveTitle();
+    await host.begin(wing());
+    keep();
+    toast('DEMO MODE · floor ' + ['', 'one', 'two', 'three', 'four'][n] + ' · open DECK to build your deck from every card', 'good');
+  } finally { busy--; }
+  await after();
+}
 export function newRun() {
   if (['2', '3'].includes(query.get('night'))) skipTo(+query.get('night'));
   else { S = fresh(); keep(); }
@@ -1426,8 +1463,10 @@ async function returnToLobby(won) {
     const { hub, flags, party } = S;
     hub.returns++;
     offered.length = 0;
+    const demo = S.demo;
     S = fresh();
     S.hub = hub;
+    if (demo) S.demo = true;
     S.flags = { intro: true, katzDown: true, clock: flags.clock, died: hub.returns, at: 'lobby' };
     S.seen = { lobby: true, stairs: true };
     S.homecoming = { won, party, water: !!flags.water };

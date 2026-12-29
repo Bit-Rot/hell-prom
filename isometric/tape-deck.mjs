@@ -27,7 +27,7 @@ export function draw() {
   const groups = host.groups(), sparks = host.sparks(), going = groups.filter((g) => !g.away).reduce((n, g) => n + g.cards.length, 0);
   const [have, cap] = host.count?.() ?? [0, 0];
   $('.dk-sub').textContent = going + ' cards go out of the door with you. A hand is ' + C.tune.hand + '.' + (cap ? ' ' + have + ' of ' + cap + ' chosen cards among all of you.' : '');
-  $('.dk-purse').innerHTML = '<b class="dk-sparks' + (sparks ? ' have' : '') + '">✦ ' + sparks + '</b> ' + (sparks === 1 ? 'SPARK' : 'SPARKS');
+  $('.dk-purse').innerHTML = (host.demo?.() ? '<button type="button" class="dk-demo">DEMO · ALL CARDS</button> ' : '') + '<b class="dk-sparks' + (sparks ? ' have' : '') + '">✦ ' + sparks + '</b> ' + (sparks === 1 ? 'SPARK' : 'SPARKS');
   $('.dk-groups').innerHTML = groups.map((g) =>
     '<section class="dk-group' + (g.away ? ' away' : '') + '" style="--who:' + (C.owners[g.id]?.colour ?? '#e9e0c9') + '"><h3>' + (g.face ? '<img alt="" src="' + g.face + '">' : '') + esc(g.name.toUpperCase()) + ' <small>' + g.cards.length + (g.away ? ' · staying behind' : '') + '</small></h3><div class="dk-cards">' +
     (g.cards.map((inst, i) => C.cardHTML(inst, { cls: 'mini' + (sel && sel[0] === g.id && sel[1] === i ? ' marked' : ''), attrs: 'data-g="' + g.id + '" data-c="' + i + '"' })).join('') || '<p class="dk-none">Nothing yet.</p>') + '</div></section>').join('');
@@ -47,6 +47,8 @@ export function draw() {
   $('.dk-foot').innerHTML = host.notes?.() ?? '';
 }
 function click(e) {
+  // Demo mode: every card there is, to put in the deck or take out.
+  if (e.target.closest('.dk-demo')) { const d = host.demo?.(); if (d) gallery(d.lead, d.face, d).then(() => { sel = null; draw(); }); return; }
   const card = e.target.closest('.dk-groups .tcard');
   if (card) { sel = [card.dataset.g, +card.dataset.c]; sure = false; host.sfx?.('keep'); return draw(); }
   const at = find();
@@ -124,7 +126,8 @@ function galleryGroups(who) {
   return groups;
 }
 
-export function gallery(lead, face) {
+// `edit` (Demo mode only): { cards, keep, sfx }. A click puts one of that card in the deck; its minus takes one out.
+export function gallery(lead, face, edit = null) {
   const dialog = document.querySelector('#card-gallery');
   const form = dialog.querySelector('form');
   const list = dialog.querySelector('#gallery-cards');
@@ -138,6 +141,10 @@ export function gallery(lead, face) {
     (C.owners[id] ? '<img alt="" src="' + face(id) + '">' : '') + name(id) + '</span></label>'
   ).join('');
 
+  const have = (who, id) => (edit?.cards[who] ?? []).filter((x) => x.id === id).length;
+  const total = () => Object.values(edit?.cards ?? {}).reduce((n, list) => n + list.length, 0);
+  dialog.classList.toggle('editing', !!edit);
+  dialog.querySelector('#gallery-title').textContent = edit ? 'Demo · build the deck' : 'Card Gallery';
   function draw() {
     const { character, source, upgrades } = form.elements;
     const groups = [];
@@ -150,12 +157,18 @@ export function gallery(lead, face) {
         count += ids.length;
         groups.push('<section style="--who:' + colour(who) + '"><h3>' + name(who) + ' · ' + title +
           ' <small>' + ids.length + '</small></h3><div class="gallery-grid">' +
-          ids.map(id => C.cardHTML({ id, up: upgrades.checked && C.canUp({ id }) ? 1 : 0 }, { full: true })).join('') +
+          ids.map(id => {
+            const card = C.cardHTML({ id, up: upgrades.checked && C.canUp({ id }) ? 1 : 0 }, { full: true });
+            if (!edit) return card;
+            const n = have(who, id);
+            return '<div class="gallery-slot' + (n ? ' in' : '') + '" data-who="' + who + '" data-id="' + id + '">' + card +
+              '<span class="gallery-in">' + (n ? 'IN DECK ×' + n : 'click to add') + '</span><button type="button" class="gallery-less" aria-label="Take one out"' + (n ? '' : ' hidden') + '>−</button></div>';
+          }).join('') +
           '</div></section>');
       }
     }
     list.innerHTML = groups.join('');
-    dialog.querySelector('#gallery-count').textContent = count + (count === 1 ? ' card' : ' cards');
+    dialog.querySelector('#gallery-count').textContent = count + (count === 1 ? ' card' : ' cards') + (edit ? ' · ' + total() + ' in your deck · click a card to add it, − to take one out, right-click to read it' : '');
   }
   form.onchange = event => {
     draw();
@@ -165,6 +178,21 @@ export function gallery(lead, face) {
   dialog.onkeydown = event => { if (event.key === 'Escape') event.stopPropagation(); };
   dialog.onclick = event => {
     if (event.target === dialog) return dialog.close();
+    const slot = edit && event.target.closest('.gallery-slot');
+    if (slot) {
+      // Demo mode: the card goes into (or comes out of) the list it is shown under.
+      const { who, id } = slot.dataset, list = (edit.cards[who] ??= []), less = !!event.target.closest('.gallery-less');
+      if (less) { const at = list.map((x) => x.id).lastIndexOf(id); if (at < 0) return; list.splice(at, 1); edit.sfx?.('tear'); }
+      else if (event.target.closest('.tcard')) { list.push({ id, up: form.elements.upgrades.checked && C.canUp({ id }) ? 1 : 0 }); edit.sfx?.('keep'); }
+      else return;
+      edit.keep?.();
+      const n = have(who, id);
+      slot.classList.toggle('in', n > 0);
+      slot.querySelector('.gallery-in').textContent = n ? 'IN DECK ×' + n : 'click to add';
+      slot.querySelector('.gallery-less').hidden = !n;
+      const out = dialog.querySelector('#gallery-count'); out.textContent = out.textContent.replace(/· \d+ in your deck/, '· ' + total() + ' in your deck');
+      return;
+    }
     const card = event.target.closest('.tcard');
     if (card) examine(fromEl(card));
   };
