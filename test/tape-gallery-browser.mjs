@@ -47,7 +47,7 @@ try {
     await choose(new RegExp('^' + who + '$', 'i'));
     assert.deepEqual(await ids(), [...new Set(starters[who])].sort());
     await choose('Card pool');
-    const expected = who === 'shared' ? [...pools.found, ...pools.clear, ...pools.deep] : pools[who];
+    const expected = who === 'shared' ? [...pools.found, ...pools.clear, ...pools.kept, ...pools.deep] : pools[who];
     assert.deepEqual(await ids(), [...expected].sort());
     await choose('Starters');
   }

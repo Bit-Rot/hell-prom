@@ -144,7 +144,7 @@ try {
   await desktop.getByRole('heading', {name:'Experiments', exact:true}).waitFor();
   const passName = 'Interior 3D Asset Test';
   const exteriorName = 'Exterior 3D Asset Test';
-  const catalogueNames = ['Chris Mechanical Experiment 1 (deckbuilder)'];
+  const catalogueNames = ["Da Cool Boyz' WIDE Mechanical Experiment 1 (deckbuilder)"];
   assert.deepEqual(await desktop.locator('.preset-card h2').allTextContents(), catalogueNames);
   for (const name of catalogueNames) {
     await button(desktop, 'Play ' + name).waitFor();
