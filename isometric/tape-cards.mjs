@@ -12,7 +12,6 @@ export const tune = {
   hand: 6,          // cards drawn each turn (resource cards cost nothing to play, so a hand is one bigger than it was)
   sting: 1,         // added to every hit from an ordinary creature (the dice version adds 1 to everything)
   stingBig: 0,      // added to every hit from an elite or a boss
-  stingLate: 0,     // on floor three, what an ordinary creature's hits get instead of sting: by then the run has taken enough out of you
   strayLeave: 0.3,  // an ordinary creature with nothing of its own to leave: the chance it leaves something anyway
   maxUp: 3,         // how many times one card can be sharpened
   removeCost: 2,    // Sparks to tear a card out of the deck
@@ -911,4 +910,4 @@ export function simulate(spec, limit = 60) {
 }
 
 // Shown small on the title, so it is plain which copy a browser is running.
-export const build = '29 DEC · WIDE · DESTROY · 3';
+export const build = '29 DEC · WIDE · DESTROY · 4';
